@@ -1463,3 +1463,21 @@ html::-webkit-scrollbar-thumb:hover {
 .s1-glass-btn-light:hover {
   background: rgba(255, 255, 255, 0.16);
 }
+
+/* Community page closing banner: each city's landmark draws itself in,
+   one after another, when the banner scrolls into view. */
+.s1-skyline {
+  opacity: 0;
+  transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.s1-skyline.is-drawn {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .s1-skyline {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
