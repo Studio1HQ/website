@@ -15,7 +15,7 @@ import {
   isDashboardHost,
   toInternalPath,
 } from "@/lib/internal/host";
-import { SESSION_COOKIE, devBypassEmail, readSession } from "@/lib/internal/token";
+import { SESSION_COOKIE, devBypassEmail, readSession, renewedSession, sessionCookieOptions } from "@/lib/internal/token";
 
 const legacyRedirects: Record<string, string> = {
   "/blog-as-service": "/technical-content-marketing",
@@ -65,8 +65,11 @@ const FILE_LIKE = /\.[^/]*$/;
  * keyed by email, draft images end in .webp. They keep their own caching.
  */
 const DASHBOARD_FILE_ROUTES = new Set(["team-file", "blog-media"]);
-/** The public site's files a dashboard page loads (fonts, icons, pictures). */
-const STATIC_FILE = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|css|js|mjs|map|webmanifest)$/i;
+/**
+ * The public site's files a dashboard page loads (fonts, icons, pictures),
+ * and the Connect extension's zip its Connections page offers.
+ */
+const STATIC_FILE = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|css|js|mjs|map|webmanifest|zip)$/i;
 /** Public routes a dashboard page loads: the email header images in previews. */
 const PUBLIC_ROUTES = new Set(["og"]);
 
@@ -77,6 +80,8 @@ const DASHBOARD_ROBOTS = [
 ].join("\n");
 
 const NOINDEX = "noindex, nofollow";
+/** app/internal/extension/privacy, served on the public site (see proxy below). */
+const EXTENSION_PRIVACY_PATH = "/internal/extension/privacy";
 const LOGO_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
 function dashboardPolicy(nonce: string) {
@@ -120,11 +125,9 @@ async function internalGate(request: NextRequest) {
   const file = logo || DASHBOARD_FILE_ROUTES.has(pathname.split("/")[1]);
   const policy = logo ? LOGO_POLICY : dashboardPolicy(nonce);
   let response: NextResponse;
-  if (
-    open ||
-    devBypassEmail(request.headers.get("host")) ||
-    (await readSession(request.cookies.get(SESSION_COOKIE)?.value))
-  ) {
+  const cookie = request.cookies.get(SESSION_COOKIE)?.value;
+  const signedIn = Boolean(await readSession(cookie));
+  if (open || devBypassEmail(request.headers.get("host")) || signedIn) {
     // Next reads the policy from the request to put the nonce on its scripts.
     const headers = new Headers(request.headers);
     headers.set("x-nonce", nonce);
@@ -132,6 +135,10 @@ async function internalGate(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = route;
     response = NextResponse.rewrite(url, { request: { headers } });
+    // Someone using the dashboard stays signed in: a session a day old or
+    // more gets a fresh week, so it never runs out in the middle of work.
+    const renewed = signedIn ? await renewedSession(cookie) : null;
+    if (renewed) response.cookies.set(SESSION_COOKIE, renewed.session, sessionCookieOptions(renewed.maxAge));
   } else {
     const url = dashboardHostUrl(request);
     url.pathname = "/login";
@@ -228,6 +235,11 @@ export async function proxy(request: NextRequest) {
   const { pathname } = nextUrl;
 
   if (isDashboardHost(request.headers.get("host"))) return dashboardHost(request);
+
+  // The Connect extension's privacy policy is the one /internal page served
+  // here, in the open: its Chrome Web Store listing links to it, while the
+  // dashboard itself stays behind sign-in on its own host.
+  if (pathname === EXTENSION_PRIVACY_PATH) return noindex(NextResponse.next());
 
   if (pathname === "/internal" || pathname.startsWith("/internal/")) {
     return toDashboard(request);

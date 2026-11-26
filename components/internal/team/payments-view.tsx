@@ -15,8 +15,8 @@ import {
   Trash,
   WarningCircle,
   Wallet,
-} from "@phosphor-icons/react";
-import { setPaymentStatusAction } from "@/app/internal/(dashboard)/money/payments/actions";
+} from "@/components/internal/icons";
+import { setPaymentStatusAction as setPaymentStatusActionRaw } from "@/app/internal/(dashboard)/money/payments/actions";
 import {
   INVOICE_SUBJECT,
   INVOICE_SUBJECT_EXAMPLE,
@@ -48,6 +48,10 @@ import {
   PayeeDialog,
   PaymentDialog,
 } from "@/components/internal/team/payments-dialogs";
+import { guarded } from "@/components/internal/guarded";
+
+// A save that never reached the server answers { ok: false } here, so the open form stays (guarded).
+const setPaymentStatusAction = guarded(setPaymentStatusActionRaw);
 
 type StatusTab = "due" | "paid" | "all";
 
@@ -336,9 +340,9 @@ export function PaymentsView({
                   remember({ status: key });
                 }}
                 className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-[12.5px] transition-colors",
+                  "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] transition-colors",
                   status === key
-                    ? "bg-[var(--i-panel)] font-medium text-[var(--i-ink)] shadow-[var(--i-shadow-sm)] ring-1 ring-[var(--i-line)]"
+                    ? "bg-[var(--i-panel)] font-medium text-[var(--i-ink)] shadow-[var(--i-shadow-sm)] dark:bg-white/[0.14] dark:shadow-none"
                     : "text-[var(--i-muted)] hover:text-[var(--i-ink)]",
                 )}
               >

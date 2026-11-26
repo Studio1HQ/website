@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChartBar } from "@phosphor-icons/react/dist/ssr";
+import { ChartBar } from "@/components/internal/icons";
 import {
   formatMoney,
   formatTotals,
@@ -57,7 +57,7 @@ export default async function InfluencerResultsPage({
 
   const header = (
     <PageHeader
-      eyebrow="Workspaces"
+      eyebrow="Marketing"
       title="Influencers"
       description="What the posts you paid for actually got: which platform, which format and which creator gave the most views for the money."
     />

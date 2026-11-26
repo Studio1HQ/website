@@ -3,12 +3,12 @@
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { DateField, MonthField } from "@/components/internal/pickers";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "@phosphor-icons/react";
+import { X } from "@/components/internal/icons";
 import {
-  deletePaymentAction,
-  markPaidAction,
-  savePayeeAction,
-  savePaymentAction,
+  deletePaymentAction as deletePaymentActionRaw,
+  markPaidAction as markPaidActionRaw,
+  savePayeeAction as savePayeeActionRaw,
+  savePaymentAction as savePaymentActionRaw,
 } from "@/app/internal/(dashboard)/money/payments/actions";
 import {
   CURRENCIES,
@@ -24,6 +24,13 @@ import { cn } from "@/lib/utils";
 import { Select } from "@/components/internal/select";
 import { useToast } from "@/components/internal/toast";
 import { Notice, buttonClass, inputClass, textareaClass } from "@/components/internal/ui";
+import { guarded } from "@/components/internal/guarded";
+
+// A save that never reached the server answers { ok: false } here, so the open form stays (guarded).
+const deletePaymentAction = guarded(deletePaymentActionRaw);
+const markPaidAction = guarded(markPaidActionRaw);
+const savePayeeAction = guarded(savePayeeActionRaw);
+const savePaymentAction = guarded(savePaymentActionRaw);
 
 /* The Payments page's dialogs: add or edit a payment, mark one paid, add or
    edit a payee, and confirm a delete. */
@@ -125,7 +132,7 @@ function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg bg-[var(--i-sunken)] p-0.5 ring-1 ring-inset ring-[var(--i-line)]">
+    <div role="radiogroup" aria-label={label} className="inline-flex gap-0.5 rounded-full bg-black/[0.05] p-1 dark:bg-white/[0.06]">
       {options.map(([key, text]) => (
         <button
           key={key}
@@ -134,9 +141,9 @@ function Segmented<T extends string>({
           aria-checked={value === key}
           onClick={() => onChange(key)}
           className={cn(
-            "h-7 rounded-md px-3 text-[12.5px] transition-colors",
+            "h-8 rounded-full px-3.5 text-[13px] transition-colors",
             value === key
-              ? "bg-[var(--i-panel)] font-medium text-[var(--i-ink)] shadow-[var(--i-shadow-sm)] ring-1 ring-[var(--i-line)]"
+              ? "bg-[var(--i-panel)] font-medium text-[var(--i-ink)] shadow-[var(--i-shadow-sm)] dark:bg-white/[0.14] dark:shadow-none"
               : "text-[var(--i-muted)] hover:text-[var(--i-ink)]",
           )}
         >

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IdentificationCard } from "@phosphor-icons/react/dist/ssr";
+import { IdentificationCard } from "@/components/internal/icons";
 import { Card, EmptyState, Notice, buttonClass } from "@/components/internal/ui";
 import { MyDay } from "@/components/internal/team/my-day";
 import { TodayWork } from "@/components/internal/tasks/today-work";
@@ -10,7 +10,8 @@ import { canPlanCalls, canSeeCalls } from "@/lib/internal/calls/access";
 import { callPeople, listCalls, listChanges } from "@/lib/internal/calls/data";
 import { isIn, occurrences } from "@/lib/internal/calls/shared";
 import { cardChoices, loadWeekCards, teammates } from "@/lib/internal/tasks/load";
-import { weekStart } from "@/lib/internal/clients/schema";
+import { isDateKey, weekStart } from "@/lib/internal/clients/schema";
+import { earliestCardDay } from "@/lib/internal/tasks/calendar";
 import { isAdmin, requireMember } from "@/lib/internal/session";
 import { listDays } from "@/lib/internal/team/attendance";
 import { listPayslips } from "@/lib/internal/team/payroll";
@@ -23,6 +24,8 @@ import {
   minutesSoFar,
   monthOf,
   openSlot,
+  runningDay,
+  shiftDay,
 } from "@/lib/internal/team/shared";
 
 export const metadata: Metadata = { title: "My day" };
@@ -75,6 +78,10 @@ export default async function MyDayPage({
   const now = istNow();
   const current = monthOf(now.date);
   const month = isMonthKey(params.month) && params.month <= current ? params.month : current;
+  // The day "Today's tasks" shows: today, or one picked in its box (?day=),
+  // no further back than the box lets you pick.
+  const taskDay =
+    isDateKey(params.day) && params.day >= earliestCardDay(now.date) ? params.day : now.date;
   const person = staff.person;
 
   if (!person) {
@@ -99,20 +106,30 @@ export default async function MyDayPage({
     );
   }
 
-  const [monthDays, todayDays, payslips, claims, work, options, calls, team] = await Promise.all([
+  // Today and yesterday come from the month's read when it holds both; only
+  // a past month, or the 1st, needs a read of its own.
+  const yesterday = shiftDay(now.date, -1);
+  const inMonth = month === current && monthOf(yesterday) === current;
+  const [monthDays, recentDays, payslips, claims, work, options, calls, team] = await Promise.all([
     listDays({ from: `${month}-01`, to: `${month}-${String(daysInMonth(month)).padStart(2, "0")}`, emails: [person.email] }),
-    listDays({ from: now.date, to: now.date, emails: [person.email] }),
+    inMonth ? null : listDays({ from: yesterday, to: now.date, emails: [person.email] }),
     listPayslips({ email: person.email, status: "sent" }),
     listReimbursements({ email: person.email }),
-    // Tasks: today's cards (hidden until the tasks migration has run).
-    loadWeekCards(person.email, weekStart(now.date), now.date),
-    cardChoices(staff),
+    // Tasks: the shown day's week of cards (hidden until the tasks migration has run).
+    loadWeekCards(person.email, weekStart(taskDay), now.date),
+    // The same week as the cards, so its rows are read once.
+    cardChoices(staff, weekStart(taskDay)),
     todaysCalls(staff, now),
     teammates(),
   ]);
 
-  const today = todayDays.ok ? (todayDays.days[0] ?? null) : null;
-  const soFar = today ? minutesSoFar(today, now.time) : null;
+  const recent = recentDays ?? monthDays;
+  const dayOn = (date: string) => (recent.ok ? (recent.days.find((day) => day.day === date) ?? null) : null);
+  const today = dayOn(now.date);
+  // The day on the clock: today, or yesterday while a slot started then is
+  // still running past midnight (so the button reads End, not Start).
+  const working = runningDay(today, dayOn(yesterday), now.time);
+  const soFar = working ? minutesSoFar(working, now.time) : null;
   const failed = [monthDays, payslips, claims].find((result) => !result.ok);
 
   return (
@@ -130,6 +147,7 @@ export default async function MyDayPage({
         month={month}
         current={current}
         today={today}
+        carried={working && working !== today ? working : null}
         soFar={soFar}
         days={monthDays.ok ? monthDays.days : []}
         payslips={payslips.ok ? payslips.slips : []}
@@ -146,7 +164,8 @@ export default async function MyDayPage({
         tasks={
           work.missing ? null : (
             <TodayWork
-              cards={work.cards.filter((card) => card.day === now.date)}
+              cards={work.cards.filter((card) => card.day === taskDay)}
+              day={taskDay}
               today={now.date}
               ended={Boolean(today && today.kind !== "leave" && today.slots.length && !openSlot(today.slots))}
               options={options}

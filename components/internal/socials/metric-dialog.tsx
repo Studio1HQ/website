@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import {
-  deleteMetric,
-  saveMetric,
+  deleteMetric as deleteMetricAction,
+  saveMetric as saveMetricAction,
 } from "@/app/internal/(dashboard)/socials/actions";
 import {
   PLATFORMS,
@@ -13,6 +12,7 @@ import {
   type Platform,
   type SocialMetric,
 } from "@/lib/internal/socials/schema";
+import { guarded } from "@/components/internal/guarded";
 import { useToast } from "@/components/internal/toast";
 import { Select } from "@/components/internal/select";
 import {
@@ -26,6 +26,9 @@ import {
   useDialogOpen,
 } from "@/components/internal/clients/client-dialog-shell";
 
+const deleteMetric = guarded(deleteMetricAction);
+const saveMetric = guarded(saveMetricAction);
+
 /**
  * Log (or correct) one account's numbers for a platform and month. Saving
  * the same account, platform and month again replaces what was there.
@@ -37,6 +40,7 @@ type Values = {
   month: string;
   followers: string;
   impressions: string;
+  engagements: string;
   posts: string;
   notes: string;
 };
@@ -63,7 +67,6 @@ export function MetricDialog({
   month: string;
   trigger: ReactNode;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const start = (): Values => ({
     account: metric?.account ?? defaults?.account ?? STUDIO_ACCOUNT,
@@ -74,6 +77,10 @@ export function MetricDialog({
       metric?.impressions === null || metric?.impressions === undefined
         ? ""
         : String(metric.impressions),
+    engagements:
+      metric?.engagements === null || metric?.engagements === undefined
+        ? ""
+        : String(metric.engagements),
     posts:
       metric?.posts === null || metric?.posts === undefined
         ? ""
@@ -95,17 +102,13 @@ export function MetricDialog({
 
   const run = (work: () => ReturnType<typeof saveMetric>) =>
     startSaving(async () => {
-      const result = await work().catch(() => ({
-        ok: false as const,
-        message: "The request failed. Try again in a minute.",
-      }));
+      const result = await work();
       if (!result.ok) {
         setError(result.message);
         return;
       }
       toast("success", result.message ?? "Saved");
       setOpen(false);
-      router.refresh();
     });
 
   const submit = (event: FormEvent) => {
@@ -125,7 +128,7 @@ export function MetricDialog({
       onOpenChange={setOpen}
       trigger={trigger}
       title={metric ? "Change the numbers" : "Log a month"}
-      description="An account's followers, impressions and posts for one month."
+      description="An account's followers, impressions, engagements and posts for one month."
       onSubmit={submit}
       busy={busy}
       error={error}
@@ -216,6 +219,22 @@ export function MetricDialog({
           value={values.impressions}
           onChange={(event) => set("impressions", event.target.value)}
           placeholder="48k"
+          maxLength={20}
+          className={inputClass()}
+        />
+      </FormField>
+      <FormField
+        id="social-engagements"
+        label="Engagements in the month"
+        help="Optional. Reactions, comments, reposts and clicks."
+      >
+        <input
+          id="social-engagements"
+          type="text"
+          inputMode="numeric"
+          value={values.engagements}
+          onChange={(event) => set("engagements", event.target.value)}
+          placeholder="1.2k"
           maxLength={20}
           className={inputClass()}
         />

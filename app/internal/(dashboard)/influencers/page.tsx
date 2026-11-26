@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Megaphone, Plus } from "@phosphor-icons/react/dist/ssr";
+import { Megaphone, Plus } from "@/components/internal/icons";
 import { saveInfluencer } from "@/app/internal/(dashboard)/influencers/actions";
 import { formatMoney } from "@/lib/internal/community/schema";
 import { matches, one } from "@/lib/internal/community/stats";
@@ -168,7 +168,7 @@ export default async function InfluencersPage({
 
   const header = (
     <PageHeader
-      eyebrow="Workspaces"
+      eyebrow="Marketing"
       title="Influencers"
       description="Every creator and newsletter you can book: their niche and audience, what a typical post gets, what they charge for each format, and how the posts you paid for did."
       actions={

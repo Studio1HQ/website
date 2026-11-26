@@ -125,13 +125,16 @@ export function CommunityPage({ data }: { data: CommunityData }) {
   const { upcoming, past, cities, totals } = data;
   const all = [...upcoming, ...past];
   const byId = new Map(all.map((e) => [e.id, e]));
-  // The soonest event taking registrations, for the pill along the bottom
-  const registering = upcoming.find((e) => e.cta === "Register" && e.href) ?? upcoming.find((e) => e.href) ?? null;
+  // The soonest event taking registrations, for the pill along the bottom.
+  // None open, no pill: an event we're only attending (KubeCon) isn't "up next".
+  const registering = upcoming.find((e) => e.cta === "Register" && e.href) ?? null;
   const hackathons = upcoming.filter((e) => e.kind === "hackathon").slice(0, 8);
-  const meetups = upcoming.filter((e) => e.kind !== "hackathon").slice(0, 8);
+  // Only real meetups here: conferences like KubeCon live on /events, and
+  // with none announced the section is the coming-soon tickets alone.
+  const meetups = upcoming.filter((e) => e.kind === "meetup").slice(0, 8);
 
   return (
-    <div style={PAPER_SCOPE}>
+    <div style={PAPER_SCOPE} className="overflow-x-hidden [overflow-x:clip]">
       <CommunityHero totals={totals} next={upcoming} />
 
       <WaysIn data={data} index={1} />
@@ -162,12 +165,13 @@ export function CommunityPage({ data }: { data: CommunityData }) {
       </PaperSection>
 
       {/* 03 Meetups */}
-      <PaperSection tone="paper">
+      <PaperSection id="meetups" tone="paper" className="scroll-mt-24">
         <Container>
           <IndexBar index={3} name="Meetups" />
           <div className="mt-6">
             <UpcomingEvents
               items={meetups}
+              ticket
               href="/events"
               label="Check out all events"
               heading={
@@ -190,7 +194,7 @@ export function CommunityPage({ data }: { data: CommunityData }) {
 
       {/* 04 On the map */}
       {cities.length ? (
-        <PaperSection tone="paper">
+        <PaperSection id="cities" tone="paper" className="scroll-mt-24">
           <Container>
             <IndexBar index={5} name="On the map" aside={`${cities.length} cities`} />
             <motion.h2 {...rise(reduce)} className="mt-6 max-w-[640px] text-[34px] font-medium leading-[1.05] tracking-[-0.045em] md:text-[48px]">
@@ -198,7 +202,7 @@ export function CommunityPage({ data }: { data: CommunityData }) {
             </motion.h2>
             <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {cities.map((c, i) => (
-                <motion.li key={c.city} {...rise(reduce, Math.min(i, 8) * 0.07)} className="group flex flex-col justify-between gap-5 rounded-[6px] bg-white/80 p-5 ring-1 ring-inset ring-[#141414]/10 transition-shadow duration-300 hover:shadow-[0_18px_34px_-24px_rgba(20,20,20,0.45)] md:p-6">
+                <motion.li key={c.city} {...rise(reduce, Math.min(i, 8) * 0.07)} className="group flex flex-col justify-start gap-5 rounded-[6px] bg-white/80 p-5 ring-1 ring-inset ring-[#141414]/10 transition-shadow duration-300 hover:shadow-[0_18px_34px_-24px_rgba(20,20,20,0.45)] md:p-6">
                   <div className="flex h-[72px] items-end md:h-[88px]">
                     {LANDMARK_ART[c.city] ? (
                       <Image
