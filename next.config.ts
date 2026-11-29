@@ -46,6 +46,12 @@ const nextConfig: NextConfig = {
       "./app/fonts/Studio1Sans-Medium.ttf",
     ],
   },
+  // Share cards are drawn at build time (force-static), some from a post's
+  // uploaded banner in public/blog/uploads. The function never reads those
+  // files after the build, so keep 45 MB of images out of it.
+  outputFileTracingExcludes: {
+    "/og/blog/**": ["./public/**"],
+  },
   turbopack: {
     root: process.cwd(),
   },
