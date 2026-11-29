@@ -9,7 +9,7 @@ import {
   RssSimple,
 } from "@phosphor-icons/react";
 import type { BlogPostMeta } from "@/lib/blog";
-import { getAuthorByName } from "@/lib/authors";
+import { bylinePhoto } from "@/lib/authors";
 import { blogCoverUrl } from "@/lib/blog-cover";
 import { tagLabel } from "@/lib/blog-tags";
 import { cn } from "@/lib/utils";
@@ -197,7 +197,7 @@ function Authors({
     <span className="flex min-w-0 items-center gap-2.5">
       <span className="flex shrink-0 -space-x-1.5">
         {authors.map((name) => {
-          const photo = getAuthorByName(name)?.image;
+          const photo = bylinePhoto(name);
           return (
             <span
               key={name}
