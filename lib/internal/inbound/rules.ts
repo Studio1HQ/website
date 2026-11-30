@@ -1,5 +1,7 @@
+import { addDays, isDateKey, todayKey } from "@/lib/internal/community/schema";
 import {
   BOARD_COLUMNS,
+  CAP_LIMITS,
   EVENT_KINDS,
   INBOUND_SOURCES,
   INBOUND_STAGES,
@@ -11,6 +13,8 @@ import {
   type EventKind,
   type EventPayload,
   type SettingKey,
+  runsCap,
+  usdCap,
 } from "@/lib/internal/inbound/schema";
 
 /**
@@ -97,11 +101,16 @@ export function visibleColumns(showLost: boolean) {
 
 /* ----------------------------------------------------------------- events */
 
+/*
+ * refresh_profile is open while the lead is; follow_up_due only at
+ * proposal (the daily job queues it, and a failed one can be tried again).
+ */
 const QUEUEABLE: Record<string, readonly EventKind[]> = {
-  lead: ["lead_created", "reply_received", "ask", "lost"],
-  replied: ["lead_created", "reply_received", "ask", "lost"],
+  lead: ["lead_created", "refresh_profile", "reply_received", "ask", "lost"],
+  replied: ["lead_created", "refresh_profile", "reply_received", "ask", "lost"],
   call_booked: [
     "lead_created",
+    "refresh_profile",
     "call_notes_added",
     "founder_answers",
     "reply_received",
@@ -110,11 +119,13 @@ const QUEUEABLE: Record<string, readonly EventKind[]> = {
     "lost",
   ],
   proposal: [
+    "refresh_profile",
     "call_notes_added",
     "founder_answers",
     "reply_received",
     "ask",
     "proposal_sent",
+    "follow_up_due",
     "won",
     "lost",
   ],
@@ -131,6 +142,15 @@ export function canQueue(stage: string, kind: string) {
   return (queueableEvents(stage) as readonly string[]).includes(kind);
 }
 
+/**
+ * A run that only refreshes the company's details: it is never "the latest
+ * result" of a lead (what the agent waits on, what is next, the board's
+ * status), only a line in its timeline.
+ */
+export function isSideRun(kind: string) {
+  return kind === "refresh_profile";
+}
+
 export function isEventKind(value: unknown): value is EventKind {
   return (EVENT_KINDS as readonly unknown[]).includes(value);
 }
@@ -143,6 +163,267 @@ export function stageAfter(
   if (kind === "won") return "won";
   if (kind === "lost") return "lost";
   return null;
+}
+
+/* ------------------------------------------------------------- follow-up */
+
+/** "Proposal sent" suggests a follow-up this many days on. */
+export const FOLLOW_UP_DEFAULT_DAYS = 5;
+/** The furthest ahead a follow-up date may be. */
+export const FOLLOW_UP_MAX_DAYS = 90;
+
+/** The date the "Follow up on" field starts with: 5 days from today (IST). */
+export function defaultFollowUp(today = todayKey()) {
+  return addDays(today, FOLLOW_UP_DEFAULT_DAYS);
+}
+
+/** The latest date the field takes. */
+export function latestFollowUp(today = todayKey()) {
+  return addDays(today, FOLLOW_UP_MAX_DAYS);
+}
+
+/**
+ * A follow-up date as a person gives it: empty means none (null); anything
+ * else must be a real "YYYY-MM-DD" from today (IST) to 90 days on.
+ */
+export function checkFollowUpDate(
+  value: unknown,
+  today = todayKey(),
+): { ok: true; value: string | null } | { ok: false; message: string } {
+  if (value === undefined || value === null || value === "")
+    return { ok: true, value: null };
+  const day = typeof value === "string" ? value.trim() : "";
+  if (!isDateKey(day))
+    return { ok: false, message: "The follow-up date isn't a date." };
+  if (day < today)
+    return { ok: false, message: "The follow-up date is in the past." };
+  if (day > latestFollowUp(today))
+    return {
+      ok: false,
+      message: `Pick a follow-up date within ${FOLLOW_UP_MAX_DAYS} days.`,
+    };
+  return { ok: true, value: day };
+}
+
+/** Kinds that end the wait for a reply, so a follow-up date goes. */
+export function clearsFollowUp(kind: EventKind) {
+  return kind === "reply_received" || kind === "won" || kind === "lost";
+}
+
+export type FollowUpLead = {
+  id: string;
+  stage: string;
+  source: string;
+  follow_up_on: string | null;
+};
+
+export type FollowUpEvent = {
+  org_id: string;
+  kind: string;
+  status: string;
+  created_at: string;
+};
+
+/** A lead whose follow-up date has come: at Proposal, inbound, dated today or earlier (IST). */
+export function isFollowUpDue(lead: FollowUpLead, today: string) {
+  return (
+    isInboundSource(lead.source) &&
+    lead.stage === "proposal" &&
+    isDateKey(lead.follow_up_on) &&
+    lead.follow_up_on <= today
+  );
+}
+
+/**
+ * When the follow-up date was set: the newest "Proposal sent" or, later, a
+ * person changing it (`setAt`, from the audit trail). "" when neither is
+ * known, which means the date wasn't set for a proposal at all (Outreach
+ * uses the same column for its own reminders).
+ */
+export function followUpSince(
+  orgId: string,
+  events: readonly FollowUpEvent[],
+  setAt?: string | null,
+) {
+  let since = setAt ?? "";
+  for (const event of events)
+    if (
+      event.org_id === orgId &&
+      event.kind === "proposal_sent" &&
+      event.created_at > since
+    )
+      since = event.created_at;
+  return since;
+}
+
+/**
+ * Whether a reply came after the follow-up date was set (see
+ * followUpSince), so it no longer applies. A reply is a reply_received
+ * event or a mail tied to the lead (see mailReplies): the sorter, left to
+ * label only, ties a reply to its lead without queueing anything. With no
+ * time known for the date, no reply counts.
+ */
+export function repliedSince(
+  orgId: string,
+  events: readonly FollowUpEvent[],
+  setAt?: string | null,
+) {
+  const since = followUpSince(orgId, events, setAt);
+  if (!since) return false;
+  return events.some(
+    (event) =>
+      event.org_id === orgId &&
+      event.kind === "reply_received" &&
+      event.created_at > since,
+  );
+}
+
+/** Labels on a mail that are no answer from a person: an out-of-office, a notice, our own copy. */
+const NOT_A_REPLY = ["auto_reply", "noise", "newsletter", "internal"];
+
+/**
+ * Mail tied to a lead, as replies the follow-up rules can count: each one a
+ * reply_received at the time it arrived. Auto-replies, notices,
+ * newsletters and Studio1's own mail are left out.
+ */
+export function mailReplies(
+  mail: readonly {
+    org_id: string | null;
+    received_at: string;
+    label?: string | null;
+  }[],
+): FollowUpEvent[] {
+  return mail
+    .filter(
+      (row) =>
+        row.org_id && row.received_at && !NOT_A_REPLY.includes(row.label ?? ""),
+    )
+    .map((row) => ({
+      org_id: row.org_id as string,
+      kind: "reply_received",
+      status: "done",
+      created_at: row.received_at,
+    }));
+}
+
+/**
+ * What the daily job does with each lead it is given:
+ *   queue    the date has come: queue follow_up_due, then clear the date;
+ *   replied  a reply came after the date was set: clear the date, no event;
+ *   busy     a follow_up_due is already queued or running: leave it all;
+ *   unsent   no proposal was sent and no person set the date (a date left
+ *            from Outreach, say): leave it all, queue nothing.
+ * Leads that aren't due are left out. `events` holds the leads' events and
+ * their mail replies (mailReplies).
+ */
+export function planFollowUps(
+  leads: readonly FollowUpLead[],
+  events: readonly FollowUpEvent[],
+  today: string,
+  setAt: Readonly<Record<string, string>> = {},
+): { queue: string[]; replied: string[]; busy: string[]; unsent: string[] } {
+  const plan = {
+    queue: [] as string[],
+    replied: [] as string[],
+    busy: [] as string[],
+    unsent: [] as string[],
+  };
+  for (const lead of leads) {
+    if (!isFollowUpDue(lead, today)) continue;
+    const busy = events.some(
+      (event) =>
+        event.org_id === lead.id &&
+        event.kind === "follow_up_due" &&
+        (event.status === "queued" || event.status === "running"),
+    );
+    if (busy) plan.busy.push(lead.id);
+    else if (!followUpSince(lead.id, events, setAt[lead.id]))
+      plan.unsent.push(lead.id);
+    else if (repliedSince(lead.id, events, setAt[lead.id]))
+      plan.replied.push(lead.id);
+    else plan.queue.push(lead.id);
+  }
+  return plan;
+}
+
+/* -------------------------------------------------- from Outreach to Inbound */
+
+/** The tag a company moved over from Outreach carries. */
+export const FROM_OUTREACH_TAG = "from-outreach";
+
+/** Outreach stages a booking by a known contact moves into Inbound by itself. */
+const HAND_OFF_STAGES = ["lead", "contacted", "replied", "not_now"];
+
+/** Outreach stages a person may move into Inbound: all but won and lost. */
+const MOVABLE_STAGES = [
+  "lead",
+  "contacted",
+  "replied",
+  "call_booked",
+  "proposal",
+  "not_now",
+];
+
+type OutreachOrg = {
+  source: string | null | undefined;
+  stage: string | null | undefined;
+  client_id: string | null | undefined;
+  kind: string | null | undefined;
+};
+
+/**
+ * Whether a Cal.com booking may move an Outreach company into Inbound by
+ * itself. The booking form is filled in by anyone, so only when all hold:
+ *   - the booker's email is exactly one of the company's contacts, and of
+ *     no other company's ("emails": the address is on several companies,
+ *     so which one is meant is a person's call; never a domain match:
+ *     anyone can type an address at a company's domain, and a free-mail
+ *     address never matches a domain at all);
+ *   - it is a client prospect, not yet a client, not already inbound;
+ *   - it is early in Outreach (lead, contacted, replied, not now): a call
+ *     booked or a proposal there is a person's own conversation.
+ * Anything else changes nothing, and the founders are asked who it is.
+ */
+export function bookingHandsOff(
+  org: OutreachOrg,
+  matchedBy: "email" | "emails" | "domain",
+) {
+  return (
+    matchedBy === "email" &&
+    !isInboundSource(org.source) &&
+    !org.client_id &&
+    org.kind === "client" &&
+    HAND_OFF_STAGES.includes(org.stage ?? "")
+  );
+}
+
+/**
+ * Whether a person may move an Outreach company into Inbound: a client
+ * prospect (Inbound is for those; an influencer or partner stays in
+ * Outreach), not a client, not won or lost.
+ */
+export function canMoveToInbound(org: OutreachOrg) {
+  return (
+    !isInboundSource(org.source) &&
+    !org.client_id &&
+    org.kind === "client" &&
+    MOVABLE_STAGES.includes(org.stage ?? "")
+  );
+}
+
+/** The Inbound stage a moved company takes: its own when Inbound has it, else lead. */
+export function inboundStageFor(stage: string) {
+  return isInboundStage(stage) && stage !== "won" && stage !== "lost"
+    ? stage
+    : "lead";
+}
+
+/** The tags with one more, kept once; the others stay as they were. */
+export function withTag(tags: unknown, tag: string): string[] {
+  const kept = Array.isArray(tags)
+    ? tags.filter((item): item is string => typeof item === "string")
+    : [];
+  return kept.includes(tag) ? kept : [...kept, tag];
 }
 
 /* ----------------------------------------------------------------- thread */
@@ -492,10 +773,18 @@ function isoWhen(value: unknown) {
  *   reply_received    message
  *   lost              reason
  *   ask               ask (what the person wants, in their own words)
- * The others need nothing, but keep what they are given. `asker` is never
- * taken from here: the server sets it (see withAsker).
+ *   follow_up_due     due_on (a real "YYYY-MM-DD")
+ * The others need nothing, but keep what they are given. Two dates belong
+ * to one kind each and are dropped elsewhere: proposal_sent may carry
+ * follow_up_on (from today, IST, to 90 days on) and follow_up_due carries
+ * due_on. `asker` is never taken from here: the server sets it (see
+ * withAsker).
  */
-export function validatePayload(kind: unknown, input: unknown): PayloadResult {
+export function validatePayload(
+  kind: unknown,
+  input: unknown,
+  today = todayKey(),
+): PayloadResult {
   if (!isEventKind(kind))
     return {
       ok: false,
@@ -530,6 +819,17 @@ export function validatePayload(kind: unknown, input: unknown): PayloadResult {
     const when = isoWhen(given.call_at);
     if (!when) return { ok: false, message: "The call time isn't a date." };
     payload.call_at = when;
+  }
+  if (kind === "proposal_sent") {
+    const followUp = checkFollowUpDate(given.follow_up_on, today);
+    if (!followUp.ok) return followUp;
+    if (followUp.value) payload.follow_up_on = followUp.value;
+  }
+  if (kind === "follow_up_due") {
+    const due = typeof given.due_on === "string" ? given.due_on.trim() : "";
+    if (!isDateKey(due))
+      return { ok: false, message: "The follow-up has no due date." };
+    payload.due_on = due;
   }
   if (kind === "call_notes_added" && !payload.notes)
     return { ok: false, message: "Add the call notes first." };
@@ -593,6 +893,37 @@ export function validateSetting(key: unknown, input: unknown): SettingResult {
       return { ok: false, message: "Choose on or off for each." };
     }
     return { ok: true, value: { booking: given.booking, mail: given.mail } };
+  }
+  if (key === "caps") {
+    const runs = runsCap(given.events_per_lead_per_day);
+    if (runs === null)
+      return {
+        ok: false,
+        message: `Runs for one lead in a day must be a whole number from ${CAP_LIMITS.runsMin} to ${CAP_LIMITS.runsMax}.`,
+      };
+    const dollars = (value: unknown) =>
+      value === null || value === undefined ? null : usdCap(value);
+    const perLead = dollars(given.usd_per_lead);
+    const perMonth = dollars(given.usd_per_month);
+    const range = `from $${CAP_LIMITS.usdMin} to $${CAP_LIMITS.usdMax.toLocaleString("en-US")}, with at most two decimals, or empty for no limit`;
+    if (perLead === null && given.usd_per_lead != null)
+      return {
+        ok: false,
+        message: `Dollars for one lead must be ${range}.`,
+      };
+    if (perMonth === null && given.usd_per_month != null)
+      return {
+        ok: false,
+        message: `Dollars in a month must be ${range}.`,
+      };
+    return {
+      ok: true,
+      value: {
+        events_per_lead_per_day: runs,
+        usd_per_lead: perLead,
+        usd_per_month: perMonth,
+      },
+    };
   }
   if (
     !Array.isArray(given.rules) ||

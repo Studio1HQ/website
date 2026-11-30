@@ -7,9 +7,12 @@ import {
   WEEK_TONES,
 } from "@/components/internal/inbound/stats-week-chart";
 import { requireInbound } from "@/lib/internal/inbound/access";
+import { agentSpend, getAgentSettings } from "@/lib/internal/inbound/data";
 import { INBOUND_MIGRATION_HINT } from "@/lib/internal/inbound/schema";
 import { loadInboundStats } from "@/lib/internal/inbound/stats";
 import { percent, spanLabel } from "@/lib/internal/inbound/stats-math";
+import { usdCapLabel, usdLabel } from "@/lib/internal/inbound/wording";
+import { canSeeMoney } from "@/lib/internal/session";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Inbound stats" };
@@ -18,14 +21,73 @@ function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+/** The founders' spend tile: this month's known dollars, beside the month's limit when one is set. */
+function SpendStat({
+  usd,
+  cap,
+  partial,
+}: {
+  /** Undefined when it couldn't be read. */
+  usd: number | null | undefined;
+  cap: number | null;
+  /** More usage than was read: the amount is a floor. */
+  partial: boolean;
+}) {
+  const reached = usd != null && cap !== null && usd >= cap;
+  return (
+    <Stat
+      label="Agent spend this month"
+      accent={reached}
+      value={
+        usd === undefined ? (
+          "Not loaded"
+        ) : usd === null ? (
+          "None yet"
+        ) : (
+          <>
+            {partial ? (
+              <span className="mr-1.5 text-[14px] font-normal tracking-normal text-[var(--i-muted)]">
+                at least
+              </span>
+            ) : null}
+            {usdLabel(usd)}
+            {cap !== null ? (
+              <span className="ml-1.5 text-[14px] font-normal tracking-normal text-[var(--i-muted)]">
+                of {usdCapLabel(cap)}
+              </span>
+            ) : null}
+          </>
+        )
+      }
+      note={
+        usd === undefined
+          ? "Couldn't read the spend just now"
+          : reached
+            ? "The month's limit is reached. Raise it in Settings."
+            : usd === null
+              ? "Nothing recorded yet"
+              : cap === null
+                ? "Known cost at list prices, no monthly limit"
+                : "Known cost at list prices"
+      }
+    />
+  );
+}
+
 /**
- * Inbound in a few numbers, on one screen from lg: three tiles, then the
- * weekly chart and the stages side by side, filling the height that's left.
- * Spend per lead isn't recorded anywhere yet, so it isn't here.
+ * Inbound in a few numbers, on one screen from lg: three tiles (four for
+ * the founders, with the agent's spend), then the weekly chart and the
+ * stages side by side, filling the height that's left.
  */
 export default async function InboundStatsPage() {
-  await requireInbound();
-  const load = await loadInboundStats();
+  const staff = await requireInbound();
+  // Spend is the founders' only: nobody else's page reads it at all.
+  const founder = canSeeMoney(staff);
+  const [load, spend, settings] = await Promise.all([
+    loadInboundStats(),
+    founder ? agentSpend() : Promise.resolve(null),
+    founder ? getAgentSettings() : Promise.resolve(null),
+  ]);
   const header = (
     <PageHeader
       title="Inbound stats"
@@ -51,7 +113,12 @@ export default async function InboundStatsPage() {
     <>
       {header}
       <div className="flex flex-col gap-4 lg:h-[clamp(30rem,calc(100dvh-11.5rem),52rem)]">
-        <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-3">
+        <div
+          className={cn(
+            "grid shrink-0 grid-cols-1 gap-3",
+            founder ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3",
+          )}
+        >
           <Stat
             label="Time to a first brief"
             value={
@@ -87,6 +154,13 @@ export default async function InboundStatsPage() {
               )
             }
           />
+          {founder ? (
+            <SpendStat
+              usd={spend ? spend.monthUsd : undefined}
+              partial={spend?.monthPartial ?? false}
+              cap={settings?.caps.usd_per_month ?? null}
+            />
+          ) : null}
         </div>
 
         <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

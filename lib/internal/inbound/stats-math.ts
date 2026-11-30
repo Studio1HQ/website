@@ -191,3 +191,54 @@ export function countTicks(biggest: number): { top: number; ticks: number[] } {
     ticks: Array.from({ length: top / step + 1 }, (_, index) => index * step),
   };
 }
+
+/* ------------------------------------------------------------------ spend */
+
+/** One agent_usage row, as much of it as the pages read. */
+export type UsageRow = {
+  source: string;
+  provider: string | null;
+  calls: number | string | null;
+  /** numeric(10,4): a number, or text from some clients; null when not known. */
+  usd: number | string | null;
+};
+
+function amount(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const number = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
+
+/**
+ * The known dollars in these rows: rows with no price count as nothing.
+ * Null when no row has a price, so a page says "nothing recorded" rather
+ * than $0.00.
+ */
+export function sumKnownUsd(rows: readonly Pick<UsageRow, "usd">[]) {
+  let total = 0;
+  let known = false;
+  for (const row of rows) {
+    const usd = amount(row.usd);
+    if (usd === null) continue;
+    known = true;
+    total += usd;
+  }
+  return known ? Math.round(total * 10_000) / 10_000 : null;
+}
+
+/** Calls to each search provider, most first (then by name). */
+export function searchCallsByProvider(
+  rows: readonly Pick<UsageRow, "source" | "provider" | "calls">[],
+): { provider: string; calls: number }[] {
+  const calls = new Map<string, number>();
+  for (const row of rows) {
+    if (row.source !== "search") continue;
+    const provider = (row.provider ?? "").trim() || "unknown";
+    const count = amount(row.calls) ?? 0;
+    calls.set(provider, (calls.get(provider) ?? 0) + Math.round(count));
+  }
+  return [...calls]
+    .map(([provider, count]) => ({ provider, calls: count }))
+    .filter((item) => item.calls > 0)
+    .sort((a, b) => b.calls - a.calls || a.provider.localeCompare(b.provider));
+}

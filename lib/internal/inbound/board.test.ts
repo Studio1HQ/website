@@ -173,6 +173,17 @@ describe("the board helpers", () => {
       expect(whoHasTheBall(latest("failed"), "lead").detail).toBe("");
     });
 
+    it("says a limit's refusal as a plain sentence", () => {
+      expect(
+        whoHasTheBall(
+          latest("failed", { error: "spend cap reached for this month" }),
+          "lead",
+        ).detail,
+      ).toBe(
+        "The agent has reached this month's spending limit. A founder can raise the limit on the Settings page.",
+      );
+    });
+
     it("is quiet when a step is done and nothing waits", () => {
       expect(whoHasTheBall(latest("done"), "lead")).toEqual({
         tone: "quiet",

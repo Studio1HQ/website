@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  eventKindLabel,
+  failureText,
+  fileKindLabel,
   fileSize,
   fitOf,
   httpUrl,
+  providerLabel,
   queuedBy,
   shortError,
   statusLine,
+  usdCapLabel,
+  usdLabel,
 } from "@/lib/internal/inbound/wording";
 import { slidesUrl, toAgentFile } from "@/lib/internal/inbound/schema";
 
@@ -122,5 +128,63 @@ describe("a file's link to its editable copy", () => {
     ])
       expect(slidesUrl(value)).toBeNull();
     expect(toAgentFile({}).open_url).toBeNull();
+  });
+});
+
+describe("words for follow-ups, lookups and limits", () => {
+  it("names the two new kinds, the proposal file and the daily job", () => {
+    expect(eventKindLabel("follow_up_due")).toBe("Follow-up was due");
+    expect(eventKindLabel("refresh_profile")).toBe(
+      "Looked the company up again",
+    );
+    expect(fileKindLabel("proposal")).toBe("Proposal");
+    expect(queuedBy("cron:follow-up")).toBe("The follow-up date");
+  });
+
+  it("turns the worker's limit refusals into plain sentences", () => {
+    expect(failureText("daily cap reached for this lead")).toBe(
+      "This lead has reached its limit of runs for today. Try again tomorrow.",
+    );
+    for (const error of [
+      "spend cap reached for this lead",
+      "spend cap reached for this month",
+    ]) {
+      expect(failureText(error)).toMatch(
+        /^[A-Z].*spending limit\. A founder can raise the limit on the Settings page\.$/,
+      );
+    }
+    // Case, spacing and a closing full stop don't matter; anything else is kept as written.
+    expect(failureText("  Spend cap reached for this month. ")).toBe(
+      failureText("spend cap reached for this month"),
+    );
+    expect(failureText("the sandbox timed out")).toBe("the sandbox timed out");
+    expect(failureText("")).toBe("");
+  });
+
+  it("shows the plain sentence on a card too", () => {
+    expect(
+      statusLine(
+        latest({ status: "failed", error: "daily cap reached for this lead" }),
+        "lead",
+      ),
+    ).toBe(
+      "Failed: This lead has reached its limit of runs for today. Try again tomorrow.",
+    );
+  });
+
+  it("writes dollars plainly, and never a run as free", () => {
+    expect(usdLabel(1.2)).toBe("$1.20");
+    expect(usdLabel(1204.5)).toBe("$1,204.50");
+    expect(usdLabel(0.004)).toBe("under $0.01");
+    expect(usdLabel(0)).toBe("$0.00");
+    expect(usdCapLabel(200)).toBe("$200");
+    expect(usdCapLabel(12.5)).toBe("$12.50");
+  });
+
+  it("names search providers as people write them", () => {
+    expect(providerLabel("brightdata")).toBe("Bright Data");
+    expect(providerLabel("github")).toBe("GitHub");
+    expect(providerLabel("newone")).toBe("newone");
+    expect(providerLabel(" ")).toBe("Unknown");
   });
 });

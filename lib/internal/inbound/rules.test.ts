@@ -1,25 +1,46 @@
 import { describe, expect, it } from "vitest";
 import {
+  FROM_OUTREACH_TAG,
+  bookingHandsOff,
   boardColumn,
   bookingMovesStage,
+  canMoveToInbound,
   canQueue,
+  checkFollowUpDate,
   cleanMail,
+  clearsFollowUp,
   companyDomainFromEmail,
+  defaultFollowUp,
+  followUpSince,
   headerValue,
+  inboundStageFor,
+  isFollowUpDue,
   isInboundLead,
+  isSideRun,
   keptHeaders,
+  mailReplies,
   mailCutoff,
   nameFromDomain,
   oneLineText,
+  planFollowUps,
   plainText,
   queueableEvents,
+  repliedSince,
   threadIdFor,
   validatePayload,
   stageAfter,
   withAsker,
+  withTag,
   validateSetting,
   visibleColumns,
+  type FollowUpEvent,
+  type FollowUpLead,
 } from "@/lib/internal/inbound/rules";
+import {
+  DEFAULT_SETTINGS,
+  toAgentSettings,
+  toLeadOrg,
+} from "@/lib/internal/inbound/schema";
 
 const at = (n: number) => `2026-11-2${n}T10:00:00Z`;
 
@@ -455,5 +476,466 @@ describe("settings", () => {
     });
     expect(validateSetting("house_rules", { rules: "no" }).ok).toBe(false);
     expect(validateSetting("other", {}).ok).toBe(false);
+  });
+});
+
+/* Follow-ups, looking a company up again, limits, and companies moving
+   over from Outreach. */
+
+const TODAY = "2026-11-30";
+
+describe("the two new kinds", () => {
+  it("looks a company up again at any open stage, never once it is won or lost", () => {
+    for (const stage of ["lead", "replied", "call_booked", "proposal"])
+      expect(canQueue(stage, "refresh_profile")).toBe(true);
+    for (const stage of ["won", "lost", "contacted", "not_now", ""])
+      expect(canQueue(stage, "refresh_profile")).toBe(false);
+  });
+
+  it("takes a follow-up only at Proposal", () => {
+    expect(queueableEvents("proposal")).toContain("follow_up_due");
+    for (const stage of ["lead", "replied", "call_booked", "won", "lost"])
+      expect(canQueue(stage, "follow_up_due")).toBe(false);
+  });
+
+  it("treats only the lookup as a side run", () => {
+    expect(isSideRun("refresh_profile")).toBe(true);
+    for (const kind of ["lead_created", "follow_up_due", "ask", "won"])
+      expect(isSideRun(kind)).toBe(false);
+  });
+
+  it("neither moves the lead's stage or its board column", () => {
+    expect(stageAfter("refresh_profile")).toBeNull();
+    expect(stageAfter("follow_up_due")).toBeNull();
+    const brief = {
+      kind: "lead_created",
+      status: "done",
+      created_at: "2026-11-01T00:00:00Z",
+    } as const;
+    for (const kind of ["refresh_profile", "follow_up_due"] as const) {
+      const later = {
+        kind,
+        status: "failed",
+        created_at: "2026-11-02T00:00:00Z",
+      } as const;
+      expect(boardColumn("replied", [brief, later])).toBe("brief_ready");
+      expect(boardColumn("proposal", [brief, later])).toBe("proposal");
+    }
+  });
+
+  it("needs nothing to look a company up again, and keeps no stray dates", () => {
+    expect(
+      validatePayload(
+        "refresh_profile",
+        { follow_up_on: "2026-12-05", due_on: "2026-12-01" },
+        TODAY,
+      ),
+    ).toEqual({ ok: true, payload: {} });
+  });
+
+  it("needs a real due date for a follow-up", () => {
+    expect(
+      validatePayload("follow_up_due", { due_on: "2026-11-30" }, TODAY),
+    ).toEqual({ ok: true, payload: { due_on: "2026-11-30" } });
+    for (const due_on of [undefined, "", "2026-02-30", "30 Nov", 20261130])
+      expect(validatePayload("follow_up_due", { due_on }, TODAY).ok).toBe(
+        false,
+      );
+  });
+});
+
+describe("the follow-up date", () => {
+  it("starts 5 days on, and takes today up to 90 days on", () => {
+    expect(defaultFollowUp(TODAY)).toBe("2026-12-05");
+    expect(checkFollowUpDate("2026-11-30", TODAY)).toEqual({
+      ok: true,
+      value: "2026-11-30",
+    });
+    expect(checkFollowUpDate("2027-02-28", TODAY)).toEqual({
+      ok: true,
+      value: "2027-02-28",
+    });
+    expect(checkFollowUpDate("2027-03-01", TODAY).ok).toBe(false);
+    expect(checkFollowUpDate("2026-11-29", TODAY).ok).toBe(false);
+  });
+
+  it("is none when left empty, and refuses anything that isn't a real day", () => {
+    for (const empty of [undefined, null, ""])
+      expect(checkFollowUpDate(empty, TODAY)).toEqual({
+        ok: true,
+        value: null,
+      });
+    for (const bad of ["2026-12-32", "2026-13-01", "5 Dec", 5, {}, "2026-12-5"])
+      expect(checkFollowUpDate(bad, TODAY).ok).toBe(false);
+  });
+
+  it("rides on Proposal sent only", () => {
+    expect(
+      validatePayload("proposal_sent", { follow_up_on: "2026-12-05" }, TODAY),
+    ).toEqual({ ok: true, payload: { follow_up_on: "2026-12-05" } });
+    expect(validatePayload("proposal_sent", {}, TODAY)).toEqual({
+      ok: true,
+      payload: {},
+    });
+    expect(
+      validatePayload("proposal_sent", { follow_up_on: "2026-11-01" }, TODAY)
+        .ok,
+    ).toBe(false);
+    expect(
+      validatePayload(
+        "ask",
+        { ask: "Shorter deck", follow_up_on: "2026-12-05" },
+        TODAY,
+      ),
+    ).toEqual({ ok: true, payload: { ask: "Shorter deck" } });
+  });
+
+  it("goes once they reply, or the lead is won or lost", () => {
+    for (const kind of ["reply_received", "won", "lost"] as const)
+      expect(clearsFollowUp(kind)).toBe(true);
+    for (const kind of [
+      "proposal_sent",
+      "follow_up_due",
+      "refresh_profile",
+      "ask",
+    ] as const)
+      expect(clearsFollowUp(kind)).toBe(false);
+  });
+
+  it("is read from the lead as a real day, or not at all", () => {
+    expect(toLeadOrg({ follow_up_on: "2026-12-05" }).follow_up_on).toBe(
+      "2026-12-05",
+    );
+    for (const value of [null, undefined, "", "2026-02-30", 5])
+      expect(toLeadOrg({ follow_up_on: value }).follow_up_on).toBeNull();
+  });
+});
+
+const lead = (over: Partial<FollowUpLead> = {}): FollowUpLead => ({
+  id: "a",
+  stage: "proposal",
+  source: "inbound_call",
+  follow_up_on: TODAY,
+  ...over,
+});
+const ev = (over: Partial<FollowUpEvent>): FollowUpEvent => ({
+  org_id: "a",
+  kind: "proposal_sent",
+  status: "done",
+  created_at: "2026-11-25T10:00:00Z",
+  ...over,
+});
+
+describe("which follow-ups are due", () => {
+  it("is an inbound lead at Proposal dated today or earlier (IST)", () => {
+    expect(isFollowUpDue(lead(), TODAY)).toBe(true);
+    expect(isFollowUpDue(lead({ follow_up_on: "2026-11-20" }), TODAY)).toBe(
+      true,
+    );
+    expect(isFollowUpDue(lead({ follow_up_on: "2026-12-01" }), TODAY)).toBe(
+      false,
+    );
+    expect(isFollowUpDue(lead({ follow_up_on: null }), TODAY)).toBe(false);
+    expect(isFollowUpDue(lead({ stage: "won" }), TODAY)).toBe(false);
+    expect(isFollowUpDue(lead({ stage: "call_booked" }), TODAY)).toBe(false);
+    expect(isFollowUpDue(lead({ source: "outbound" }), TODAY)).toBe(false);
+  });
+
+  const sent = (org_id: string) =>
+    ev({ org_id, kind: "proposal_sent", created_at: "2026-11-25T10:00:00Z" });
+
+  it("queues the due ones and leaves the rest out", () => {
+    const leads = [
+      lead({ id: "a" }),
+      lead({ id: "b", follow_up_on: "2026-12-01" }),
+      lead({ id: "c", stage: "lost" }),
+      lead({ id: "d", follow_up_on: "2026-11-02" }),
+    ];
+    const events = ["a", "b", "c", "d"].map(sent);
+    expect(planFollowUps(leads, events, TODAY)).toEqual({
+      queue: ["a", "d"],
+      replied: [],
+      busy: [],
+      unsent: [],
+    });
+  });
+
+  it("leaves a lead alone while a follow-up is already queued or running", () => {
+    for (const status of ["queued", "running"]) {
+      const events = [sent("a"), ev({ kind: "follow_up_due", status })];
+      expect(planFollowUps([lead()], events, TODAY)).toEqual({
+        queue: [],
+        replied: [],
+        busy: ["a"],
+        unsent: [],
+      });
+    }
+    // A finished or failed one doesn't hold the next one back.
+    for (const status of ["done", "failed", "cancelled"]) {
+      const events = [sent("a"), ev({ kind: "follow_up_due", status })];
+      expect(planFollowUps([lead()], events, TODAY).queue).toEqual(["a"]);
+    }
+  });
+
+  it("drops the follow-up when they replied after the proposal", () => {
+    const events = [
+      ev({ kind: "proposal_sent", created_at: "2026-11-25T10:00:00Z" }),
+      ev({ kind: "reply_received", created_at: "2026-11-27T10:00:00Z" }),
+    ];
+    expect(repliedSince("a", events)).toBe(true);
+    expect(planFollowUps([lead()], events, TODAY)).toEqual({
+      queue: [],
+      replied: ["a"],
+      busy: [],
+      unsent: [],
+    });
+  });
+
+  it("counts mail tied to the lead after the proposal as a reply", () => {
+    const replies = mailReplies([
+      { org_id: "a", received_at: "2026-11-27T10:00:00Z", label: "" },
+    ]);
+    expect(
+      planFollowUps([lead()], [sent("a"), ...replies], TODAY).replied,
+    ).toEqual(["a"]);
+    // Mail that came before the proposal doesn't count.
+    const before = mailReplies([
+      { org_id: "a", received_at: "2026-11-20T10:00:00Z", label: "lead" },
+    ]);
+    expect(
+      planFollowUps([lead()], [sent("a"), ...before], TODAY).queue,
+    ).toEqual(["a"]);
+  });
+
+  it("never counts an auto-reply, a notice, a newsletter or our own mail", () => {
+    const at = "2026-11-27T10:00:00Z";
+    expect(
+      mailReplies([
+        { org_id: "a", received_at: at, label: "auto_reply" },
+        { org_id: "a", received_at: at, label: "noise" },
+        { org_id: "a", received_at: at, label: "newsletter" },
+        { org_id: "a", received_at: at, label: "internal" },
+        { org_id: null, received_at: at, label: "" },
+        { org_id: "a", received_at: "", label: "" },
+      ]),
+    ).toEqual([]);
+    expect(
+      mailReplies([
+        { org_id: "a", received_at: at, label: "existing_lead" },
+        { org_id: "b", received_at: at },
+      ]),
+    ).toEqual([
+      { org_id: "a", kind: "reply_received", status: "done", created_at: at },
+      { org_id: "b", kind: "reply_received", status: "done", created_at: at },
+    ]);
+  });
+
+  it("keeps it when the reply came before the proposal, or for another lead", () => {
+    const events = [
+      ev({ kind: "reply_received", created_at: "2026-11-20T10:00:00Z" }),
+      ev({ kind: "proposal_sent", created_at: "2026-11-25T10:00:00Z" }),
+      ev({
+        org_id: "b",
+        kind: "reply_received",
+        created_at: "2026-11-28T10:00:00Z",
+      }),
+    ];
+    expect(planFollowUps([lead()], events, TODAY).queue).toEqual(["a"]);
+  });
+
+  it("keeps a date a person set again after the reply", () => {
+    const events = [
+      ev({ kind: "proposal_sent", created_at: "2026-11-25T10:00:00Z" }),
+      ev({ kind: "reply_received", created_at: "2026-11-27T10:00:00Z" }),
+    ];
+    expect(
+      planFollowUps([lead()], events, TODAY, { a: "2026-11-28T09:00:00Z" })
+        .queue,
+    ).toEqual(["a"]);
+    // Set before the reply: the reply still wins.
+    expect(
+      planFollowUps([lead()], events, TODAY, { a: "2026-11-26T09:00:00Z" })
+        .replied,
+    ).toEqual(["a"]);
+  });
+
+  it("leaves a date with no proposal behind it alone, unless a person set it", () => {
+    // A date left from Outreach: no "Proposal sent", nobody set it here.
+    const events = [ev({ kind: "reply_received" })];
+    expect(followUpSince("a", events)).toBe("");
+    expect(repliedSince("a", events)).toBe(false);
+    expect(planFollowUps([lead()], events, TODAY)).toEqual({
+      queue: [],
+      replied: [],
+      busy: [],
+      unsent: ["a"],
+    });
+    expect(
+      planFollowUps([lead()], [], TODAY, { a: "2026-11-28T09:00:00Z" }).queue,
+    ).toEqual(["a"]);
+  });
+});
+
+describe("moving a company over from Outreach", () => {
+  const prospect = {
+    source: "outbound",
+    stage: "contacted",
+    client_id: null,
+    kind: "client",
+  };
+
+  it("lets a booking move it only on an exact contact email of this company alone", () => {
+    expect(bookingHandsOff(prospect, "email")).toBe(true);
+    expect(bookingHandsOff(prospect, "emails")).toBe(false);
+    expect(bookingHandsOff(prospect, "domain")).toBe(false);
+  });
+
+  it("only from early Outreach stages", () => {
+    for (const stage of ["lead", "contacted", "replied", "not_now"])
+      expect(bookingHandsOff({ ...prospect, stage }, "email")).toBe(true);
+    for (const stage of ["call_booked", "proposal", "won", "lost", "", null])
+      expect(bookingHandsOff({ ...prospect, stage }, "email")).toBe(false);
+  });
+
+  it("never for a client, a company already inbound, or one that isn't a client prospect", () => {
+    expect(bookingHandsOff({ ...prospect, client_id: "c1" }, "email")).toBe(
+      false,
+    );
+    for (const source of ["inbound_call", "inbound_email"])
+      expect(bookingHandsOff({ ...prospect, source }, "email")).toBe(false);
+    for (const kind of ["influencer", "partner", "other", null])
+      expect(bookingHandsOff({ ...prospect, kind }, "email")).toBe(false);
+  });
+
+  it("lets a person move any open company that isn't a client", () => {
+    for (const stage of [
+      "lead",
+      "contacted",
+      "replied",
+      "call_booked",
+      "proposal",
+      "not_now",
+    ])
+      expect(canMoveToInbound({ ...prospect, stage })).toBe(true);
+    for (const stage of ["won", "lost", ""])
+      expect(canMoveToInbound({ ...prospect, stage })).toBe(false);
+    expect(canMoveToInbound({ ...prospect, client_id: "c1" })).toBe(false);
+    expect(canMoveToInbound({ ...prospect, source: "inbound_email" })).toBe(
+      false,
+    );
+    expect(canMoveToInbound({ ...prospect, source: null })).toBe(true);
+    for (const kind of ["influencer", "partner", "other", null, undefined])
+      expect(canMoveToInbound({ ...prospect, kind })).toBe(false);
+  });
+
+  it("keeps the stage when Inbound has it, else starts as a lead", () => {
+    expect(inboundStageFor("replied")).toBe("replied");
+    expect(inboundStageFor("call_booked")).toBe("call_booked");
+    expect(inboundStageFor("proposal")).toBe("proposal");
+    expect(inboundStageFor("lead")).toBe("lead");
+    expect(inboundStageFor("contacted")).toBe("lead");
+    expect(inboundStageFor("not_now")).toBe("lead");
+    expect(inboundStageFor("won")).toBe("lead");
+  });
+
+  it("adds the tag once and keeps the others", () => {
+    expect(withTag(["devtools"], FROM_OUTREACH_TAG)).toEqual([
+      "devtools",
+      "from-outreach",
+    ]);
+    expect(withTag(["from-outreach", "x"], FROM_OUTREACH_TAG)).toEqual([
+      "from-outreach",
+      "x",
+    ]);
+    expect(withTag(null, FROM_OUTREACH_TAG)).toEqual(["from-outreach"]);
+    expect(withTag(["a", 3, null], FROM_OUTREACH_TAG)).toEqual([
+      "a",
+      "from-outreach",
+    ]);
+  });
+});
+
+describe("limits", () => {
+  const caps = (over: Record<string, unknown>) =>
+    validateSetting("caps", {
+      events_per_lead_per_day: 6,
+      usd_per_lead: null,
+      usd_per_month: null,
+      ...over,
+    });
+
+  it("takes runs from 1 to 50 and dollars from 1 to 10,000, or none", () => {
+    expect(caps({})).toEqual({
+      ok: true,
+      value: {
+        events_per_lead_per_day: 6,
+        usd_per_lead: null,
+        usd_per_month: null,
+      },
+    });
+    expect(
+      caps({
+        events_per_lead_per_day: 50,
+        usd_per_lead: 12.5,
+        usd_per_month: 10_000,
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        events_per_lead_per_day: 50,
+        usd_per_lead: 12.5,
+        usd_per_month: 10_000,
+      },
+    });
+    expect(caps({ usd_per_lead: undefined }).ok).toBe(true);
+  });
+
+  it("refuses runs out of range or not whole", () => {
+    for (const runs of [0, 51, 2.5, "6", null, undefined, Number.NaN])
+      expect(caps({ events_per_lead_per_day: runs }).ok).toBe(false);
+  });
+
+  it("refuses dollars out of range, with more than two decimals, or not a number", () => {
+    for (const usd of [0, 0.99, 10_000.01, 1.005, "20", Number.NaN, -5]) {
+      expect(caps({ usd_per_lead: usd }).ok).toBe(false);
+      expect(caps({ usd_per_month: usd }).ok).toBe(false);
+    }
+  });
+
+  it("reads 6 runs and no dollar limits when nothing is stored, and ignores odd values", () => {
+    expect(toAgentSettings([]).caps).toEqual(DEFAULT_SETTINGS.caps);
+    expect(DEFAULT_SETTINGS.caps).toEqual({
+      events_per_lead_per_day: 6,
+      usd_per_lead: null,
+      usd_per_month: null,
+    });
+    expect(
+      toAgentSettings([
+        {
+          key: "caps",
+          value: {
+            events_per_lead_per_day: 3,
+            usd_per_lead: 25,
+            usd_per_month: 200.5,
+          },
+        },
+      ]).caps,
+    ).toEqual({
+      events_per_lead_per_day: 3,
+      usd_per_lead: 25,
+      usd_per_month: 200.5,
+    });
+    expect(
+      toAgentSettings([
+        {
+          key: "caps",
+          value: {
+            events_per_lead_per_day: 999,
+            usd_per_lead: "lots",
+            usd_per_month: 0,
+          },
+        },
+      ]).caps,
+    ).toEqual(DEFAULT_SETTINGS.caps);
   });
 });

@@ -11,6 +11,10 @@
       "schedule": "45 21 * * *"
     },
     {
+      "path": "/api/cron/inbound-follow-ups",
+      "schedule": "0 22 * * *"
+    },
+    {
       "path": "/api/cron/client-cycles",
       "schedule": "35 18 * * *"
     },

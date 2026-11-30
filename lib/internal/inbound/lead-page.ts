@@ -8,8 +8,13 @@ import {
 } from "@/lib/internal/inbound/schema";
 import {
   canQueue,
+  followUpSince,
+  isInboundSource,
+  isSideRun,
   normalizeEmail,
   queueableEvents,
+  repliedSince,
+  type FollowUpEvent,
 } from "@/lib/internal/inbound/rules";
 import {
   FIT_LABELS,
@@ -22,6 +27,7 @@ import {
 /** The events the lead page asks for (the same list inbound/actions.ts allows). */
 export const ASKABLE_KINDS: readonly EventKind[] = [
   "lead_created",
+  "refresh_profile",
   "call_notes_added",
   "founder_answers",
   "ask",
@@ -30,11 +36,24 @@ export const ASKABLE_KINDS: readonly EventKind[] = [
   "lost",
 ];
 
-/** The newest finished event: the "Next" panel reads its lists. */
+/**
+ * The events "Try again" takes: those, and a follow-up the daily job
+ * queued (never a button of its own).
+ */
+export const RETRYABLE_KINDS: readonly EventKind[] = [
+  ...ASKABLE_KINDS,
+  "follow_up_due",
+];
+
+/**
+ * The newest finished event: the "Next" panel reads its lists. A lookup of
+ * the company (isSideRun) has no lists of its own, so it never hides the
+ * last real result's.
+ */
 export function latestDone(events: readonly AgentEvent[]): AgentEvent | null {
   let best: AgentEvent | null = null;
   for (const event of events) {
-    if (event.status !== "done") continue;
+    if (event.status !== "done" || isSideRun(event.kind)) continue;
     if (
       !best ||
       Date.parse(event.finished_at ?? event.created_at) >
@@ -69,7 +88,7 @@ export function canRetry(
   isFounder: boolean,
 ): boolean {
   if (event.status !== "failed") return false;
-  if (!ASKABLE_KINDS.includes(event.kind)) return false;
+  if (!RETRYABLE_KINDS.includes(event.kind)) return false;
   if (event.kind === "founder_answers" && !isFounder) return false;
   return canQueue(stage, event.kind);
 }
@@ -111,6 +130,9 @@ export type LeadStep =
  * button (everything else this stage allows sits in the More menu):
  *   the newest run failed and can be tried again: Try again;
  *   the agent is working: nothing, wait for it;
+ * (a lookup of the company, isSideRun, is left out of both: a failed one
+ * is tried again from its own timeline line, and one that is running holds
+ * nothing up);
  *   the agent is waiting on the founders: Answer the agent (founders only);
  *   never researched: Run the research;
  *   call booked: Add call notes, or Mark proposal sent once the call is done.
@@ -122,8 +144,9 @@ export function nextStep(input: {
   events: readonly AgentEvent[];
   isFounder: boolean;
 }): LeadStep {
-  const { stage, column, events, isFounder } = input;
+  const { stage, column, isFounder } = input;
   if (!queueableEvents(stage).length) return null;
+  const events = input.events.filter((event) => !isSideRun(event.kind));
   const newest = newestEvent(events);
   if (newest && canRetry(newest, stage, isFounder))
     return { type: "retry", event: newest };
@@ -140,6 +163,32 @@ export function nextStep(input: {
       kind: column === "call_done" ? "proposal_sent" : "call_notes_added",
     };
   return null;
+}
+
+/**
+ * The follow-up date to show on a lead at Proposal, by the daily job's own
+ * rules (planFollowUps): its date, unless it wasn't set for a proposal
+ * (no "Proposal sent" and no person set it) or a reply has come since it
+ * was set; the job drafts nothing for those. `events` are the lead's
+ * events and its mail replies (mailReplies); `setAt` is when a person last
+ * changed the date, from the audit trail, if known. Null when there is
+ * nothing to show.
+ */
+export function pendingFollowUp(
+  org: {
+    id: string;
+    stage: string;
+    source: string;
+    follow_up_on: string | null;
+  },
+  events: readonly Pick<FollowUpEvent, "kind" | "status" | "created_at">[],
+  setAt?: string | null,
+): string | null {
+  if (org.stage !== "proposal" || !org.follow_up_on) return null;
+  if (!isInboundSource(org.source)) return null;
+  const mine = events.map((event) => ({ ...event, org_id: org.id }));
+  if (!followUpSince(org.id, mine, setAt)) return null;
+  return repliedSince(org.id, mine, setAt) ? null : org.follow_up_on;
 }
 
 /* ---------------------------------------------------------------- header */
@@ -271,13 +320,14 @@ export function groupFiles(files: readonly AgentFile[]): FileGroup[] {
   return [...groups].map(([name, versions]) => ({ name, versions }));
 }
 
-/** Decks first (what goes to the lead), then briefs, then anything else. */
+/** Decks first (what goes to the lead), then a proposal, briefs, anything else. */
 const FILE_ORDER: Record<FileKind, number> = {
   deck_pdf: 0,
   deck_pptx: 1,
-  brief: 2,
-  other: 3,
-  outline: 4,
+  proposal: 2,
+  brief: 3,
+  other: 4,
+  outline: 5,
 };
 
 /** Kinds only the agent works from: listed after the rest, folded. */
@@ -293,8 +343,8 @@ export function sortedFiles(files: readonly AgentFile[]): {
 } {
   const groups = groupFiles(files).sort(
     (a, b) =>
-      (FILE_ORDER[a.versions[0].kind] ?? 3) -
-      (FILE_ORDER[b.versions[0].kind] ?? 3),
+      (FILE_ORDER[a.versions[0].kind] ?? FILE_ORDER.other) -
+      (FILE_ORDER[b.versions[0].kind] ?? FILE_ORDER.other),
   );
   const working = (group: FileGroup) =>
     WORKING_KINDS.includes(group.versions[0].kind);

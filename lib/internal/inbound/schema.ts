@@ -35,6 +35,11 @@ export const EVENT_KINDS = [
   "won",
   "lost",
   "ask",
+  // Queued by the daily job (app/api/cron/inbound-follow-ups) when a
+  // proposal's follow-up date comes with no reply: never a button.
+  "follow_up_due",
+  // Look the company up again: About, Funding and Why fit are replaced.
+  "refresh_profile",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
@@ -59,6 +64,10 @@ export const PAYLOAD_KEYS = [
   "source",
   "ask",
   "asker",
+  /** proposal_sent: the follow-up date set with it, "YYYY-MM-DD". */
+  "follow_up_on",
+  /** follow_up_due: the date the follow-up was due, "YYYY-MM-DD". */
+  "due_on",
 ] as const;
 export type PayloadKey = (typeof PAYLOAD_KEYS)[number];
 export type EventPayload = Partial<Record<PayloadKey, string>>;
@@ -68,6 +77,7 @@ export const FILE_KINDS = [
   "deck_pdf",
   "deck_pptx",
   "outline",
+  "proposal",
   "other",
 ] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
@@ -124,18 +134,48 @@ export type AgentSettings = {
   sorter: { apply: boolean };
   auto_start: { booking: boolean; mail: boolean };
   house_rules: { rules: string[] };
+  /**
+   * Limits the worker checks before a run starts. Null dollar caps mean no
+   * limit. Spend is known dollars at list prices (agent_usage); a month is
+   * the calendar month in IST.
+   */
+  caps: {
+    /** Runs for one lead in one day, 1 to 50. */
+    events_per_lead_per_day: number;
+    /** Dollars for one lead, all time, 1 to 10,000; null for no limit. */
+    usd_per_lead: number | null;
+    /** Dollars for all leads in a calendar month; null for no limit. */
+    usd_per_month: number | null;
+  };
 };
 export type SettingKey = keyof AgentSettings;
 export const SETTING_KEYS: readonly SettingKey[] = [
   "sorter",
   "auto_start",
   "house_rules",
+  "caps",
 ];
+
+/** The runs-per-day limit when none is set (the worker uses the same). */
+export const DEFAULT_RUNS_PER_DAY = 6;
+
+/** The bounds validateSetting holds the limits to. */
+export const CAP_LIMITS = {
+  runsMin: 1,
+  runsMax: 50,
+  usdMin: 1,
+  usdMax: 10_000,
+} as const;
 
 export const DEFAULT_SETTINGS: AgentSettings = {
   sorter: { apply: false },
   auto_start: { booking: true, mail: false },
   house_rules: { rules: [] },
+  caps: {
+    events_per_lead_per_day: DEFAULT_RUNS_PER_DAY,
+    usd_per_lead: null,
+    usd_per_month: null,
+  },
 };
 
 /* ------------------------------------------------------------------ rows */
@@ -158,11 +198,13 @@ export type LeadOrg = {
   why_fit: string;
   conflict: string;
   client_id: string | null;
+  /** The day to follow up a sent proposal ("YYYY-MM-DD", IST), if one is set. */
+  follow_up_on: string | null;
 };
 
 /** The columns read for a lead: never est_value, currency or notes. */
 export const LEAD_COLUMNS =
-  "id,created_at,updated_at,name,website,domain,stage,source,owner,next_step,interest,about,funding,why_fit,conflict,client_id";
+  "id,created_at,updated_at,name,website,domain,stage,source,owner,next_step,interest,about,funding,why_fit,conflict,client_id,follow_up_on";
 
 export type LeadContact = {
   id: string;
@@ -271,6 +313,37 @@ function textOrNull(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
+/** A real calendar day as "YYYY-MM-DD", or null. */
+function dateKeyOrNull(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+    ? value
+    : null;
+}
+
+/**
+ * A dollar cap as stored: a number from 1 to 10,000 with at most two
+ * decimals, else null (no limit). Shared by the page and the setting check.
+ */
+export function usdCap(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  if (value < CAP_LIMITS.usdMin || value > CAP_LIMITS.usdMax) return null;
+  return Math.abs(Math.round(value * 100) - value * 100) < 1e-6 ? value : null;
+}
+
+/** A runs-per-day cap as stored: a whole number from 1 to 50, else null. */
+export function runsCap(value: unknown): number | null {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= CAP_LIMITS.runsMin &&
+    value <= CAP_LIMITS.runsMax
+    ? value
+    : null;
+}
+
 function list(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
@@ -303,6 +376,7 @@ export function toLeadOrg(row: Record<string, unknown>): LeadOrg {
     why_fit: text(row.why_fit),
     conflict: text(row.conflict),
     client_id: textOrNull(row.client_id),
+    follow_up_on: dateKeyOrNull(row.follow_up_on),
   };
 }
 
@@ -445,6 +519,12 @@ export function toAgentSettings(
     }
     if (row.key === "house_rules")
       settings.house_rules.rules = list(given.rules);
+    if (row.key === "caps") {
+      settings.caps.events_per_lead_per_day =
+        runsCap(given.events_per_lead_per_day) ?? DEFAULT_RUNS_PER_DAY;
+      settings.caps.usd_per_lead = usdCap(given.usd_per_lead);
+      settings.caps.usd_per_month = usdCap(given.usd_per_month);
+    }
   }
   return settings;
 }

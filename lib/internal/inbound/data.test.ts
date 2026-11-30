@@ -12,15 +12,21 @@ vi.mock("@/lib/internal/team/audit", () => ({ audit: vi.fn(async () => {}) }));
 const { db } = await import("@/lib/internal/team/test-db");
 const {
   agentActivity,
+  agentSpend,
   createInboundLead,
+  listInboundLeads,
   getInboundFile,
   heldMailCount,
+  moveOrgToInbound,
+  queueDueFollowUps,
   queueEvent,
   resolveHeldMail,
   setFileApproval,
+  setLeadFollowUp,
   upsertLeadFromBooking,
 } = await import("@/lib/internal/inbound/data");
 const { audit } = await import("@/lib/internal/team/audit");
+const { addDays, todayKey } = await import("@/lib/internal/community/schema");
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const booking = {
@@ -135,12 +141,13 @@ describe("a booking and the company it names", () => {
   });
 
   for (const source of ["outbound", "client", "manual", null]) {
-    it(`changes nothing for a company whose source is ${String(source)}`, async () => {
+    it(`changes nothing for a company whose source is ${String(source)}, matched by its domain only`, async () => {
       db.add("outreach_orgs", {
         id: ORG,
         name: "Prospect",
         domain: "prospect.example",
         stage: "contacted",
+        kind: "client",
         source,
       });
       const before = everything();
@@ -150,14 +157,14 @@ describe("a booking and the company it names", () => {
         orgId: ORG,
         created: false,
         queued: false,
-        needsPerson: { orgId: ORG, orgName: "Prospect" },
+        needsPerson: { orgId: ORG, orgName: "Prospect", movable: true },
       });
       // No org write (stage, source, anything), no contact, no event.
       expect(everything()).toEqual(before);
     });
   }
 
-  it("treats a contact match on a non-inbound company the same way", async () => {
+  it("treats a contact match on a company that isn't a client prospect the same way", async () => {
     db.add("outreach_orgs", {
       id: ORG,
       name: "Other Co",
@@ -507,5 +514,703 @@ describe("a person asking the agent for something", () => {
     expect(result.ok).toBe(true);
     expect(db.rows("agent_events")).toHaveLength(1);
     expect(db.rows("outreach_orgs")[0]).toMatchObject({ stage: "proposal" });
+  });
+});
+
+/* ----------------------------------------- follow-ups, hand-off and spend */
+
+const STAFF = { email: "sam@studio1hq.com" };
+
+describe("the follow-up date on Proposal sent", () => {
+  const add = (over: Record<string, unknown> = {}) =>
+    db.add("outreach_orgs", {
+      id: ORG,
+      name: "Acme",
+      stage: "call_booked",
+      source: "inbound_call",
+      follow_up_on: null,
+      ...over,
+    });
+
+  it("is saved on the lead with the stage, and carried in the payload", async () => {
+    add();
+    const day = addDays(todayKey(), 5);
+    const result = await queueEvent(
+      ORG,
+      "proposal_sent",
+      { follow_up_on: day },
+      STAFF.email,
+    );
+    expect(result.ok).toBe(true);
+    expect(db.rows("outreach_orgs")[0]).toMatchObject({
+      stage: "proposal",
+      follow_up_on: day,
+    });
+    expect(db.rows("agent_events")[0].payload).toEqual({ follow_up_on: day });
+  });
+
+  it("clears an older date when left empty, and refuses a past one", async () => {
+    add({ stage: "proposal", follow_up_on: "2026-01-01" });
+    expect(
+      (
+        await queueEvent(
+          ORG,
+          "proposal_sent",
+          { follow_up_on: addDays(todayKey(), -1) },
+          STAFF.email,
+        )
+      ).ok,
+    ).toBe(false);
+    expect(db.rows("agent_events")).toHaveLength(0);
+    await queueEvent(ORG, "proposal_sent", {}, STAFF.email);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBeNull();
+  });
+
+  for (const kind of ["won", "lost"] as const) {
+    it(`goes when the lead is marked ${kind}`, async () => {
+      add({ stage: "proposal", follow_up_on: addDays(todayKey(), 3) });
+      await queueEvent(
+        ORG,
+        kind,
+        kind === "lost" ? { reason: "no budget" } : {},
+        STAFF.email,
+      );
+      expect(db.rows("outreach_orgs")[0]).toMatchObject({
+        stage: kind,
+        follow_up_on: null,
+      });
+    });
+  }
+
+  it("goes when a reply is queued", async () => {
+    add({ stage: "proposal", follow_up_on: addDays(todayKey(), 3) });
+    await queueEvent(ORG, "reply_received", { message: "Thanks" }, "sorter");
+    expect(db.rows("outreach_orgs")[0]).toMatchObject({
+      stage: "proposal",
+      follow_up_on: null,
+    });
+  });
+
+  it("can be changed or cleared at Proposal only, and is audited", async () => {
+    add({ stage: "proposal", follow_up_on: addDays(todayKey(), 3) });
+    vi.mocked(audit).mockClear();
+    const day = addDays(todayKey(), 10);
+    expect((await setLeadFollowUp(ORG, day, STAFF)).ok).toBe(true);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBe(day);
+    expect(audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        area: "inbound",
+        action: "set follow-up",
+        subject: ORG,
+      }),
+    );
+    expect((await setLeadFollowUp(ORG, "", STAFF)).ok).toBe(true);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBeNull();
+    expect((await setLeadFollowUp(ORG, "2020-01-01", STAFF)).ok).toBe(false);
+    db.rows("outreach_orgs")[0].stage = "call_booked";
+    expect((await setLeadFollowUp(ORG, day, STAFF)).ok).toBe(false);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBeNull();
+  });
+
+  it("is never set on a company that isn't inbound", async () => {
+    add({ stage: "proposal", source: "outbound" });
+    const result = await setLeadFollowUp(ORG, addDays(todayKey(), 2), STAFF);
+    expect(result.ok).toBe(false);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBeNull();
+  });
+});
+
+describe("the daily follow-up job", () => {
+  const NOW = new Date("2026-11-30T05:00:00Z");
+  const TODAY = "2026-11-30";
+  const due = (id: string, over: Record<string, unknown> = {}) =>
+    db.add("outreach_orgs", {
+      id,
+      name: `Lead ${id.slice(0, 4)}`,
+      stage: "proposal",
+      source: "inbound_email",
+      follow_up_on: TODAY,
+      ...over,
+    });
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+  const sent = (org_id: string, created_at = "2026-11-25T10:00:00Z") =>
+    db.add("agent_events", {
+      org_id,
+      kind: "proposal_sent",
+      status: "done",
+      created_at,
+    });
+
+  it("queues one follow-up per due lead, clears its date, and does nothing the second time", async () => {
+    due(A);
+    due(B, { follow_up_on: "2026-12-01" });
+    sent(A);
+    sent(B);
+    const first = await queueDueFollowUps(NOW);
+    expect(first).toMatchObject({ ok: true, cleared: 0, failed: 0 });
+    expect(first.ok && first.queued).toEqual([{ id: A, name: "Lead aaaa" }]);
+    const queued = () =>
+      db.rows("agent_events").filter((row) => row.kind === "follow_up_due");
+    expect(queued()).toHaveLength(1);
+    expect(queued()[0]).toMatchObject({
+      org_id: A,
+      kind: "follow_up_due",
+      status: "queued",
+      created_by: "cron:follow-up",
+      payload: { due_on: TODAY },
+    });
+    const [a, b] = db.rows("outreach_orgs");
+    expect(a.follow_up_on).toBeNull();
+    expect(a.stage).toBe("proposal");
+    expect(b.follow_up_on).toBe("2026-12-01");
+
+    const second = await queueDueFollowUps(NOW);
+    expect(second.ok && second.queued).toEqual([]);
+    expect(queued()).toHaveLength(1);
+  });
+
+  it("clears the date without a follow-up when they replied by mail the sorter only filed", async () => {
+    due(A);
+    sent(A);
+    db.add(
+      "inbound_mail",
+      {
+        org_id: A,
+        received_at: "2026-11-20T10:00:00Z",
+        label: "lead",
+      },
+      {
+        org_id: A,
+        received_at: "2026-11-26T10:00:00Z",
+        label: "auto_reply",
+      },
+    );
+    // Only mail before the proposal and an auto-reply: still due.
+    const first = await queueDueFollowUps(NOW);
+    expect(first.ok && first.queued.map((lead) => lead.id)).toEqual([A]);
+
+    db.reset();
+    due(A);
+    sent(A);
+    db.add("inbound_mail", {
+      org_id: A,
+      received_at: "2026-11-27T10:00:00Z",
+      label: "existing_lead",
+    });
+    const run = await queueDueFollowUps(NOW);
+    expect(run).toMatchObject({ ok: true, queued: [], cleared: 1 });
+    expect(
+      db.rows("agent_events").filter((row) => row.kind === "follow_up_due"),
+    ).toHaveLength(0);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBeNull();
+  });
+
+  it("leaves a date with no proposal behind it alone, and queues nothing", async () => {
+    due(A, { follow_up_on: "2026-11-01" });
+    const run = await queueDueFollowUps(NOW);
+    expect(run).toMatchObject({ ok: true, queued: [], skipped: 1 });
+    expect(db.rows("agent_events")).toHaveLength(0);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBe("2026-11-01");
+  });
+
+  it("queues a date a person set at Proposal even with no proposal on file", async () => {
+    due(A);
+    db.add("team_audit", {
+      area: "inbound",
+      action: "set follow-up",
+      subject: A,
+      created_at: "2026-11-28T09:00:00Z",
+    });
+    const run = await queueDueFollowUps(NOW);
+    expect(run.ok && run.queued.map((lead) => lead.id)).toEqual([A]);
+  });
+
+  it("leaves a lead whose follow-up is already queued or running, date and all", async () => {
+    due(A, { follow_up_on: "2026-11-28" });
+    sent(A);
+    db.add("agent_events", {
+      org_id: A,
+      kind: "follow_up_due",
+      status: "running",
+      created_at: "2026-11-29T22:00:00Z",
+    });
+    const run = await queueDueFollowUps(NOW);
+    expect(run).toMatchObject({ ok: true, queued: [], skipped: 1 });
+    expect(db.rows("agent_events")).toHaveLength(2);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBe("2026-11-28");
+  });
+
+  it("clears the date without a follow-up when they replied after the proposal", async () => {
+    due(A);
+    db.add(
+      "agent_events",
+      {
+        org_id: A,
+        kind: "proposal_sent",
+        status: "done",
+        created_at: "2026-11-25T10:00:00Z",
+      },
+      {
+        org_id: A,
+        kind: "reply_received",
+        status: "done",
+        created_at: "2026-11-27T10:00:00Z",
+      },
+    );
+    const run = await queueDueFollowUps(NOW);
+    expect(run).toMatchObject({ ok: true, queued: [], cleared: 1 });
+    expect(db.rows("agent_events")).toHaveLength(2);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBeNull();
+  });
+
+  it("still queues it when a person set the date again after the reply", async () => {
+    due(A);
+    db.add(
+      "agent_events",
+      {
+        org_id: A,
+        kind: "proposal_sent",
+        status: "done",
+        created_at: "2026-11-25T10:00:00Z",
+      },
+      {
+        org_id: A,
+        kind: "reply_received",
+        status: "done",
+        created_at: "2026-11-27T10:00:00Z",
+      },
+    );
+    db.add("team_audit", {
+      area: "inbound",
+      action: "set follow-up",
+      subject: A,
+      created_at: "2026-11-28T09:00:00Z",
+    });
+    const run = await queueDueFollowUps(NOW);
+    expect(run.ok && run.queued.map((lead) => lead.id)).toEqual([A]);
+  });
+
+  it("never touches a company that isn't inbound or isn't at Proposal", async () => {
+    due(A, { source: "outbound" });
+    due(B, { stage: "call_booked" });
+    const before = structuredClone(db.rows("outreach_orgs"));
+    const run = await queueDueFollowUps(NOW);
+    expect(run.ok && run.queued).toEqual([]);
+    expect(db.rows("agent_events")).toHaveLength(0);
+    expect(db.rows("outreach_orgs")).toEqual(before);
+  });
+
+  it("fails as a whole, changing nothing, when the leads can't be read", async () => {
+    due(A);
+    db.fail("outreach_orgs");
+    expect((await queueDueFollowUps(NOW)).ok).toBe(false);
+    db.fail("outreach_orgs", false);
+    expect(db.rows("outreach_orgs")[0].follow_up_on).toBe(TODAY);
+    expect(db.rows("agent_events")).toHaveLength(0);
+  });
+});
+
+describe("an Outreach prospect booking a call", () => {
+  const prospect = (over: Record<string, unknown> = {}) => {
+    db.add("outreach_orgs", {
+      id: ORG,
+      name: "Prospect",
+      domain: "prospect.example",
+      website: "https://prospect.example",
+      kind: "client",
+      stage: "contacted",
+      source: "outbound",
+      owner: "amitesh@studio1hq.com",
+      client_id: null,
+      tags: ["devtools"],
+      follow_up_on: "2026-11-01",
+      ...over,
+    });
+    db.add("outreach_contacts", {
+      org_id: ORG,
+      email: "mallory@prospect.example",
+      name: "Mallory",
+    });
+  };
+
+  beforeEach(() => vi.mocked(audit).mockClear());
+
+  it("moves into Inbound when the booker is exactly one of its contacts", async () => {
+    prospect();
+    const before = everything();
+    const result = await upsertLeadFromBooking(booking);
+    expect(result).toEqual({
+      ok: true,
+      orgId: ORG,
+      created: false,
+      queued: true,
+      movedFromOutreach: { orgId: ORG, orgName: "Prospect" },
+    });
+    const after = everything();
+    expect(after.orgs[0]).toMatchObject({
+      source: "inbound_call",
+      stage: "call_booked",
+      tags: ["devtools", "from-outreach"],
+      // Outreach's own reminder date goes: it isn't a proposal's follow-up.
+      follow_up_on: null,
+      updated_by: "webhook:cal",
+    });
+    // Nothing else about the company changes, and no contact is added.
+    const {
+      source: _s,
+      stage: _st,
+      tags: _t,
+      follow_up_on: _f,
+      updated_by: _u,
+      updated_at: _a,
+      ...rest
+    } = after.orgs[0];
+    const {
+      source: _s0,
+      stage: _st0,
+      tags: _t0,
+      follow_up_on: _f0,
+      ...restBefore
+    } = before.orgs[0];
+    expect(rest).toEqual(restBefore);
+    expect(after.contacts).toEqual(before.contacts);
+    expect(after.events).toHaveLength(1);
+    expect(after.events[0]).toMatchObject({
+      org_id: ORG,
+      kind: "lead_created",
+      created_by: "webhook:cal",
+      payload: expect.objectContaining({
+        source: "inbound_call",
+        call_at: booking.startTime,
+      }),
+    });
+    expect(audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actor: "webhook:cal",
+        area: "inbound",
+        action: "moved from outreach",
+        subject: ORG,
+        detail: expect.objectContaining({
+          from_source: "outbound",
+          from_stage: "contacted",
+        }),
+      }),
+    );
+  });
+
+  it("moves but waits for a person when bookings don't start the agent", async () => {
+    prospect({ stage: "not_now" });
+    db.add("agent_settings", {
+      key: "auto_start",
+      value: { booking: false, mail: false },
+    });
+    const result = await upsertLeadFromBooking(booking);
+    expect(result).toMatchObject({ ok: true, queued: false });
+    expect(result.ok && result.movedFromOutreach).toBeTruthy();
+    expect(db.rows("agent_events")).toHaveLength(0);
+    expect(db.rows("outreach_orgs")[0].stage).toBe("call_booked");
+  });
+
+  it("changes nothing when the address is a contact on two companies", async () => {
+    prospect();
+    const OTHER = "33333333-3333-4333-8333-333333333333";
+    db.add("outreach_orgs", {
+      id: OTHER,
+      name: "Other Co",
+      domain: "other.example",
+      kind: "client",
+      stage: "lead",
+      source: "outbound",
+      client_id: null,
+    });
+    db.add("outreach_contacts", {
+      org_id: OTHER,
+      email: "mallory@prospect.example",
+      name: "Mallory again",
+      created_at: "2099-01-01T00:00:00Z",
+    });
+    const before = everything();
+    const result = await upsertLeadFromBooking(booking);
+    expect(result).toMatchObject({
+      ok: true,
+      queued: false,
+      needsPerson: { orgId: ORG, movable: true },
+    });
+    expect(everything()).toEqual(before);
+  });
+
+  it("still moves when the address is on the same company twice", async () => {
+    prospect();
+    db.add("outreach_contacts", {
+      org_id: ORG,
+      email: "mallory@prospect.example",
+      name: "Mallory (copy)",
+    });
+    const result = await upsertLeadFromBooking(booking);
+    expect(result.ok && result.movedFromOutreach).toEqual({
+      orgId: ORG,
+      orgName: "Prospect",
+    });
+  });
+
+  it("keeps the move and its notice when starting the agent fails afterwards", async () => {
+    prospect();
+    db.fail("agent_events");
+    const result = await upsertLeadFromBooking(booking);
+    db.fail("agent_events", false);
+    expect(result).toEqual({
+      ok: true,
+      orgId: ORG,
+      created: false,
+      queued: false,
+      movedFromOutreach: { orgId: ORG, orgName: "Prospect" },
+    });
+    expect(db.rows("outreach_orgs")[0]).toMatchObject({
+      source: "inbound_call",
+      stage: "call_booked",
+    });
+  });
+
+  it("changes nothing when only the domain matched", async () => {
+    prospect();
+    db.rows("outreach_contacts")[0].email = "someone-else@prospect.example";
+    const before = everything();
+    const result = await upsertLeadFromBooking(booking);
+    expect(result).toMatchObject({
+      ok: true,
+      queued: false,
+      needsPerson: { orgId: ORG, orgName: "Prospect", movable: true },
+    });
+    expect(result).not.toHaveProperty("movedFromOutreach");
+    expect(everything()).toEqual(before);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  const unmoved: [string, Record<string, unknown>, boolean][] = [
+    ["a client", { client_id: "c1" }, false],
+    ["won", { stage: "won" }, false],
+    ["lost", { stage: "lost" }, false],
+    ["at call booked in Outreach", { stage: "call_booked" }, true],
+    ["at proposal in Outreach", { stage: "proposal" }, true],
+    ["an influencer, not a client prospect", { kind: "influencer" }, false],
+  ];
+  for (const [what, over, movable] of unmoved) {
+    it(`changes nothing for a contact's booking when the company is ${what}`, async () => {
+      prospect(over);
+      const before = everything();
+      const result = await upsertLeadFromBooking(booking);
+      expect(result).toMatchObject({
+        ok: true,
+        queued: false,
+        needsPerson: { orgId: ORG, movable },
+      });
+      expect(everything()).toEqual(before);
+    });
+  }
+});
+
+describe("moving a company into Inbound by hand", () => {
+  const add = (over: Record<string, unknown> = {}) =>
+    db.add("outreach_orgs", {
+      id: ORG,
+      name: "Prospect",
+      kind: "client",
+      stage: "contacted",
+      source: "referral",
+      client_id: null,
+      tags: [],
+      follow_up_on: "2026-11-01",
+      ...over,
+    });
+
+  beforeEach(() => vi.mocked(audit).mockClear());
+
+  it("moves an open prospect in as a lead, tags it and audits it", async () => {
+    add();
+    const result = await moveOrgToInbound(ORG, STAFF);
+    expect(result).toMatchObject({ ok: true, id: ORG });
+    expect(db.rows("outreach_orgs")[0]).toMatchObject({
+      source: "inbound_call",
+      stage: "lead",
+      tags: ["from-outreach"],
+      follow_up_on: null,
+      updated_by: STAFF.email,
+    });
+    expect(db.rows("agent_events")).toHaveLength(0);
+    expect(audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actor: STAFF.email,
+        area: "inbound",
+        action: "moved to inbound",
+        subject: ORG,
+        detail: {
+          from_source: "referral",
+          from_stage: "contacted",
+          stage_after: "lead",
+        },
+      }),
+    );
+  });
+
+  it("keeps a stage Inbound has", async () => {
+    add({ stage: "proposal" });
+    await moveOrgToInbound(ORG, STAFF);
+    expect(db.rows("outreach_orgs")[0].stage).toBe("proposal");
+  });
+
+  const refused: [string, Record<string, unknown>][] = [
+    ["a client", { client_id: "c1" }],
+    ["won", { stage: "won" }],
+    ["lost", { stage: "lost" }],
+    ["already inbound", { source: "inbound_email", stage: "lead" }],
+    ["an influencer", { kind: "influencer" }],
+    ["a partner", { kind: "partner" }],
+    ["of no kind", { kind: null }],
+  ];
+  for (const [what, over] of refused) {
+    it(`refuses a company that is ${what}, and changes nothing`, async () => {
+      add(over);
+      const before = structuredClone(db.rows("outreach_orgs"));
+      expect((await moveOrgToInbound(ORG, STAFF)).ok).toBe(false);
+      expect(db.rows("outreach_orgs")).toEqual(before);
+      expect(audit).not.toHaveBeenCalled();
+    });
+  }
+
+  it("refuses an id that isn't there", async () => {
+    expect((await moveOrgToInbound(ORG, STAFF)).ok).toBe(false);
+    expect((await moveOrgToInbound("nope", STAFF)).ok).toBe(false);
+  });
+});
+
+describe("what the agent spent", () => {
+  const OTHER = "22222222-2222-4222-8222-222222222222";
+  const NOW = new Date("2026-11-30T05:00:00Z");
+
+  it("adds this month's known dollars, counts search calls, and one lead's all time", async () => {
+    db.add(
+      "agent_usage",
+      {
+        org_id: ORG,
+        source: "model",
+        provider: "",
+        calls: 3,
+        usd: 0.8,
+        created_at: "2026-11-10T00:00:00Z",
+      },
+      {
+        org_id: ORG,
+        source: "search",
+        provider: "olostep",
+        calls: 12,
+        usd: null,
+        created_at: "2026-11-10T00:00:00Z",
+      },
+      {
+        org_id: ORG,
+        source: "model",
+        provider: "",
+        calls: 3,
+        usd: 1.5,
+        created_at: "2026-10-20T00:00:00Z",
+      },
+      {
+        org_id: OTHER,
+        source: "model",
+        provider: "",
+        calls: 1,
+        usd: "0.25",
+        created_at: "2026-11-29T00:00:00Z",
+      },
+    );
+    expect(await agentSpend({ orgId: ORG, now: NOW })).toEqual({
+      monthUsd: 1.05,
+      searchCalls: [{ provider: "olostep", calls: 12 }],
+      leadUsd: 2.3,
+      monthPartial: false,
+      leadPartial: false,
+    });
+  });
+
+  it("reads every page, and says when it stopped short", async () => {
+    for (let n = 0; n < 5; n += 1)
+      db.add("agent_usage", {
+        id: `00000000-0000-4000-8000-00000000000${n}`,
+        org_id: ORG,
+        source: "model",
+        provider: "",
+        calls: 1,
+        usd: 1,
+        created_at: "2026-11-10T00:00:00Z",
+      });
+    // Pages of 2: three pages hold all five.
+    expect(
+      await agentSpend({ orgId: ORG, now: NOW, pageSize: 2, maxPages: 3 }),
+    ).toMatchObject({
+      monthUsd: 5,
+      leadUsd: 5,
+      monthPartial: false,
+      leadPartial: false,
+    });
+    // Two pages of 2: four rows read, and the totals say so.
+    expect(
+      await agentSpend({ orgId: ORG, now: NOW, pageSize: 2, maxPages: 2 }),
+    ).toMatchObject({
+      monthUsd: 4,
+      leadUsd: 4,
+      monthPartial: true,
+      leadPartial: true,
+    });
+  });
+
+  it("says nothing is recorded, not zero, before anything is", async () => {
+    expect(await agentSpend({ orgId: ORG, now: NOW })).toEqual({
+      monthUsd: null,
+      searchCalls: [],
+      leadUsd: null,
+      monthPartial: false,
+      leadPartial: false,
+    });
+  });
+
+  it("is null when it can't be read", async () => {
+    db.fail("agent_usage");
+    expect(await agentSpend({ now: NOW })).toBeNull();
+  });
+});
+
+describe("the board's status for a lead", () => {
+  it("never comes from a lookup of the company", async () => {
+    db.add("outreach_orgs", {
+      id: ORG,
+      name: "Acme",
+      stage: "call_booked",
+      source: "inbound_call",
+    });
+    db.add(
+      "agent_events",
+      {
+        org_id: ORG,
+        kind: "lead_created",
+        status: "done",
+        created_at: "2026-11-27T10:00:00Z",
+        waiting_items: ["Pilot price"],
+      },
+      {
+        org_id: ORG,
+        kind: "refresh_profile",
+        status: "failed",
+        error: "enrichment is switched off",
+        created_at: "2026-11-28T10:00:00Z",
+      },
+    );
+    const cards = await listInboundLeads();
+    expect(cards.ok && cards.value[0].latest).toMatchObject({
+      kind: "lead_created",
+      status: "done",
+      waiting: 1,
+    });
   });
 });

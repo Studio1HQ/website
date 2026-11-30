@@ -6,11 +6,14 @@ import {
   approveFile as approveFileAction,
   askAgent as askAgentAction,
   retryEvent as retryEventAction,
+  setFollowUp as setFollowUpAction,
 } from "@/app/internal/(dashboard)/inbound/actions";
 import {
   ArrowClockwise,
+  CalendarBlank,
   CaretDown,
   ChatText,
+  Globe,
   MagnifyingGlass,
   NotePencil,
   PaperPlaneTilt,
@@ -31,13 +34,19 @@ import {
   menuItemClass,
   textareaClass,
 } from "@/components/internal/ui";
-import { queueableEvents } from "@/lib/internal/inbound/rules";
+import { todayKey } from "@/lib/internal/community/schema";
+import {
+  defaultFollowUp,
+  latestFollowUp,
+  queueableEvents,
+} from "@/lib/internal/inbound/rules";
 import type { EventKind } from "@/lib/internal/inbound/schema";
 import { cn } from "@/lib/utils";
 
 const askAgent = guarded(askAgentAction);
 const retryEvent = guarded(retryEventAction);
 const approveFile = guarded(approveFileAction);
+const setFollowUp = guarded(setFollowUpAction);
 
 type Action = {
   kind: EventKind;
@@ -57,6 +66,8 @@ type Action = {
     /** The most it takes; the server cuts at the same length. */
     max?: number;
   };
+  /** A follow-up date it carries: filled in with 5 days on, and can be cleared. */
+  followUp?: boolean;
   founderOnly?: boolean;
 };
 
@@ -69,6 +80,15 @@ const ACTIONS: Action[] = [
       "The agent looks into this company again and rebuilds its brief. This replaces nothing: earlier files stay as older versions.",
     submitLabel: "Run it again",
     icon: <MagnifyingGlass size={14} />,
+  },
+  {
+    kind: "refresh_profile",
+    label: "Look the company up again",
+    title: "Look the company up again",
+    description:
+      "The agent looks the company up again on the web. About, Funding and Why fit on this page are replaced by what it finds, even where they were already filled in. What they asked for stays as it is. If it finds nothing, nothing changes.",
+    submitLabel: "Look it up again",
+    icon: <Globe size={14} />,
   },
   {
     kind: "call_notes_added",
@@ -120,6 +140,7 @@ const ACTIONS: Action[] = [
       "Use this once the proposal has gone to them. The lead moves to Proposal. Nothing is sent from here.",
     submitLabel: "Yes, it was sent",
     icon: <PaperPlaneTilt size={14} />,
+    followUp: true,
   },
   {
     kind: "won",
@@ -188,6 +209,7 @@ function ActionDialog({
   onOpenChange?: (open: boolean) => void;
 }) {
   const [value, setValue] = useState("");
+  const [day, setDay] = useState(() => defaultFollowUp());
   const { field } = action;
   return (
     <FormDialog
@@ -198,11 +220,18 @@ function ActionDialog({
       description={action.description}
       submitLabel={action.submitLabel}
       disabled={Boolean(field) && !value.trim()}
-      onOpen={() => setValue("")}
+      onOpen={() => {
+        setValue("");
+        setDay(defaultFollowUp());
+      }}
       submit={() =>
-        askAgent(orgId, action.kind, field ? { [field.key]: value } : {})
+        askAgent(orgId, action.kind, {
+          ...(field ? { [field.key]: value } : {}),
+          ...(action.followUp && day ? { follow_up_on: day } : {}),
+        })
       }
     >
+      {action.followUp ? <FollowUpField value={day} onChange={setDay} /> : null}
       {field ? (
         <LabelledField label={field.label} hint={field.hint}>
           {field.multiline ? (
@@ -226,6 +255,78 @@ function ActionDialog({
           )}
         </LabelledField>
       ) : null}
+    </FormDialog>
+  );
+}
+
+/**
+ * The follow-up date: a day from today to 90 days on, and a way to have
+ * none. Empty means no follow-up.
+ */
+function FollowUpField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const today = todayKey();
+  return (
+    <LabelledField
+      label="Follow up on"
+      hint={
+        value
+          ? "If they haven't replied by then, the agent drafts a short follow-up for you to send."
+          : "No follow-up. Pick a date to have the agent draft one."
+      }
+    >
+      <span className="flex items-center gap-2">
+        <input
+          type="date"
+          value={value}
+          min={today}
+          max={latestFollowUp(today)}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(inputClass(), "w-auto min-w-0 flex-1 sm:flex-none")}
+        />
+        {value ? (
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            className={buttonClass("ghost", "sm")}
+          >
+            No follow-up
+          </button>
+        ) : null}
+      </span>
+    </LabelledField>
+  );
+}
+
+/** Changes or clears the follow-up date of a lead already at Proposal. */
+function FollowUpDialog({
+  orgId,
+  current,
+  onOpenChange,
+}: {
+  orgId: string;
+  current: string | null;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [day, setDay] = useState(() =>
+    current && current >= todayKey() ? current : defaultFollowUp(),
+  );
+  return (
+    <FormDialog
+      open
+      onOpenChange={onOpenChange}
+      title={current ? "Change the follow-up date" : "Set a follow-up date"}
+      description="Pick another day, or no follow-up at all. The lead stays at Proposal, and nothing is sent by itself."
+      submitLabel={day ? "Save the date" : "Save, with no follow-up"}
+      disabled={!day && !current}
+      submit={() => setFollowUp(orgId, day)}
+    >
+      <FollowUpField value={day} onChange={setDay} />
     </FormDialog>
   );
 }
@@ -271,6 +372,7 @@ export function LeadMoreMenu({
   isFounder,
   researched,
   except,
+  followUpOn = null,
 }: {
   orgId: string;
   stage: string;
@@ -278,30 +380,33 @@ export function LeadMoreMenu({
   researched: boolean;
   /** The main button's action, already on the page. */
   except?: EventKind | null;
+  /** The lead's follow-up date, for the item that changes it at Proposal. */
+  followUpOn?: string | null;
 }) {
   // A new round each time, so the form opens empty.
   const [chosen, setChosen] = useState<{
-    kind: EventKind;
+    kind: EventKind | "follow_up";
     round: number;
   } | null>(null);
+  const choose = (kind: EventKind | "follow_up") =>
+    setChosen((last) => ({ kind, round: (last?.round ?? 0) + 1 }));
   const actions = allowedActions(stage, isFounder, researched).filter(
     (action) => action.kind !== except,
   );
-  if (!actions.length) return null;
+  const datable = stage === "proposal";
+  if (!actions.length && !datable) return null;
   const quiet = actions.filter((action) => !action.danger);
   const danger = actions.filter((action) => action.danger);
+  // The follow-up date sits with "Mark proposal sent", before Mark won.
+  const wonAt = quiet.findIndex((action) => action.kind === "won");
+  const dateAt = wonAt === -1 ? quiet.length : wonAt;
   const open = chosen
     ? actions.find((action) => action.kind === chosen.kind)
     : undefined;
   const item = (action: Action) => (
     <Menu.Item
       key={action.kind}
-      onSelect={() =>
-        setChosen((last) => ({
-          kind: action.kind,
-          round: (last?.round ?? 0) + 1,
-        }))
-      }
+      onSelect={() => choose(action.kind)}
       className={cn(
         menuItemClass,
         "[&>svg]:shrink-0",
@@ -323,8 +428,23 @@ export function LeadMoreMenu({
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content align="end" sideOffset={6} className={menuContentClass}>
-            {quiet.map(item)}
-            {quiet.length && danger.length ? (
+            {quiet.slice(0, dateAt).map(item)}
+            {datable ? (
+              <Menu.Item
+                onSelect={() => choose("follow_up")}
+                className={cn(
+                  menuItemClass,
+                  "[&>svg]:shrink-0 [&>svg]:text-[var(--i-muted)]",
+                )}
+              >
+                <CalendarBlank size={14} />
+                {followUpOn
+                  ? "Change the follow-up date"
+                  : "Set a follow-up date"}
+              </Menu.Item>
+            ) : null}
+            {quiet.slice(dateAt).map(item)}
+            {(quiet.length || datable) && danger.length ? (
               <Menu.Separator className="-mx-1 my-1 h-px bg-[var(--i-line)]" />
             ) : null}
             {danger.map(item)}
@@ -337,6 +457,15 @@ export function LeadMoreMenu({
           orgId={orgId}
           action={open}
           open
+          onOpenChange={(next) => {
+            if (!next) setChosen(null);
+          }}
+        />
+      ) : chosen?.kind === "follow_up" ? (
+        <FollowUpDialog
+          key={chosen.round}
+          orgId={orgId}
+          current={followUpOn}
           onOpenChange={(next) => {
             if (!next) setChosen(null);
           }}

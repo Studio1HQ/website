@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ASKABLE_KINDS,
+  RETRYABLE_KINDS,
   askedFor,
   cameInBy,
   canRetry,
@@ -12,12 +14,14 @@ import {
   mailtoHref,
   newestEvent,
   nextStep,
+  pendingFollowUp,
   runState,
   runSummary,
   sortedFiles,
   waitingItems,
   wasResearched,
 } from "@/lib/internal/inbound/lead-page";
+import { mailReplies } from "@/lib/internal/inbound/rules";
 import type { AgentEvent, AgentFile } from "@/lib/internal/inbound/schema";
 
 const event = (over: Partial<AgentEvent>): AgentEvent => ({
@@ -355,5 +359,158 @@ describe("lead page words", () => {
       line: "",
       fold: "",
     });
+  });
+});
+
+describe("follow-ups, lookups and proposals on the lead page", () => {
+  it("offers looking the company up again, never a follow-up of its own", () => {
+    expect(ASKABLE_KINDS).toContain("refresh_profile");
+    expect(ASKABLE_KINDS).not.toContain("follow_up_due");
+    expect(RETRYABLE_KINDS).toContain("follow_up_due");
+  });
+
+  it("tries a failed follow-up again at Proposal only", () => {
+    const failed = event({ kind: "follow_up_due", status: "failed" });
+    expect(canRetry(failed, "proposal", false)).toBe(true);
+    expect(canRetry(failed, "won", true)).toBe(false);
+    expect(canRetry(failed, "call_booked", true)).toBe(false);
+    expect(
+      canRetry(
+        event({ kind: "refresh_profile", status: "failed" }),
+        "replied",
+        false,
+      ),
+    ).toBe(true);
+  });
+
+  it("makes Try again the main button for a failed follow-up", () => {
+    const failed = event({
+      id: "f",
+      kind: "follow_up_due",
+      status: "failed",
+      created_at: "2026-11-28T10:00:00Z",
+    });
+    expect(
+      nextStep({
+        stage: "proposal",
+        column: "proposal",
+        events: [failed, event({})],
+        isFounder: false,
+      }),
+    ).toEqual({ type: "retry", event: failed });
+  });
+
+  it("lists a proposal with the main files, after the decks and before the brief", () => {
+    const { main, working } = sortedFiles([
+      file({ id: "1", name: "brief.pdf", kind: "brief" }),
+      file({ id: "2", name: "proposal.pdf", kind: "proposal" }),
+      file({ id: "3", name: "deck.pptx", kind: "deck_pptx" }),
+      file({ id: "4", name: "deck.pdf", kind: "deck_pdf" }),
+      file({ id: "5", name: "outline.json", kind: "outline" }),
+    ]);
+    expect(main.map((group) => group.name)).toEqual([
+      "deck.pdf",
+      "deck.pptx",
+      "proposal.pdf",
+      "brief.pdf",
+    ]);
+    expect(working.map((group) => group.name)).toEqual(["outline.json"]);
+  });
+
+  it("shows the follow-up date only at Proposal, and not once they replied", () => {
+    const org = {
+      id: "o",
+      stage: "proposal",
+      source: "inbound_call",
+      follow_up_on: "2026-12-05",
+    };
+    const sent = event({
+      kind: "proposal_sent",
+      created_at: "2026-11-25T10:00:00Z",
+    });
+    const reply = event({
+      kind: "reply_received",
+      created_at: "2026-11-27T10:00:00Z",
+    });
+    expect(pendingFollowUp(org, [sent])).toBe("2026-12-05");
+    expect(pendingFollowUp(org, [reply, sent])).toBeNull();
+    // Set again by a person after the reply: shown.
+    expect(pendingFollowUp(org, [reply, sent], "2026-11-28T10:00:00Z")).toBe(
+      "2026-12-05",
+    );
+    expect(pendingFollowUp({ ...org, stage: "won" }, [sent])).toBeNull();
+    expect(pendingFollowUp({ ...org, follow_up_on: null }, [sent])).toBeNull();
+    expect(pendingFollowUp({ ...org, source: "outbound" }, [sent])).toBeNull();
+  });
+
+  it("agrees with the daily job on mail replies and dates with no proposal", () => {
+    const org = {
+      id: "o",
+      stage: "proposal",
+      source: "inbound_email",
+      follow_up_on: "2026-12-05",
+    };
+    const sent = event({
+      kind: "proposal_sent",
+      created_at: "2026-11-25T10:00:00Z",
+    });
+    const mail = mailReplies([
+      { org_id: "o", received_at: "2026-11-26T08:00:00Z", label: "" },
+    ]);
+    expect(pendingFollowUp(org, [sent, ...mail])).toBeNull();
+    // A date left over from Outreach: nothing will fire, so nothing shows.
+    expect(pendingFollowUp(org, [])).toBeNull();
+    // Unless a person set it here.
+    expect(pendingFollowUp(org, [], "2026-11-28T10:00:00Z")).toBe("2026-12-05");
+  });
+});
+
+describe("a lookup of the company is never the latest result", () => {
+  const brief = event({
+    id: "brief",
+    kind: "lead_created",
+    created_at: "2026-11-27T10:00:00Z",
+    finished_at: "2026-11-27T10:05:00Z",
+    waiting_items: ["Pilot price"],
+    next_items: ["Final proposal"],
+  });
+  const lookup = (over: Partial<AgentEvent>) =>
+    event({
+      id: "lookup",
+      kind: "refresh_profile",
+      created_at: "2026-11-28T10:00:00Z",
+      finished_at: "2026-11-28T10:01:00Z",
+      ...over,
+    });
+
+  it("keeps what the agent waits on and what is next after a lookup", () => {
+    const events = [lookup({}), brief];
+    expect(latestDone(events)?.id).toBe("brief");
+    expect(waitingItems(events)).toEqual(["Pilot price"]);
+    expect(
+      nextStep({
+        stage: "call_booked",
+        column: "brief_ready",
+        events,
+        isFounder: true,
+      }),
+    ).toEqual({ type: "ask", kind: "founder_answers" });
+  });
+
+  it("never makes a failed lookup the main button, and a running one holds nothing up", () => {
+    for (const status of ["failed", "running", "queued"] as const) {
+      expect(
+        nextStep({
+          stage: "call_booked",
+          column: "brief_ready",
+          events: [lookup({ status, finished_at: null }), brief],
+          isFounder: true,
+        }),
+      ).toEqual({ type: "ask", kind: "founder_answers" });
+    }
+    // Its own timeline line still offers Try again.
+    expect(canRetry(lookup({ status: "failed" }), "call_booked", false)).toBe(
+      true,
+    );
   });
 });

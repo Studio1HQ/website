@@ -7,6 +7,8 @@ import {
   median,
   monthStartIso,
   percent,
+  searchCallsByProvider,
+  sumKnownUsd,
   spanLabel,
   stageCounts,
   weekKeys,
@@ -152,5 +154,47 @@ describe("chart axis", () => {
       ticks: [0, 50, 100, 150, 200],
     });
     expect(countTicks(Number.NaN)).toEqual({ top: 1, ticks: [0, 1] });
+  });
+});
+
+describe("agent spend", () => {
+  it("adds the known dollars and counts rows with no price as nothing", () => {
+    expect(
+      sumKnownUsd([{ usd: 0.8123 }, { usd: "0.3877" }, { usd: null }]),
+    ).toBe(1.2);
+  });
+
+  it("is null, not zero, when nothing with a price is recorded", () => {
+    expect(sumKnownUsd([])).toBeNull();
+    expect(sumKnownUsd([{ usd: null }, { usd: "" }])).toBeNull();
+    expect(sumKnownUsd([{ usd: 0 }])).toBe(0);
+  });
+
+  it("ignores amounts that aren't numbers or are below zero", () => {
+    expect(sumKnownUsd([{ usd: "lots" }, { usd: -3 }, { usd: 2 }])).toBe(2);
+  });
+
+  it("counts calls per search provider, most first, leaving out model rows", () => {
+    expect(
+      searchCallsByProvider([
+        { source: "search", provider: "olostep", calls: 31 },
+        { source: "search", provider: "github", calls: 9 },
+        { source: "search", provider: "olostep", calls: "11" },
+        { source: "model", provider: "claude", calls: 14 },
+        { source: "search", provider: "brightdata", calls: 0 },
+        { source: "search", provider: "", calls: 2 },
+      ]),
+    ).toEqual([
+      { provider: "olostep", calls: 42 },
+      { provider: "github", calls: 9 },
+      { provider: "unknown", calls: 2 },
+    ]);
+  });
+
+  it("starts the month in IST", () => {
+    // 1 Dec, 00:10 in IST is still 30 Nov in UTC.
+    expect(monthStartIso(new Date("2026-11-30T18:40:00Z"))).toBe(
+      "2026-11-30T18:30:00.000Z",
+    );
   });
 });

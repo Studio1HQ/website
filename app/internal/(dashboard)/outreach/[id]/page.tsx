@@ -42,6 +42,9 @@ import { Owner, Stat } from "@/components/internal/community/ui";
 import { ActivityLog } from "@/components/internal/outreach/activity-log";
 import { ContactList } from "@/components/internal/outreach/contact-list";
 import { ConvertButton } from "@/components/internal/outreach/convert-button";
+import { MoveToInboundButton } from "@/components/internal/inbound/move-to-inbound-button";
+import { canMoveToInbound } from "@/lib/internal/inbound/rules";
+import { canSeeInbound } from "@/lib/internal/session";
 import { FieldDialog } from "@/components/internal/outreach/field-dialog";
 import { OrgLogo, PriorityPill } from "@/components/internal/outreach/org-marks";
 import { StageSelect } from "@/components/internal/outreach/stage-select";
@@ -110,6 +113,10 @@ export default async function OutreachOrgPage({ params }: { params: Promise<{ id
             ) : org.stage === "won" && !org.client_id && staff.clients === "manager" ? (
               // Adding a client needs Clients manager access (see convertToClient).
               <ConvertButton id={org.id} name={org.name} />
+            ) : null}
+            {canSeeInbound(staff) && canMoveToInbound(org) ? (
+              // Inbound's own action (moveToInbound): needs both areas.
+              <MoveToInboundButton id={org.id} name={org.name} />
             ) : null}
             <FieldDialog
               fields={ORG_FIELDS}

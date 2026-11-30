@@ -3,7 +3,11 @@ import {
   type BoardColumn,
   type LeadCard,
 } from "@/lib/internal/inbound/schema";
-import { shortError, statusLine } from "@/lib/internal/inbound/wording";
+import {
+  failureText,
+  shortError,
+  statusLine,
+} from "@/lib/internal/inbound/wording";
 
 /** Small pure helpers for the Inbound board page. */
 
@@ -85,7 +89,7 @@ export function whoHasTheBall(latest: LeadCard["latest"], stage: string): Ball {
       return {
         tone: "failed",
         text: "Failed",
-        detail: shortError(latest.error ?? "", 300),
+        detail: shortError(failureText(latest.error ?? ""), 300),
       };
     case "done":
       if (latest.waiting > 0)

@@ -14,8 +14,16 @@ import {
 } from "@/components/internal/inbound/lead-panels";
 import { Notice, buttonClass } from "@/components/internal/ui";
 import { requireInbound } from "@/lib/internal/inbound/access";
-import { getInboundLead } from "@/lib/internal/inbound/data";
-import { nextStep, wasResearched } from "@/lib/internal/inbound/lead-page";
+import {
+  agentSpend,
+  followUpFacts,
+  getInboundLead,
+} from "@/lib/internal/inbound/data";
+import {
+  nextStep,
+  pendingFollowUp,
+  wasResearched,
+} from "@/lib/internal/inbound/lead-page";
 import { httpUrl } from "@/lib/internal/inbound/wording";
 import { getClientById } from "@/lib/internal/outreach/client-link";
 import { canSeeMoney, canSeeOutreach } from "@/lib/internal/session";
@@ -58,6 +66,19 @@ export default async function InboundLeadPage({ params }: Props) {
     staff.clients === "manager" &&
     canSeeOutreach(staff);
   const step = nextStep({ stage: org.stage, column, events, isFounder });
+  // The follow-up date by the daily job's own rules: a reply (an event,
+  // or mail tied to the lead) since it was set, or no proposal behind it,
+  // means nothing will be drafted, so nothing is shown. Only read at
+  // Proposal with a date set; if it can't be read, the date is shown.
+  let followUpOn: string | null = null;
+  if (org.stage === "proposal" && org.follow_up_on) {
+    const facts = await followUpFacts(org.id);
+    followUpOn = facts
+      ? pendingFollowUp(org, [...events, ...facts.replies], facts.setAt)
+      : org.follow_up_on;
+  }
+  // Spend is the founders' only: nobody else's page reads it at all.
+  const spend = isFounder ? await agentSpend({ orgId: org.id }) : null;
 
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:h-[clamp(32rem,calc(100dvh-7.5rem),60rem)]">
@@ -97,6 +118,7 @@ export default async function InboundLeadPage({ params }: Props) {
             isFounder={isFounder}
             researched={wasResearched(events)}
             except={step?.type === "ask" ? step.kind : null}
+            followUpOn={followUpOn}
           />
         </div>
       </header>
@@ -108,6 +130,7 @@ export default async function InboundLeadPage({ params }: Props) {
             events={events}
             step={step}
             isFounder={isFounder}
+            followUpOn={followUpOn}
           />
           <LeadFiles files={files} isFounder={isFounder} />
           <LeadTimeline
@@ -115,6 +138,9 @@ export default async function InboundLeadPage({ params }: Props) {
             events={events}
             isFounder={isFounder}
             retryElsewhere={step?.type === "retry" ? step.event.id : null}
+            {...(spend
+              ? { spent: spend.leadUsd, spentPartial: spend.leadPartial }
+              : {})}
           />
         </div>
         <div className="flex min-h-0 min-w-0 flex-col lg:max-h-full">

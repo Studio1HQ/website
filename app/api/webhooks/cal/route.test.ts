@@ -88,6 +88,7 @@ describe("Cal.com webhook", () => {
       needsPerson: {
         orgId: "22222222-2222-4222-8222-222222222222",
         orgName: "Acme",
+        movable: true,
       },
     });
     expect((await POST(request(booking("BOOKING_CREATED")))).status).toBe(200);
@@ -101,6 +102,48 @@ describe("Cal.com webhook", () => {
     expect(notice.body).toContain("Priya");
     expect(notice.body).toContain("priya@acme.dev");
     expect(`${notice.title} ${notice.body}`).not.toMatch(/[\u2013\u2014!]/);
+  });
+
+  it("tells the founders when a prospect from Outreach moved into Inbound", async () => {
+    vi.mocked(upsertLeadFromBooking).mockResolvedValueOnce({
+      ok: true,
+      orgId: "33333333-3333-4333-8333-333333333333",
+      created: false,
+      queued: true,
+      movedFromOutreach: {
+        orgId: "33333333-3333-4333-8333-333333333333",
+        orgName: "Acme",
+      },
+    });
+    expect((await POST(request(booking("BOOKING_CREATED")))).status).toBe(200);
+    expect(notify).toHaveBeenCalledTimes(1);
+    const [, actor, notice] = vi.mocked(notify).mock.calls[0];
+    expect(actor).toBe("webhook:cal");
+    expect(notice.title).toBe("A prospect booked a call and is now in Inbound");
+    expect(notice.href).toBe("/inbound/33333333-3333-4333-8333-333333333333");
+    expect(notice.body).toContain("Acme");
+    expect(notice.body).toContain("priya@acme.dev");
+    expect(`${notice.title} ${notice.body}`).not.toMatch(/[\u2013\u2014!]/);
+  });
+
+  it("only offers Move to Inbound when the company could move", async () => {
+    for (const movable of [true, false]) {
+      vi.mocked(notify).mockClear();
+      vi.mocked(upsertLeadFromBooking).mockResolvedValueOnce({
+        ok: true,
+        orgId: "22222222-2222-4222-8222-222222222222",
+        created: false,
+        queued: false,
+        needsPerson: {
+          orgId: "22222222-2222-4222-8222-222222222222",
+          orgName: "Acme",
+          movable,
+        },
+      });
+      await POST(request(booking("BOOKING_CREATED")));
+      const [, , notice] = vi.mocked(notify).mock.calls[0];
+      expect(notice.body?.includes("Move to Inbound")).toBe(movable);
+    }
   });
 
   it("stays quiet for a booking that was saved as a lead", async () => {

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import {
+  Article,
+  CalendarBlank,
   CaretRight,
   Check,
   CheckCircle,
@@ -19,6 +21,11 @@ import {
   XCircle,
 } from "@/components/internal/icons";
 import { Pill } from "@/components/internal/community/ui";
+import {
+  formatDay,
+  relativeDay,
+  todayKey,
+} from "@/lib/internal/community/schema";
 import {
   ApproveTick,
   LeadMainAction,
@@ -60,11 +67,13 @@ import type {
 } from "@/lib/internal/inbound/schema";
 import {
   eventKindLabel,
+  failureText,
   fileKindLabel,
   fileSize,
   httpUrl,
   queuedBy,
   shortError,
+  usdLabel,
 } from "@/lib/internal/inbound/wording";
 import { cn } from "@/lib/utils";
 
@@ -304,11 +313,14 @@ export function LeadNext({
   events,
   step,
   isFounder,
+  followUpOn = null,
 }: {
   org: LeadOrg;
   events: AgentEvent[];
   step: LeadStep;
   isFounder: boolean;
+  /** The proposal's follow-up date still to come (see pendingFollowUp). */
+  followUpOn?: string | null;
 }) {
   const done = latestDone(events);
   const busy = inFlight(events);
@@ -362,7 +374,9 @@ export function LeadNext({
           <StatusLine icon={<XCircle size={15} />} tone="failed">
             <span className="font-medium">{eventKindLabel(failed.kind)}</span>{" "}
             failed:{" "}
-            {shortError(failed.error, 200) || "it stopped without saying why"}.
+            {shortError(failureText(failed.error), 200).replace(/\.$/, "") ||
+              "it stopped without saying why"}
+            .
           </StatusLine>
         ) : busy ? (
           <StatusLine
@@ -381,6 +395,7 @@ export function LeadNext({
             “{eventKindLabel(busy.kind)}”.
           </StatusLine>
         ) : null}
+        {followUpOn ? <FollowUpLine day={followUpOn} /> : null}
         {waiting.length || then.length ? (
           <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             {waiting.length ? (
@@ -407,11 +422,35 @@ export function LeadNext({
   );
 }
 
+/** The follow-up date of a lead at Proposal, plainly. */
+function FollowUpLine({ day }: { day: string }) {
+  const today = todayKey();
+  const when = relativeDay(day, today);
+  return (
+    <p
+      className="flex items-center gap-2 text-[13.5px] leading-snug text-[var(--i-ink-2)] [&>svg]:shrink-0 [&>svg]:text-[var(--i-muted)]"
+      title="If they haven't replied by then, the agent drafts a short follow-up for a founder to send."
+    >
+      <CalendarBlank size={15} />
+      <span className="min-w-0">
+        Follow-up on {formatDay(day, today)}
+        {when ? (
+          <span className="text-[var(--i-muted)]">
+            {" "}
+            · {day <= today ? "due now" : when}
+          </span>
+        ) : null}
+      </span>
+    </p>
+  );
+}
+
 /* ----------------------------------------------------------------- files */
 
 const FILE_ICONS: Record<FileKind, typeof FileText> = {
   deck_pdf: FilePdf,
   deck_pptx: Presentation,
+  proposal: Article,
   brief: FileText,
   outline: Files,
   other: FileText,
@@ -696,19 +735,43 @@ export function LeadTimeline({
   events,
   isFounder,
   retryElsewhere,
+  spent,
+  spentPartial = false,
 }: {
   org: LeadOrg;
   events: AgentEvent[];
   isFounder: boolean;
   /** The failed run whose Try again is already the page's main button. */
   retryElsewhere: string | null;
+  /**
+   * What the agent has spent on this lead, in known dollars (null: nothing
+   * recorded). Founders only: the page leaves it out for everyone else.
+   */
+  spent?: number | null;
+  /** More usage than was read: the amount is a floor. */
+  spentPartial?: boolean;
 }) {
   const waiting = waitingItems(events);
   const waitingId = waiting.length ? (latestDone(events)?.id ?? null) : null;
   const came = cameInBy(org.source);
+  const today = todayKey();
   return (
     <Card className="flex min-h-0 flex-col max-lg:max-h-[36rem] lg:min-h-[10rem]">
-      <CardTitle>
+      <CardTitle
+        action={
+          spent === undefined ? null : (
+            <span
+              className="text-[12.5px] font-normal text-[var(--i-muted)]"
+              title="Known cost at list prices. Only the founders see this."
+            >
+              Spent on this lead:{" "}
+              {spent === null
+                ? "nothing recorded yet"
+                : `${spentPartial ? "at least" : "about"} ${usdLabel(spent)}`}
+            </span>
+          )
+        }
+      >
         Timeline <Count n={events.length} />
       </CardTitle>
       <div className={SCROLL}>
@@ -738,6 +801,18 @@ export function LeadTimeline({
                   meta={queuedBy(event.created_by)}
                   when={event.created_at}
                 />
+                {event.kind === "proposal_sent" &&
+                event.payload.follow_up_on ? (
+                  <p className="mt-0.5 text-[12.5px] text-[var(--i-muted)]">
+                    Follow-up set for{" "}
+                    {formatDay(event.payload.follow_up_on, today)}
+                  </p>
+                ) : event.kind === "follow_up_due" && event.payload.due_on ? (
+                  <p className="mt-0.5 text-[12.5px] text-[var(--i-muted)]">
+                    Due on {formatDay(event.payload.due_on, today)}, with no
+                    reply since the proposal
+                  </p>
+                ) : null}
                 {event.kind === "ask" && event.payload.ask ? (
                   <Plain
                     value={event.payload.ask}
@@ -747,7 +822,7 @@ export function LeadTimeline({
                 {failed ? (
                   <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
                     <p className="min-w-0 break-words text-[13px] text-rose-700 dark:text-rose-300">
-                      {shortError(event.error, 200) ||
+                      {shortError(failureText(event.error), 200) ||
                         "It stopped without saying why."}
                     </p>
                     {event.id !== retryElsewhere &&

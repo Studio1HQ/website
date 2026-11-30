@@ -28,21 +28,39 @@ import {
   type SettingKey,
 } from "@/lib/internal/inbound/schema";
 import {
+  FROM_OUTREACH_TAG,
   boardColumn,
+  bookingHandsOff,
   bookingMovesStage,
+  canMoveToInbound,
   canQueue,
+  checkFollowUpDate,
   cleanMail,
+  clearsFollowUp,
   companyDomainFromEmail,
+  inboundStageFor,
   isInboundSource,
+  isSideRun,
+  mailReplies,
   nameFromDomain,
   normalizeEmail,
   oneLineText,
+  planFollowUps,
   plainText,
   stageAfter,
   threadIdFor,
   validatePayload,
   validateSetting,
+  withTag,
+  type FollowUpEvent,
+  type FollowUpLead,
 } from "@/lib/internal/inbound/rules";
+import {
+  monthStartIso,
+  searchCallsByProvider,
+  sumKnownUsd,
+  type UsageRow,
+} from "@/lib/internal/inbound/stats-math";
 import type { CalBooking } from "@/lib/internal/inbound/webhooks";
 import { domainOf } from "@/lib/internal/outreach/rules";
 import { isOwner } from "@/lib/internal/roles";
@@ -83,7 +101,15 @@ export const TABLES = {
   files: "agent_files",
   mail: "inbound_mail",
   settings: "agent_settings",
+  usage: "agent_usage",
+  audit: "team_audit",
 } as const;
+
+/** Who queues a follow-up when its date comes (app/api/cron/inbound-follow-ups). */
+export const FOLLOW_UP_CRON = "cron:follow-up";
+
+/** The audit action a person's change of a follow-up date is kept under. */
+const FOLLOW_UP_AUDIT = "set follow-up";
 
 export const FILES_BUCKET = "agent-files";
 
@@ -128,6 +154,42 @@ function chunks<T>(items: readonly T[], size: number) {
   for (let index = 0; index < items.length; index += size)
     parts.push(items.slice(index, index + size));
   return parts;
+}
+
+/** The most rows PostgREST sends in one answer on Supabase (its default cap). */
+const PAGE_ROWS = 1000;
+
+/**
+ * Reads every row matching `query`, a page at a time by id (a bigger
+ * `limit` would be cut to the server's cap without a word), up to
+ * `maxPages` pages. `truncated` says it stopped at that bound with rows
+ * possibly left. `query` sets no order, limit or id filter; `select`
+ * includes id.
+ */
+async function selectPaged<T extends { id: string }>(
+  table: string,
+  query: URLSearchParams,
+  options: { pageSize?: number; maxPages?: number } = {},
+): Promise<
+  { ok: true; rows: T[]; truncated: boolean } | { ok: false; message: string }
+> {
+  const pageSize = options.pageSize ?? PAGE_ROWS;
+  const maxPages = options.maxPages ?? 20;
+  const rows: T[] = [];
+  let after = "";
+  for (let page = 0; page < maxPages; page += 1) {
+    const paged = new URLSearchParams(query);
+    paged.set("order", "id.asc");
+    paged.set("limit", String(pageSize));
+    if (after) paged.set("id", `gt.${after}`);
+    const result = await selectRows<T>(table, paged);
+    if (!result.ok) return result;
+    rows.push(...result.rows);
+    if (result.rows.length < pageSize)
+      return { ok: true, rows, truncated: false };
+    after = result.rows[result.rows.length - 1].id;
+  }
+  return { ok: true, rows, truncated: true };
 }
 
 /* ----------------------------------------------------------------- reads */
@@ -219,7 +281,8 @@ export const listInboundLeads = cache(
         org,
         column,
         primaryContact: main.get(org.id) ?? null,
-        latest: history[0] ?? null,
+        // A lookup of the company is never the card's status (isSideRun).
+        latest: history.find((event) => !isSideRun(event.kind)) ?? null,
       });
     }
     return { ok: true, value: cards };
@@ -411,25 +474,34 @@ export async function queueEvent(
   }
 
   const moveTo = person ? stageAfter(kind) : null;
+  const patch: Record<string, unknown> = {};
   if (moveTo) {
-    const patch: Record<string, unknown> = {
-      stage: moveTo,
-      updated_by: createdBy,
-      updated_at: new Date().toISOString(),
-    };
+    patch.stage = moveTo;
     if (moveTo !== "proposal") patch.closed_on = todayKey();
     if (moveTo === "lost") patch.lost_reason = checked.payload.reason ?? "";
+  }
+  // The follow-up date goes with the stage: "Proposal sent" sets it (or
+  // clears it, when the field was left empty); a reply, a win or a loss
+  // ends the wait, so it goes.
+  if (person && kind === "proposal_sent")
+    patch.follow_up_on = checked.payload.follow_up_on ?? null;
+  if (clearsFollowUp(kind)) patch.follow_up_on = null;
+  if (Object.keys(patch).length) {
     const moved = await updateRows(
       TABLES.orgs,
       new URLSearchParams({
         id: `eq.${orgId}`,
         source: inList([...INBOUND_SOURCES]),
       }),
-      patch,
+      {
+        ...patch,
+        updated_by: createdBy.slice(0, 254),
+        updated_at: new Date().toISOString(),
+      },
     );
     if (!moved.ok)
       console.error(
-        `[inbound] moving a lead to ${moveTo} failed: ${moved.message}`,
+        `[inbound] updating a lead after ${kind} failed: ${moved.message}`,
       );
   }
   if (person) {
@@ -443,19 +515,45 @@ export async function queueEvent(
         event_id: id,
         stage_before: stage,
         ...(moveTo ? { stage_after: moveTo } : {}),
+        ...("follow_up_on" in patch
+          ? { follow_up_on: patch.follow_up_on }
+          : {}),
       },
     });
   }
   return { ok: true, id };
 }
 
-/** The organisation a person is already known as: by a contact with this email, else by the company's domain. */
+/** An organisation found for a person, and how: by one of its contacts' exact email, or only by its domain. */
+export type PersonMatch = {
+  id: string;
+  name: string;
+  stage: string;
+  source: string;
+  kind: string | null;
+  client_id: string | null;
+  tags: string[] | null;
+  /**
+   * "email": exactly one company has a contact with this address;
+   * "emails": several do, and this is the oldest contact's (which one was
+   * meant is a person's call); "domain": no contact, only the domain.
+   */
+  matchedBy: "email" | "emails" | "domain";
+};
+
+type MatchedOrg = Omit<PersonMatch, "matchedBy">;
+const MATCH_COLUMNS = "id,name,stage,source,kind,client_id,tags";
+
+/**
+ * The organisation a person is already known as: by a contact with exactly
+ * this email (the oldest contact's, when several companies have one), else
+ * by the company's domain. `matchedBy` says which: a domain match only
+ * means someone typed an address at that domain.
+ */
 export async function findOrgForPerson(
   email: string,
   domain: string | null,
-): Promise<
-  { id: string; name: string; stage: string; source: string } | null | "error"
-> {
+): Promise<PersonMatch | null | "error"> {
   if (email) {
     const contact = await selectRows<{ org_id: string }>(
       TABLES.contacts,
@@ -463,47 +561,47 @@ export async function findOrgForPerson(
         select: "org_id",
         email: `eq.${email}`,
         order: "created_at.asc",
-        limit: "1",
+        limit: "20",
       }),
     );
     if (!contact.ok) return "error";
     const orgId = contact.rows[0]?.org_id;
+    const companies = new Set(contact.rows.map((row) => row.org_id)).size;
     if (orgId) {
-      const org = await selectRows<{
-        id: string;
-        name: string;
-        stage: string;
-        source: string;
-      }>(
+      const org = await selectRows<MatchedOrg>(
         TABLES.orgs,
         new URLSearchParams({
-          select: "id,name,stage,source",
+          select: MATCH_COLUMNS,
           id: `eq.${orgId}`,
           limit: "1",
         }),
       );
       if (!org.ok) return "error";
-      if (org.rows[0]) return org.rows[0];
+      if (org.rows[0])
+        return {
+          ...org.rows[0],
+          matchedBy: companies > 1 ? "emails" : "email",
+        };
     }
   }
   if (domain) {
-    const org = await selectRows<{
-      id: string;
-      name: string;
-      stage: string;
-      source: string;
-    }>(
+    const org = await selectRows<MatchedOrg>(
       TABLES.orgs,
       new URLSearchParams({
-        select: "id,name,stage,source",
+        select: MATCH_COLUMNS,
         domain: `eq.${domain}`,
         limit: "1",
       }),
     );
     if (!org.ok) return "error";
-    return org.rows[0] ?? null;
+    return org.rows[0] ? { ...org.rows[0], matchedBy: "domain" } : null;
   }
   return null;
+}
+
+/** The filter that matches a row only while its source is still this value (null too). */
+function sourceStill(source: string | null) {
+  return source ? `eq.${source}` : "is.null";
 }
 
 /** The lead a booking belongs to, if there is one. For the webhook, after its signature check. */
@@ -521,11 +619,18 @@ export type BookingResult =
       created: boolean;
       queued: boolean;
       /**
-       * Set when the booking names a company that is not an inbound lead.
-       * Nothing was written for it: the caller tells the founders, and a
-       * person confirms whose booking it is.
+       * Set when the booking names a company that is not an inbound lead
+       * and did not move it (see bookingHandsOff). Nothing was written for
+       * it: the caller tells the founders, and a person confirms whose
+       * booking it is. `movable` says whether "Move to Inbound" is on
+       * offer on its Outreach page.
        */
-      needsPerson?: { orgId: string; orgName: string };
+      needsPerson?: { orgId: string; orgName: string; movable: boolean };
+      /**
+       * Set when an Outreach prospect booked from one of its own contacts'
+       * exact address and moved into Inbound: the caller tells the founders.
+       */
+      movedFromOutreach?: { orgId: string; orgName: string };
     }
   | { ok: false; message: string };
 
@@ -544,10 +649,19 @@ export type BookingResult =
  *     the early stages) and queue lead_created once. Its source is never
  *     changed and no contact is added, so a booking cannot widen who is on
  *     the company.
- *   - the match is anything else (an outreach prospect, a client): this
- *     stops anyone booking with an address at a prospect's domain to
- *     rewrite that company. Nothing is written and no event is queued; the
- *     result says a person is needed, and the webhook tells the founders.
+ *   - the match is an Outreach client prospect, found by one of its
+ *     contacts' exact email, not a client, early in Outreach (lead,
+ *     contacted, replied, not now; see bookingHandsOff): it moves into
+ *     Inbound. Source inbound_call, stage call booked, the tag
+ *     from-outreach added (the others kept), audited, and the webhook tells
+ *     the founders. No contact is added and nothing else changes: the
+ *     booker only moves a prospect we were already writing to, at an
+ *     address we already had for them.
+ *   - the match is anything else (found by domain only, a client, won or
+ *     lost, or further on in Outreach): this stops anyone booking with an
+ *     address at a prospect's domain to rewrite that company. Nothing is
+ *     written and no event is queued; the result says a person is needed,
+ *     and the webhook tells the founders.
  * lead_created is queued only while auto_start.booking is on. Call from the
  * verified webhook only.
  */
@@ -613,15 +727,63 @@ export async function upsertLeadFromBooking(
     }
   }
 
-  if (existing) {
-    if (!isInboundSource(existing.source))
-      return {
-        ok: true,
+  let movedFromOutreach: { orgId: string; orgName: string } | undefined;
+  if (existing && !isInboundSource(existing.source)) {
+    const needsPerson = {
+      ok: true as const,
+      orgId,
+      created: false,
+      queued: false,
+      needsPerson: {
         orgId,
-        created: false,
-        queued: false,
-        needsPerson: { orgId, orgName: existing.name },
+        orgName: existing.name,
+        movable: canMoveToInbound(existing),
+      },
+    };
+    if (!bookingHandsOff(existing, existing.matchedBy)) return needsPerson;
+    // Only while it is still the row that was checked: same source, same
+    // stage, still a client prospect and not a client.
+    const moved = await updateRows(
+      TABLES.orgs,
+      new URLSearchParams({
+        id: `eq.${orgId}`,
+        source: sourceStill(existing.source),
+        stage: `eq.${existing.stage}`,
+        kind: "eq.client",
+        client_id: "is.null",
+      }),
+      {
+        source: "inbound_call",
+        stage: "call_booked",
+        tags: withTag(existing.tags, FROM_OUTREACH_TAG),
+        // Outreach's own reminder date would read as a proposal's follow-up.
+        follow_up_on: null,
+        updated_by: by,
+        updated_at: new Date().toISOString(),
+      },
+    );
+    if (!moved.ok)
+      return {
+        ok: false,
+        message: writeFailed("a booking's move to Inbound", moved.message)
+          .message,
       };
+    if (!moved.count) return needsPerson;
+    await audit({
+      actor: by,
+      area: "inbound",
+      action: "moved from outreach",
+      subject: orgId,
+      detail: {
+        from_source: existing.source,
+        from_stage: existing.stage,
+        stage_after: "call_booked",
+        matched: "contact email",
+        booking: booking.bookingUid,
+      },
+    });
+    movedFromOutreach = { orgId, orgName: existing.name };
+  } else if (existing) {
     if (bookingMovesStage(existing.stage)) {
       const moved = await updateRows(
         TABLES.orgs,
@@ -641,6 +803,22 @@ export async function upsertLeadFromBooking(
   }
 
   // lead_created once per lead, and only while bookings start the agent.
+  // After a move from Outreach the booking is already saved: a failure
+  // from here on is logged, never a failed webhook, so Cal.com doesn't
+  // retry and the founders still hear of the move (the lead page's own
+  // button can start the agent).
+  const afterMove = (message: string) => {
+    console.error(
+      `[inbound] starting the agent after a move from Outreach failed: ${message}`,
+    );
+    return {
+      ok: true as const,
+      orgId,
+      created,
+      queued: false,
+      movedFromOutreach: movedFromOutreach!,
+    };
+  };
   let queued = false;
   const settings = await getAgentSettings();
   if (settings.auto_start.booking) {
@@ -653,11 +831,13 @@ export async function upsertLeadFromBooking(
         limit: "1",
       }),
     );
-    if (!earlier.ok)
+    if (!earlier.ok) {
+      if (movedFromOutreach) return afterMove(earlier.message);
       return {
         ok: false,
         message: writeFailed("a booking's event", earlier.message).message,
       };
+    }
     if (earlier.rows.length === 0) {
       const result = await queueEvent(
         orgId,
@@ -670,11 +850,16 @@ export async function upsertLeadFromBooking(
         },
         by,
       );
-      if (!result.ok) return { ok: false, message: result.message };
+      if (!result.ok) {
+        if (movedFromOutreach) return afterMove(result.message);
+        return { ok: false, message: result.message };
+      }
       queued = true;
     }
   }
-  return { ok: true, orgId, created, queued };
+  return movedFromOutreach
+    ? { ok: true, orgId, created, queued, movedFromOutreach }
+    : { ok: true, orgId, created, queued };
 }
 
 /**
@@ -1192,4 +1377,468 @@ export async function createInboundLead(
       warning = `${warning} The agent wasn't started: ${queued.message}`.trim();
   }
   return warning ? { ok: true, id, message: warning } : { ok: true, id };
+}
+
+/* --------------------------------------------------- Outreach to Inbound */
+
+/**
+ * Moves an Outreach company into Inbound by a person's choice (a booking
+ * that matched it only by domain, say). Conditions as canMoveToInbound: a
+ * client prospect, not a client, not inbound yet, not won or lost. The
+ * stage is kept when Inbound has it, else it starts as a lead. Source
+ * inbound_call, the tag from-outreach added, Outreach's follow-up date
+ * cleared. Call after checking the person may use both Inbound and
+ * Outreach. Writes an audit entry.
+ */
+export async function moveOrgToInbound(
+  orgId: string,
+  staff: { email: string },
+): Promise<InboundResult> {
+  if (!isUuid(orgId)) return GONE;
+  const found = await selectRows<{
+    id: string;
+    name: string;
+    stage: string;
+    source: string | null;
+    kind: string | null;
+    client_id: string | null;
+    tags: string[] | null;
+  }>(
+    TABLES.orgs,
+    new URLSearchParams({
+      select: "id,name,stage,source,kind,client_id,tags",
+      id: `eq.${orgId}`,
+      limit: "1",
+    }),
+  );
+  if (!found.ok) return writeFailed("a move to Inbound", found.message);
+  const org = found.rows[0];
+  if (!org) return GONE;
+  if (isInboundSource(org.source))
+    return { ok: false, message: `${org.name} is already in Inbound.` };
+  if (org.client_id)
+    return {
+      ok: false,
+      message: `${org.name} is already a client, so it stays out of Inbound.`,
+    };
+  if (org.kind !== "client")
+    return {
+      ok: false,
+      message:
+        "Only a client prospect can move to Inbound. An influencer or partner stays in Outreach.",
+    };
+  if (!canMoveToInbound(org))
+    return {
+      ok: false,
+      message: "Only a company that isn't won or lost can move to Inbound.",
+    };
+  const stage = inboundStageFor(org.stage);
+  const by = staff.email.toLowerCase();
+  const moved = await updateRows(
+    TABLES.orgs,
+    new URLSearchParams({
+      id: `eq.${org.id}`,
+      source: sourceStill(org.source),
+      stage: `eq.${org.stage}`,
+      kind: "eq.client",
+      client_id: "is.null",
+    }),
+    {
+      source: "inbound_call",
+      stage,
+      tags: withTag(org.tags, FROM_OUTREACH_TAG),
+      // Outreach's own reminder date would read as a proposal's follow-up.
+      follow_up_on: null,
+      updated_by: by,
+      updated_at: new Date().toISOString(),
+    },
+  );
+  if (!moved.ok) return writeFailed("a move to Inbound", moved.message);
+  if (!moved.count)
+    return {
+      ok: false,
+      message: "It changed while you were looking. Reload the page.",
+    };
+  await audit({
+    actor: staff.email,
+    area: "inbound",
+    action: "moved to inbound",
+    subject: org.id,
+    detail: {
+      from_source: org.source,
+      from_stage: org.stage,
+      stage_after: stage,
+    },
+  });
+  return { ok: true, id: org.id, message: `${org.name} is now in Inbound` };
+}
+
+/* --------------------------------------------------------------- follow-up */
+
+/**
+ * Sets or clears the follow-up date of a lead at Proposal (`day` empty or
+ * null clears it). Call after requireInbound(). Writes an audit entry,
+ * which is also how the daily job knows the date was set after a reply.
+ */
+export async function setLeadFollowUp(
+  orgId: string,
+  day: unknown,
+  staff: { email: string },
+): Promise<InboundResult> {
+  if (!isUuid(orgId)) return GONE;
+  const checked = checkFollowUpDate(day);
+  if (!checked.ok) return checked;
+  const found = await selectRows<{
+    stage: string;
+    source: string;
+    follow_up_on: string | null;
+  }>(
+    TABLES.orgs,
+    new URLSearchParams({
+      select: "stage,source,follow_up_on",
+      id: `eq.${orgId}`,
+      limit: "1",
+    }),
+  );
+  if (!found.ok) return writeFailed("a follow-up date", found.message);
+  const org = found.rows[0];
+  if (!org || !isInboundSource(org.source)) return GONE;
+  if (org.stage !== "proposal")
+    return {
+      ok: false,
+      message: "A follow-up date is only for a lead at Proposal.",
+    };
+  const saved = await updateRows(
+    TABLES.orgs,
+    new URLSearchParams({
+      id: `eq.${orgId}`,
+      source: inList([...INBOUND_SOURCES]),
+      stage: "eq.proposal",
+    }),
+    {
+      follow_up_on: checked.value,
+      updated_by: staff.email.toLowerCase(),
+      updated_at: new Date().toISOString(),
+    },
+  );
+  if (!saved.ok) return writeFailed("a follow-up date", saved.message);
+  if (!saved.count) return GONE;
+  await audit({
+    actor: staff.email,
+    area: "inbound",
+    action: FOLLOW_UP_AUDIT,
+    subject: orgId,
+    detail: { before: org.follow_up_on, after: checked.value },
+  });
+  return {
+    ok: true,
+    id: orgId,
+    message: checked.value ? "Follow-up date saved" : "Follow-up date cleared",
+  };
+}
+
+/**
+ * When a person last changed each lead's follow-up date (the audit trail),
+ * newest per lead; null when it couldn't be read.
+ */
+export async function followUpSetAt(
+  orgIds: readonly string[],
+): Promise<Record<string, string> | null> {
+  const newest: Record<string, string> = {};
+  for (const part of chunks(orgIds, 100)) {
+    const result = await selectRows<{ subject: string; created_at: string }>(
+      TABLES.audit,
+      new URLSearchParams({
+        select: "subject,created_at",
+        area: "eq.inbound",
+        action: `eq.${FOLLOW_UP_AUDIT}`,
+        subject: inList([...part]),
+        order: "created_at.desc",
+        limit: "1000",
+      }),
+    );
+    if (!result.ok) {
+      console.error(
+        `[inbound] reading follow-up changes failed: ${result.message}`,
+      );
+      return null;
+    }
+    for (const row of result.rows)
+      if (!newest[row.subject] || row.created_at > newest[row.subject])
+        newest[row.subject] = row.created_at;
+  }
+  return newest;
+}
+
+export type FollowUpRun =
+  | {
+      ok: true;
+      /** The leads a follow_up_due was queued for, to tell the founders. */
+      queued: { id: string; name: string }[];
+      /** Dates cleared because a reply came after they were set. */
+      cleared: number;
+      /**
+       * Left for another day: one is already queued, the date changed, or
+       * it wasn't set for a proposal (no "Proposal sent", nobody set it).
+       */
+      skipped: number;
+      failed: number;
+    }
+  | { ok: false; message: string };
+
+/**
+ * The daily follow-up job (app/api/cron/inbound-follow-ups, after its
+ * secret check). For each inbound lead at Proposal whose follow-up date is
+ * today or earlier (IST), see planFollowUps: a reply (an event, or mail
+ * tied to the lead) since the date was set clears it with nothing queued,
+ * and a date with no proposal behind it is left alone. Each date is cleared first, only
+ * if it is still the same (so two runs at once, or a second run the same
+ * day, find nothing to do), then follow_up_due is queued with
+ * created_by "cron:follow-up"; if queueing fails the date is put back.
+ */
+export async function queueDueFollowUps(
+  now = new Date(),
+): Promise<FollowUpRun> {
+  const today = todayKey(now);
+  const due = await selectRows<FollowUpLead & { name: string }>(
+    TABLES.orgs,
+    new URLSearchParams({
+      select: "id,name,stage,source,follow_up_on",
+      source: inList([...INBOUND_SOURCES]),
+      stage: "eq.proposal",
+      follow_up_on: `lte.${today}`,
+      order: "follow_up_on.asc",
+      limit: "500",
+    }),
+  );
+  if (!due.ok) return writeFailed("due follow-ups", due.message);
+  const run = {
+    ok: true as const,
+    queued: [] as { id: string; name: string }[],
+    cleared: 0,
+    skipped: 0,
+    failed: 0,
+  };
+  if (!due.rows.length) return run;
+
+  // The leads' proposals, replies and follow-ups, and the mail tied to
+  // them: the sorter, left to label only, ties a reply to its lead without
+  // queueing reply_received.
+  const ids = due.rows.map((lead) => lead.id);
+  const events: FollowUpEvent[] = [];
+  for (const part of chunks(ids, 100)) {
+    const [found, mail] = await Promise.all([
+      selectPaged<FollowUpEvent & { id: string }>(
+        TABLES.events,
+        new URLSearchParams({
+          select: "id,org_id,kind,status,created_at",
+          org_id: inList(part),
+          kind: "in.(follow_up_due,proposal_sent,reply_received)",
+        }),
+      ),
+      selectPaged<{
+        id: string;
+        org_id: string | null;
+        received_at: string;
+        label: string | null;
+      }>(
+        TABLES.mail,
+        new URLSearchParams({
+          select: "id,org_id,received_at,label",
+          org_id: inList(part),
+        }),
+      ),
+    ]);
+    if (!found.ok) return writeFailed("due follow-ups", found.message);
+    if (!mail.ok) return writeFailed("due follow-ups", mail.message);
+    events.push(...found.rows, ...mailReplies(mail.rows));
+  }
+
+  // When a person last set each date (the audit trail): a date set after a
+  // reply stands, and a date nobody set for a proposal is left alone. If
+  // that can't be read, the leads it would decide wait a day.
+  const setAt = await followUpSetAt(ids);
+  let plan = planFollowUps(due.rows, events, today, setAt ?? {});
+  if (!setAt) {
+    run.skipped += plan.replied.length;
+    plan = { ...plan, replied: [] };
+  }
+  run.skipped += plan.unsent.length;
+  run.skipped += plan.busy.length;
+
+  const byId = new Map(due.rows.map((lead) => [lead.id, lead]));
+  const clearIfSame = (lead: FollowUpLead) =>
+    updateRows(
+      TABLES.orgs,
+      new URLSearchParams({
+        id: `eq.${lead.id}`,
+        source: inList([...INBOUND_SOURCES]),
+        stage: "eq.proposal",
+        follow_up_on: `eq.${lead.follow_up_on}`,
+      }),
+      {
+        follow_up_on: null,
+        updated_by: FOLLOW_UP_CRON,
+        updated_at: new Date().toISOString(),
+      },
+    );
+
+  for (const id of plan.replied) {
+    const lead = byId.get(id);
+    if (!lead) continue;
+    const cleared = await clearIfSame(lead);
+    if (!cleared.ok) {
+      console.error(
+        `[inbound] clearing a follow-up date failed: ${cleared.message}`,
+      );
+      run.failed += 1;
+    } else if (cleared.count) run.cleared += 1;
+    else run.skipped += 1;
+  }
+
+  for (const id of plan.queue) {
+    const lead = byId.get(id);
+    if (!lead?.follow_up_on) continue;
+    const claimed = await clearIfSame(lead);
+    if (!claimed.ok) {
+      console.error(
+        `[inbound] clearing a follow-up date failed: ${claimed.message}`,
+      );
+      run.failed += 1;
+      continue;
+    }
+    if (!claimed.count) {
+      run.skipped += 1;
+      continue;
+    }
+    const queued = await queueEvent(
+      lead.id,
+      "follow_up_due",
+      { due_on: lead.follow_up_on },
+      FOLLOW_UP_CRON,
+    );
+    if (queued.ok) {
+      run.queued.push({ id: lead.id, name: lead.name });
+      continue;
+    }
+    // Put the date back for the next run, unless someone set a new one.
+    run.failed += 1;
+    console.error(`[inbound] queueing a follow-up failed: ${queued.message}`);
+    const restored = await updateRows(
+      TABLES.orgs,
+      new URLSearchParams({ id: `eq.${lead.id}`, follow_up_on: "is.null" }),
+      { follow_up_on: lead.follow_up_on },
+    );
+    if (!restored.ok)
+      console.error(
+        `[inbound] putting a follow-up date back failed: ${restored.message}`,
+      );
+  }
+  return run;
+}
+
+/* ------------------------------------------------------------------ spend */
+
+export type AgentSpend = {
+  /** Known dollars this calendar month (IST); null when none is recorded. */
+  monthUsd: number | null;
+  /** Calls to each search provider this month, most first. */
+  searchCalls: { provider: string; calls: number }[];
+  /** Known dollars for the lead asked about, all time; null when none. */
+  leadUsd: number | null;
+  /** More rows than were read: the totals are "at least". */
+  monthPartial: boolean;
+  leadPartial: boolean;
+};
+
+const NOTHING_SPENT: AgentSpend = {
+  monthUsd: null,
+  searchCalls: [],
+  leadUsd: null,
+  monthPartial: false,
+  leadPartial: false,
+};
+
+/**
+ * What the agent has spent, from agent_usage, read a page at a time (up to
+ * 20 pages of 1,000 rows; past that the totals are marked partial). Founders
+ * only: call it only after canSeeMoney(staff) is true, so nobody else's page
+ * ever holds the numbers. Rows with no known price count as nothing. Null
+ * when it can't be read; nothing recorded (all null) before the table
+ * exists.
+ */
+export async function agentSpend(
+  options: {
+    orgId?: string;
+    now?: Date;
+    /** Paging bounds, for tests. */
+    pageSize?: number;
+    maxPages?: number;
+  } = {},
+): Promise<AgentSpend | null> {
+  const now = options.now ?? new Date();
+  const paging = { pageSize: options.pageSize, maxPages: options.maxPages };
+  const [month, lead] = await Promise.all([
+    selectPaged<UsageRow & { id: string }>(
+      TABLES.usage,
+      new URLSearchParams({
+        select: "id,source,provider,calls,usd",
+        created_at: `gte.${monthStartIso(now)}`,
+      }),
+      paging,
+    ),
+    options.orgId && isUuid(options.orgId)
+      ? selectPaged<UsageRow & { id: string }>(
+          TABLES.usage,
+          new URLSearchParams({
+            select: "id,source,provider,calls,usd",
+            org_id: `eq.${options.orgId}`,
+          }),
+          paging,
+        )
+      : null,
+  ]);
+  for (const result of [month, lead]) {
+    if (result && !result.ok) {
+      if (isMissingTable(result.message)) return { ...NOTHING_SPENT };
+      console.error(`[inbound] reading agent spend failed: ${result.message}`);
+      return null;
+    }
+  }
+  if (!month.ok) return null;
+  return {
+    monthUsd: sumKnownUsd(month.rows),
+    searchCalls: searchCallsByProvider(month.rows),
+    leadUsd: lead?.ok ? sumKnownUsd(lead.rows) : null,
+    monthPartial: month.truncated,
+    leadPartial: Boolean(lead?.ok && lead.truncated),
+  };
+}
+
+/**
+ * What the lead page needs to show a follow-up date by the daily job's
+ * rules: the mail tied to the lead, as replies, and when a person last set
+ * the date. Null when either can't be read (the page then shows the date).
+ */
+export async function followUpFacts(
+  orgId: string,
+): Promise<{ replies: FollowUpEvent[]; setAt: string | null } | null> {
+  if (!isUuid(orgId)) return null;
+  const [mail, setAt] = await Promise.all([
+    selectPaged<{
+      id: string;
+      org_id: string | null;
+      received_at: string;
+      label: string | null;
+    }>(
+      TABLES.mail,
+      new URLSearchParams({
+        select: "id,org_id,received_at,label",
+        org_id: `eq.${orgId}`,
+      }),
+    ),
+    followUpSetAt([orgId]),
+  ]);
+  if (!mail.ok || !setAt) return null;
+  return { replies: mailReplies(mail.rows), setAt: setAt[orgId] ?? null };
 }

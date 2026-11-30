@@ -23,8 +23,11 @@ export const maxDuration = 30;
  *
  *   BOOKING_CREATED, BOOKING_RESCHEDULED  the booker becomes a lead
  *     (lib/internal/inbound/data.ts, upsertLeadFromBooking)
- *     A booking that names a company already on file and not inbound changes
- *     nothing there: the founders get a bell notice instead.
+ *     An Outreach prospect that booked from one of its own contacts' exact
+ *     address moves into Inbound, and the founders get a bell notice.
+ *     Any other booking that names a company already on file and not
+ *     inbound changes nothing there: the founders get a bell notice asking
+ *     who it is instead.
  *   MEETING_ENDED  the founders get a bell notice asking for call notes
  *   anything else  acknowledged and ignored
  *
@@ -75,14 +78,22 @@ export async function POST(request: Request) {
       console.error(`[cal webhook] saving a booking failed: ${result.message}`);
       return new Response(null, { status: 500 });
     }
+    const bookedBy = `Booked by ${oneLine(booking.attendeeName)} (${oneLine(booking.attendeeEmail)}).`;
     if (result.needsPerson) {
       // The booker's email is unverified and the company is not an inbound
       // lead, so nothing was changed. Without this a person never hears of it.
       await notify([...OWNERS], "webhook:cal", {
         kind: "call",
         title: "A booking names a company that is already on file",
-        body: `${result.needsPerson.orgName}. Booked by ${oneLine(booking.attendeeName)} (${oneLine(booking.attendeeEmail)}). Nothing was changed. Please confirm who this is.`,
+        body: `${result.needsPerson.orgName}. ${bookedBy} Nothing was changed. Please confirm who this is.${result.needsPerson.movable ? " If it is them, use Move to Inbound on its page." : ""}`,
         href: `/outreach/${result.needsPerson.orgId}`,
+      });
+    } else if (result.movedFromOutreach) {
+      await notify([...OWNERS], "webhook:cal", {
+        kind: "call",
+        title: "A prospect booked a call and is now in Inbound",
+        body: `${result.movedFromOutreach.orgName}. ${bookedBy} It was in Outreach and moved over by itself.${result.queued ? " The agent has started on it." : ""}`,
+        href: `/inbound/${result.movedFromOutreach.orgId}`,
       });
     }
     return OK();

@@ -11,7 +11,8 @@ import {
   inputClass,
 } from "@/components/internal/ui";
 import { saveSettings as saveSettingsAction } from "@/app/internal/(dashboard)/inbound/actions";
-import type { AgentSettings } from "@/lib/internal/inbound/schema";
+import { CAP_LIMITS, type AgentSettings } from "@/lib/internal/inbound/schema";
+import { providerLabel, usdLabel } from "@/lib/internal/inbound/wording";
 import { cn } from "@/lib/utils";
 
 const saveSettings = guarded(saveSettingsAction);
@@ -22,6 +23,72 @@ export const MAX_RULE_LENGTH = 300;
 
 const clean = (rules: string[]) =>
   rules.map((rule) => rule.replace(/\s+/g, " ").trim()).filter(Boolean);
+
+/** What the agent spent this month, for the Limits group (founders only, like the page). */
+export type SettingsSpend = {
+  monthUsd: number | null;
+  searchCalls: { provider: string; calls: number }[];
+  /** More usage than was read: the numbers are floors. */
+  partial: boolean;
+};
+
+/** A limit as typed: a number, or null for an empty field; NaN for anything else. */
+function typed(text: string): number | null {
+  const trimmed = text.trim();
+  return trimmed ? Number(trimmed) : null;
+}
+
+const asText = (value: number | null) => (value === null ? "" : String(value));
+
+/** One number field of the Limits group, with a $ in front for dollars. */
+function LimitField({
+  label,
+  hint,
+  value,
+  onChange,
+  dollars = false,
+}: {
+  label: string;
+  hint: string;
+  value: string;
+  onChange: (next: string) => void;
+  dollars?: boolean;
+}) {
+  return (
+    <label className="block min-w-0 text-[12.5px] text-[var(--i-muted)]">
+      {label}
+      <span className="relative mt-1 block">
+        {dollars ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[13px] text-[var(--i-faint)]"
+          >
+            $
+          </span>
+        ) : null}
+        <input
+          type="number"
+          inputMode={dollars ? "decimal" : "numeric"}
+          min={dollars ? CAP_LIMITS.usdMin : CAP_LIMITS.runsMin}
+          max={dollars ? CAP_LIMITS.usdMax : CAP_LIMITS.runsMax}
+          step={dollars ? 0.01 : 1}
+          required={!dollars}
+          value={value}
+          placeholder={dollars ? "No limit" : undefined}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(
+            inputClass(),
+            "tabular-nums max-lg:scroll-mb-28",
+            dollars && "pl-6",
+          )}
+        />
+      </span>
+      <span className="mt-1 block text-[11.5px] leading-snug text-[var(--i-faint)]">
+        {hint}
+      </span>
+    </label>
+  );
+}
 
 /** A rule being edited: `key` keeps each field (and its focus) in place as rules are added and removed. */
 type Draft = { key: number; text: string };
@@ -131,12 +198,24 @@ function Switch({
  * each section marks itself when it has changes. The action writes only
  * the settings that differ from what is stored.
  */
-export function SettingsForm({ initial }: { initial: AgentSettings }) {
+export function SettingsForm({
+  initial,
+  spend,
+}: {
+  initial: AgentSettings;
+  /** Null when it couldn't be read. */
+  spend: SettingsSpend | null;
+}) {
   const toast = useToast();
   const [saved, setSaved] = useState(initial);
   const [apply, setApply] = useState(initial.sorter.apply);
   const [booking, setBooking] = useState(initial.auto_start.booking);
   const [mail, setMail] = useState(initial.auto_start.mail);
+  const [runs, setRuns] = useState(
+    String(initial.caps.events_per_lead_per_day),
+  );
+  const [perLead, setPerLead] = useState(asText(initial.caps.usd_per_lead));
+  const [perMonth, setPerMonth] = useState(asText(initial.caps.usd_per_month));
   const [rules, setRules] = useState<Draft[]>(() =>
     initial.house_rules.rules.map((text, key) => ({ key, text })),
   );
@@ -166,7 +245,16 @@ export function SettingsForm({ initial }: { initial: AgentSettings }) {
     mail !== saved.auto_start.mail;
   const rulesChanged =
     JSON.stringify(clean(texts)) !== JSON.stringify(saved.house_rules.rules);
-  const dirty = switchesChanged || rulesChanged;
+  const caps = {
+    events_per_lead_per_day: typed(runs),
+    usd_per_lead: typed(perLead),
+    usd_per_month: typed(perMonth),
+  };
+  const capsChanged =
+    caps.events_per_lead_per_day !== saved.caps.events_per_lead_per_day ||
+    caps.usd_per_lead !== saved.caps.usd_per_lead ||
+    caps.usd_per_month !== saved.caps.usd_per_month;
+  const dirty = switchesChanged || rulesChanged || capsChanged;
   const full = rules.length >= MAX_RULES;
 
   const edit = (key: number, text: string) => {
@@ -195,6 +283,10 @@ export function SettingsForm({ initial }: { initial: AgentSettings }) {
     setJustSaved(false);
     set(next);
   };
+  const type = (set: (next: string) => void) => (next: string) => {
+    setJustSaved(false);
+    set(next);
+  };
 
   const save = () => {
     setError(null);
@@ -205,6 +297,7 @@ export function SettingsForm({ initial }: { initial: AgentSettings }) {
         startOnBooking: booking,
         startOnMail: mail,
         rules: nextRules,
+        caps,
       });
       if (!result.ok) {
         setError(result.message);
@@ -214,6 +307,12 @@ export function SettingsForm({ initial }: { initial: AgentSettings }) {
         sorter: { apply },
         auto_start: { booking, mail },
         house_rules: { rules: nextRules },
+        caps: {
+          events_per_lead_per_day:
+            caps.events_per_lead_per_day ?? saved.caps.events_per_lead_per_day,
+          usd_per_lead: caps.usd_per_lead,
+          usd_per_month: caps.usd_per_month,
+        },
       });
       // The fields keep their places; blank ones go, as they weren't saved.
       setRules((current) =>
@@ -284,7 +383,7 @@ export function SettingsForm({ initial }: { initial: AgentSettings }) {
             {MAX_RULE_LENGTH} characters.
           </p>
           {rules.length ? (
-            <ol className="mt-3 space-y-2 overflow-y-auto px-5 py-1 lg:max-h-[calc(100dvh-26rem)]">
+            <ol className="mt-3 space-y-2 overflow-y-auto px-5 py-1 lg:max-h-[max(6rem,calc(100dvh-42rem))]">
               {rules.map((rule, index) => (
                 <li key={rule.key} className="flex items-center gap-2">
                   <span
@@ -354,6 +453,67 @@ export function SettingsForm({ initial }: { initial: AgentSettings }) {
           </div>
         </Card>
       </div>
+
+      <Card className="flex flex-col">
+        <CardTitle action={<Changed show={capsChanged} />}>Limits</CardTitle>
+        <p className="px-5 text-[12.5px] leading-relaxed text-[var(--i-muted)]">
+          The agent won&rsquo;t start a run past one of these, and the lead says
+          why. Spend is the known cost at list prices.
+        </p>
+        <div className="grid gap-x-6 gap-y-4 px-5 pb-4 pt-3 sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.15fr)]">
+          <LimitField
+            label="Runs for one lead in a day"
+            hint={`${CAP_LIMITS.runsMin} to ${CAP_LIMITS.runsMax}. Company lookups don't count.`}
+            value={runs}
+            onChange={type(setRuns)}
+          />
+          <LimitField
+            label="Dollars for one lead"
+            hint="All time. Empty for no limit."
+            value={perLead}
+            onChange={type(setPerLead)}
+            dollars
+          />
+          <LimitField
+            label="Dollars in a month"
+            hint={
+              spend?.monthUsd != null
+                ? `${spend.partial ? "At least" : "About"} ${usdLabel(spend.monthUsd)} so far. Empty for no limit.`
+                : "Empty for no limit."
+            }
+            value={perMonth}
+            onChange={type(setPerMonth)}
+            dollars
+          />
+          <div className="min-w-0 sm:col-span-3 lg:col-span-1 lg:border-l lg:border-[var(--i-line)] lg:pl-6">
+            <p className="text-[12.5px] text-[var(--i-muted)]">
+              Search calls this month{spend?.partial ? ", at least" : ""}
+            </p>
+            {!spend ? (
+              <p className="mt-1.5 text-[13px] text-[var(--i-muted)]">
+                Couldn&rsquo;t load these just now.
+              </p>
+            ) : spend.searchCalls.length ? (
+              <dl className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-[13px]">
+                {spend.searchCalls.map((item) => (
+                  <div key={item.provider} className="contents">
+                    <dt className="truncate text-[var(--i-ink-2)]">
+                      {providerLabel(item.provider)}
+                    </dt>
+                    <dd className="text-right tabular-nums text-[var(--i-ink)]">
+                      {item.calls.toLocaleString("en-US")}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-1.5 text-[13px] text-[var(--i-ink-2)]">
+                Nothing recorded yet
+              </p>
+            )}
+          </div>
+        </div>
+      </Card>
 
       {/* Below lg the page scrolls, so the bar stays in sight at the bottom
           (fields keep a scroll margin so focus never lands behind it). */}

@@ -17,6 +17,8 @@ const KIND_WORDS: Record<EventKind, string> = {
   won: "Marked won",
   lost: "Marked lost",
   ask: "Asked the agent",
+  follow_up_due: "Follow-up was due",
+  refresh_profile: "Looked the company up again",
 };
 
 export function eventKindLabel(kind: EventKind) {
@@ -61,6 +63,7 @@ const FILE_WORDS: Record<FileKind, string> = {
   deck_pdf: "Deck (PDF)",
   deck_pptx: "Deck (PowerPoint)",
   outline: "Outline",
+  proposal: "Proposal",
   other: "File",
 };
 
@@ -80,6 +83,7 @@ export function queuedBy(createdBy: string | null) {
   if (!createdBy) return "Unknown";
   if (createdBy === "webhook:cal") return "Cal.com booking";
   if (createdBy === "sorter") return "Mail sorter";
+  if (createdBy === "cron:follow-up") return "The follow-up date";
   if (createdBy.startsWith("webhook:")) return "A webhook";
   if (createdBy.startsWith("slack:")) return "A founder, in Slack";
   if (!createdBy.includes("@")) return createdBy;
@@ -118,6 +122,64 @@ export function httpUrl(value: string | null | undefined) {
   }
 }
 
+/**
+ * The worker's refusals when a limit is reached, as plain sentences. The
+ * worker writes these exact strings (the contract between the two sides);
+ * the dollar ones say who can change the limit.
+ */
+const CAP_ERRORS: Record<string, string> = {
+  "daily cap reached for this lead":
+    "This lead has reached its limit of runs for today. Try again tomorrow.",
+  "spend cap reached for this lead":
+    "This lead has reached its spending limit. A founder can raise the limit on the Settings page.",
+  "spend cap reached for this month":
+    "The agent has reached this month's spending limit. A founder can raise the limit on the Settings page.",
+};
+
+/** Why a run failed, in words a person reads: a limit's refusal as a sentence, anything else as written. */
+export function failureText(error: string) {
+  const line = error.replace(/\s+/g, " ").trim();
+  return CAP_ERRORS[line.toLowerCase().replace(/\.$/, "")] ?? line;
+}
+
+/**
+ * Dollars for the founders: "$1.20", "$1,204.50". Spend under a cent but
+ * above none reads "under $0.01", so a run never looks free.
+ */
+export function usdLabel(usd: number) {
+  if (!Number.isFinite(usd) || usd <= 0) return "$0.00";
+  if (usd < 0.005) return "under $0.01";
+  return usd.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+/** A dollar limit as typed in Settings: "$200", "$12.50". */
+export function usdCapLabel(usd: number) {
+  return usd.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: Number.isInteger(usd) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+const PROVIDER_NAMES: Record<string, string> = {
+  olostep: "Olostep",
+  brightdata: "Bright Data",
+  scrapegraph: "ScrapeGraph",
+  github: "GitHub",
+};
+
+/** A search provider's name as people write it; an unknown one as stored. */
+export function providerLabel(provider: string) {
+  const key = provider.trim().toLowerCase();
+  return PROVIDER_NAMES[key] ?? (provider.trim() || "Unknown");
+}
+
 /** The one status line on a board card, from the lead's newest event. */
 export function statusLine(latest: LeadCard["latest"], stage: string): string {
   if (!latest) return stage === "call_booked" ? "Call booked" : "Not started";
@@ -127,7 +189,7 @@ export function statusLine(latest: LeadCard["latest"], stage: string): string {
     case "running":
       return "Agent is working";
     case "failed": {
-      const error = shortError(latest.error);
+      const error = shortError(failureText(latest.error));
       return error ? `Failed: ${error}` : "Failed";
     }
     case "cancelled":
