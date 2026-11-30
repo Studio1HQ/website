@@ -32,6 +32,12 @@ const devtoLinks = [
 ];
 const nextConfig: NextConfig = {
   pageExtensions: ["js", "jsx", "mdx", "ts", "tsx"],
+  // CI (.github/workflows/ci.yml) runs `tsc --noEmit` on every pull request
+  // and every push to main. Skipping the same check in `next build` saves
+  // ~40s of single-core time on each Vercel build, which bills every vCPU.
+  typescript: {
+    ignoreBuildErrors: true,
+  },
   // `next dev` serves the dashboard at http://dashboard.localhost:3000.
   allowedDevOrigins: [LOCAL_DASHBOARD_HOST],
   // linkedom (app/ai-md) breaks when bundled: its optional canvas support
