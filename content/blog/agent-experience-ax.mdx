@@ -1,0 +1,280 @@
+---
+title: "Agent Experience (AX): How to Get AI Coding Agents to Pick Your Developer Tool"
+seoTitle: "Agent Experience (AX): Get AI Agents to Pick Your Tool"
+slug: agent-experience-ax
+description: "Agent experience (AX) decides whether Claude Code or Cursor picks your tool. A checklist, copy-paste files, and a test we ran on 18 categories."
+tldrSummary: "Agent experience (AX) is the experience an AI agent has when it discovers, chooses and uses your technology. To win it, make your tool known (written about and used), findable (llms.txt, Markdown docs, MCP) and usable (copy-paste quickstart, agent-friendly CLI and auth), then measure it with a fixed prompt set."
+tldrBullets:
+  - "In our test, Claude Sonnet named exactly 1 tool for each of 18 everyday developer prompts, with no hedged lists."
+  - "An agent knows a tool two ways: training data and live retrieval, and each needs different work."
+  - "The AX checklist has 8 items, from llms.txt and Markdown docs to AGENTS.md snippets, MCP servers and agent-completable auth."
+  - "Measure AX with three numbers: selection rate, correct-usage rate and time to first success."
+date: 2026-12-02
+updatedDate: 2026-12-02
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - aeo
+  - developer-experience
+  - ai-agents
+bannerImage: /blog/uploads/agent-experience-ax/cover.png
+---
+**The short answer:** Agent experience (AX) is the experience an AI agent has when it discovers, chooses and uses your technology. To get coding agents like Claude Code, Cursor and Codex to pick your developer tool, make it known (widely written about and used), findable (llms.txt, Markdown docs, an MCP server) and usable (a quickstart that works copy-pasted, a scriptable CLI, auth an agent can finish). Then measure it with a fixed prompt set.
+
+More developers now let an agent choose the library, database or API for them. If the agent names your competitor, you never get evaluated. This post covers where the term came from, the two ways an agent knows a tool, an 8-item AX checklist with files you can copy, and how to measure it.
+
+We also ran a small test. We asked Claude Sonnet 18 everyday "which tool would you use?" questions and recorded what it said. The results are below. For the search side of this, see our guides to [answer engine optimization](/blog/answer-engine-optimization-guide) and [generative engine optimization](/blog/generative-engine-optimization-guide). AX picks up where they stop.
+
+![Diagram of how an AI agent picks a tool, in three steps: knows it, finds it, can use it. Agent experience (AX) covers all three gates.](/blog/uploads/agent-experience-ax/how-an-agent-picks-a-tool.webp "The three gates in agent experience (AX): an agent has to know your tool, find it, and then use it correctly.")
+
+## What is agent experience (AX) and where did the term come from?
+
+Agent experience (AX) is the experience AI agents have when they use your product or platform. Mathias Biilmann, CEO of Netlify, [introduced the term in January 2025](https://biilmann.blog/articles/introducing-ax/) as "the holistic experience AI agents will have as the user of a product or platform." In that post he noted that "more than 1,000 sites are being created on Netlify directly from ChatGPT every single day."
+
+Netlify later wrote that AX sits alongside UX and DX: UX and DX focus on people, while [AX focuses on enabling AI agents to work with people, websites and tools](https://www.netlify.com/blog/the-era-of-agent-experience-ax.md).
+
+Microsoft's developer blog picked it up in October 2026. Waldek Mastykarz's post [What is Agent Experience (AX)?](https://developer.microsoft.com/blog/what-is-agent-experience-ax/) defines it as "the experience AI agents have when discovering, choosing, and using your technology." It splits the job into two measures:
+
+- **Propensity:** does the agent find your technology and choose it?
+- **Efficacy:** once the agent uses your technology, does it use it correctly?
+
+We like that split because it maps to two different jobs. Propensity is closer to marketing and AEO. Efficacy is closer to docs and DX.
+
+### How AX relates to DX and AEO
+
+DX is how a human developer feels using your tool. AEO is whether AI answers cite you. AX is whether an agent, acting for a developer, picks you and then finishes the task with your tool.
+
+The three overlap, but the failure points differ. A human can skim a confusing quickstart and recover. An agent copies it, runs it and reports the error back, or quietly writes broken code. Our [DX audit checklist](/blog/what-a-dx-audit-covers) already covers most of what a human needs. AX adds a layer for the reader that never opens a browser.
+
+**Key pointers:**
+
+- Define AX with two questions: will the agent choose us, and will it use us correctly?
+- Treat propensity as an AEO and distribution job, and efficacy as a docs and DX job.
+- Read the original posts from [Netlify](https://biilmann.blog/articles/introducing-ax/) and [Microsoft](https://developer.microsoft.com/blog/what-is-agent-experience-ax/) so your team uses the same words.
+
+## How do AI coding agents choose a developer tool?
+
+An agent knows a tool in two ways: from its training data, and from live retrieval during the task. Training data is what the model absorbed from posts, repos and Q&A before it shipped. Live retrieval is web search, docs fetch, MCP servers and context tools that run while the agent works. The two need different work from you.
+
+### Training data: what the model already believes
+
+Training data changes slowly and you cannot edit it. What you can do is be widely written about and used, in the places developers publish: your docs, tutorials, GitHub, Q&A threads, DEV and Reddit. This is a long game, and it is the same work that earns citations in AI answers. Our post on [getting your tool recommended by ChatGPT, Perplexity and Google](/blog/how-to-get-your-tool-recommended-by-chatgpt-perplexity-google) covers it, and our [technical content marketing](/technical-content-marketing) work is built around it.
+
+### Live retrieval: what the agent checks right now
+
+When an agent has search or a docs tool, it can read your current pages. That is where you move fastest. A fresh llms.txt, Markdown docs, a correct quickstart and an MCP server all change what the agent sees this week, not at the next model release.
+
+The catch: if the agent already "knows" a tool, it may never look. Retrieval helps most when the agent is unsure, when the task needs a recent version, or when the developer names your tool and the agent has to use it.
+
+### What each implies for your roadmap
+
+If you are a known tool, protect efficacy: keep docs current and versioned so the agent does not write last year's API. If you are lesser known, win the retrieval path first, because that is the only path you can fix quickly, and keep publishing so training data catches up.
+
+**Key pointers:**
+
+- Split your AX backlog into "known" work (content, distribution, community) and "findable and usable" work (docs, files, CLI, MCP).
+- If you are a lesser-known tool, ship the retrieval fixes first: they change results within days.
+- If you are a known tool, audit for stale examples: agents repeat whatever pattern the model remembers.
+- Review your [developer docs as an AEO asset](/blog/developer-docs-as-aeo-asset) before adding new channels.
+
+## What did we find when we asked Claude 18 "which tool?" questions?
+
+We ran a small test. In an empty temporary folder, we ran each prompt once through the `claude` CLI in print mode with the Sonnet model and no project files, for example "I need managed Postgres hosting for a small SaaS. Which service would you pick? Reply with the name only." We covered 18 categories and recorded the raw answers.
+
+![Grid of 18 categories with the single tool Claude Sonnet named for each, from Better Auth for auth to Ably for realtime.](/blog/uploads/agent-experience-ax/sonnet-tool-picks.webp "What Claude Sonnet answered, one run per prompt, in an empty folder with no project context.")
+
+The picks, in order: auth, Better Auth. Postgres hosting, Neon. Background jobs, BullMQ. Email, Resend. Payments, Stripe. Feature flags, LaunchDarkly. Vector database, Qdrant. Error tracking, Sentry. Rate limiting, Upstash Ratelimit. File uploads, UploadThing. Search, Meilisearch. LLM gateway, LiteLLM. Web scraping, Firecrawl. Product analytics, PostHog. ORM, Drizzle. Agent framework, LangGraph. Deployment, Vercel. Realtime, Ably.
+
+### What the results do and do not show
+
+Three things stand out.
+
+1. **One name per category.** Because we asked for the name only, every answer was a single tool. A developer who asks "which one?" and accepts the answer never sees your product if you are not that name. That is the real stake.
+2. **Not just the biggest incumbents.** Better Auth, Drizzle and Resend are younger than many of the tools in their categories. Being the default is not only about age. It is about being clearly documented and widely used by the people who write the code the model learned from.
+3. **Some are tools we know well.** LiteLLM, whose docs we revamped, was the pick for LLM gateway. We would not claim our work caused that. It is one run on one model, and we have no way to isolate the cause.
+
+The limits matter. This was one run per prompt, one model, no project context, and a prompt that forced a single name. Another model, another phrasing or a repo with an existing dependency would change the answers. Treat it as a snapshot and a method, not a ranking. The method is the useful part, and we show how to run it yourself in the measurement section.
+
+### What it means for everyone else
+
+If you are not in the answer, you are not in the shortlist. So test the prompts your buyers actually use, including the narrow ones: "auth for a Next.js app with passkeys," "a queue that runs on Cloudflare Workers." Narrow prompts are where a smaller tool can win, because the agent has fewer well-known options to choose from. Broad prompts are where defaults dominate.
+
+**Key pointers:**
+
+- Run your own prompt set before you invest: the picks for your category may surprise you.
+- Test both broad prompts ("which auth library?") and narrow ones with a constraint your tool is best at.
+- Record the exact prompt, model and date for each run, because answers change.
+- Do not read one run as a ranking: repeat each prompt 3 to 5 times before you act on it.
+
+## What is the AX checklist for developer tools?
+
+There are 8 items on the checklist, and the first three help the agent find you while the rest help it succeed. Each has a real example below. You do not need all 8 at once. Start with the cheapest and most visible: llms.txt, Markdown docs and an AGENTS.md snippet.
+
+### 1. Publish llms.txt and Markdown versions of your docs
+
+[llms.txt](https://llmstxt.org/) is a proposal by Jeremy Howard, published on 3 September 2024: a Markdown file at `/llms.txt` with an H1 for the site name, a blockquote summary and links to detailed Markdown pages. Our [llms.txt explainer](/blog/llms-txt-explained-developer-tools-guide) covers what it does and does not do. Here is a minimal file. Add H2 headings to group links as your docs grow:
+
+```markdown
+# Acme DB
+
+> Acme DB is a serverless Postgres host. Docs cover the REST API, the CLI, SDKs and the MCP server.
+
+- [Create a database](https://acme.dev/docs/create.md): Get a connection string in under 2 minutes
+- [Connect from Node.js](https://acme.dev/docs/node.md): Use the official SDK with your connection string
+- [API reference](https://acme.dev/docs/api.md): Every endpoint, with request and response examples
+- [Errors](https://acme.dev/docs/errors.md): Each error code and how to fix it
+```
+
+[Resend's llms.txt](https://resend.com/docs/llms.txt) lists each docs page as a `.md` link with a one-line description, including an "AI onboarding" page. [Cloudflare's](https://developers.cloudflare.com/llms.txt) is an index of per-product llms.txt files, each described as the recommended way to explore that product. [Stripe](https://docs.stripe.com/building-with-llms) lets you append `.md` to any docs.stripe.com URL for Markdown, and puts "Copy for LLM" and "View as Markdown" buttons on its page.
+
+![Stripe docs page titled Agents and AI on Stripe, with Copy for LLM and View as Markdown buttons and a copy-paste prompt for setting up an agent.](/blog/uploads/agent-experience-ax/stripe-agents-docs.webp "Stripe's agents page: Copy for LLM, View as Markdown and a prompt a developer can paste into their agent.")
+
+### 2. Ship an AGENTS.md or CLAUDE.md snippet users can drop in
+
+[AGENTS.md](https://agents.md/) is "a simple, open format for guiding coding agents," and its site says it is used by over 60k open-source projects. Claude Code reads CLAUDE.md, and per its [memory docs](https://code.claude.com/docs/en/memory) it can also read a repository's AGENTS.md in place of one. Cursor stores rules as `.mdc` files in [`.cursor/rules`](https://cursor.com/docs/context/rules) and also supports AGENTS.md.
+
+Give your users a snippet to paste into their repo. It teaches the agent your current API:
+
+```markdown
+### Acme DB
+
+- Use the `@acme/db` SDK v3. Do not use the removed `acme-client` package.
+- Create the client with `new Acme({ connectionString: process.env.ACME_URL })`.
+- Run migrations with `npx acme migrate`, never by hand-writing SQL against the system schema.
+- Errors carry a `code` field. Look it up at https://acme.dev/docs/errors.md.
+```
+
+Put the same snippet on a docs page titled "Use Acme with AI coding agents" so it is easy to find and copy.
+
+### 3. Distribute a skill, plugin or MCP server
+
+A Claude Code skill is a `SKILL.md` file with a name, a description and instructions, and [Claude loads it when relevant](https://code.claude.com/docs/en/skills). Plugins are how you distribute skills beyond one repo. An MCP server goes further: it lets the agent act on your product. Our guide on [how to market an MCP server](/blog/how-to-market-an-mcp-server) covers listing it and cutting install to one click.
+
+Three companies do this well. [Stripe](https://docs.stripe.com/building-with-llms) ships an agent plugin that bundles its MCP server and skills, installed with `stripe agent setup`. [Neon](https://neon.com/docs/ai/ai-rules) offers skills such as `neon-postgres` and a plugin that bundles them with its MCP server, with `npx neon@latest init` to set up. [Resend](https://resend.com/docs/ai-onboarding) offers `npx skills add resend/resend-skills`, a hosted MCP server and a CLI.
+
+![Resend's AI onboarding docs page listing the MCP server, CLI, docs for agents, skills and quick start guides.](/blog/uploads/agent-experience-ax/resend-ai-onboarding.webp "Resend's AI onboarding page: one place that lists the MCP server, CLI, Markdown docs and skills for agents.")
+
+### 4. Write error messages an agent can act on
+
+An agent reads your error and tries again, so the message is part of your product. A bad error says `400 Bad Request`. A good one names the field, the fix and the doc:
+
+```json
+{
+  "error": {
+    "code": "missing_api_key",
+    "message": "No API key found. Set ACME_API_KEY or pass apiKey to new Acme().",
+    "docs": "https://acme.dev/docs/errors.md#missing_api_key"
+  }
+}
+```
+
+Our post on [time to first hello world](/blog/time-to-first-hello-world) lists vague auth errors among the blockers that slow human onboarding. They slow agents too.
+
+### 5. Add CLI flags and non-interactive modes
+
+Agents run commands. A command that stops to ask "Are you sure? (y/n)" or opens a browser menu can stall the run. Offer `--yes`, `--json` and `--non-interactive` flags, exit codes that mean something, and `--help` output that says what each flag does. Stripe's agent prompt even tells the agent to run `stripe sandbox create --help` to get working API keys "without signing up."
+
+### 6. Make auth something an agent can complete
+
+Auth is where agent runs often stop. Use API keys that can be created from a CLI or settings page, or OAuth flows that hand off to the developer for one click and then continue. [Supabase's MCP server](https://supabase.com/docs/guides/getting-started/mcp) opens a browser for OAuth, needs no personal access token outside CI, and supports `read_only=true` and `project_ref` URL parameters to limit what the agent can touch.
+
+Be honest where a human has to step in. Resend's onboarding page says "A human must create the Resend account." Saying so up front beats a failed run.
+
+### 7. Keep SDKs predictable and versioned
+
+Agents write code from what they remember, so a renamed method becomes a bug. Avoid breaking changes in minor versions, keep a changelog in Markdown, state the current major version in your AGENTS.md snippet, and keep old package names pointing to the new one with a deprecation message.
+
+### 8. Make the quickstart work copy-pasted
+
+If a human can run your quickstart in 5 minutes, an agent can too, but only if every command and file is complete. Check that the install line includes every package, env var names are shown, code blocks are not truncated, and the first request prints a visible success. [LiteLLM's docs revamp](/case-studies/litellm), which we did, added separate SDK and Gateway quickstarts, so a new user, human or agent, gets one clear path to a first working request. Our [docs best practices](/blog/developer-documentation-best-practices) post has the long version.
+
+**Key pointers:**
+
+- Start with llms.txt, `.md` versions of your pages and an AGENTS.md snippet: all three are a day of work.
+- Pick one distribution format (skill, plugin or MCP server) and put its install command at the top of your docs.
+- Rewrite your 10 most common errors so each names the cause, the fix and a docs link.
+- Run your quickstart in a clean folder with no prior setup and fix every step that needs a human.
+
+## How do you measure AX for a developer tool?
+
+Measure AX with a fixed prompt set run against the agents your users use. Score three numbers: selection rate, correct-usage rate and time to first success. This is the same idea as the test above, run on a schedule. It extends how we measure [visibility in AI answers](/blog/how-to-measure-devtool-visibility-in-ai-answers), but the agent has to do the task, not just name a tool.
+
+### The three numbers
+
+1. **Selection rate:** out of N prompts where your tool is a fair choice, how often does the agent pick it? This is Microsoft's propensity.
+2. **Correct-usage rate:** when the agent uses your tool, how often does the code run on the first try with the current API? This is efficacy.
+3. **Time to first success:** how long from the first prompt until the agent has your tool working? Count minutes and the number of agent turns.
+
+### How to run it
+
+Write 20 to 30 prompts: broad ("which queue should I use?"), narrow (with a constraint) and named ("add Acme DB to this app"). Run each 3 to 5 times per agent, because answers vary. Use a clean folder each time. Log the prompt, agent, model, date and result.
+
+A minimal loop for the selection test looks like this:
+
+```bash
+mkdir -p ax-test && cd ax-test
+while IFS= read -r prompt; do
+  for run in 1 2 3; do
+    echo "$prompt" >> ../ax-log.txt
+    claude -p "$prompt Reply with the name only." --model sonnet >> ../ax-log.txt
+  done
+done < ../prompts.txt
+```
+
+Then count how often your name appears per prompt. For correct usage, run the "named" prompts and execute the generated code. Repeat after every docs or SDK release and when a new model ships.
+
+**Key pointers:**
+
+- Fix your prompt set and keep it stable so month-over-month numbers mean something.
+- Run each prompt 3 to 5 times per agent and report a rate, not a single answer.
+- Track correct-usage by actually running the generated code.
+- Re-run after every major docs, SDK or model release.
+
+## What does AX work look like in practice?
+
+Two of our case studies show the parts of AX we do. Neither claims an agent chose the client, and we do not claim that either.
+
+On the findability side, [Tensorlake](/case-studies/tensorlake) is a good example. Our case study records a #1 Google ranking for "gemini 3 vs gpt 5.2 coding," and says "Google AI Overviews cite Tensorlake for that search and for 'toon vs json'." For [InsForge](/case-studies/insforge), the open-source backend for AI coding agents, the case study records "A post is a source in a Google AI Overview, and another is cited by ChatGPT." That is the training and retrieval layer: content worth citing.
+
+On the usability side, the LiteLLM docs revamp described above is the efficacy layer: clear paths to a first request. See our [AEO agency work](/aeo-agency) for how we combine both.
+
+**Key pointers:**
+
+- Treat content that earns AI citations as the input to propensity.
+- Treat docs structure as the input to efficacy.
+- Read our [case studies](/case-studies) for how we frame what we did and what we did not.
+
+## How Studio1 helps with agent experience
+
+- [AEO agency](/aeo-agency): we test what AI answers and coding agents say about your tool and fix the gaps.
+- [Developer documentation and DX audit](/developer-documentation-dx-audit): we check your docs, quickstart, errors and auth for human and agent readers.
+- [Technical content marketing](/technical-content-marketing) and [developer content distribution](/developer-content-distribution): we publish the posts and tutorials that make your tool known.
+
+Want to know what Claude Code picks in your category? [Talk to our AEO team](/aeo-agency).
+
+## FAQ
+
+### What is agent experience (AX)?
+
+Agent experience is the experience an AI agent has when it discovers, chooses and uses your technology. The term comes from Netlify CEO Mathias Biilmann, who introduced it in January 2025. It sits next to UX and DX but focuses on the agent as the user.
+
+### How is AX different from DX and AEO?
+
+DX is about the human developer's experience, and AEO is about getting cited in AI answers. AX covers the agent that acts for the developer: whether it picks your tool and uses it correctly. In practice, AEO feeds the choosing part and DX feeds the using part.
+
+### How do I get Claude Code or Cursor to recommend my tool?
+
+Be widely documented, publish llms.txt and Markdown docs, offer a skill or MCP server, and give users an AGENTS.md snippet. You cannot force a recommendation, and the model's training data is outside your control. You can control what the agent finds and how well your tool works when it tries it.
+
+### Does llms.txt make AI agents pick my tool?
+
+No, llms.txt makes your docs easier for an agent to read, not more likely to be chosen. It helps when the agent looks you up, for example when a developer names your tool. Pair it with Markdown pages and a working quickstart.
+
+### How do I test whether AI agents choose my tool?
+
+Write 20 to 30 prompts that force a tool choice, run each several times through the agents your users use, and count how often your tool is named. Then run the code the agent writes. Record the model and date, since answers change between runs and releases.
+
+### Is agent experience just a rebrand of developer experience?
+
+No, but they overlap heavily. A tool with good DX often has good AX, but agents add needs humans do not have: scriptable CLIs, auth without a browser step, and docs in plain Markdown. AX also adds a selection step, where the agent chooses between tools before any human reads your docs.
