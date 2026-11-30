@@ -408,7 +408,8 @@ def test_the_daily_cap_refuses_the_event(tmp_path: Path) -> None:
     assert count["error"] == (
         'not.in.("daily cap reached for this lead","spend cap reached for this lead",'
         '"spend cap reached for this month","spend could not be checked, so the run did not '
-        'start","the lead is no longer waiting on a reply to a proposal")'
+        'start","the lead is no longer waiting on a reply to a proposal",'
+        '"this company was already looked up 3 times today")'
     )
     assert count["kind"] == 'not.in.("refresh_profile")'
     assert count["org_id"] == f"eq.{ORG}"

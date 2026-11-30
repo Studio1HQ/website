@@ -835,7 +835,53 @@ describe("an Outreach prospect booking a call", () => {
     });
   };
 
-  beforeEach(() => vi.mocked(audit).mockClear());
+  /** The founders' switch: a booking moves a prospect only while it is on. */
+  const moveSwitch = (on: boolean, booking = true) =>
+    db.add("agent_settings", {
+      key: "auto_start",
+      value: { booking, mail: false, outreach_move: on },
+    });
+
+  beforeEach(() => {
+    vi.mocked(audit).mockClear();
+    moveSwitch(true);
+  });
+
+  it("moves nothing while the founders' switch is off, and asks who it is", async () => {
+    db.rows("agent_settings").length = 0;
+    for (const stored of [false, null]) {
+      if (stored === false) moveSwitch(false);
+      prospect();
+      const before = everything();
+      const result = await upsertLeadFromBooking(booking);
+      expect(result).toEqual({
+        ok: true,
+        orgId: ORG,
+        created: false,
+        queued: false,
+        needsPerson: { orgId: ORG, orgName: "Prospect", movable: true },
+      });
+      expect(everything()).toEqual(before);
+      expect(audit).not.toHaveBeenCalled();
+      db.reset();
+    }
+  });
+
+  it("moves nothing when the settings can't be read", async () => {
+    prospect();
+    db.fail("agent_settings");
+    const before = everything();
+    const result = await upsertLeadFromBooking(booking);
+    db.fail("agent_settings", false);
+    expect(result).toMatchObject({
+      ok: true,
+      queued: false,
+      needsPerson: { orgId: ORG, movable: true },
+    });
+    expect(result).not.toHaveProperty("movedFromOutreach");
+    expect(everything()).toEqual(before);
+    expect(audit).not.toHaveBeenCalled();
+  });
 
   it("moves into Inbound when the booker is exactly one of its contacts", async () => {
     prospect();
@@ -902,10 +948,8 @@ describe("an Outreach prospect booking a call", () => {
 
   it("moves but waits for a person when bookings don't start the agent", async () => {
     prospect({ stage: "not_now" });
-    db.add("agent_settings", {
-      key: "auto_start",
-      value: { booking: false, mail: false },
-    });
+    db.rows("agent_settings").length = 0;
+    moveSwitch(true, false);
     const result = await upsertLeadFromBooking(booking);
     expect(result).toMatchObject({ ok: true, queued: false });
     expect(result.ok && result.movedFromOutreach).toBeTruthy();

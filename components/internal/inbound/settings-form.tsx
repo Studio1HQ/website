@@ -127,14 +127,14 @@ function Switch({
 }) {
   const id = useId();
   return (
-    <div className="flex items-start justify-between gap-4 py-4">
+    <div className="flex items-start justify-between gap-4 py-2.5">
       <div className="min-w-0">
         <p id={`${id}-title`} className="text-[14px] font-medium">
           {title}
         </p>
         <dl
           id={`${id}-means`}
-          className="mt-1.5 grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-1 gap-y-1 text-[13px] leading-snug"
+          className="mt-1 grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-1 gap-y-0.5 text-[13px] leading-snug"
         >
           {(
             [
@@ -211,6 +211,7 @@ export function SettingsForm({
   const [apply, setApply] = useState(initial.sorter.apply);
   const [booking, setBooking] = useState(initial.auto_start.booking);
   const [mail, setMail] = useState(initial.auto_start.mail);
+  const [move, setMove] = useState(initial.auto_start.outreach_move);
   const [runs, setRuns] = useState(
     String(initial.caps.events_per_lead_per_day),
   );
@@ -242,7 +243,8 @@ export function SettingsForm({
   const switchesChanged =
     apply !== saved.sorter.apply ||
     booking !== saved.auto_start.booking ||
-    mail !== saved.auto_start.mail;
+    mail !== saved.auto_start.mail ||
+    move !== saved.auto_start.outreach_move;
   const rulesChanged =
     JSON.stringify(clean(texts)) !== JSON.stringify(saved.house_rules.rules);
   const caps = {
@@ -296,6 +298,7 @@ export function SettingsForm({
         sorterApply: apply,
         startOnBooking: booking,
         startOnMail: mail,
+        moveFromOutreach: move,
         rules: nextRules,
         caps,
       });
@@ -305,7 +308,7 @@ export function SettingsForm({
       }
       setSaved({
         sorter: { apply },
-        auto_start: { booking, mail },
+        auto_start: { booking, mail, outreach_move: move },
         house_rules: { rules: nextRules },
         caps: {
           events_per_lead_per_day:
@@ -356,6 +359,13 @@ export function SettingsForm({
               title="Start the agent for a lead from mail"
               on="The agent starts researching a lead from mail as soon as it is added."
               off="The lead is added, and the agent waits for someone to start it."
+            />
+            <Switch
+              checked={move}
+              onChange={toggle(setMove)}
+              title="Move a prospect to Inbound when their own contact books a call"
+              on="A booking made with the email of a contact we hold moves that prospect to Inbound and tells the founders."
+              off="Nothing moves. The founders get a notice and can move it with one click."
             />
           </div>
         </Card>
@@ -460,7 +470,7 @@ export function SettingsForm({
           The agent won&rsquo;t start a run past one of these, and the lead says
           why. Spend is the known cost at list prices.
         </p>
-        <div className="grid gap-x-6 gap-y-4 px-5 pb-4 pt-3 sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.15fr)]">
+        <div className="grid gap-x-6 gap-y-4 px-5 pb-4 pt-2 sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.15fr)]">
           <LimitField
             label="Runs for one lead in a day"
             hint={`${CAP_LIMITS.runsMin} to ${CAP_LIMITS.runsMax}. Company lookups don't count.`}

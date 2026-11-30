@@ -262,6 +262,7 @@ export async function saveSettings(values: unknown): Promise<InboundResult> {
   const autoStart = {
     booking: input.startOnBooking === true,
     mail: input.startOnMail === true,
+    outreach_move: input.moveFromOutreach === true,
   };
   const rules = (Array.isArray(input.rules) ? input.rules : [])
     .filter((rule): rule is string => typeof rule === "string")
@@ -285,7 +286,8 @@ export async function saveSettings(values: unknown): Promise<InboundResult> {
   }
   if (
     autoStart.booking !== current.auto_start.booking ||
-    autoStart.mail !== current.auto_start.mail
+    autoStart.mail !== current.auto_start.mail ||
+    autoStart.outreach_move !== current.auto_start.outreach_move
   ) {
     const result = await setAgentSetting("auto_start", autoStart, staff);
     if (!result.ok) return result;

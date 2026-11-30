@@ -383,8 +383,8 @@ export async function listHeldMail(): Promise<InboundLoad<InboundMail[]>> {
   return { ok: true, value: result.rows.map(toInboundMail) };
 }
 
-/** The agent's settings, with defaults for anything missing. Call after requireInbound(). */
-export async function getAgentSettings(): Promise<AgentSettings> {
+/** The agent's settings, with defaults for anything missing; null when they can't be read. */
+async function readAgentSettings(): Promise<AgentSettings | null> {
   const result = await selectRows<Record<string, unknown>>(
     TABLES.settings,
     new URLSearchParams({ select: "key,value", limit: "50" }),
@@ -392,9 +392,14 @@ export async function getAgentSettings(): Promise<AgentSettings> {
   if (!result.ok) {
     if (!isMissingTable(result.message))
       console.error(`[inbound] reading settings failed: ${result.message}`);
-    return structuredClone(DEFAULT_SETTINGS);
+    return null;
   }
   return toAgentSettings(result.rows);
+}
+
+/** The agent's settings, with defaults for anything missing. Call after requireInbound(). */
+export async function getAgentSettings(): Promise<AgentSettings> {
+  return (await readAgentSettings()) ?? structuredClone(DEFAULT_SETTINGS);
 }
 
 /**
@@ -649,16 +654,18 @@ export type BookingResult =
  *     the early stages) and queue lead_created once. Its source is never
  *     changed and no contact is added, so a booking cannot widen who is on
  *     the company.
- *   - the match is an Outreach client prospect, found by one of its
- *     contacts' exact email, not a client, early in Outreach (lead,
- *     contacted, replied, not now; see bookingHandsOff): it moves into
- *     Inbound. Source inbound_call, stage call booked, the tag
+ *   - the founders switched on auto_start.outreach_move (off unless they
+ *     do: a booking doesn't prove who typed the email), and the match is an
+ *     Outreach client prospect, found by one of its contacts' exact email,
+ *     not a client, early in Outreach (lead, contacted, replied, not now;
+ *     see bookingHandsOff): it moves into Inbound. Source inbound_call, stage call booked, the tag
  *     from-outreach added (the others kept), audited, and the webhook tells
  *     the founders. No contact is added and nothing else changes: the
  *     booker only moves a prospect we were already writing to, at an
  *     address we already had for them.
- *   - the match is anything else (found by domain only, a client, won or
- *     lost, or further on in Outreach): this stops anyone booking with an
+ *   - the match is anything else (the switch is off or the settings can't
+ *     be read, found by domain only, a client, won or lost, or further on
+ *     in Outreach): this stops anyone booking with an
  *     address at a prospect's domain to rewrite that company. Nothing is
  *     written and no event is queued; the result says a person is needed,
  *     and the webhook tells the founders.
@@ -670,6 +677,11 @@ export async function upsertLeadFromBooking(
 ): Promise<BookingResult> {
   const domain = companyDomainFromEmail(booking.attendeeEmail);
   const by = "webhook:cal";
+  // Read once per booking. Unreadable: no move from Outreach, and the agent
+  // starts as it did before (the default).
+  const settings = await readAgentSettings();
+  const moveFromOutreach = settings?.auto_start.outreach_move === true;
+  const startAgent = (settings ?? DEFAULT_SETTINGS).auto_start.booking;
   let existing = await findOrgForPerson(booking.attendeeEmail, domain);
   if (existing === "error")
     return { ok: false, message: "Couldn't look the company up" };
@@ -740,7 +752,8 @@ export async function upsertLeadFromBooking(
         movable: canMoveToInbound(existing),
       },
     };
-    if (!bookingHandsOff(existing, existing.matchedBy)) return needsPerson;
+    if (!moveFromOutreach || !bookingHandsOff(existing, existing.matchedBy))
+      return needsPerson;
     // Only while it is still the row that was checked: same source, same
     // stage, still a client prospect and not a client.
     const moved = await updateRows(
@@ -820,8 +833,7 @@ export async function upsertLeadFromBooking(
     };
   };
   let queued = false;
-  const settings = await getAgentSettings();
-  if (settings.auto_start.booking) {
+  if (startAgent) {
     const earlier = await selectRows(
       TABLES.events,
       new URLSearchParams({

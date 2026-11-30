@@ -466,7 +466,28 @@ describe("settings", () => {
     expect(validateSetting("sorter", { apply: "yes" }).ok).toBe(false);
     expect(
       validateSetting("auto_start", { booking: false, mail: true }),
-    ).toEqual({ ok: true, value: { booking: false, mail: true } });
+    ).toEqual({
+      ok: true,
+      value: { booking: false, mail: true, outreach_move: false },
+    });
+    expect(
+      validateSetting("auto_start", {
+        booking: true,
+        mail: false,
+        outreach_move: true,
+      }),
+    ).toEqual({
+      ok: true,
+      value: { booking: true, mail: false, outreach_move: true },
+    });
+    for (const outreach_move of ["yes", 1, null])
+      expect(
+        validateSetting("auto_start", {
+          booking: true,
+          mail: false,
+          outreach_move,
+        }).ok,
+      ).toBe(false);
     expect(validateSetting("auto_start", { booking: true }).ok).toBe(false);
     expect(
       validateSetting("house_rules", { rules: [" Never promise a date ", ""] }),
@@ -900,6 +921,34 @@ describe("limits", () => {
       expect(caps({ usd_per_lead: usd }).ok).toBe(false);
       expect(caps({ usd_per_month: usd }).ok).toBe(false);
     }
+  });
+
+  it("keeps the move from Outreach off unless a founder turned it on", () => {
+    expect(DEFAULT_SETTINGS.auto_start.outreach_move).toBe(false);
+    expect(toAgentSettings([]).auto_start.outreach_move).toBe(false);
+    // The stored row from before the switch existed.
+    expect(
+      toAgentSettings([
+        { key: "auto_start", value: { booking: true, mail: false } },
+      ]).auto_start,
+    ).toEqual({ booking: true, mail: false, outreach_move: false });
+    for (const odd of ["true", 1, null])
+      expect(
+        toAgentSettings([
+          {
+            key: "auto_start",
+            value: { booking: true, mail: false, outreach_move: odd },
+          },
+        ]).auto_start.outreach_move,
+      ).toBe(false);
+    expect(
+      toAgentSettings([
+        {
+          key: "auto_start",
+          value: { booking: true, mail: false, outreach_move: true },
+        },
+      ]).auto_start.outreach_move,
+    ).toBe(true);
   });
 
   it("reads 6 runs and no dollar limits when nothing is stored, and ignores odd values", () => {

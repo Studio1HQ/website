@@ -889,10 +889,20 @@ export function validateSetting(key: unknown, input: unknown): SettingResult {
     return { ok: true, value: { apply: given.apply } };
   }
   if (key === "auto_start") {
-    if (typeof given.booking !== "boolean" || typeof given.mail !== "boolean") {
+    // outreach_move came later: left out, it is off.
+    const move =
+      given.outreach_move === undefined ? false : given.outreach_move;
+    if (
+      typeof given.booking !== "boolean" ||
+      typeof given.mail !== "boolean" ||
+      typeof move !== "boolean"
+    ) {
       return { ok: false, message: "Choose on or off for each." };
     }
-    return { ok: true, value: { booking: given.booking, mail: given.mail } };
+    return {
+      ok: true,
+      value: { booking: given.booking, mail: given.mail, outreach_move: move },
+    };
   }
   if (key === "caps") {
     const runs = runsCap(given.events_per_lead_per_day);

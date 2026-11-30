@@ -65,6 +65,10 @@ MONTH_SPEND_ERROR = "spend cap reached for this month"
 SPEND_UNKNOWN_ERROR = "spend could not be checked, so the run did not start"
 #: A follow-up that came due for a lead that has since replied, been won or been lost.
 NOT_WAITING_ERROR = "the lead is no longer waiting on a reply to a proposal"
+#: "Look the company up again" spends search credits and runs no model, so it has its own
+#: limit per lead per UTC day instead of the runs and dollar limits.
+LOOKUPS_PER_LEAD_PER_DAY = 3
+LOOKUP_CAP_ERROR = f"this company was already looked up {LOOKUPS_PER_LEAD_PER_DAY} times today"
 #: Events refused before a run ran nothing, so they do not count toward the daily cap.
 CAP_REFUSALS = (
     CAP_ERROR,
@@ -72,8 +76,9 @@ CAP_REFUSALS = (
     MONTH_SPEND_ERROR,
     SPEND_UNKNOWN_ERROR,
     NOT_WAITING_ERROR,
+    LOOKUP_CAP_ERROR,
 )
-#: Kinds that never count toward the daily cap and are never refused by a cap.
+#: Kinds outside the runs and dollar limits (a lookup has its own, above).
 UNCAPPED_KINDS = frozenset({EventKind.REFRESH_PROFILE})
 REFRESH_OFF = "looking the company up is switched off on the worker"
 
@@ -626,10 +631,13 @@ class Worker:
         return lists
 
     def _refresh_profile(self, event: QueuedEvent, used: _RunUsage) -> dict[str, list[str]]:
-        """Look the company up again and replace About, Funding and Why fit. No model run, no
-        cap; its search calls are still recorded."""
+        """Look the company up again and replace About, Funding and Why fit. No model run, so
+        outside the runs and dollar limits, but at most `LOOKUPS_PER_LEAD_PER_DAY` a day; its
+        search calls are still recorded."""
         if self.enricher is None:
             raise _Refused(REFRESH_OFF)
+        if self._lookups_today(event) > LOOKUPS_PER_LEAD_PER_DAY:
+            raise _Refused(LOOKUP_CAP_ERROR)
         used.search = self._search_calls(event.thread)
         try:
             result = refresh_lead(self.db, self.enricher, event)
@@ -639,6 +647,23 @@ class Worker:
         self.db.finish_event(event.id, result.report, lists["Done"], [], [])
         _LOGGER.info("event %s: company looked up again, %s saved", event.id, len(result.saved))
         return lists
+
+    def _lookups_today(self, event: QueuedEvent) -> int:
+        """This lead's lookups claimed since UTC midnight, this one included, leaving out ones
+        the lookup limit refused. Zero when the count cannot be read: a few lookups cost little,
+        and a button that fails with no reason is worse."""
+        try:
+            return self.db.count_events_today(
+                event.org_id,
+                (LOOKUP_CAP_ERROR,),
+                only_kinds=(EventKind.REFRESH_PROFILE.value,),
+            )
+        except Exception as error:  # noqa: BLE001 - an unread count never blocks a lookup
+            reason = str(error) if isinstance(error, QueueError) else type(error).__name__
+            _LOGGER.warning(
+                "event %s: lookups today not counted, going ahead (%s)", event.id, reason
+            )
+            return 0
 
     def _hand_back(self, thread: str) -> HandBack:
         """Decks a founder edited in Google Slides since the last run. Fails soft."""

@@ -192,7 +192,10 @@ on the lead with what it finds, text a person typed included; a field the new lo
 for is left as it was. It finishes with a one-line report and one Done item. If `serve` runs with
 `--no-enrich`, every lookup is switched off in the router config, the lead is not inbound, or the
 lookup finds nothing, the event fails with a plain reason and the lead stays as it was. It does not
-count toward the daily cap and no dollar cap refuses it, but its search calls are still recorded.
+count toward the daily cap and no dollar cap refuses it, but its search calls are still recorded,
+and it has its own limit: a fourth lookup for the same lead in one UTC day is refused, before
+anything is looked up, with `this company was already looked up 3 times today` (see "Spend and
+caps").
 
 ## Inbox sorter
 
@@ -394,6 +397,7 @@ every run:
 | `usd_per_lead` | The lead's known spend, all time, has reached it | `spend cap reached for this lead` |
 | `usd_per_month` | Known spend across all leads in this calendar month (India time) has reached it | `spend cap reached for this month` |
 | Either dollar cap, when set | Its spend could not be read: the table did not answer, or the 5,000-row bound was hit before the cap was reached | `spend could not be checked, so the run did not start` |
+| Lookups, 3 per lead per day (fixed in the code, `LOOKUPS_PER_LEAD_PER_DAY`) | "Look the company up again" already claimed 3 times for this lead since UTC midnight, not counting ones this limit refused. Checked before any lookup is made. It runs no model, so it is outside the runs and dollar limits above (a lookup still works when a lead's spend has hit its cap). If the count cannot be read, the lookup goes ahead and a log line says so | `this company was already looked up 3 times today` |
 
 A dollar cap is a number from 1 to 10,000. Null, a missing key, true or false, text, a negative or
 an absurd value means no cap. Blank dollars count as zero. The sums read only rows above zero, the

@@ -232,9 +232,14 @@ class Supabase:
         org_id: str,
         ignore_errors: Sequence[str],
         ignore_kinds: Sequence[str] = (),
+        *,
+        only_kinds: Sequence[str] = (),
     ) -> int:
         """Events claimed for this org since UTC midnight, not counting ones a cap refused
-        (`ignore_errors`, the exact refusal messages) or of the kinds in `ignore_kinds`."""
+        (`ignore_errors`, the exact refusal messages) or of the kinds in `ignore_kinds`. With
+        `only_kinds`, only events of those kinds count."""
+        if ignore_kinds and only_kinds:
+            raise QueueError("count either without some kinds or only some kinds, not both")
         midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
         params = {
             "select": "id",
@@ -246,6 +251,8 @@ class Supabase:
             params["error"] = f"not.in.({_quoted(ignore_errors)})"
         if ignore_kinds:
             params["kind"] = f"not.in.({_quoted(ignore_kinds)})"
+        if only_kinds:
+            params["kind"] = f"in.({_quoted(only_kinds)})"
         return len(self._select("agent_events", params))
 
     def queue_event(self, org_id: str, kind: str, payload: dict[str, Any], created_by: str) -> None:

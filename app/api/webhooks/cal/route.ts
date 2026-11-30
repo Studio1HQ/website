@@ -23,8 +23,9 @@ export const maxDuration = 30;
  *
  *   BOOKING_CREATED, BOOKING_RESCHEDULED  the booker becomes a lead
  *     (lib/internal/inbound/data.ts, upsertLeadFromBooking)
- *     An Outreach prospect that booked from one of its own contacts' exact
- *     address moves into Inbound, and the founders get a bell notice.
+ *     When the founders have switched it on (Settings), an Outreach
+ *     prospect that booked from one of its own contacts' exact address
+ *     moves into Inbound, and the founders get a bell notice.
  *     Any other booking that names a company already on file and not
  *     inbound changes nothing there: the founders get a bell notice asking
  *     who it is instead.

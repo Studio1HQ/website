@@ -17,7 +17,13 @@ from studio1_worker import slack as slack_module
 from studio1_worker.enrich import Profile, Target
 from studio1_worker.events import EventKind, LeadEvent, can_queue, day_of, prompt_for
 from studio1_worker.queue import QueuedEvent
-from studio1_worker.serve import NOT_WAITING_ERROR, REFRESH_OFF, file_kind
+from studio1_worker.serve import (
+    LOOKUP_CAP_ERROR,
+    LOOKUPS_PER_LEAD_PER_DAY,
+    NOT_WAITING_ERROR,
+    REFRESH_OFF,
+    file_kind,
+)
 from studio1_worker.slack_app import HANDOVER_KINDS, NOT_FROM_SLACK, parse_handover
 from tests.unit.test_studio1_enrich import FOUND, FakeEnricher, lead_org
 from tests.unit.test_studio1_queue import (
@@ -361,20 +367,89 @@ def test_filling_empty_fields_still_writes_each_one_on_its_own() -> None:
     assert db.save_lead_research(ORG, {}, only_empty=False) == []
 
 
-def test_refresh_is_never_counted_or_capped(tmp_path: Path) -> None:
-    fake = UsageDb()
-    fake.orgs = [lead_org()]
-    fake.today = 99
-    fake.settings = {"caps": {"events_per_lead_per_day": 1, "usd_per_lead": 1, "usd_per_month": 1}}
-    fake.usage = [{"org_id": ORG, "usd": 500, "created_at": "2026-11-20T00:00:00+00:00"}]
+class Counts(UsageDb):
+    """Today's events, answered apart: lookups for the lookup count, everything else for the
+    runs count."""
+
+    def __init__(self, runs: int = 0, lookups: int = 1) -> None:
+        super().__init__()
+        self.runs, self.lookups = runs, lookups
+        self.counts_fail = False
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        response = super().handle(request)
+        if request.url.path != "/rest/v1/agent_events" or request.method != "GET":
+            return response
+        if self.counts_fail:
+            return httpx.Response(500, json={"message": "events are down"})
+        lookups = request.url.params.get("kind", "").startswith("in.")
+        return httpx.Response(
+            200, json=[{"id": str(n)} for n in range(self.lookups if lookups else self.runs)]
+        )
+
+    def count_queries(self) -> list[dict[str, str]]:
+        return [q for m, p, q, _b in self.requests if m == "GET" and p == "rest/v1/agent_events"]
+
+
+def run_lookup(tmp_path: Path, fake: Counts) -> LookupEnricher:
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    fake.orgs = fake.orgs or [lead_org()]
     fake.events = [event_row("refresh_profile")]
     worker = worker_for(fake, tmp_path)
-    worker.enricher = LookupEnricher(FOUND, tmp_path)
+    enricher = LookupEnricher(FOUND, tmp_path)
+    worker.enricher = enricher
     worker.run_next_event()
+    return enricher
+
+
+def test_refresh_is_outside_the_runs_and_dollar_limits(tmp_path: Path) -> None:
+    fake = Counts(runs=99, lookups=1)
+    fake.settings = {"caps": {"events_per_lead_per_day": 1, "usd_per_lead": 1, "usd_per_month": 1}}
+    fake.usage = [{"org_id": ORG, "usd": 500, "created_at": "2026-11-20T00:00:00+00:00"}]
+    run_lookup(tmp_path, fake)
+    # A lead whose model spend hit its cap can still be looked up.
     assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["status"] == "done"
-    gets = {p for m, p, _q, _b in fake.requests if m == "GET"}
-    assert "rest/v1/agent_events" not in gets and fake.gets() == []
-    assert "rest/v1/agent_settings" not in gets
+    assert fake.gets() == []  # no spend read
+    assert "rest/v1/agent_settings" not in {p for m, p, _q, _b in fake.requests if m == "GET"}
+    # The only count is its own: lookups for this lead today.
+    (query,) = fake.count_queries()
+    assert query["kind"] == 'in.("refresh_profile")'
+    assert query["error"] == 'not.in.("this company was already looked up 3 times today")'
+    assert query["org_id"] == f"eq.{ORG}" and "T00:00:00" in query["claimed_at"]
+
+
+def test_a_fourth_lookup_in_a_day_is_refused_before_anything_is_looked_up(tmp_path: Path) -> None:
+    assert LOOKUPS_PER_LEAD_PER_DAY == 3
+    assert LOOKUP_CAP_ERROR == "this company was already looked up 3 times today"
+    fake = Counts(lookups=LOOKUPS_PER_LEAD_PER_DAY)  # this one included: still allowed
+    run_lookup(tmp_path, fake)
+    assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["status"] == "done"
+    fake = Counts(lookups=LOOKUPS_PER_LEAD_PER_DAY + 1)
+    enricher = run_lookup(tmp_path / "fourth", fake)
+    (failed,) = fake.calls("PATCH", "rest/v1/agent_events")
+    assert (failed["status"], failed["error"]) == ("failed", LOOKUP_CAP_ERROR)
+    assert enricher.calls == [] and fake.calls("PATCH", "rest/v1/outreach_orgs") == []
+    assert usage_rows(fake) == []
+
+
+def test_a_lookup_count_that_cannot_be_read_lets_the_lookup_go_ahead(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake = Counts()
+    fake.counts_fail = True
+    with caplog.at_level(logging.WARNING):
+        enricher = run_lookup(tmp_path, fake)
+    assert len(enricher.calls) == 1
+    assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["status"] == "done"
+    assert "lookups today not counted, going ahead" in caplog.text
+
+
+def test_a_count_takes_either_kinds_to_leave_out_or_kinds_to_keep() -> None:
+    from studio1_worker.queue import QueueError
+
+    db = db_for(FakeSupabase())
+    with pytest.raises(QueueError):
+        db.count_events_today(ORG, (), ("ask",), only_kinds=("refresh_profile",))
 
 
 def test_refresh_fails_plainly_when_enrichment_is_off(tmp_path: Path) -> None:

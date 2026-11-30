@@ -132,7 +132,14 @@ export type BoardColumn = (typeof BOARD_COLUMNS)[number]["key"];
 export type AgentSettings = {
   /** apply false: the sorter only labels mail and never creates a lead. */
   sorter: { apply: boolean };
-  auto_start: { booking: boolean; mail: boolean };
+  /**
+   * booking / mail: start the agent for a lead from a booking / from mail.
+   * outreach_move: a booking made with the exact email of one Outreach
+   * prospect's contact moves that prospect into Inbound by itself. Off
+   * unless a founder turns it on (a booking doesn't prove who typed the
+   * email); a missing key reads as off.
+   */
+  auto_start: { booking: boolean; mail: boolean; outreach_move: boolean };
   house_rules: { rules: string[] };
   /**
    * Limits the worker checks before a run starts. Null dollar caps mean no
@@ -169,7 +176,7 @@ export const CAP_LIMITS = {
 
 export const DEFAULT_SETTINGS: AgentSettings = {
   sorter: { apply: false },
-  auto_start: { booking: true, mail: false },
+  auto_start: { booking: true, mail: false, outreach_move: false },
   house_rules: { rules: [] },
   caps: {
     events_per_lead_per_day: DEFAULT_RUNS_PER_DAY,
@@ -516,6 +523,8 @@ export function toAgentSettings(
         settings.auto_start.booking = given.booking;
       if (typeof given.mail === "boolean")
         settings.auto_start.mail = given.mail;
+      // Only a real true turns it on.
+      settings.auto_start.outreach_move = given.outreach_move === true;
     }
     if (row.key === "house_rules")
       settings.house_rules.rules = list(given.rules);
