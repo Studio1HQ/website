@@ -45,7 +45,7 @@ export const STUDIO1_WORK_TYPES = [
 
 /** The same numbers as the home page. */
 const NUMBERS = [
-  ["35+", "Devtool and AI teams worked with"],
+  ["35+", "Devtool teams worked with"],
   ["3M+", "Content views"],
   ["40+", "Developer events"],
 ] as const;
@@ -61,7 +61,7 @@ export function AboutStudio1({ index }: { index: number }) {
               What is Studio1<span style={{ color: PRINT }}>?</span>
             </h2>
             <p className="mt-5 max-w-[620px] text-[16px] leading-[1.65] text-[#141414]/80 sm:text-[17px]">
-              Studio1 does DevRel and developer marketing for devtool, AI and open-source teams. We build demos and sample
+              Studio1 does DevRel and developer marketing for devtool teams. We build demos and sample
               apps, write tutorials and docs, make videos, run launches and grow developer communities, so more developers
               find a product and actually use it.
             </p>

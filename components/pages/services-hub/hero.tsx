@@ -10,7 +10,7 @@ export default function Hero() {
       pill="Content · DevRel · GitHub · Launches · AEO"
       titleAccent="Devtool Marketing"
       titleRest="Services"
-      description="Content, DevRel, and growth for devtool, AI, and open-source teams. One service or several, one team."
+      description="Content, DevRel, and growth for devtool teams. One service or several, one team."
       primaryCta="Book a Strategy Call"
       secondaryCta="Not sure where to start?"
       secondaryHref="#where-to-start"

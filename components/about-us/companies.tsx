@@ -91,7 +91,7 @@ export const Companies = () => {
                         src={item.image}
                         fill
                         sizes={logoVariant === "wide" ? "144px" : "56px"}
-                        alt={item.name}
+                        alt=""
                       />
                     </div>
                     <div className="line-clamp-2 text-center text-[14px] font-medium leading-snug tracking-[-0.01em] text-[#141414]">

@@ -652,7 +652,11 @@ export default function PaperHero() {
 
           <h1
             className="relative mt-8 text-[length:min(38px,calc(100cqw/var(--title-fit)))] font-medium leading-[1.12] tracking-[-0.045em] sm:text-[52px] lg:text-[60px] xl:text-[68px]"
-            style={{ "--title-fit": TITLE_FIT_EM[locale] ?? TITLE_FIT_EM.en } as CSSProperties}
+            style={
+              {
+                "--title-fit": TITLE_FIT_EM[locale] ?? TITLE_FIT_EM.en,
+              } as CSSProperties
+            }
           >
             {[
               <>
@@ -685,8 +689,14 @@ export default function PaperHero() {
             className="mt-7 max-w-[560px] text-[16px] leading-[1.6] text-[#141414]/70 sm:text-[18px]"
           >
             {/* Phones get the short version, so it takes two or three lines. */}
-            <span className="sm:hidden">{t("descriptionShort")}</span>
-            <span className="hidden sm:inline">{t("description")}</span>
+            {t("descriptionShort") === t("description") ? (
+              <span>{t("description")}</span>
+            ) : (
+              <>
+                <span className="sm:hidden">{t("descriptionShort")}</span>
+                <span className="hidden sm:inline">{t("description")}</span>
+              </>
+            )}
           </motion.p>
 
           {/* Side by side from phones up; wraps only if a locale's labels run long */}

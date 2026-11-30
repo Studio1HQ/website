@@ -382,8 +382,8 @@ export function PaperBlogIndex({
                 )}
               >
                 Practical guides on technical content, developer relations,
-                documentation, developer experience, and growth for SaaS, AI,
-                and devtool teams.
+                documentation, developer experience, and growth for devtool
+                teams.
               </p>
               <a
                 href="/feed.xml"

@@ -357,7 +357,7 @@ export function PaperLogos() {
         <IndexBar
           index={1}
           name="Trusted by"
-          aside="35+ devtool and AI teams"
+          aside="35+ devtool teams"
         />
         <ul
           role="list"
@@ -401,7 +401,7 @@ const STATS = [
   {
     value: 35,
     suffix: "",
-    label: "Devtool and AI teams",
+    label: "Devtool teams",
     icons: [UsersThree, Code, Star],
   },
   {
@@ -504,7 +504,7 @@ type AboutToken =
 const ABOUT_TOKENS: AboutToken[] = [
   { kind: "word", text: "Studio1", accent: true },
   ...(
-    "is a DevRel and developer marketing agency for devtool, AI, and open-source teams. We produce".split(
+    "is a DevRel and developer marketing agency for DevTools. We produce".split(
       " ",
     ) as string[]
   ).map((text): AboutToken => ({ kind: "word", text })),
@@ -949,7 +949,7 @@ const WORK = [
     metrics: [
       [Star, "1,700+", "GitHub stars in one month, up from ~135"],
       [Eye, "100K+", "impressions across daily.dev, X, LinkedIn and Reddit"],
-      [TrendUp, "#3", "trending in Go on Trendshift"],
+      [TrendUp, "#2", "trending in Go on Trendshift"],
     ],
     tags: ["DX Audit", "Positioning & Launch", "Talks & Hackathons"],
     summary:
