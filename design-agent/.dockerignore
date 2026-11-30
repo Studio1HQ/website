@@ -12,3 +12,5 @@ tests
 docs
 **/__pycache__
 **/node_modules
+**/.env
+deploy/**/.env

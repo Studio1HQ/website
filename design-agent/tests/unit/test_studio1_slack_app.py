@@ -142,10 +142,11 @@ class Setup:
 
 # The website's table (QUEUEABLE in lib/internal/inbound/rules.ts), written out.
 WEBSITE_TABLE = {
-    "lead": {"lead_created", "reply_received", "ask", "lost"},
-    "replied": {"lead_created", "reply_received", "ask", "lost"},
+    "lead": {"lead_created", "refresh_profile", "reply_received", "ask", "lost"},
+    "replied": {"lead_created", "refresh_profile", "reply_received", "ask", "lost"},
     "call_booked": {
         "lead_created",
+        "refresh_profile",
         "call_notes_added",
         "founder_answers",
         "reply_received",
@@ -154,11 +155,13 @@ WEBSITE_TABLE = {
         "lost",
     },
     "proposal": {
+        "refresh_profile",
         "call_notes_added",
         "founder_answers",
         "reply_received",
         "ask",
         "proposal_sent",
+        "follow_up_due",
         "won",
         "lost",
     },

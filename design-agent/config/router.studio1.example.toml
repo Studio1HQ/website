@@ -32,6 +32,11 @@ providers = ["brightdata"]
 
 # monthly_cap counts calls in the calendar month (UTC), errors included, from the usage log.
 # Leave it out for no cap. Caps below are placeholders: set them from each plan's credits.
+#
+# usd_per_call is optional: what one call costs on your plan, in dollars (0 to 100). The worker
+# records each run's search calls per provider on the dashboard's spend log; with a price set it
+# also records calls times price, without one the dollars stay blank (never guessed). Calls that
+# failed count too, as they do for monthly_cap. Example: usd_per_call = 0.0015
 
 [providers.olostep]
 enabled = true

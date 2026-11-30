@@ -19,8 +19,8 @@
         "properties": {
           "n": { "type": "string", "pattern": "^[0-9]{2}$", "description": "Slide number, 01 and up." },
           "kind": {
-            "enum": ["cover", "observations", "gap", "plan", "proof", "how", "next", "section", "generic"],
-            "description": "Picks the layout. cover is the sunrise panel, proof is up to three cards, section is a dark divider."
+            "enum": ["cover", "observations", "gap", "plan", "proof", "how", "next", "section", "generic", "results"],
+            "description": "Picks the layout. cover is the sunrise panel, proof is up to three cards, section is a dark divider, results is two to four big numbers (use stats)."
           },
           "purpose": { "type": "string", "description": "Why the slide exists, in one line." },
           "headline": { "type": "string", "minLength": 1, "description": "The sentence on the slide, final words." },
@@ -38,6 +38,22 @@
               }
             },
             "description": "Claims with their sources. A proof slide shows each as a card."
+          },
+          "stats": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "required": ["number", "label"],
+              "additionalProperties": false,
+              "properties": {
+                "number": { "type": "string", "minLength": 1, "maxLength": 9, "description": "The figure as given, such as 12.7K." },
+                "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What the figure measures." },
+                "note": { "type": "string", "maxLength": 60, "description": "Optional one line, such as the period and where it was read." }
+              }
+            },
+            "description": "Only on a results slide, and required there. body is then at most one line of 120 characters, and proof is not used."
           },
           "visual": { "type": "string", "description": "What the eye sees: screenshot, diagram, number, quote." },
           "notes": { "type": "string", "description": "Speaker notes." }

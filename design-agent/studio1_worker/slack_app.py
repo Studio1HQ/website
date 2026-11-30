@@ -11,6 +11,8 @@ Slack's Socket Mode gives each event to one connection, so this runs the templat
   - `answers: ...` queues `founder_answers` with the rest as `answers`;
   - any other text queues an `ask` with it as `ask` and `asker` "founder";
   - a mention with no text gets a short reply naming the three ways and linking the lead page.
+  Nothing else can be queued from Slack (`HANDOVER_KINDS`): a follow-up that came due and a
+  fresh company lookup come only from the website.
   A lead thread is one whose parent message our own bot posted and which carries our metadata
   (`studio1_worker/slack.py`). Both are checked on every hand-over, because anyone in the channel
   can start a thread. A top-level mention, or one in any other thread, queues nothing.
@@ -68,6 +70,9 @@ _HANDOVER = re.compile(r"(notes|answers)\s*:(.*)", re.IGNORECASE | re.DOTALL)
 _SLACK_MARKUP = re.compile(r"<([^<>]*)>")
 
 _KINDS = {"notes": EventKind.CALL_NOTES_ADDED, "answers": EventKind.FOUNDER_ANSWERS}
+#: The only kinds a founder can queue from Slack. Every other kind (a follow-up that came due,
+#: a fresh company lookup, a stage change) is queued by the website or its daily job.
+HANDOVER_KINDS = frozenset({EventKind.CALL_NOTES_ADDED, EventKind.FOUNDER_ANSWERS, EventKind.ASK})
 #: The payload key each kind's text goes in (also the prefix a founder types for the first two).
 _FIELD = {
     EventKind.CALL_NOTES_ADDED: "notes",
@@ -104,6 +109,7 @@ DB_FAILED = "I couldn't reach the dashboard's database. Nothing was queued. Try 
 GONE = "I can't find this lead on the dashboard any more, so nothing was queued."
 NOT_INBOUND = "This is not an inbound lead, so nothing was queued."
 UNEXPECTED = "Something went wrong on my side. Nothing was queued. Try again in a minute."
+NOT_FROM_SLACK = "That can't be queued from Slack. Nothing was queued."
 
 
 # ---------- text ----------
@@ -267,6 +273,9 @@ class Studio1SlackAdapter(SlackAdapter):
         return await self._queue(leads.db, org_id, kind, text, user)
 
     async def _queue(self, db: Supabase, org_id: str, kind: EventKind, text: str, user: str) -> str:
+        if kind not in HANDOVER_KINDS:
+            _LOGGER.warning("[slack] %s cannot be queued from Slack", kind.value)
+            return NOT_FROM_SLACK
         words = _WORDS[kind]
         # One database call at a time: the client is shared with nothing else, but calls from
         # two founders at once would otherwise run on two threads.

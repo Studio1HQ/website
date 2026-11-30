@@ -404,7 +404,14 @@ def test_the_daily_cap_refuses_the_event(tmp_path: Path) -> None:
     assert len(runner.calls) == 1
     assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["error"] == CAP_ERROR
     count = [q for m, p, q, _b in fake.requests if m == "GET" and p == "rest/v1/agent_events"][-1]
-    assert count["error"] == f"neq.{CAP_ERROR}" and count["org_id"] == f"eq.{ORG}"
+    # Events a cap refused ran nothing, so none of the three refusals counts as a run.
+    assert count["error"] == (
+        'not.in.("daily cap reached for this lead","spend cap reached for this lead",'
+        '"spend cap reached for this month","spend could not be checked, so the run did not '
+        'start","the lead is no longer waiting on a reply to a proposal")'
+    )
+    assert count["kind"] == 'not.in.("refresh_profile")'
+    assert count["org_id"] == f"eq.{ORG}"
     assert count["claimed_at"].startswith("gte.") and "T00:00:00" in count["claimed_at"]
 
 

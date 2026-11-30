@@ -126,6 +126,9 @@ is:
 - The lead must be at a stage where the dashboard allows it. An ask works at every stage but Won
   and Lost; notes and answers need **Call booked** or **Proposal**. Otherwise the bot says why and
   queues nothing.
+- Only these three can be sent from Slack. A follow-up that came due is queued by the dashboard's
+  daily job, and "Look the company up again" is on the lead page's menu. Typing either name in
+  the thread just sends it as an ask.
 - Each message is sent once. Editing it later does not send it again. Attached files are not
   read: paste the text into the message.
 - Messages that do not mention the bot are ignored, so founders can talk in the thread.
@@ -136,14 +139,15 @@ Posted in `#leads`:
 
 - Once per lead: the company name, how it reached us (booked a call, or wrote by email) and a
   link to the lead page.
-- For every finished step: its name, such as "Call notes added" or "Asked the agent", and the
-  three lists: Done, Waiting on a founder, Next. Amounts of money in the lists show as
-  `[amount hidden]`.
+- For every finished step: its name, such as "Call notes added", "Asked the agent", "Follow-up
+  was due" or "Looked the company up again", and the three lists: Done, Waiting on a founder,
+  Next. Amounts of money in the lists show as `[amount hidden]`.
 - For every failed step: its name and the short reason.
 
 Never posted:
 
-- The agent's report, drafts, asks, call notes, answers or prices. Open the lead page for those.
+- The agent's report, drafts, asks, call notes, answers or prices, and what a step spent. Open
+  the lead page for those (spend is shown to founders only).
 - Anything that pings people or opens a link. Company names and list items come from outside
   Studio1, so they are shown as plain text: an `@channel` or a link inside them does nothing.
 

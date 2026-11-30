@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -15,13 +16,22 @@ from typing import Protocol
 
 import httpx
 
+from studio1_worker.agent_cli import SPEND_FILE_ENV, SPEND_THREAD_ENV, Spend, read_spend
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 _LOGGER = logging.getLogger(__name__)
 _FILE_NAME = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
 
+__all__ = ["ApiRunner", "CliRunner", "Runner", "RunnerError", "Spend", "TurnResult"]
+
 
 class RunnerError(RuntimeError):
-    """A turn could not run; the message is safe to print."""
+    """A turn could not run; the message is safe to print. `spend` is what the run spent before
+    it stopped, when the runner could tell."""
+
+    def __init__(self, message: str, *, spend: Spend | None = None) -> None:
+        super().__init__(message)
+        self.spend = spend
 
 
 @dataclass
@@ -29,6 +39,8 @@ class TurnResult:
     reply: str
     files: list[str] = field(default_factory=list)
     working: bool = False
+    #: What the run spent; None when the runner cannot tell (the HTTP API reports no cost).
+    spend: Spend | None = None
 
 
 class Runner(Protocol):
@@ -37,7 +49,9 @@ class Runner(Protocol):
 
 # `design_agent` has no __main__ module, so the installed entry point's function is called
 # through the same interpreter. That keeps the project's virtualenv without relying on PATH.
-_ENTRY = "from design_agent.cli import main; main()"
+# `agent_cli.main` is the template's own `design_agent.cli.main`, with a listener on the
+# template's event bus that writes the run's model spend to the file the worker names.
+_ENTRY = "from studio1_worker.agent_cli import main; main()"
 
 
 class CliRunner:
@@ -54,21 +68,30 @@ class CliRunner:
 
     def run(self, thread_id: str, prompt: str, attachments: Sequence[Path] = ()) -> TurnResult:
         cmd = self.command(thread_id, prompt, attachments)
-        with subprocess.Popen(  # noqa: S603 - fixed argv, no shell
-            cmd, cwd=self.root, stdout=subprocess.PIPE, text=True, bufsize=1
-        ) as proc:
-            if proc.stdout is None:
-                raise RunnerError("no output stream from design-agent")
-            captured: list[str] = []
-            for line in proc.stdout:
-                sys.stdout.write(line)
-                captured.append(line)
-            code = proc.wait()
+        # A private folder for the spend note: only this process and the child write there.
+        with tempfile.TemporaryDirectory(prefix="studio1-spend-") as folder:
+            note = Path(folder) / "spend.json"
+            env = {**os.environ, SPEND_FILE_ENV: str(note), SPEND_THREAD_ENV: thread_id}
+            with subprocess.Popen(  # noqa: S603 - fixed argv, no shell
+                cmd, cwd=self.root, stdout=subprocess.PIPE, text=True, bufsize=1, env=env
+            ) as proc:
+                if proc.stdout is None:
+                    raise RunnerError("no output stream from design-agent")
+                captured: list[str] = []
+                for line in proc.stdout:
+                    sys.stdout.write(line)
+                    captured.append(line)
+                code = proc.wait()
+            spend = read_spend(note)
+        if spend is None:
+            _LOGGER.warning("thread %s: the run's spend was not reported", thread_id)
         if code != 0:
-            raise RunnerError(f"design-agent ask exited with {code}; the thread is saved")
-        folder = self.root / "workspace" / "out" / thread_id
-        files = sorted(p.name for p in folder.iterdir() if p.is_file()) if folder.is_dir() else []
-        return TurnResult(reply=_reply_from(captured), files=files, working=False)
+            raise RunnerError(
+                f"design-agent ask exited with {code}; the thread is saved", spend=spend
+            )
+        out = self.root / "workspace" / "out" / thread_id
+        files = sorted(p.name for p in out.iterdir() if p.is_file()) if out.is_dir() else []
+        return TurnResult(reply=_reply_from(captured), files=files, working=False, spend=spend)
 
 
 def _reply_from(lines: list[str]) -> str:

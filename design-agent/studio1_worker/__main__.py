@@ -26,12 +26,14 @@ from studio1_worker.events import (
     NOTES_FILENAME,
     EventKind,
     LeadEvent,
+    day_of,
     house_rules_from,
     plain_lines,
     prompt_for,
     slugify,
     thread_id_for,
 )
+from studio1_worker.handback import deck_edits_from_env
 from studio1_worker.queue import QueueError, Supabase
 from studio1_worker.runners import ApiRunner, CliRunner, Runner, RunnerError
 from studio1_worker.serve import Worker, drive_deck_link, make_stop_event
@@ -239,12 +241,35 @@ def founder_answers(slug: str, text: str, runner_name: str, dry_run: bool) -> No
     _execute(_existing(slug, EventKind.FOUNDER_ANSWERS, answers=text), runner_name, dry_run)
 
 
+def _day_option(value: str | None, flag: str) -> str | None:
+    if value is None:
+        return None
+    day = day_of(value.strip())
+    if day is None:
+        raise click.UsageError(f"{flag} must be a date written YYYY-MM-DD, like 2026-12-07.")
+    return day
+
+
 @cli.command("proposal-sent")
 @_lead_option
+@click.option(
+    "--follow-up-on", default=None, help="The follow-up date set with it, YYYY-MM-DD (optional)."
+)
 @_common
-def proposal_sent(slug: str, runner_name: str, dry_run: bool) -> None:
+def proposal_sent(slug: str, follow_up_on: str | None, runner_name: str, dry_run: bool) -> None:
     """The proposal went out."""
-    _execute(_existing(slug, EventKind.PROPOSAL_SENT), runner_name, dry_run)
+    day = _day_option(follow_up_on, "--follow-up-on")
+    _execute(_existing(slug, EventKind.PROPOSAL_SENT, follow_up_on=day), runner_name, dry_run)
+
+
+@cli.command("follow-up-due")
+@_lead_option
+@click.option("--due-on", default=None, help="The day the follow-up was due, YYYY-MM-DD.")
+@_common
+def follow_up_due(slug: str, due_on: str | None, runner_name: str, dry_run: bool) -> None:
+    """The follow-up date came with no reply: the agent drafts a follow-up for a founder."""
+    day = _day_option(due_on, "--due-on")
+    _execute(_existing(slug, EventKind.FOLLOW_UP_DUE, due_on=day), runner_name, dry_run)
 
 
 @cli.command("reply-received")
@@ -524,9 +549,13 @@ def sort_log(days: int) -> None:
         click.echo(f"  {row['subject']}")
 
 
-def _enricher() -> Enricher:
+def _router() -> Router:
     """The router's own config, keys from this shell, its usage log and caps."""
-    return Enricher(Router(default_config_path(None)))
+    return Router(default_config_path(None))
+
+
+def _enricher(router: Router | None = None) -> Enricher:
+    return Enricher(router or _router())
 
 
 @cli.command("enrich")
@@ -603,19 +632,26 @@ def serve(once: bool, poll_seconds: float, runner_name: str, no_enrich: bool) ->
         raise click.ClickException(str(error)) from None
     settings = _sorter_settings()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    router = _router()
     worker = Worker(
         db,
         _runner(runner_name),
         runner_name,
         settings,
         _LazyClient(settings),
-        enricher=None if no_enrich else _enricher(),
+        enricher=None if no_enrich else _enricher(router),
         deck_link=drive_deck_link(),
         slack=lead_poster_from_env(source_of=_org_source(db)),
+        router=router,
+        deck_edits=deck_edits_from_env(),
     )
     logging.getLogger(__name__).info(
         "editable decks: %s",
         "sent to Google Drive" if worker.deck_link else "Drive is not set up, stored as files only",
+    )
+    logging.getLogger(__name__).info(
+        "edits made in Google Slides: %s",
+        "handed back before each run" if worker.deck_edits else "not checked (Drive is not set up)",
     )
     stop = make_stop_event(signal.signal)
     try:

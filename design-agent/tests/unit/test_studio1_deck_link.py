@@ -158,13 +158,22 @@ def test_drive_is_used_only_when_set_up_and_signed_in(
     assert drive_deck_link() is None
     monkeypatch.setattr(drive, "signed_in", lambda *_a, **_k: True)
     answer = {"id": FILE_ID, "url": "https://evil.example/whatever-google-said"}
-    monkeypatch.setattr(drive, "upload_deck", lambda path, title: answer)
+    threads: list[str | None] = []
+
+    def upload(path: Path, title: str, *, thread: str | None = None) -> dict[str, str]:
+        threads.append(thread)
+        return answer
+
+    monkeypatch.setattr(drive, "upload_deck", upload)
     link = drive_deck_link()
     assert link is not None
     # The link is built from the file id; the address in the answer is never used.
-    assert link(tmp_path / "deck.pptx", "Acme deck") == LINK
+    folder = tmp_path / "lead-acme-cloud-11111111"
+    assert link(folder / "deck.pptx", "Acme deck") == LINK
+    # The deck's folder is its thread, kept so an edit in Slides can be handed back later.
+    assert threads == ["lead-acme-cloud-11111111"]
     answer["id"] = "../../forms/d/x"
-    assert link(tmp_path / "deck.pptx", "Acme deck") is None
+    assert link(folder / "deck.pptx", "Acme deck") is None
 
 
 def test_the_link_is_built_only_from_a_plain_file_id() -> None:

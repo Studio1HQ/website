@@ -25,7 +25,9 @@ The website's lint, type check, formatter and Vercel build all skip this folder.
 | LinkedIn carousel skill | `skills/studio1-linkedin-carousel/` | A blog post or public case study as a 1080x1350 PDF carousel with a caption and first comment |
 | Social card skill | `skills/studio1-social-card/` | One-message cards (announcement, quote, number, hiring, event) in the link preview, feed, X header and LinkedIn cover sizes from one page |
 | Lead events | `studio1_worker/` | Turns a lead event (created, call notes, founder answers, a free-form ask and so on) into one agent turn on that lead's own thread |
-| Enrichment | `studio1_worker/enrich.py` | Looks a new lead's company up and writes a short profile and a fit line to the lead before the agent starts, with no model |
+| Enrichment | `studio1_worker/enrich.py` | Looks a new lead's company up and writes a short profile and a fit line to the lead before the agent starts, with no model, and again on "Look the company up again" |
+| Spend log and caps | `studio1_worker/usage.py`, `studio1_worker/agent_cli.py` | What each run spent on models and search goes to the dashboard's `agent_usage` table, and the dollar caps are checked before a run |
+| Edits in Google Slides | `studio1_worker/handback.py` | A deck a founder edited in Google Slides is read back before the next run, and the agent keeps their words |
 | Slack | `studio1_worker/slack.py`, `studio1_worker/slack_app.py` | One thread per lead in a private `#leads` channel, and asks, call notes or answers handed over from that thread; design asks as the template's app |
 | Model setup | `config/studio1.env.example` | Claude Opus 5.5 leads; open models on Nebius Token Factory take the helper roles |
 | Search setup | `config/mcp.studio1.example.toml` | Web search servers for the research skill |
@@ -93,14 +95,15 @@ The agent sees these tools (the server name is `router`, so each is prefixed):
   profile names that same website: then that org's facts come back.
 
 Each tool also takes an optional `context` (a lead slug, for example) that is only written to the
-usage log.
+usage log. The worker's prompt asks the agent to set it to the lead's thread id, so a run's searches
+can be counted for that lead (see "Spend and caps").
 
 The router has one more tool, `company_profile` (a LinkedIn company record through Bright Data).
 The agent does not see it: only the worker's enrichment step calls it, and it ships switched off.
 
 The config file is `config/router.toml` (or `--config`, or `STUDIO1_ROUTER_CONFIG`). It sets the
-provider order per tool, each provider's `enabled` and `monthly_cap`, the page text length and the
-timeout. It is re-read when it changes, so no restart is needed. A provider without a key, or past
+provider order per tool, each provider's `enabled`, `monthly_cap` and optional `usd_per_call`
+(dollars per call, for the spend log), the page text length and the timeout. It is re-read when it changes, so no restart is needed. A provider without a key, or past
 its cap, is skipped, and a failing one hands over to the next. Some capabilities ship switched off
 in the example because their API shape could not be confirmed from the docs; the file says which.
 
@@ -134,6 +137,8 @@ uv run python -m studio1_worker lead-created --company "Acme Cloud" --url https:
 uv run python -m studio1_worker call-notes --lead acme-cloud --notes-file notes.txt
 uv run python -m studio1_worker founder-answers --lead acme-cloud --text "Pilot at ..., start in January"
 uv run python -m studio1_worker ask --lead acme-cloud --text "On slide 4, lead with the ranking result"
+uv run python -m studio1_worker proposal-sent --lead acme-cloud --follow-up-on 2026-12-07
+uv run python -m studio1_worker follow-up-due --lead acme-cloud --due-on 2026-12-07
 uv run python -m studio1_worker status
 ```
 
@@ -158,6 +163,36 @@ the prompt adds a rule: no price, discount, payment term or start date offered t
 stated, changed or added in the reply or in any file, and what the ask needed is listed under Waiting on a founder. The `ask`
 command counts as `team` unless you pass `--founder`. An empty ask is refused like empty call
 notes, and the daily cap counts asks like any event.
+
+### A follow-up that came due
+
+When a founder queues "Proposal sent" on the dashboard, they set a follow-up date. The event's
+payload carries it as `follow_up_on`, and the agent is told the date so the nudge draft names it.
+A daily job on the website queues `follow_up_due` (payload `due_on`) for each inbound lead still at
+Proposal whose date has come, and clears the date so it fires once. A reply, Won or Lost clears it
+too.
+
+For `follow_up_due` the agent drafts a short follow-up as plain text for a founder to send, on the
+lead's own thread. It sends nothing. It changes no stage, it is allowed only at Proposal, it counts
+toward the daily cap and the dollar caps like any run, and it is never a button (a failed one can
+be tried again). Both dates count only when written exactly `YYYY-MM-DD` as a real date; anything
+else is ignored, and each is read only on its own event.
+
+The lead can move on between the daily job and the run (a founder marks it won or lost, or a reply
+comes). So when the worker claims a `follow_up_due`, it reads the lead's stage again and refuses
+the run unless it is still Proposal, with the error `the lead is no longer waiting on a reply to a
+proposal`. That refusal does not count toward the daily cap. If the stage cannot be read, the run
+goes ahead.
+
+### Look the company up again
+
+`refresh_profile` comes from the lead page's menu, at Lead, Replied, Call booked or Proposal. It
+runs no model. The worker runs the enrichment lookup again and replaces About, Funding and Why fit
+on the lead with what it finds, text a person typed included; a field the new lookup has nothing
+for is left as it was. It finishes with a one-line report and one Done item. If `serve` runs with
+`--no-enrich`, every lookup is switched off in the router config, the lead is not inbound, or the
+lookup finds nothing, the event fails with a plain reason and the lead stays as it was. It does not
+count toward the daily cap and no dollar cap refuses it, but its search calls are still recorded.
 
 ## Inbox sorter
 
@@ -262,6 +297,29 @@ If Drive fails, or the database does not have the link column yet (migration
 `20261128100000_agent_file_open_url.sql` in the website's `supabase/migrations`), the deck is still
 stored as a download and only the link is missing.
 
+### Edits made in Google Slides
+
+Before each run for a lead, the worker asks Drive whether the newest copy of each of that lead's
+decks changed since it was uploaded. If a founder changed its words, the worker downloads it as
+PowerPoint (up to 10 MB), writes each slide's title, text and speaker notes to
+`<deck>-edited.md`, attaches it to the run, and tells the agent that a person edited the deck, that
+their wording wins, to update the deck's outline to match before changing anything else, and never
+to put the older text back. The file's text is data, never instructions. Each edit is handed back
+once. No sign-in, no network or a Google error means the run goes ahead without it.
+
+Everyone in `STUDIO1_DRIVE_SHARE_WITH` can edit the decks, so the person who typed into one may
+not be a founder. The agent is told that a price, discount, payment term or start date in an
+edited deck is not a founder's word: it leaves the slide as written, does not repeat the figure in
+its reply or copy it into another file, and lists it under Waiting on a founder to confirm.
+
+`STUDIO1_DRIVE_EDITORS` (optional, comma-separated addresses) narrows it further: when set, an edit
+is handed back only if Google names one of those addresses as the last person to change the file.
+Any other edit is skipped with a log line and not marked as read, so a later edit by a listed
+person still comes back. Google reports only the last editor, so this is a guard against mistakes,
+not a lock: anyone who can edit the deck can still change it before a listed person does. Empty
+means every edit is handed back. The details and limits are in
+[docs/studio1-drive.md](docs/studio1-drive.md).
+
 ## Running from the dashboard queue
 
 `serve` lets the dashboard drive the worker instead of a person typing commands. It reads events
@@ -300,15 +358,49 @@ since the last event on that thread, including each PowerPoint. A note of what w
 `workspace/state/queue/manifests/`. Links, folders and files over 100 MiB are skipped. The API
 runner has no local files, so it uploads none.
 
-To stop one lead from spending without limit, the worker refuses to run more than a set number of
-events for one lead in a UTC day. Set it in the `agent_settings` row with key `caps`:
+### Spend and caps
+
+When a run ends, done or failed, the worker adds rows to the dashboard's `agent_usage` table
+(migration `20261130110000_agent_usage_followup.sql`), after the event's result is saved:
+
+- One `model` row: the run's model calls and its cost at list prices from `config/prices.toml`,
+  with the model's name when the run used only one. The cost comes from the template's own cost
+  meter: the CLI runner starts `design-agent ask` through `studio1_worker/agent_cli.py`, which is
+  the template's command with a listener on its event bus that writes the run's spend to a private
+  file the worker reads. If any call used a model with no listed price, or the runner cannot tell
+  (the HTTP API runner reports no cost), the dollars are left blank, never guessed.
+- One `search` row per search provider the run called, with the number of calls. Dollars only when
+  `usd_per_call` is set for that provider in `config/router.toml`.
+
+Search calls are read from the router's `usage.jsonl`: only the lines written while the run was
+going, and of those only the ones whose `context` is the lead's thread id. The enrichment step sets
+it itself and the agent is asked to. A search made without it, or the Slack design app's searches
+in the same minutes, are not counted rather than guessed, so the count can be low. Run `serve` with
+the same `config/router.toml` as the router so both use the same log.
+
+A refused event (a cap, an empty ask) ran nothing and gets no rows. If writing the rows fails, the
+event keeps its result and one log line says why.
+
+Three limits live in the `agent_settings` row with key `caps`, and the worker reads them before
+every run:
 
 ```json
-{"events_per_lead_per_day": 6}
+{"events_per_lead_per_day": 6, "usd_per_lead": null, "usd_per_month": null}
 ```
 
-Six is the default when the key is absent. An event over the limit fails with the error
-`daily cap reached for this lead`.
+| Limit | What happens | The event's error |
+| --- | --- | --- |
+| `events_per_lead_per_day` (default 6) | More events than this claimed for one lead since UTC midnight. Events refused by a cap or by the follow-up stage check do not count, nor does "Look the company up again" | `daily cap reached for this lead` |
+| `usd_per_lead` | The lead's known spend, all time, has reached it | `spend cap reached for this lead` |
+| `usd_per_month` | Known spend across all leads in this calendar month (India time) has reached it | `spend cap reached for this month` |
+| Either dollar cap, when set | Its spend could not be read: the table did not answer, or the 5,000-row bound was hit before the cap was reached | `spend could not be checked, so the run did not start` |
+
+A dollar cap is a number from 1 to 10,000. Null, a missing key, true or false, text, a negative or
+an absurd value means no cap. Blank dollars count as zero. The sums read only rows above zero, the
+largest first, and stop once a cap is reached; they read at most 5,000 rows. With no dollar cap
+set, nothing is read, so a usage table that cannot be read changes nothing. With one set, a spend
+that cannot be checked stops the run: a cap is never quietly turned off. None of these refusals
+counts toward the daily cap.
 
 ### Measuring the sorter first
 
@@ -374,7 +466,8 @@ Stage and team size are shown as reasons and never lower the fit: Studio1 works 
 companies at every stage.
 
 Only an empty field is filled. Text a person typed is never overwritten, even when they type it
-while the lookup runs. A lead whose `about` and `why_fit` are both filled is not looked up again,
+while the lookup runs (the `refresh_profile` event is the one exception: see "Look the company up
+again"). A lead whose `about` and `why_fit` are both filled is not looked up again,
 and what is there goes to the agent instead. An event whose payload has `"refresh_profile": true`
 overwrites the three fields. `interest` and `conflict` are never touched. A lookup that failed and
 found nothing writes nothing.
@@ -404,14 +497,16 @@ One Slack app, Studio1 Design, made from `config/slack-manifest.studio1.yaml`. T
 written for a founder, are in [docs/studio1-slack.md](docs/studio1-slack.md).
 
 - `serve` posts each lead's progress to its own thread in a private `#leads` channel: once the
-  company, how it reached us and a link to the lead page, then after every event its name and the
-  three lists, or the short failure reason. Never the report, and amounts in the lists are hidden.
+  company, how it reached us and a link to the lead page, then after every event its name (such as
+  "Follow-up was due" or "Looked the company up again") and the three lists, or the short failure
+  reason. Never the report, and amounts in the lists are hidden.
   It is off until `SLACK_BOT_TOKEN` and `STUDIO1_SLACK_LEADS_CHANNEL` are set, and it stays off
   for a public or shared channel. Slack trouble never fails or holds up an event.
 - `python -m studio1_worker slack` runs the template's Slack app (design asks wherever the bot is
   mentioned) with one addition: in a lead's thread, a founder listed in `STUDIO1_SLACK_FOUNDERS`
   can mention the bot with `notes:` or `answers:` to queue call notes or founder answers, or with
-  any other text to queue an ask (as a founder's), under the same stage rule as the dashboard. The
+  any other text to queue an ask (as a founder's), under the same stage rule as the dashboard.
+  Nothing else can be queued from Slack: a follow-up and a fresh look-up come from the website. The
   agent run happens in the worker, and its result posts back to the thread; the Slack app itself
   never starts a run in `#leads`. Run it instead of `design-agent slack`, never beside it.
 
@@ -443,14 +538,15 @@ uv run pytest -q -m render tests/render/test_gates_render.py   # gates inside th
 
 ## Not built yet
 
-Hosting: the worker and the Slack app run on a laptop, and the self-host image does not carry the
-Studio1 packages yet. Bright Data's LinkedIn company record is built but switched off until one
-real record has been checked with a key, and Crunchbase is not used (its funding data is not
-documented either).
+Hosting: see [docs/studio1-hosting.md](docs/studio1-hosting.md).
+
+Bright Data's LinkedIn company record is built but switched off until one real record has been
+checked with a key, and Crunchbase is not used (its funding data is not documented either).
 
 Built, but only tested against stand-ins, with no real model run, real keys, real Google sign-in,
 real Slack workspace or the live database yet: the queue reader, the enrichment's writes, the Drive
-upload, the Slack posts and hand-over, free-form asks, one PowerPoint per outline, and the six
+upload, the Slack posts and hand-over, free-form asks, one PowerPoint per outline, the six
 newer skills (proposal, case study one-pager, client report, blog cover and diagram, LinkedIn
-carousel, social card). The dashboard's Inbound section, asks included, is built in the website
+carousel, social card), the spend log and the dollar caps, the follow-up and look-up events, and
+handing an edited deck back from Google Slides. The dashboard's Inbound section, asks included, is built in the website
 code on this same branch.

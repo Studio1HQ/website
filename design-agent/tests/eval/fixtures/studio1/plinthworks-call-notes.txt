@@ -1,0 +1,5 @@
+FIXTURE CALL NOTES (made up for tests). Call with Ada Example, CEO of Plinthworks, 24 November 2026.
+- They want tutorials for TypeScript and Go developers before the hosted plan goes paid in 2027.
+- They have one person in developer relations and no writers.
+- They asked how a pilot would work. We did not discuss money, dates or numbers of articles.
+- Ada said the hosted plan launch is the main goal for early next year.

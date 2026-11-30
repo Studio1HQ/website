@@ -7,6 +7,8 @@ the app sees only the files and folders it made.
 Rules this module keeps:
 - It never overwrites, updates or deletes a Drive file. Every upload is a new file with a UTC
   time stamp in its title, because a founder may have edited the earlier Slides copy.
+- It reads back only files it uploaded: each one's last change time, and, for the hand-back of
+  a founder's edits (`handback.py`), a PowerPoint export of it, up to 10 MB.
 - It never makes an "anyone with the link" permission.
 - No token, code or client secret is printed, logged or written anywhere but `token.json`.
 - Every request goes over https to Google's OAuth and Drive hosts only.
@@ -34,6 +36,7 @@ import time
 import urllib.parse
 import webbrowser
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -59,6 +62,13 @@ FOLDER_MIME = "application/vnd.google-apps.folder"
 
 MAX_BYTES = 100 * 1024 * 1024  # the worker's existing upload limit
 MULTIPART_LIMIT = 5 * 1024 * 1024  # Google: multipart is for files of 5 MB or less
+#: Google: "the exported content is limited to 10 MB" (files.export). Read no more than that.
+EXPORT_LIMIT = 10 * 1024 * 1024
+MAX_ERROR_BODY = 64 * 1024
+#: A Drive file id as the worker stores and uses it.
+FILE_ID = re.compile(r"[A-Za-z0-9_-]{10,100}")
+#: A lead thread, as the worker names it (`queue.thread_for`).
+THREAD = re.compile(r"lead-[a-z0-9]+(?:-[a-z0-9]+)*")
 DEFAULT_FOLDER_NAME = "Studio1 Design decks"
 DEFAULT_STATE_DIR = REPO_ROOT / "workspace" / "state" / "drive"
 HTTP_TIMEOUT = httpx.Timeout(30.0, connect=10.0)
@@ -273,9 +283,7 @@ class DriveClient:
     # -- http -------------------------------------------------------------------------------
 
     def _send(self, method: str, url: str, step: str, **kwargs: Any) -> httpx.Response:
-        parts = urllib.parse.urlsplit(url)
-        if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
-            raise DriveError(f"{step}: refused a request to {parts.hostname or 'an unknown host'}.")
+        self._check_host(url, step)
         kwargs.setdefault("timeout", HTTP_TIMEOUT)
         try:
             return self._http.request(method, url, **kwargs)
@@ -301,6 +309,11 @@ class DriveClient:
         reason = self._reason(response)
         suffix = f": {reason}" if reason else ""
         return DriveError(f"{step}: Google answered {response.status_code}{suffix}.")
+
+    def _check_host(self, url: str, step: str) -> None:
+        parts = urllib.parse.urlsplit(url)
+        if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
+            raise DriveError(f"{step}: refused a request to {parts.hostname or 'an unknown host'}.")
 
     # -- tokens -----------------------------------------------------------------------------
 
@@ -538,10 +551,17 @@ class DriveClient:
         return found
 
     def _append_manifest(
-        self, path: Path, digest: str, folder_id: str, result: dict[str, str]
+        self,
+        path: Path,
+        digest: str,
+        folder_id: str,
+        result: dict[str, str],
+        *,
+        thread: str | None = None,
+        modified: str | None = None,
     ) -> None:
         _private_dir(self.state_dir)
-        row = {
+        row: dict[str, Any] = {
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
             "file": path.name,
             "sha256": digest,
@@ -549,6 +569,10 @@ class DriveClient:
             "drive_id": result["id"],
             "url": result["url"],
         }
+        if thread:
+            row["thread"] = thread
+        if modified:
+            row["modified"] = modified
         fresh = not self.manifest_path.exists()
         with self.manifest_path.open("a") as stream:
             stream.write(json.dumps(row) + "\n")
@@ -556,11 +580,19 @@ class DriveClient:
             self.manifest_path.chmod(0o600)
 
     def upload_deck(
-        self, path: Path | str, title: str, *, reuse: bool = True, moment: datetime | None = None
+        self,
+        path: Path | str,
+        title: str,
+        *,
+        reuse: bool = True,
+        moment: datetime | None = None,
+        thread: str | None = None,
     ) -> dict[str, str]:
         """Upload `path` as a new Google Slides file. Returns `{"id", "url"}`.
 
         The same bytes uploaded before into the same folder return the earlier link (`reuse`).
+        `thread` is the lead thread the deck belongs to; it is kept in the manifest with the
+        copy's first change time, so a later hand-back can tell whether a person edited it.
         """
         deck = _check_deck(Path(path))
         clean_title = " ".join(title.split())
@@ -581,7 +613,7 @@ class DriveClient:
             "parents": [folder_id],
         }
         step = "uploading the deck"
-        params = {"fields": "id,webViewLink"}
+        params = {"fields": "id,webViewLink,modifiedTime"}
         if len(data) <= MULTIPART_LIMIT:
             boundary = secrets.token_hex(16)
             body = (
@@ -630,8 +662,110 @@ class DriveClient:
         if not body_json.get("id") or not body_json.get("webViewLink"):
             raise DriveError(f"{step}: Google sent no file link.")
         result = {"id": body_json["id"], "url": body_json["webViewLink"]}
-        self._append_manifest(deck, digest, folder_id, result)
+        modified = body_json.get("modifiedTime")
+        self._append_manifest(
+            deck,
+            digest,
+            folder_id,
+            result,
+            thread=thread if isinstance(thread, str) and THREAD.fullmatch(thread) else None,
+            modified=modified if isinstance(modified, str) and parse_time(modified) else None,
+        )
         return result
+
+    # -- reading back what it uploaded ------------------------------------------------------
+
+    def copies_for(self, thread: str) -> list[DeckCopy]:
+        """The newest Drive copy of each deck uploaded for `thread`, oldest name first. Copies
+        uploaded before the manifest kept the thread are not known to belong to any lead."""
+        if not THREAD.fullmatch(thread) or not self.manifest_path.is_file():
+            return []
+        newest: dict[str, DeckCopy] = {}
+        for line in self.manifest_path.read_text().splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(row, dict) or row.get("thread") != thread:
+                continue
+            name, drive_id = row.get("file"), row.get("drive_id")
+            if not isinstance(name, str) or not DECK_NAME.fullmatch(name):
+                continue
+            if not isinstance(drive_id, str) or not FILE_ID.fullmatch(drive_id):
+                continue
+            modified = row.get("modified")
+            newest[name] = DeckCopy(
+                deck=name,
+                drive_id=drive_id,
+                uploaded=modified if isinstance(modified, str) else None,
+                sha256=str(row.get("sha256") or ""),
+            )
+        return [newest[name] for name in sorted(newest)]
+
+    def file_info(self, file_id: str, *, timeout: float = 15.0) -> dict[str, Any] | None:
+        """One uploaded file's id, type, trashed flag, last change time and the address of the
+        last person who changed it. None when Google says it is gone or no longer this app's to
+        see (404 or 403)."""
+        if not FILE_ID.fullmatch(file_id):
+            raise DriveError("checking a deck: the file id is not one the worker uses.")
+        step = "checking a deck in Drive"
+        response = self._api(
+            "GET",
+            f"{FILES_URL}/{file_id}",
+            step,
+            params={"fields": "id,mimeType,trashed,modifiedTime,lastModifyingUser(emailAddress)"},
+            timeout=httpx.Timeout(timeout, connect=10.0),
+        )
+        if response.status_code in (403, 404):
+            return None
+        if response.status_code != 200:
+            raise self._fail(step, response)
+        try:
+            body = response.json()
+        except ValueError as error:
+            raise DriveError(f"{step}: Google sent an unreadable answer.") from error
+        return body if isinstance(body, dict) else None
+
+    def export_pptx(self, file_id: str, *, limit: int = EXPORT_LIMIT) -> bytes:
+        """A Slides file exported as PowerPoint (`files/{id}/export`). Stops reading, and fails,
+        past `limit` bytes."""
+        if not FILE_ID.fullmatch(file_id):
+            raise DriveError("exporting a deck: the file id is not one the worker uses.")
+        step = "exporting a deck from Drive"
+        url = f"{FILES_URL}/{file_id}/export"
+        self._check_host(url, step)
+        for attempt in (1, 2):
+            token = self._access_token() if attempt == 1 else self.refresh()["access_token"]
+            try:
+                with self._http.stream(
+                    "GET",
+                    url,
+                    params={"mimeType": PPTX_MIME},
+                    headers={"Authorization": f"Bearer {token}"},
+                    timeout=UPLOAD_TIMEOUT,
+                ) as response:
+                    if response.status_code == 401 and attempt == 1:
+                        continue
+                    if response.status_code != 200:
+                        raise self._fail(step, _bounded_error(response))
+                    size = response.headers.get("content-length", "")
+                    if size.isdigit() and int(size) > limit:
+                        raise DriveError(f"{step}: the export is over {limit // (1024 * 1024)} MB.")
+                    data = bytearray()
+                    for chunk in response.iter_bytes():
+                        data += chunk
+                        if len(data) > limit:
+                            raise DriveError(
+                                f"{step}: the export is over {limit // (1024 * 1024)} MB."
+                            )
+                    return bytes(data)
+            except httpx.TimeoutException as error:
+                raise DriveError(f"{step}: Google did not answer in time.") from error
+            except httpx.HTTPError as error:
+                raise DriveError(
+                    f"{step}: could not reach Google ({type(error).__name__})."
+                ) from error
+        raise AssertionError("unreachable")  # pragma: no cover
 
     def status(self) -> dict[str, Any]:
         folder = _read_json(self.folder_path)
@@ -642,6 +776,43 @@ class DriveClient:
             "shared_with": list(folder.get("shared_with") or []),
             "wanted_share_with": list(self.settings.share_with),
         }
+
+
+#: A deck the worker built (`decks.deck_name_for`): `deck.pptx` or `<name>-deck.pptx`.
+DECK_NAME = re.compile(r"(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,117}-)?deck\.pptx")
+
+
+@dataclass(frozen=True)
+class DeckCopy:
+    """One deck's newest copy in Drive, from the upload manifest."""
+
+    deck: str
+    drive_id: str
+    #: Google's modifiedTime right after the upload, or None when it was not kept.
+    uploaded: str | None
+    #: The uploaded bytes' hash, to tell whether the deck on disk is still that file.
+    sha256: str = ""
+
+
+def parse_time(value: object) -> datetime | None:
+    """An RFC 3339 time from Google, with its zone, or None."""
+    if not isinstance(value, str) or len(value) > 40:
+        return None
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return moment if moment.tzinfo is not None else None
+
+
+def _bounded_error(response: httpx.Response) -> httpx.Response:
+    """An error answer read up to 64 KiB, so its reason can be shown without reading it all."""
+    body = bytearray()
+    for chunk in response.iter_bytes():
+        body += chunk
+        if len(body) >= MAX_ERROR_BODY:
+            break
+    return httpx.Response(response.status_code, content=bytes(body[:MAX_ERROR_BODY]))
 
 
 def _safe_call(function: Callable[[str], object], url: str) -> None:
@@ -674,13 +845,14 @@ def upload_deck(
     path: Path | str,
     title: str,
     *,
+    thread: str | None = None,
     env: Mapping[str, str] | None = None,
     state_dir: Path = DEFAULT_STATE_DIR,
     transport: httpx.BaseTransport | None = None,
 ) -> dict[str, str]:
     """Upload one deck with settings from the environment. Returns `{"id", "url"}`."""
     client = DriveClient(DriveSettings.from_env(env), state_dir=state_dir, transport=transport)
-    return client.upload_deck(path, title)
+    return client.upload_deck(path, title, thread=thread)
 
 
 # ---------------------------------------------------------------------------------------------

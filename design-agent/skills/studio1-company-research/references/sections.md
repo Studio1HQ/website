@@ -53,3 +53,16 @@ Then the same facts for the company itself, so the gap is visible.
   problem. Numbers are quoted only from that skill.
 - Conflict: any current Studio1 client that competes with the company, or the company itself as a
   current client. Say "none found in `references/clients.md`" when there is none.
+
+## G. Who we are meeting
+
+Only when the request names a person from the lead's side. Never look for people the request did not
+name. The questions:
+
+- Their current role at this company, from the company's team page or their own public profile.
+- Their public professional background: talks, posts or repositories of their own, with the link
+  and year for each.
+- Five lines at most, each with its source. Say "Not found" rather than guess.
+- Strictly professional and public. Leave out family, home, age, health, politics, religion,
+  personal social accounts, home or personal contact details and photos.
+- If more than one person fits the name, report "Unclear which person is meant" and stop.

@@ -10,10 +10,12 @@ from typing import Any
 import pytest
 from pptx import Presentation
 from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pptx.slide import Slide as PptxSlide
 
 from studio1_pptx import OutlineError, build_deck, check_deck
 from studio1_pptx.brand import BODY_FONT, FONTS, HEADLINE_FONT
+from studio1_pptx.build import SLIDE_H, SLIDE_W
 from studio1_pptx.outline import KINDS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,6 +40,10 @@ OUTLINE: dict[str, Any] = {
         {"n": "07", "kind": "section", "headline": "Let Us Talk", "body": ["One call"]},
         {"n": "08", "kind": "next", "headline": "Book A Call", "body": ["Pick a time"]},
         {"n": "09", "kind": "generic", "headline": "Appendix"},
+        {"n": "10", "kind": "results", "headline": "What the Numbers Showed",
+         "body": ["Read in November"],
+         "stats": [{"number": "12.7K", "label": "GitHub stars", "note": "1 to 30 November"},
+                   {"number": "1.2M", "label": "Launch views"}]},
     ],
 }  # fmt: skip
 
@@ -108,7 +114,7 @@ def test_check_passes_on_a_built_deck(built: tuple[Path, Path]) -> None:
     outline, deck = built
     result = check_deck(deck, outline)
     assert result.ok, result.failures
-    assert result.slide_count == 9
+    assert result.slide_count == 10
 
 
 def test_only_the_two_font_names_are_used(built: tuple[Path, Path]) -> None:
@@ -142,6 +148,18 @@ def test_banned_character_is_refused_with_the_slide_number(tmp_path: Path, char:
         (lambda d: d["slides"][1].update(body="one line"), "'body' must be a list of strings"),
         (lambda d: d["slides"][1].update(colour="red"), "unknown field 'colour'"),
         (lambda d: d["slides"][4].update(proof=[{"claim": "x"}] * 4), "at most 3"),
+        (lambda d: d["slides"][9].pop("stats"), "needs 'stats'"),
+        (lambda d: d["slides"][9].update(stats=[]), "needs 'stats'"),
+        (lambda d: d["slides"][9].update(stats=[{"number": "1", "label": "a"}]), "2 to 4 items"),
+        (lambda d: d["slides"][9].update(stats=[{"number": "1", "label": "a"}] * 5), "2 to 4"),
+        (lambda d: d["slides"][9]["stats"][0].update(number="1234567890"), "at most 9"),
+        (lambda d: d["slides"][9]["stats"][0].update(label="x" * 41), "at most 40"),
+        (lambda d: d["slides"][9]["stats"][0].update(note="x" * 61), "at most 60"),
+        (lambda d: d["slides"][9]["stats"][0].pop("label"), "missing required field 'label'"),
+        (lambda d: d["slides"][9]["stats"][0].update(extra="x"), "unknown field 'extra'"),
+        (lambda d: d["slides"][9].update(body=["a", "b"]), "one line"),
+        (lambda d: d["slides"][9].update(proof=[{"claim": "a", "source": "b"}]), "not 'proof'"),
+        (lambda d: d["slides"][1].update(stats=[{"number": "1", "label": "a"}] * 2), "results"),
         (lambda d: d["slides"][4]["proof"][0].pop("source"), "missing required field 'source'"),
         (lambda d: d.pop("company"), "outline: missing required field 'company'"),
         (lambda d: d.update(slides=[]), "non-empty list"),
@@ -205,3 +223,80 @@ def test_schema_file_agrees_with_the_code() -> None:
     assert tuple(slide["properties"]["kind"]["enum"]) == KINDS
     assert set(slide["required"]) == {"n", "kind", "headline"}
     assert OUTLINE["slides"][0].keys() <= slide["properties"].keys()
+
+
+def _boxes(slide: PptxSlide) -> list[tuple[str, int, int, int, int]]:
+    return [
+        (sh.name, sh.left, sh.top, sh.left + sh.width, sh.top + sh.height)
+        for sh in slide.shapes
+        if sh.has_text_frame and sh.shape_type == MSO_SHAPE_TYPE.TEXT_BOX
+    ]
+
+
+@pytest.mark.parametrize("count", [2, 3, 4])
+def test_results_layout_has_no_overlap_at_the_longest_text(tmp_path: Path, count: int) -> None:
+    longest = {"number": "9" * 9, "label": "L" * 40, "note": "n" * 60}
+    data = {
+        "company": "Acme",
+        "deck_title": "Report",
+        "slides": [
+            {
+                "n": "01",
+                "kind": "results",
+                "headline": "H" * 80,
+                "body": ["b" * 120],
+                "stats": [longest] * count,
+            }
+        ],
+    }
+    deck = build_deck(_write(tmp_path, data), tmp_path / "deck.pptx")
+    slide = Presentation(str(deck)).slides[0]
+    boxes = _boxes(slide)
+    names = {b[0] for b in boxes}
+    assert {f"result-number-{i}" for i in range(1, count + 1)} <= names
+    assert "result-card-1" in {sh.name for sh in slide.shapes}
+    assert any(b[0] == "eyebrow" for b in boxes)
+    for name, x0, y0, x1, y1 in boxes:
+        assert 0 <= x0 < x1 <= SLIDE_W and 0 <= y0 < y1 <= SLIDE_H, name
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1 :]:
+            apart = a[3] <= b[1] or b[3] <= a[1] or a[4] <= b[2] or b[4] <= a[2]
+            assert apart, f"{a[0]} overlaps {b[0]}"
+    cards = [sh for sh in slide.shapes if sh.name.startswith("result-card")]
+    for card in cards:
+        for name, x0, y0, x1, y1 in boxes:
+            if name.startswith("result-") and name.endswith(str(cards.index(card) + 1)):
+                assert card.left <= x0 and x1 <= card.left + card.width, name
+                assert card.top <= y0 and y1 <= card.top + card.height, name
+
+
+def test_results_eyebrow_says_results(built: tuple[Path, Path]) -> None:
+    _, deck = built
+    slide = Presentation(str(deck)).slides[9]
+    eyebrow = next(sh for sh in slide.shapes if sh.name == "eyebrow")
+    assert getattr(eyebrow, "text_frame").text == "10  RESULTS"  # noqa: B009
+
+
+def test_results_slide_with_no_room_for_the_numbers_is_refused(tmp_path: Path) -> None:
+    """A headline long enough to push the cards off the slide is an error, never a negative box."""
+    outline = {
+        "company": "Example Co",
+        "deck_title": "Report",
+        "date": "2026-11-30",
+        "slides": [
+            {
+                "n": "01",
+                "kind": "results",
+                "headline": " ".join(["Results"] * 60),
+                "body": ["One line under the headline"],
+                "stats": [
+                    {"number": "12.7K", "label": "Stars gained", "note": "November 2026"},
+                    {"number": "1.2M", "label": "Post views", "note": "November 2026"},
+                ],
+            }
+        ],
+    }
+    path = tmp_path / "outline.json"
+    path.write_text(json.dumps(outline), encoding="utf-8")
+    with pytest.raises(OutlineError):
+        build_deck(path, tmp_path / "deck.pptx")

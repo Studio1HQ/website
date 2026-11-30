@@ -22,7 +22,7 @@ If the brief reports a conflict with a current client, stop and tell a founder b
 
 Write `deck/outline.json` before any HTML, to [the outline schema](references/outline.schema.json).
 It is the source of truth: `company`, `deck_title`, and one entry per slide with `n`, `kind`,
-`purpose`, `headline`, `body` (lines), `proof` (claim and source pairs), `visual` and `notes`. Only
+`purpose`, `headline`, `body` (lines), `proof` (claim and source pairs), `stats` (results slides only), `visual` and `notes`. Only
 `n`, `kind` and `headline` are required. Then generate `deck/outline.md` from it, the readable copy
 a person can skim, one block per slide:
 
@@ -39,7 +39,8 @@ Edit the JSON first and regenerate the markdown, never the other way round.
 
 Slides are numbered `01` and up. `kind` picks the PowerPoint layout: the seven default slides use
 `cover`, `observations`, `gap`, `plan`, `proof`, `how` and `next`; use `section` for a divider and
-`generic` for anything else. A `proof` slide holds up to three claims. Copy the words as final: what the outline says is what ships.
+`generic` for anything else. A `proof` slide holds up to three claims. `results` (two to four big
+numbers, in `stats`) is for reports and case studies, not for a pitch. Copy the words as final: what the outline says is what ships.
 
 ### The default intro: seven slides
 

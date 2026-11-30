@@ -82,6 +82,8 @@ KIND_WORDS: Mapping[EventKind, str] = {
     EventKind.WON: "Marked won",
     EventKind.LOST: "Marked lost",
     EventKind.ASK: "Asked the agent",
+    EventKind.FOLLOW_UP_DUE: "Follow-up was due",
+    EventKind.REFRESH_PROFILE: "Looked the company up again",
 }
 _HOW_IT_CAME = {
     "inbound_call": "Booked a call",

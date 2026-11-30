@@ -103,8 +103,9 @@ def test_report_example_has_no_money_and_marks_itself() -> None:
     assert text.count("Placeholder") >= 5
     data = json.loads(text)
     for slide in data["slides"]:
-        for item in slide.get("proof", []):
-            assert "November 2026" in item["claim"] and item["source"]
+        assert slide["kind"] != "proof", "a report uses results, not proof"
+        for item in slide.get("stats", []):
+            assert "November 2026" in item["note"] and item["label"] and item["number"]
 
 
 def test_one_pager_example_copy_uses_only_pack_text() -> None:
@@ -128,8 +129,8 @@ def test_one_pager_example_copy_uses_only_pack_text() -> None:
 @pytest.mark.parametrize(
     ("name", "kind"),
     [
-        ("proposal.pdf", "other"),
-        ("proposal.md", "other"),
+        ("proposal.pdf", "proposal"),
+        ("proposal.md", "proposal"),
         ("proposal-deck.pdf", "deck_pdf"),
         ("proposal-outline.json", "outline"),
         ("report-acme-2026-11-deck.pdf", "deck_pdf"),

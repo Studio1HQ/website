@@ -29,6 +29,7 @@ from enum import StrEnum
 from typing import Any
 
 from studio1_router import tools
+from studio1_router.config import ConfigError
 from studio1_router.providers.github import REF as GITHUB_REF
 from studio1_router.providers.github import site_host
 from studio1_router.router import AllProvidersFailed, Router
@@ -627,3 +628,82 @@ def enrich_lead(
         ", ".join(saved) or "nothing",
     )
     return profile_text(profile, fit)
+
+
+# ---------- the queue's refresh_profile event ----------
+
+_FIELD_WORDS = {"about": "About", "funding": "Funding", "why_fit": "Why fit"}
+
+
+class RefreshError(Exception):
+    """Why looking a company up again changed nothing. Plain, safe to show on the dashboard."""
+
+
+@dataclass(frozen=True)
+class Refreshed:
+    """What a refresh wrote to the lead."""
+
+    saved: tuple[str, ...]
+    fit: Fit
+
+    @property
+    def fields(self) -> str:
+        words = [_FIELD_WORDS[name] for name in RESEARCH_ORDER if name in self.saved]
+        return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+    @property
+    def done(self) -> str:
+        return f"Looked the company up again and replaced {self.fields}"
+
+    @property
+    def report(self) -> str:
+        """One line for the lead page."""
+        return f"{self.done}. {self.fit.line()}"
+
+
+RESEARCH_ORDER = ("about", "funding", "why_fit")
+
+
+def refresh_lead(
+    db: Supabase, enricher: Enricher, event: QueuedEvent, *, today: date | None = None
+) -> Refreshed:
+    """Look the lead's company up again and replace `about`, `funding` and `why_fit` with what
+    was found, text a person typed included. A field the new lookup has nothing for is left as
+    it was. Raises RefreshError, and writes nothing, when the lookup is not possible or finds
+    nothing. Database errors are raised as they are."""
+    if not event.org_name.strip():
+        raise RefreshError("the lead has no company name to look up")
+    research = db.get_lead_research(event.org_id)
+    if research is None:
+        raise RefreshError("the lead was not found")
+    if not research.inbound:
+        raise RefreshError("this is not an inbound lead, so nothing was changed")
+    try:
+        usable = enricher.router.available("lookup_company") or enricher.router.available(
+            "company_profile"
+        )
+    except ConfigError:
+        raise RefreshError("the search router settings could not be read") from None
+    if not usable:
+        raise RefreshError("no lookup is switched on in the search router settings")
+    lead = event.to_lead_event()
+    profile = enricher.run(Target(lead.company_name, lead.company_url), context=event.thread)
+    if not profile.found:
+        raise RefreshError(
+            "the lookups failed or ran out of time, so nothing was changed"
+            if profile.failed
+            else "the lookup found nothing about the company, so nothing was changed"
+        )
+    day = today or datetime.now(UTC).date()
+    fit = fit_of(profile, day)
+    saved = db.save_lead_research(event.org_id, lead_fields(profile, fit, day), only_empty=False)
+    if not saved:
+        raise RefreshError("the lead could not be updated, so nothing was changed")
+    _LOGGER.info(
+        "event %s: org %s looked up again, fit %s, saved %s",
+        event.id,
+        event.org_id,
+        fit.level.value,
+        ", ".join(saved),
+    )
+    return Refreshed(tuple(saved), fit)

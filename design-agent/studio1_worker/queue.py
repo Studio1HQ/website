@@ -7,12 +7,14 @@ grants are the limit, so each call here names only columns the grant allows.
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from decimal import Decimal, InvalidOperation
+from typing import Any, Literal
 from urllib.parse import quote, urlparse
 
 import httpx
@@ -27,6 +29,12 @@ INBOUND_SOURCES = ("inbound_call", "inbound_email")
 MAX_ERROR_LENGTH = 500
 #: The lead fields the enrichment step may write. Never interest or conflict.
 RESEARCH_FIELDS = ("about", "funding", "why_fit")
+#: Spend rows are read in pages of this many, and at most this many pages per sum.
+USAGE_PAGE_ROWS = 1000
+USAGE_MAX_PAGES = 5
+#: The database's own limits on a usage row (agent_usage's checks).
+MAX_PROVIDER_CHARS = 120
+MAX_ROW_USD = 100_000
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 _ENV_URL, _ENV_KEY, _ENV_JWT = (
     "STUDIO1_SUPABASE_URL",
@@ -219,20 +227,26 @@ class Supabase:
             {"status": "failed", "finished_at": _now(), "error": error[:MAX_ERROR_LENGTH]},
         )
 
-    def count_events_today(self, org_id: str, ignore_error: str) -> int:
-        """Events claimed for this org since UTC midnight, not counting ones the cap refused."""
+    def count_events_today(
+        self,
+        org_id: str,
+        ignore_errors: Sequence[str],
+        ignore_kinds: Sequence[str] = (),
+    ) -> int:
+        """Events claimed for this org since UTC midnight, not counting ones a cap refused
+        (`ignore_errors`, the exact refusal messages) or of the kinds in `ignore_kinds`."""
         midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-        rows = self._select(
-            "agent_events",
-            {
-                "select": "id",
-                "org_id": f"eq.{_uuid(org_id)}",
-                "claimed_at": f"gte.{midnight.isoformat(timespec='seconds')}",
-                "error": f"neq.{ignore_error}",
-                "limit": "1000",
-            },
-        )
-        return len(rows)
+        params = {
+            "select": "id",
+            "org_id": f"eq.{_uuid(org_id)}",
+            "claimed_at": f"gte.{midnight.isoformat(timespec='seconds')}",
+            "limit": "1000",
+        }
+        if ignore_errors:
+            params["error"] = f"not.in.({_quoted(ignore_errors)})"
+        if ignore_kinds:
+            params["kind"] = f"not.in.({_quoted(ignore_kinds)})"
+        return len(self._select("agent_events", params))
 
     def queue_event(self, org_id: str, kind: str, payload: dict[str, Any], created_by: str) -> None:
         self._send(
@@ -246,6 +260,63 @@ class Supabase:
             },
             headers={"Prefer": "return=minimal"},
         )
+
+    # ---------- spend ----------
+
+    def record_usage(self, org_id: str, event_id: str, rows: Sequence[UsageRow]) -> None:
+        """Add what one run used, all rows in one request. The worker may only add rows here:
+        it can never change or remove one."""
+        if not rows:
+            return
+        body = [
+            {
+                "org_id": _uuid(org_id),
+                "event_id": _uuid(event_id),
+                "source": row.source,
+                "provider": row.provider[:MAX_PROVIDER_CHARS],
+                "calls": max(0, int(row.calls)),
+                "input_tokens": max(0, int(row.input_tokens)),
+                "output_tokens": max(0, int(row.output_tokens)),
+                "usd": _row_usd(row.usd),
+            }
+            for row in rows
+        ]
+        self._send("POST", "rest/v1/agent_usage", json=body, headers={"Prefer": "return=minimal"})
+
+    def known_spend(
+        self,
+        *,
+        org_id: str | None = None,
+        since: datetime | None = None,
+        enough: Decimal | None = None,
+    ) -> KnownSpend:
+        """The dollars recorded for one lead (`org_id`, all time) or for every lead since a
+        moment (`since`). Rows with no dollar figure count as zero, so only rows above zero are
+        read, the largest first. The sum stops as soon as it reaches `enough`, and it reads at
+        most `USAGE_MAX_PAGES` pages: past that, `complete` is false and the sum is a floor.
+
+        PostgREST sums only when the project switches its aggregate functions on, which Supabase
+        leaves off, so the rows are read and added here.
+        """
+        params = {
+            "select": "usd",
+            "usd": "gt.0",
+            "order": "usd.desc,id.asc",
+            "limit": str(USAGE_PAGE_ROWS),
+        }
+        if org_id is not None:
+            params["org_id"] = f"eq.{_uuid(org_id)}"
+        if since is not None:
+            params["created_at"] = f"gte.{since.astimezone(UTC).isoformat(timespec='seconds')}"
+        total = Decimal(0)
+        for page in range(USAGE_MAX_PAGES):
+            rows = self._select("agent_usage", {**params, "offset": str(page * USAGE_PAGE_ROWS)})
+            total += sum((_usd_of(row.get("usd")) for row in rows), Decimal(0))
+            if enough is not None and total >= enough:
+                return KnownSpend(total, complete=True)
+            if len(rows) < USAGE_PAGE_ROWS:
+                return KnownSpend(total, complete=True)
+        return KnownSpend(total, complete=False)
 
     # ---------- files ----------
 
@@ -403,16 +474,29 @@ class Supabase:
 
         Only `about`, `funding` and `why_fit` are accepted. With `only_empty` (the default) each
         field is written in its own call filtered on that field still being empty, so text a
-        person typed in the meantime is never overwritten. The worker's row policy only lets
-        inbound leads change, so a row of another source is left alone and is not counted.
+        person typed in the meantime is never overwritten. Without it (a fresh lookup that
+        replaces them) all the fields go in one call, so the lead is replaced whole or not at
+        all. The worker's row policy only lets inbound leads change, so a row of another source
+        is left alone and is not counted.
         """
-        written: list[str] = []
-        for name, value in fields.items():
+        for name in fields:
             if name not in RESEARCH_FIELDS:
                 raise QueueError(f"{name} is not a research field the worker may write")
-            params = {"id": f"eq.{_uuid(org_id)}", "select": "id"}
-            if only_empty:
-                params[name] = "eq."
+        if not fields:
+            return []
+        if not only_empty:
+            response = self._send(
+                "PATCH",
+                "rest/v1/outreach_orgs",
+                params={"id": f"eq.{_uuid(org_id)}", "select": "id"},
+                json={**fields, "updated_by": "agent"},
+                headers={"Prefer": "return=representation"},
+            )
+            rows = response.json() if response.content else []
+            return list(fields) if isinstance(rows, list) and rows else []
+        written: list[str] = []
+        for name, value in fields.items():
+            params = {"id": f"eq.{_uuid(org_id)}", "select": "id", name: "eq."}
             response = self._send(
                 "PATCH",
                 "rest/v1/outreach_orgs",
@@ -512,6 +596,54 @@ class Supabase:
                 headers={"Prefer": "return=minimal"},
             )
         return org_id
+
+
+def _quoted(values: Sequence[str]) -> str:
+    """A PostgREST `in` list: each value in double quotes (they may hold spaces or commas)."""
+    for value in values:
+        if '"' in value or "\\" in value:
+            raise QueueError("a filter value had a quote in it")
+    return ",".join(f'"{value}"' for value in values)
+
+
+def _usd_of(value: object) -> Decimal:
+    """One row's dollars as stored (numeric comes back as a JSON number), or zero for anything
+    that is not a finite amount of zero or more."""
+    if isinstance(value, bool) or not isinstance(value, int | float | str):
+        return Decimal(0)
+    try:
+        amount = Decimal(str(value))
+    except InvalidOperation:
+        return Decimal(0)
+    return amount if amount.is_finite() and amount >= 0 else Decimal(0)
+
+
+def _row_usd(value: float | None) -> float | None:
+    """Dollars for a new row: four decimals, or null when unknown or out of the table's range."""
+    if value is None or isinstance(value, bool) or not math.isfinite(value):
+        return None
+    if not 0 <= value <= MAX_ROW_USD:
+        return None
+    return round(value, 4)
+
+
+@dataclass(frozen=True)
+class UsageRow:
+    """One `agent_usage` row for a run: the model's spend, or one search provider's calls."""
+
+    source: Literal["model", "search"]
+    provider: str
+    calls: int
+    usd: float | None
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+@dataclass(frozen=True)
+class KnownSpend:
+    total: Decimal
+    #: False when the bound on pages was hit first: then `total` is only a floor.
+    complete: bool
 
 
 @dataclass(frozen=True)
@@ -655,6 +787,11 @@ class QueuedEvent(BaseModel):
             ask=self.text("ask"),
             # As stored, not stripped: only exactly "founder" may touch prices.
             asker=asker if isinstance(asker := self.payload.get("asker"), str) else None,
+            # Each date is read only on its own kind, and only as exactly YYYY-MM-DD.
+            follow_up_on=(
+                self.payload.get("follow_up_on") if self.kind is EventKind.PROPOSAL_SENT else None
+            ),
+            due_on=self.payload.get("due_on") if self.kind is EventKind.FOLLOW_UP_DUE else None,
         )
 
 

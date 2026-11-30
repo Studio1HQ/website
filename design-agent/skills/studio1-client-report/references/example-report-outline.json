@@ -12,22 +12,25 @@
     },
     {
       "n": "02",
-      "kind": "proof",
+      "kind": "results",
       "purpose": "The numbers given for the month",
       "headline": "What the Numbers Showed in November",
       "body": ["Each number shows its period and where it was read"],
-      "proof": [
+      "stats": [
         {
-          "claim": "Placeholder metric A, 1 to 30 November 2026: 1,111",
-          "source": "Placeholder source A"
+          "number": "1,111",
+          "label": "Placeholder metric A",
+          "note": "1 to 30 November 2026, Placeholder source A"
         },
         {
-          "claim": "Placeholder metric B, 1 to 30 November 2026: 2.2K",
-          "source": "Placeholder source B"
+          "number": "2.2K",
+          "label": "Placeholder metric B",
+          "note": "1 to 30 November 2026, Placeholder source B"
         },
         {
-          "claim": "Placeholder metric C, 1 to 30 November 2026: 33",
-          "source": "Placeholder source C"
+          "number": "33",
+          "label": "Placeholder metric C",
+          "note": "1 to 30 November 2026, Placeholder source C"
         }
       ],
       "notes": "Placeholder values for a test. A real report uses only numbers in report/inputs.md."

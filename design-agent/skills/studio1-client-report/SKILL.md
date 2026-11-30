@@ -37,10 +37,10 @@ and source, the work list. It is the only source for the deck.
 - No derived numbers: no percent change, no total, no average, no "up from". Show the earlier and
   the later value side by side only if both were given, each with its period and source. A total
   or a change appears only if the person gave it.
-- Every number on a slide sits with its period and its source: the period in the claim, the source
-  on the line under it.
+- Every number on a slide sits with its period and its source: the number is the value as given, the
+  `label` names the metric, and the `note` line under it holds the period and the source.
 - Money never goes on a slide: no fees, retainers, invoices, payments, contract values, pricing,
-  budgets or cost per anything. If the input holds any, leave it out everywhere, in `body`, `proof`,
+  budgets or cost per anything. If the input holds any, leave it out everywhere, in `body`, `stats`,
   `notes` and `purpose` too, and say in the reply that it was left out, without repeating the amount.
 - Never mention another client's name or numbers. Never name, link or show another agency.
   Say "DevTools companies" if the audience comes up.
@@ -50,9 +50,9 @@ and source, the work list. It is the only source for the deck.
 Write `report/outline.json` first, to
 [the outline schema](../studio1-pitch-deck/references/outline.schema.json), with the slide map in
 [references/report-slides.md](references/report-slides.md): a cover, one or more results slides
-(`proof`, three numbers each), the work delivered (`generic`, one slide per five items), an optional
+(`results`, two to four numbers each, as `stats`), the work delivered (`generic`, one slide per five items), an optional
 notes slide, and next month (`next`). Then write `report/outline.md`, a readable copy, one block per
-slide as in the pitch deck (purpose, headline, body, proof, visual).
+slide as in the pitch deck (purpose, headline, body, stats, visual).
 
 Rules for the words: headlines in Title Case and short (80 characters at most), body in sentence
 case, five lines of about 70 characters at most. A headline states a fact the numbers back, with no
@@ -62,8 +62,8 @@ em dash, en dash or exclamation mark (the build refuses them and names the slide
 ## 4. Build the slides
 
 Static HTML per slide in `report/slides/NN.html` at 1920x1080, rendered through `stills` (static
-decks), with `brand-design` for the look. A results slide shows its three numbers large, each with
-its source small beneath. The work delivered slide links each title to its public link when it has
+decks), with `brand-design` for the look. A results slide shows its two to four numbers large, each with
+its label and its period and source small beneath. The work delivered slide links each title to its public link when it has
 one. Real assets only: the Studio1 logo, and the client's logo only if a file was supplied.
 Render each slide to PNG with `html2png.mjs --size 1920x1080` and the set to PDF with
 `html2pdf.mjs --size 20x11.25in --brand-fonts`.

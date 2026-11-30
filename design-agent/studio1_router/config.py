@@ -31,6 +31,8 @@ DEFAULT_ORDER = {
 DEFAULT_MAX_CHARS = 20_000
 #: Whatever the config says, a page is never returned longer than this.
 HARD_MAX_CHARS = 200_000
+#: A price per call above this is a typo, not a price.
+MAX_USD_PER_CALL = 100.0
 
 
 class ConfigError(ValueError):
@@ -44,6 +46,8 @@ class ProviderConfig:
     timeout: float = 30.0
     disabled_tools: frozenset[str] = frozenset()
     options: Mapping[str, str] = field(default_factory=dict)
+    #: What one call costs in dollars, for the worker's spend log. None: not known.
+    usd_per_call: float | None = None
 
 
 @dataclass(frozen=True)
@@ -70,6 +74,16 @@ def _table(value: Any, where: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ConfigError(f"{where} must be a table")
     return value
+
+
+def _price(value: Any, where: str) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise ConfigError(f"{where} must be a number of dollars")
+    if not 0 <= value <= MAX_USD_PER_CALL:
+        raise ConfigError(f"{where} must be from 0 to {MAX_USD_PER_CALL:g} dollars")
+    return float(value)
 
 
 def parse(data: Mapping[str, Any]) -> RouterConfig:
@@ -104,6 +118,7 @@ def parse(data: Mapping[str, Any]) -> RouterConfig:
             timeout=float(table.get("timeout", timeout)),
             disabled_tools=frozenset(table.get("disabled_tools", base.disabled_tools)),
             options={str(k): str(v) for k, v in _table(table.get("options"), "options").items()},
+            usd_per_call=_price(table.get("usd_per_call"), f"providers.{name}.usd_per_call"),
         )
     return RouterConfig(
         state_dir=Path(str(data.get("state_dir", "workspace/state/router"))),

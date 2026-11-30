@@ -11,15 +11,21 @@ import re
 import stat
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from studio1_router.router import Router
+from studio1_worker.agent_cli import Spend
 from studio1_worker.directory import FREE_MAIL, host_of
-from studio1_worker.enrich import Enricher, enrich_lead
+from studio1_worker.enrich import Enricher, RefreshError, enrich_lead, refresh_lead
 from studio1_worker.events import NOTES_FILENAME, EventKind, house_rules_from, prompt_for
+from studio1_worker.handback import DeckEdits, HandBack
 from studio1_worker.queue import (
     DbDirectory,
+    OrgStage,
     QueuedEvent,
     QueuedMail,
     QueueError,
@@ -38,12 +44,38 @@ from studio1_worker.sorter import (
 )
 from studio1_worker.store import parse_report
 from studio1_worker.turn import OUT_ROOT, run_turn
+from studio1_worker.usage import (
+    SearchCalls,
+    model_row,
+    month_start,
+    price_of,
+    search_rows,
+    spend_caps,
+    usage_log_path,
+)
 
 _LOGGER = logging.getLogger(__name__)
 STATE_ROOT = REPO_ROOT / "workspace" / "state" / "queue"
 MAX_FILE_BYTES = 100 * 1024 * 1024
 DEFAULT_DAILY_CAP = 6
+# The exact refusals the website shows and counts on (the shared contract): change neither alone.
 CAP_ERROR = "daily cap reached for this lead"
+LEAD_SPEND_ERROR = "spend cap reached for this lead"
+MONTH_SPEND_ERROR = "spend cap reached for this month"
+SPEND_UNKNOWN_ERROR = "spend could not be checked, so the run did not start"
+#: A follow-up that came due for a lead that has since replied, been won or been lost.
+NOT_WAITING_ERROR = "the lead is no longer waiting on a reply to a proposal"
+#: Events refused before a run ran nothing, so they do not count toward the daily cap.
+CAP_REFUSALS = (
+    CAP_ERROR,
+    LEAD_SPEND_ERROR,
+    MONTH_SPEND_ERROR,
+    SPEND_UNKNOWN_ERROR,
+    NOT_WAITING_ERROR,
+)
+#: Kinds that never count toward the daily cap and are never refused by a cap.
+UNCAPPED_KINDS = frozenset({EventKind.REFRESH_PROFILE})
+REFRESH_OFF = "looking the company up is switched off on the worker"
 
 #: Uploads an editable deck and answers with its link, or None. Given the file and a title.
 DeckLink = Callable[[Path, str], str | None]
@@ -67,8 +99,10 @@ def drive_deck_link() -> DeckLink | None:
         return None
 
     def link(path: Path, title: str) -> str | None:
-        # Built from the file's id: the address Google answers with is never stored.
-        return slides_link_for(drive.upload_deck(path, title).get("id"))
+        # Built from the file's id: the address Google answers with is never stored. The deck's
+        # folder is its thread (`out/<thread>/`), kept so a founder's edits can be handed back.
+        uploaded = drive.upload_deck(path, title, thread=path.parent.name)
+        return slides_link_for(uploaded.get("id"))
 
     return link
 
@@ -116,6 +150,9 @@ def file_kind(name: str) -> str:
         return "deck_pptx"
     if lower.endswith(".pdf") and "deck" in lower:
         return "deck_pdf"
+    # The proposal document: proposal.md, proposal.pdf, proposal-acme.pdf; never a deck.
+    if lower.startswith("proposal") and lower.endswith((".pdf", ".md")) and "deck" not in lower:
+        return "proposal"
     if lower.endswith((".pdf", ".md")) and "brief" in lower:
         return "brief"
     if lower.endswith("outline.json"):
@@ -259,6 +296,13 @@ class Worker:
     deck_link: DeckLink | None = None
     #: Posts each finished or failed event to the lead's Slack thread; None when Slack is off.
     slack: LeadPoster | None = None
+    #: The search router whose usage log and prices count a run's search calls. The enricher's
+    #: router is used when this is None.
+    router: Router | None = None
+    #: Hands decks a founder edited in Google Slides back to the agent; None when Drive is off.
+    deck_edits: DeckEdits | None = None
+    #: Now, for the calendar month of the spend cap.
+    clock: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
 
     # -- mail --
 
@@ -386,7 +430,7 @@ class Worker:
         cap = value.get("events_per_lead_per_day") if isinstance(value, dict) else None
         return (
             cap
-            if isinstance(cap, int) and not isinstance(cap, bool) and cap >= 0
+            if isinstance(cap, int) and not isinstance(cap, bool) and 1 <= cap <= 50
             else DEFAULT_DAILY_CAP
         )
 
@@ -401,8 +445,9 @@ class Worker:
             event.org_id,
             event.attempts,
         )
+        used = _RunUsage()
         try:
-            lists = self._run(event)
+            lists = self._run(event, used)
         except Exception as error:  # noqa: BLE001 - one bad event must not stop the loop
             message = (
                 str(error)
@@ -414,22 +459,115 @@ class Worker:
                 self.db.fail_event(event.id, message)
             except QueueError as again:
                 _LOGGER.error("event %s: could not record the failure (%s)", event.id, again)
+            self._record_usage(event, used)
             if self.slack is not None:
                 self.slack.failed(event, message)
             return True
+        self._record_usage(event, used)
         if self.slack is not None:
             self.slack.finished(event, lists)
         return True
 
-    def _run(self, event: QueuedEvent) -> dict[str, list[str]]:
+    # -- spend --
+
+    def _usage_router(self) -> Router | None:
+        if self.router is not None:
+            return self.router
+        found = getattr(self.enricher, "router", None)
+        return found if isinstance(found, Router) else None
+
+    def _search_calls(self, thread: str) -> SearchCalls | None:
+        """From now on, the router's calls that name this run's thread (`usage.py`). None when
+        the log cannot be found: counting search calls never stops a run."""
+        try:
+            return SearchCalls(
+                usage_log_path(self._usage_router()), (thread, thread.removeprefix("lead-"))
+            )
+        except Exception as error:  # noqa: BLE001 - the spend log is a record, never a blocker
+            _LOGGER.warning("search usage on %s: not counted (%s)", thread, type(error).__name__)
+            return None
+
+    def _record_usage(self, event: QueuedEvent, used: _RunUsage) -> None:
+        """Write what the event used, after its result is saved. A failure here is a log line:
+        it never fails the event or loses its report."""
+        try:
+            rows = [model_row(used.spend)] if used.model_ran else []
+            if used.search is not None:
+                rows += search_rows(used.search.counts(), price_of(self._usage_router()))
+            if not rows:
+                return
+            self.db.record_usage(event.org_id, event.id, rows)
+        except Exception as error:  # noqa: BLE001 - the spend log is a record, never a blocker
+            reason = str(error) if isinstance(error, QueueError) else type(error).__name__
+            _LOGGER.warning("event %s: usage not recorded (%s)", event.id, reason)
+            return
+        _LOGGER.info("event %s: usage recorded, %s rows", event.id, len(rows))
+
+    def _check_spend(self, event: QueuedEvent, settings: dict[str, Any]) -> None:
+        """Refuse the run when the lead's known spend, all time, or this month's across all
+        leads has reached its cap. Unknown dollars count as zero. With no dollar cap set nothing
+        is read. With one set, a spend that cannot be read (an error, or more rows than the
+        bound without reaching the cap) refuses the run too: a cap that cannot be checked is not
+        treated as no cap."""
+        lead_cap, month_cap = spend_caps(settings)
+        if lead_cap is None and month_cap is None:
+            return
+        try:
+            refusal = self._spend_refusal(event, lead_cap, month_cap)
+        except Exception as error:  # noqa: BLE001 - any failed read means "could not check"
+            reason = str(error) if isinstance(error, QueueError) else type(error).__name__
+            _LOGGER.warning("event %s: spend not read, run refused (%s)", event.id, reason)
+            refusal = SPEND_UNKNOWN_ERROR
+        if refusal is not None:
+            raise _Refused(refusal)
+
+    def _spend_refusal(
+        self, event: QueuedEvent, lead_cap: Decimal | None, month_cap: Decimal | None
+    ) -> str | None:
+        if lead_cap is not None:
+            found = self.db.known_spend(org_id=event.org_id, enough=lead_cap)
+            if found.total >= lead_cap:
+                return LEAD_SPEND_ERROR
+            if not found.complete:
+                _LOGGER.warning("event %s: the lead's spend was not read in full", event.id)
+                return SPEND_UNKNOWN_ERROR
+        if month_cap is not None:
+            found = self.db.known_spend(since=month_start(self.clock()), enough=month_cap)
+            if found.total >= month_cap:
+                return MONTH_SPEND_ERROR
+            if not found.complete:
+                _LOGGER.warning("event %s: the month's spend was not read in full", event.id)
+                return SPEND_UNKNOWN_ERROR
+        return None
+
+    # -- events --
+
+    def _run(self, event: QueuedEvent, used: _RunUsage) -> dict[str, list[str]]:
+        if event.kind in UNCAPPED_KINDS:
+            return self._refresh_profile(event, used)
+        # The org row is read when the payload does not say how the lead came, and for a
+        # follow-up, whose lead may have moved on since the daily job queued it.
+        org = (
+            self._read_org(event)
+            if event.payload_source is None or event.kind is EventKind.FOLLOW_UP_DUE
+            else None
+        )
+        if event.kind is EventKind.FOLLOW_UP_DUE and org is not None and org.stage != "proposal":
+            raise _Refused(NOT_WAITING_ERROR)
         # Read once per event, so a change on the dashboard reaches the next event.
         settings = self.db.get_settings()
-        if self.db.count_events_today(event.org_id, CAP_ERROR) > self.daily_cap(settings):
+        counted = self.db.count_events_today(
+            event.org_id, CAP_REFUSALS, tuple(kind.value for kind in UNCAPPED_KINDS)
+        )
+        if counted > self.daily_cap(settings):
             raise _Refused(CAP_ERROR)
+        self._check_spend(event, settings)
         house_rules = house_rules_from(settings)
         if house_rules:
             _LOGGER.info("event %s: %s house rules", event.id, len(house_rules))
-        lead_event = event.to_lead_event(self._org_source(event))
+        lead_event = event.to_lead_event(
+            org.source if org is not None and event.payload_source is None else None
+        )
         if event.kind is EventKind.ASK and lead_event.ask is None:
             raise _Refused("the ask is empty")
         thread = event.thread
@@ -443,15 +581,29 @@ class Worker:
             path = folder / NOTES_FILENAME
             path.write_text(notes)
             attachments.append(path)
+        used.search = self._search_calls(thread)
         profile = self._profile(event)
-        outcome = run_turn(
-            self.runner,
-            thread,
-            prompt_for(lead_event, profile=profile, house_rules=house_rules),
-            attachments,
-            build_deck=self.runner_name == "cli",
-            out_root=self.out_root,
+        handback = self._hand_back(thread)
+        prompt = prompt_for(
+            lead_event, profile=profile, house_rules=house_rules, edited_decks=handback.decks
         )
+        used.model_ran = True
+        try:
+            outcome = run_turn(
+                self.runner,
+                thread,
+                prompt,
+                [*attachments, *handback.files],
+                build_deck=self.runner_name == "cli",
+                out_root=self.out_root,
+            )
+        except RunnerError as error:
+            used.spend = error.spend
+            raise
+        used.spend = outcome.result.spend
+        if self.deck_edits is not None:
+            # Only once the run went ahead, so an edit a failed run never saw is handed back again.
+            self.deck_edits.remember(handback)
         for problem in outcome.deck_problems:
             _LOGGER.info("event %s: deck not built (%s)", event.id, problem)
         stored = upload_new_files(
@@ -473,19 +625,43 @@ class Worker:
         _LOGGER.info("event %s: done, %s files stored", event.id, stored)
         return lists
 
-    def _org_source(self, event: QueuedEvent) -> str | None:
-        """The org's own source, read only when the payload does not say how the lead reached us
-        (the dashboard's later events carry none). A failed read leaves the source unknown."""
-        if event.payload_source is not None:
-            return None
+    def _refresh_profile(self, event: QueuedEvent, used: _RunUsage) -> dict[str, list[str]]:
+        """Look the company up again and replace About, Funding and Why fit. No model run, no
+        cap; its search calls are still recorded."""
+        if self.enricher is None:
+            raise _Refused(REFRESH_OFF)
+        used.search = self._search_calls(event.thread)
         try:
-            found = self.db.get_org_stage(event.org_id)
-        except QueueError as error:
-            _LOGGER.warning(
-                "event %s: source of org %s not read (%s)", event.id, event.org_id, error
+            result = refresh_lead(self.db, self.enricher, event)
+        except RefreshError as error:
+            raise _Refused(str(error)) from None
+        lists = {"Done": [result.done], "Waiting on a founder": [], "Next": []}
+        self.db.finish_event(event.id, result.report, lists["Done"], [], [])
+        _LOGGER.info("event %s: company looked up again, %s saved", event.id, len(result.saved))
+        return lists
+
+    def _hand_back(self, thread: str) -> HandBack:
+        """Decks a founder edited in Google Slides since the last run. Fails soft."""
+        if self.deck_edits is None:
+            return HandBack()
+        try:
+            return self.deck_edits.collect(
+                thread,
+                out_dir=self.out_root / thread,
+                attach_dir=self.state_root / "attachments" / thread,
             )
+        except Exception as error:  # noqa: BLE001 - the hand-back is a help, never a blocker
+            _LOGGER.warning("hand-back on %s: skipped (%s)", thread, type(error).__name__)
+            return HandBack()
+
+    def _read_org(self, event: QueuedEvent) -> OrgStage | None:
+        """The org's stage and source as they are now, or None when the row cannot be read: then
+        the source is unknown and a follow-up goes ahead, as nothing proves the lead moved on."""
+        try:
+            return self.db.get_org_stage(event.org_id)
+        except QueueError as error:
+            _LOGGER.warning("event %s: org %s not read (%s)", event.id, event.org_id, error)
             return None
-        return found.source if found else None
 
     def _profile(self, event: QueuedEvent) -> str | None:
         """For a new lead: look the company up and save the profile before the turn. Fails soft:
@@ -527,6 +703,17 @@ class Worker:
 
 class _Refused(Exception):
     """An event the worker will not run; the message is safe to show on the dashboard."""
+
+
+@dataclass
+class _RunUsage:
+    """What one event used, gathered as it runs and written when it ends (`_record_usage`)."""
+
+    #: The router's calls from the start of the run on, or None before any could be made.
+    search: SearchCalls | None = None
+    #: True once a model run started: then the event gets a model row, spend known or not.
+    model_ran: bool = False
+    spend: Spend | None = None
 
 
 def make_stop_event(install: Callable[[int, Any], Any]) -> threading.Event:

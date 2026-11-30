@@ -313,12 +313,31 @@ def eval_group() -> None:
     """The design eval set: list tasks, run them against a model, write a report."""
 
 
-@eval_group.command("list")
-def eval_list() -> None:
+# Studio1 seam: a second task file beside tasks.json (tests/eval/studio1-tasks.json) so the
+# template's own task list stays untouched and later template updates merge cleanly.
+_TASKS_OPTION = click.option(
+    "--tasks",
+    "tasks_file",
+    default="tasks.json",
+    show_default=True,
+    help="Task file inside tests/eval/ (a bare file name).",
+)
+
+
+def _task_file(root: Path, name: str) -> Path:
     from design_agent.evals.runner import EVAL_ROOT
+
+    if Path(name).name != name:
+        raise click.UsageError("--tasks takes a file name inside tests/eval/, not a path.")
+    return root / EVAL_ROOT / name
+
+
+@eval_group.command("list")
+@_TASKS_OPTION
+def eval_list(tasks_file: str) -> None:
     from design_agent.evals.tasks import load_tasks
 
-    tasks = load_tasks(_root() / EVAL_ROOT / "tasks.json")
+    tasks = load_tasks(_task_file(_root(), tasks_file))
     for task in tasks.tasks:
         needs = f"  needs {', '.join(task.needs)}" if task.needs else ""
         click.echo(
@@ -336,17 +355,22 @@ def eval_list() -> None:
 @click.option("--task", "task_ids", multiple=True, help="Task ids (default: all).")
 @click.option("--out", "out", type=click.Path(path_type=Path), default=None, help="Report folder.")
 @click.option("--yes", is_flag=True, help="Run without asking (the budget is still printed).")
+@_TASKS_OPTION
 def eval_run(
-    models: tuple[str, ...], task_ids: tuple[str, ...], out: Path | None, yes: bool
+    models: tuple[str, ...],
+    task_ids: tuple[str, ...],
+    out: Path | None,
+    yes: bool,
+    tasks_file: str,
 ) -> None:
     """Run tasks with real models and the Docker sandbox. Spends model and media money."""
     import time as _time
 
-    from design_agent.evals.runner import EVAL_ROOT, copy_task_files, run_task, write_report
+    from design_agent.evals.runner import copy_task_files, run_task, write_report
     from design_agent.evals.tasks import load_tasks
 
     root = _root()
-    tasks = load_tasks(root / EVAL_ROOT / "tasks.json")
+    tasks = load_tasks(_task_file(root, tasks_file))
     chosen = [t for t in tasks.tasks if not task_ids or t.id in task_ids]
     matrix = list(models) or [Settings().model]
     budget = sum(t.budget.usd for t in chosen) * len(matrix)

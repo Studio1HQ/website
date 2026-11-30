@@ -22,7 +22,7 @@ from pptx.text.text import _Paragraph as Paragraph
 from pptx.util import Emu, Inches, Pt
 
 from studio1_pptx.brand import ASSETS, BODY_FONT, HEADLINE_FONT, Brand, load_brand
-from studio1_pptx.outline import Outline, Slide, load_outline
+from studio1_pptx.outline import Outline, OutlineError, Slide, load_outline
 
 SLIDE_W = 12192000  # 13.333 in
 SLIDE_H = 6858000  # 7.5 in
@@ -40,6 +40,7 @@ KIND_LABEL = {
     "next": "Next step",
     "section": "",
     "generic": "",
+    "results": "Results",
 }
 
 
@@ -316,6 +317,97 @@ def _proof(prs: PresentationType, s: Slide, brand: Brand) -> PptxSlide:
     return slide
 
 
+STAT_BOTTOM = 7.05
+STAT_PAD = 0.3
+
+
+def _stat_lines(text: str, width_in: float, size: float) -> int:
+    return _lines_needed(text, width_in * 0.92, size)  # a safety margin: renderers differ
+
+
+def _results(prs: PresentationType, s: Slide, brand: Brand) -> PptxSlide:
+    """A headline, optional one line, then 2 to 4 white cards: big number, label, note."""
+    slide = _paper_slide(prs)
+    _eyebrow(slide, s, brand.muted)
+    _logo(slide, dark=False, x=13.333 - MARGIN - 1.3, y=0.45, width=1.3)
+    size, width = 36, 9.5
+    h = _lines_needed(s.headline, width, size) * size * 1.1 / 72 + 0.05
+    _text(
+        slide,
+        "headline",
+        (MARGIN, 1.1, width, h),
+        [s.headline],
+        size=size,
+        color=brand.ink,
+        font=HEADLINE_FONT,
+        leading=1.1,
+        tracking=-0.045,
+    )
+    y = 1.1 + h + 0.2
+    if s.body:
+        body_h = _lines_needed(s.body[0], width, 16) * 16 * 1.3 / 72 + 0.05
+        _text(slide, "body", (MARGIN, y, width, body_h), s.body[:1], size=16, color=brand.muted)
+        y += body_h + 0.2
+    count = len(s.stats)
+    gap = 0.4
+    card_w = (13.333 - 2 * MARGIN - (count - 1) * gap) / count
+    inner = card_w - 2 * STAT_PAD
+    num_size = max(30.0, min(64.0, min(inner * 72 / (len(t.number) * 0.58) for t in s.stats)))
+    num_h = num_size * 1.1 / 72 + 0.05
+    label_h = max(_stat_lines(t.label, inner, 18) for t in s.stats) * 18 * 1.2 / 72 + 0.05
+    note_h = max((_stat_lines(t.note, inner, 12) for t in s.stats if t.note), default=0)
+    note_h = note_h * 12 * 1.25 / 72 + 0.05 if any(t.note for t in s.stats) else 0.0
+    top = max(y + 0.3, 3.2)
+    content = num_h + 0.15 + label_h + (0.12 + note_h if note_h else 0.0)
+    room = STAT_BOTTOM - top
+    if room < content + STAT_PAD:
+        # A long headline pushes the cards off the slide: the text must fit inside its card.
+        raise OutlineError(
+            f"slide {s.n}: the headline and the line under it leave no room for the numbers. "
+            "Shorten the headline."
+        )
+    card_h = min(room, max(2.6, content + 2 * STAT_PAD))
+    for i, stat in enumerate(s.stats):
+        x = MARGIN + i * (card_w + gap)
+        _rect(slide, f"result-card-{i + 1}", (x, top, card_w, card_h), fill=brand.white)
+        cy = top + STAT_PAD
+        _text(
+            slide,
+            f"result-number-{i + 1}",
+            (x + STAT_PAD, cy, inner, num_h),
+            [stat.number],
+            size=num_size,
+            color=brand.ink,
+            font=HEADLINE_FONT,
+            leading=1.1,
+            tracking=-0.045,
+        )
+        cy += num_h + 0.15
+        _text(
+            slide,
+            f"result-label-{i + 1}",
+            (x + STAT_PAD, cy, inner, label_h),
+            [stat.label],
+            size=18,
+            color=brand.ink,
+            font=HEADLINE_FONT,
+            leading=1.2,
+            tracking=-0.03,
+        )
+        cy += label_h + 0.12
+        if stat.note:
+            _text(
+                slide,
+                f"result-note-{i + 1}",
+                (x + STAT_PAD, cy, inner, note_h),
+                [stat.note],
+                size=12,
+                color=brand.muted,
+                leading=1.25,
+            )
+    return slide
+
+
 def _section(prs: PresentationType, s: Slide, brand: Brand) -> PptxSlide:
     slide = _blank(prs)
     slide.background.fill.solid()
@@ -436,6 +528,8 @@ def build_deck(outline_path: Path | str, out_path: Path | str) -> Path:
             slide = _cover(prs, s, outline, brand)
         elif s.kind == "proof":
             slide = _proof(prs, s, brand)
+        elif s.kind == "results":
+            slide = _results(prs, s, brand)
         elif s.kind == "section":
             slide = _section(prs, s, brand)
         else:

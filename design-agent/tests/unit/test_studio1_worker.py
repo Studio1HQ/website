@@ -81,7 +81,7 @@ def test_unsafe_slug_is_rejected() -> None:
         make_event(lead_slug="../etc")
 
 
-@pytest.mark.parametrize("kind", list(EventKind))
+@pytest.mark.parametrize("kind", [k for k in EventKind if k is not EventKind.REFRESH_PROFILE])
 def test_every_kind_has_the_required_prompt_parts(kind: EventKind) -> None:
     event = make_event(kind, message="hello", notes="n", answers="Fee is 5 units", reason="budget")
     prompt = prompt_for(event)

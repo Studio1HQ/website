@@ -25,10 +25,13 @@ KINDS = (
     "next",
     "section",
     "generic",
+    "results",
 )
 MAX_PROOF = 3
+MIN_STATS, MAX_STATS = 2, 4
+MAX_NUMBER, MAX_LABEL, MAX_NOTE, MAX_RESULTS_BODY = 9, 40, 60, 120
 _TOP = {"company", "deck_title", "date", "slides"}
-_SLIDE = {"n", "kind", "purpose", "headline", "body", "proof", "visual", "notes"}
+_SLIDE = {"n", "kind", "purpose", "headline", "body", "proof", "stats", "visual", "notes"}
 
 
 class OutlineError(ValueError):
@@ -42,6 +45,13 @@ class ProofItem:
 
 
 @dataclass(frozen=True)
+class Stat:
+    number: str
+    label: str
+    note: str = ""
+
+
+@dataclass(frozen=True)
 class Slide:
     n: str
     kind: str
@@ -49,6 +59,7 @@ class Slide:
     purpose: str = ""
     body: list[str] = field(default_factory=list)
     proof: list[ProofItem] = field(default_factory=list)
+    stats: list[Stat] = field(default_factory=list)
     visual: str = ""
     notes: str = ""
 
@@ -84,6 +95,48 @@ def _unknown(where: str, obj: dict[str, Any], allowed: set[str]) -> None:
         raise _fail(where, f"unknown field '{extra[0]}' (allowed: {', '.join(sorted(allowed))})")
 
 
+def _limited(where: str, obj: dict[str, Any], key: str, limit: int, *, required: bool) -> str:
+    value = _text(where, obj, key, required=required)
+    if len(value) > limit:
+        raise _fail(where, f"'{key}' holds at most {limit} characters, got {len(value)}")
+    return value
+
+
+def _stats(
+    where: str, kind: str, raw: dict[str, Any], body: list[str], has_proof: bool
+) -> list[Stat]:
+    """The big numbers of a results slide: 2 to 4 of {number, label, note}."""
+    stats_raw = raw.get("stats", [])
+    if kind != "results":
+        if stats_raw:
+            raise _fail(where, "'stats' belongs on a 'results' slide only")
+        return []
+    if has_proof:
+        raise _fail(where, "a 'results' slide shows 'stats', not 'proof'")
+    if not isinstance(stats_raw, list) or not stats_raw:
+        raise _fail(where, "a 'results' slide needs 'stats', a list of {number, label, note}")
+    if not MIN_STATS <= len(stats_raw) <= MAX_STATS:
+        raise _fail(where, f"'stats' holds {MIN_STATS} to {MAX_STATS} items, got {len(stats_raw)}")
+    if len(body) > 1 or any(len(line) > MAX_RESULTS_BODY for line in body):
+        raise _fail(
+            where, f"'body' on a results slide is one line of {MAX_RESULTS_BODY} characters"
+        )
+    stats: list[Stat] = []
+    for i, item in enumerate(stats_raw):
+        label = f"{where}, stat {i + 1}"
+        if not isinstance(item, dict):
+            raise _fail(label, "must be an object with 'number', 'label' and an optional 'note'")
+        _unknown(label, item, {"number", "label", "note"})
+        stats.append(
+            Stat(
+                _limited(label, item, "number", MAX_NUMBER, required=True),
+                _limited(label, item, "label", MAX_LABEL, required=True),
+                _limited(label, item, "note", MAX_NOTE, required=False),
+            )
+        )
+    return stats
+
+
 def _slide(index: int, raw: object) -> Slide:
     where = f"slide #{index + 1}"
     if not isinstance(raw, dict):
@@ -116,6 +169,7 @@ def _slide(index: int, raw: object) -> Slide:
                 _text(label, item, "source", required=True),
             )
         )
+    stats = _stats(where, kind, raw, body, bool(proof))
     return Slide(
         n=n,
         kind=kind,
@@ -123,6 +177,7 @@ def _slide(index: int, raw: object) -> Slide:
         purpose=_text(where, raw, "purpose", required=False),
         body=list(body),
         proof=proof,
+        stats=stats,
         visual=_text(where, raw, "visual", required=False),
         notes=_text(where, raw, "notes", required=False),
     )
@@ -154,6 +209,9 @@ def strings_of(outline: Outline) -> list[tuple[str, str]]:
         out += [(f"{w} body", line) for line in s.body]
         for p in s.proof:
             out += [(f"{w} proof claim", p.claim), (f"{w} proof source", p.source)]
+        for t in s.stats:
+            out += [(f"{w} stat number", t.number), (f"{w} stat label", t.label)]
+            out.append((f"{w} stat note", t.note))
     return out
 
 
