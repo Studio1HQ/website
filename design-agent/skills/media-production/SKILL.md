@@ -24,6 +24,12 @@ Pick the pipeline from what the person will receive, then open its skill.
 | What to learn from a film someone shares | a frame-by-frame study written to `workspace/references/` | `reference-study` |
 | A research brief on a named company | parallel helpers, sourced `research/brief.md` and a PDF | `studio1-company-research` |
 | A pitch or intro deck for a named company | research brief, slide outline, static deck rendered to PDF | `studio1-company-research`, then `studio1-pitch-deck` |
+| A proposal for a named lead after a call | founder-answers ledger, written proposal (Markdown and PDF), optional proposal deck from the outline | `studio1-proposal` |
+| A one-page PDF of one public Studio1 case study | copy from the context pack, A4 and Letter PDFs | `studio1-case-study-one-pager` |
+| A monthly report deck for one client | numbers and work list given by the requester, outline, static deck rendered to PDF | `studio1-client-report` |
+| A blog post's cover and diagrams | cover on the sunrise panel and paper-style diagrams, proposed from the post first | `studio1-blog-cover-and-diagram` |
+| A LinkedIn carousel from a blog post or case study | outline, 1080x1350 pages, PDF and caption | `studio1-linkedin-carousel` |
+| One social card (announcement, quote, number, hiring, event) or a header or preview image | one HTML page rendered at every brand size | `studio1-social-card` |
 
 If the ask is vague, use `content-brief` first: at most two questions, each with its reason;
 otherwise decide and say what you decided.

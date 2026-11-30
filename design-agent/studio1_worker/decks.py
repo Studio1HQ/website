@@ -1,16 +1,24 @@
-"""The editable PowerPoint, built on the host from the outline the agent delivered."""
+"""The editable PowerPoints, built on the host from the outlines the agent delivered.
+
+One PowerPoint per outline, named after it: `outline.json` gives `deck.pptx`, and
+`<name>-outline.json` gives `<name>-deck.pptx` (`proposal-outline.json` gives
+`proposal-deck.pptx`), so a proposal or a report deck never replaces the intro deck's.
+"""
 
 from __future__ import annotations
 
 import contextlib
 import os
+import re
 import tempfile
 import zipfile
 from pathlib import Path
 
 OUTLINE_SUFFIX = "outline.json"
-DECK_NAME = "deck.pptx"
+DECK_SUFFIX = "deck.pptx"
 MAX_OUTLINE_BYTES = 1024 * 1024
+# A name the worker's upload takes (its own check is the same or looser).
+_SAFE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
 
 
 _FIXED_ZIP_TIME = (2020, 1, 1, 0, 0, 0)
@@ -48,44 +56,65 @@ def _delivered_outlines(root: Path) -> list[Path]:
     return sorted(found)
 
 
-def build_editable_deck(out_dir: Path) -> tuple[Path | None, str | None]:
-    """Build `deck.pptx` beside a delivered outline.
+def deck_name_for(outline_name: str) -> str | None:
+    """The PowerPoint's name for an outline: `outline.json` swapped for `deck.pptx` at the end.
+    None for a name that does not end so, or that the upload would not take."""
+    if not outline_name.endswith(OUTLINE_SUFFIX):
+        return None
+    name = outline_name[: -len(OUTLINE_SUFFIX)] + DECK_SUFFIX
+    return name if _SAFE_NAME.fullmatch(name) else None
 
-    Returns the deck path, or a reason it was not built. Both are None when the turn delivered
-    no outline. A deck that cannot be built never fails the event: the PDF is still there.
+
+def build_editable_decks(out_dir: Path) -> tuple[list[Path], list[str]]:
+    """Build one PowerPoint beside each delivered outline (module doc).
+
+    Returns the decks built and, per outline that gave none, the reason. A deck that cannot be
+    built never fails the event and never stops the others: its PDF is still there.
     """
     if out_dir.is_symlink():
-        return None, f"{out_dir.name} is a symbolic link, so no deck was built there"
+        return [], [f"{out_dir.name} is a symbolic link, so no deck was built there"]
     if not out_dir.is_dir():
-        return None, None
+        return [], []
     root = out_dir.resolve()
     outlines = _delivered_outlines(root)
     if not outlines:
-        return None, None
-    outline = outlines[-1]
-    if outline.stat().st_size > MAX_OUTLINE_BYTES:
-        return None, f"{outline.name} is larger than {MAX_OUTLINE_BYTES // 1024} KiB"
+        return [], []
     try:
         from studio1_pptx import OutlineError, build_deck
     except ImportError:
-        return None, "python-pptx is not installed; run `uv sync --extra studio1`"
-    deck = root / DECK_NAME
-    # Exclusive creation of a fresh file, then an atomic swap: a link planted at deck.pptx is
-    # replaced, never written through.
-    handle, temp_name = tempfile.mkstemp(prefix=".deck-", suffix=".pptx", dir=root)
-    os.close(handle)
-    temp = Path(temp_name)
-    try:
-        build_deck(outline, temp)
-        _freeze_zip_times(temp)
-        if deck.is_symlink() or (deck.exists() and not deck.is_file()):
-            deck.unlink()
-        os.replace(temp, deck)
-    except OutlineError as error:
-        return None, str(error)
-    except (OSError, zipfile.BadZipFile) as error:
-        return None, f"the deck could not be written ({type(error).__name__})"
-    finally:
-        with contextlib.suppress(FileNotFoundError):
-            temp.unlink()
-    return out_dir / DECK_NAME, None
+        return [], ["python-pptx is not installed; run `uv sync --extra studio1`"]
+    decks: list[Path] = []
+    problems: list[str] = []
+    for outline in outlines:
+        name = deck_name_for(outline.name)
+        if name is None:
+            problems.append(f"{outline.name}: not a name a deck can be built for")
+            continue
+        if outline.stat().st_size > MAX_OUTLINE_BYTES:
+            problems.append(f"{outline.name} is larger than {MAX_OUTLINE_BYTES // 1024} KiB")
+            continue
+        deck = root / name
+        # Exclusive creation of a fresh file, then an atomic swap: a link planted at the deck's
+        # name is replaced, never written through.
+        handle, temp_name = tempfile.mkstemp(prefix=".deck-", suffix=".pptx", dir=root)
+        os.close(handle)
+        temp = Path(temp_name)
+        try:
+            build_deck(outline, temp)
+            _freeze_zip_times(temp)
+            if deck.is_symlink() or (deck.exists() and not deck.is_file()):
+                deck.unlink()
+            os.replace(temp, deck)
+            decks.append(out_dir / name)
+        except OutlineError as error:
+            problems.append(f"{outline.name}: {error}")
+        except (OSError, zipfile.BadZipFile) as error:
+            problems.append(
+                f"{outline.name}: the deck could not be written ({type(error).__name__})"
+            )
+        except Exception as error:  # noqa: BLE001 - a bad outline (not UTF-8, say) never fails the event
+            problems.append(f"{outline.name}: the deck could not be built ({type(error).__name__})")
+        finally:
+            with contextlib.suppress(FileNotFoundError):
+                temp.unlink()
+    return decks, problems

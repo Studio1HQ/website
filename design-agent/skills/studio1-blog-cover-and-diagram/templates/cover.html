@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Blog cover</title>
+    <!-- Copy to projects/<slug>/cover/cover.html. Both links resolve inside the sandbox workspace. -->
+    <link rel="stylesheet" href="/workspace/brand/tokens.css" />
+    <link rel="stylesheet" href="/workspace/brand/sunrise-panel.css" />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 100%; height: 100%; overflow: hidden; }
+      body {
+        font-family: var(--brand-font-text);
+        font-weight: var(--brand-weight-regular);
+        letter-spacing: var(--brand-tracking-base);
+        color: var(--brand-color-ink);
+      }
+      /* 1600x900 is the cover. The same page at 1200x630 is the share card: the frame shrinks, it is not redrawn. */
+      .s1-sunrise { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+      .stage { display: flex; transform: scale(1); }
+      @media (max-width: 1300px) { .stage { transform: scale(0.78); } }
+
+      .frame { position: relative; padding: 18px; border: 2px solid var(--brand-color-ink); }
+      .handle { position: absolute; width: 16px; height: 16px; background: var(--brand-color-white); border: 2px solid var(--brand-color-ink); }
+      .handle.tl { left: -9px; top: -9px; }
+      .handle.tr { right: -9px; top: -9px; }
+      .handle.bl { left: -9px; bottom: -9px; }
+      .handle.br { right: -9px; bottom: -9px; }
+      .tag {
+        position: absolute; left: -2px; top: -42px; padding: 7px 11px;
+        background: var(--brand-color-ink); color: var(--brand-color-paper);
+        font-size: 18px; font-weight: var(--brand-weight-medium); letter-spacing: -0.01em;
+      }
+      .cursor { position: absolute; right: -40px; bottom: -46px; width: 50px; height: 50px; }
+
+      .card { width: 680px; padding: 30px 32px; border-radius: 0; }
+      .eyebrow { font-size: 18px; font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-caps); color: var(--brand-ink-60); }
+      .name { margin-top: 10px; font-size: 40px; font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); }
+      .rows { display: flex; flex-direction: column; gap: 22px; margin-top: 30px; }
+      .row { display: flex; align-items: center; gap: 18px; }
+      .label { width: 170px; font-size: 24px; color: var(--brand-ink-70); }
+      .track { flex: 1; height: 16px; background: var(--brand-color-paper); }
+      .fill { height: 100%; background: var(--brand-color-ink); }
+      .fill.hot { background: var(--brand-color-print); } /* the one orange thing on the card */
+    </style>
+  </head>
+  <body>
+    <div class="s1-sunrise">
+      <div class="stage">
+        <div class="frame">
+          <i class="handle tl"></i><i class="handle tr"></i><i class="handle bl"></i><i class="handle br"></i>
+          <span class="tag" data-brand-case="explicit">benchmarks.fig</span>
+          <!-- Replace this card with the card that shows the post's topic (references/cover-cards.md). -->
+          <div class="card s1-card-float">
+            <div class="eyebrow" data-brand-case="explicit">TOKENS PER SECOND</div>
+            <div class="name">Model A against Model B</div>
+            <div class="rows">
+              <div class="row"><span class="label">Short prompt</span><span class="track"><span class="fill hot" style="display:block;width:84%"></span></span></div>
+              <div class="row"><span class="label">Long prompt</span><span class="track"><span class="fill" style="display:block;width:62%"></span></span></div>
+              <div class="row"><span class="label">Tool call</span><span class="track"><span class="fill" style="display:block;width:48%"></span></span></div>
+            </div>
+          </div>
+          <svg class="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 2.5 21 10.2l-7.6 2.3-3.3 7.8z" fill="#141414" stroke="#ffffff" stroke-width="1.2" /></svg>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

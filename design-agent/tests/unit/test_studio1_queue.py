@@ -447,14 +447,14 @@ def test_files_are_uploaded_once_and_again_only_when_changed(tmp_path: Path) -> 
     fake.events = [event_row()]
     worker.run_next_event()
     base = f"{ORG}/{EVENT}/"
-    assert sorted(fake.uploads) == sorted(base + n for n in [*files, "deck.pptx"])
+    assert sorted(fake.uploads) == sorted(base + n for n in [*files, "acme-deck.pptx"])
     recorded = {r["name"]: r["kind"] for r in fake.calls("POST", "rest/v1/agent_files")}
     assert recorded == {
         "acme-intro-deck.pdf": "deck_pdf",
         "acme-brief.md": "brief",
         "acme-outline.json": "outline",
         "notes.txt": "other",
-        "deck.pptx": "deck_pptx",
+        "acme-deck.pptx": "deck_pptx",
     }
     one = fake.calls("POST", "rest/v1/agent_files")[0]
     assert set(one) == {
@@ -482,7 +482,7 @@ def test_the_same_outline_builds_the_same_deck_a_second_apart(
 ) -> None:
     """python-pptx stamps zip entries with the clock, so the deck's hash changed with the second
     and the upload manifest saw a changed file on every event (the flaky test's cause)."""
-    from studio1_worker.decks import build_editable_deck
+    from studio1_worker.decks import build_editable_decks
 
     folder = tmp_path / "thread"
     folder.mkdir()
@@ -490,11 +490,10 @@ def test_the_same_outline_builds_the_same_deck_a_second_apart(
     real = time.time
     ticks = iter(range(10_000))
     monkeypatch.setattr(time, "time", lambda: real() + 5 * next(ticks))
-    first, _ = build_editable_deck(folder)
-    assert first is not None
+    (first,), _ = build_editable_decks(folder)
     one = first.read_bytes()
-    second, _ = build_editable_deck(folder)
-    assert second is not None
+    (second,), _ = build_editable_decks(folder)
+    assert second == folder / "acme-deck.pptx"
     assert second.read_bytes() == one
 
 
@@ -1113,3 +1112,73 @@ def test_sort_eval_asks_first_and_limit_caps_each_label(
 def test_sort_eval_needs_mail(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     out = run_eval(monkeypatch, ScriptedModel(), tmp_path, "--yes")
     assert out.exit_code != 0 and "No .eml files" in out.output
+
+
+# ---------- how the lead reached us ----------
+
+# The payloads the website really queues (lib/internal/inbound/data.ts): the Cal.com booking,
+# a held mail a person turned into a lead, a lead added by hand (its source is the org's), and
+# the worker's own sorter.
+WEBSITE_PAYLOADS = [
+    (
+        {
+            "contact_name": "Sam",
+            "call_at": "2026-12-01T10:00:00Z",
+            "source": "inbound_call",
+            "message": "Launch help",
+        },
+        "booking",
+    ),
+    ({"contact_name": "Sam", "message": "Subject\n\nexcerpt", "source": "inbound_email"}, "mail"),
+    ({"contact_name": "Sam", "message": "", "source": "inbound_call"}, "booking"),
+    ({"message": "We want launch help", "source": "mail", "contact_name": "Sam"}, "mail"),
+]
+
+
+@pytest.mark.parametrize(("payload", "source"), WEBSITE_PAYLOADS)
+def test_the_websites_sources_reach_the_prompt(
+    tmp_path: Path, payload: dict[str, Any], source: str
+) -> None:
+    fake = FakeSupabase()
+    fake.events = [event_row(**payload)]
+    runner = FakeRunner(tmp_path / "out")
+    worker_for(fake, tmp_path, runner=runner).run_next_event()
+    assert f"Source: {source}\n" in runner.calls[0][1]
+    # The payload said, so the org is not read for it.
+    assert fake.calls("GET", "rest/v1/outreach_orgs") == []
+
+
+@pytest.mark.parametrize(
+    ("org_source", "payload_source", "source"),
+    [
+        ("inbound_call", None, "booking"),
+        ("inbound_email", None, "mail"),
+        ("inbound_email", "linkedin", "mail"),
+        ("outbound", None, "manual"),
+    ],
+)
+def test_an_event_without_a_source_takes_the_orgs(
+    tmp_path: Path, org_source: str, payload_source: str | None, source: str
+) -> None:
+    fake = FakeSupabase()
+    fake.orgs = [{"id": ORG, "name": "Acme Cloud", "stage": "call_booked", "source": org_source}]
+    extra = {"source": payload_source} if payload_source else {}
+    fake.events = [event_row("call_notes_added", notes="We talked", **extra)]
+    runner = FakeRunner(tmp_path / "out")
+    worker_for(fake, tmp_path, runner=runner).run_next_event()
+    assert f"Source: {source}\n" in runner.calls[0][1]
+
+
+def test_a_failed_source_read_still_runs_the_event(tmp_path: Path) -> None:
+    fake = FakeSupabase()
+    fake.events = [event_row("won")]
+    runner = FakeRunner(tmp_path / "out")
+    worker = worker_for(fake, tmp_path, runner=runner)
+
+    def broken(org_id: str) -> None:
+        raise QueueError("GET rest/v1/outreach_orgs failed with HTTP 503: unavailable")
+
+    worker.db.get_org_stage = broken  # type: ignore[method-assign,assignment]
+    assert worker.run_next_event()
+    assert "Source: manual\n" in runner.calls[0][1]
+    assert fake.calls("PATCH", "rest/v1/agent_events")[0]["status"] == "done"

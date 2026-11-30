@@ -26,6 +26,7 @@ from studio1_worker.queue import (
     Supabase,
 )
 from studio1_worker.runners import REPO_ROOT, Runner, RunnerError
+from studio1_worker.slack import LeadPoster
 from studio1_worker.sorter import (
     Mail,
     ModelClient,
@@ -256,6 +257,8 @@ class Worker:
     enricher: Enricher | None = None
     #: Sends each editable deck to Google Drive; None when Drive is not set up.
     deck_link: DeckLink | None = None
+    #: Posts each finished or failed event to the lead's Slack thread; None when Slack is off.
+    slack: LeadPoster | None = None
 
     # -- mail --
 
@@ -399,7 +402,7 @@ class Worker:
             event.attempts,
         )
         try:
-            self._run(event)
+            lists = self._run(event)
         except Exception as error:  # noqa: BLE001 - one bad event must not stop the loop
             message = (
                 str(error)
@@ -411,9 +414,14 @@ class Worker:
                 self.db.fail_event(event.id, message)
             except QueueError as again:
                 _LOGGER.error("event %s: could not record the failure (%s)", event.id, again)
+            if self.slack is not None:
+                self.slack.failed(event, message)
+            return True
+        if self.slack is not None:
+            self.slack.finished(event, lists)
         return True
 
-    def _run(self, event: QueuedEvent) -> None:
+    def _run(self, event: QueuedEvent) -> dict[str, list[str]]:
         # Read once per event, so a change on the dashboard reaches the next event.
         settings = self.db.get_settings()
         if self.db.count_events_today(event.org_id, CAP_ERROR) > self.daily_cap(settings):
@@ -421,7 +429,9 @@ class Worker:
         house_rules = house_rules_from(settings)
         if house_rules:
             _LOGGER.info("event %s: %s house rules", event.id, len(house_rules))
-        lead_event = event.to_lead_event()
+        lead_event = event.to_lead_event(self._org_source(event))
+        if event.kind is EventKind.ASK and lead_event.ask is None:
+            raise _Refused("the ask is empty")
         thread = event.thread
         attachments: list[Path] = []
         if event.kind is EventKind.CALL_NOTES_ADDED:
@@ -442,8 +452,8 @@ class Worker:
             build_deck=self.runner_name == "cli",
             out_root=self.out_root,
         )
-        if outcome.deck_problem:
-            _LOGGER.info("event %s: deck not built (%s)", event.id, outcome.deck_problem)
+        for problem in outcome.deck_problems:
+            _LOGGER.info("event %s: deck not built (%s)", event.id, problem)
         stored = upload_new_files(
             self.db,
             event,
@@ -461,6 +471,21 @@ class Worker:
             lists["Next"],
         )
         _LOGGER.info("event %s: done, %s files stored", event.id, stored)
+        return lists
+
+    def _org_source(self, event: QueuedEvent) -> str | None:
+        """The org's own source, read only when the payload does not say how the lead reached us
+        (the dashboard's later events carry none). A failed read leaves the source unknown."""
+        if event.payload_source is not None:
+            return None
+        try:
+            found = self.db.get_org_stage(event.org_id)
+        except QueueError as error:
+            _LOGGER.warning(
+                "event %s: source of org %s not read (%s)", event.id, event.org_id, error
+            )
+            return None
+        return found.source if found else None
 
     def _profile(self, event: QueuedEvent) -> str | None:
         """For a new lead: look the company up and save the profile before the turn. Fails soft:

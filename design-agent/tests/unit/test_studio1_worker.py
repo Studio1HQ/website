@@ -294,9 +294,9 @@ def test_run_turn_builds_the_deck_only_for_the_cli_runner(tmp_path: Path) -> Non
             return TurnResult(reply="ok", files=["outline.json"])
 
     api = run_turn(Writes(), "lead-x", "p", build_deck=False, out_root=tmp_path)
-    assert api.deck is None and api.result.files == ["outline.json"]
+    assert api.decks == [] and api.result.files == ["outline.json"]
     cli = run_turn(Writes(), "lead-x", "p", build_deck=True, out_root=tmp_path)
-    assert cli.deck == tmp_path / "lead-x" / "deck.pptx"
+    assert cli.decks == [tmp_path / "lead-x" / "deck.pptx"]
     assert cli.result.files == ["deck.pptx", "outline.json"]
 
 
@@ -314,12 +314,12 @@ def _outline(headline: str = "Your Last Three Launches Had No Tutorial") -> str:
 
 
 def test_a_delivered_outline_becomes_an_editable_deck(tmp_path: Path) -> None:
-    from studio1_worker.decks import build_editable_deck
+    from studio1_worker.decks import build_editable_decks
 
-    assert build_editable_deck(tmp_path) == (None, None)
+    assert build_editable_decks(tmp_path) == ([], [])
     (tmp_path / "outline.json").write_text(_outline())
-    deck, problem = build_editable_deck(tmp_path)
-    assert problem is None
+    (deck,), problems = build_editable_decks(tmp_path)
+    assert problems == []
     assert deck == tmp_path / "deck.pptx"
     assert deck.stat().st_size > 0
 
@@ -327,18 +327,17 @@ def test_a_delivered_outline_becomes_an_editable_deck(tmp_path: Path) -> None:
 def test_an_outline_that_breaks_the_copy_rules_reports_why_and_builds_nothing(
     tmp_path: Path,
 ) -> None:
-    from studio1_worker.decks import build_editable_deck
+    from studio1_worker.decks import build_editable_decks
 
     (tmp_path / "outline.json").write_text(_outline("Ship It Now!"))
-    deck, problem = build_editable_deck(tmp_path)
-    assert deck is None
-    assert problem is not None
-    assert "02" in problem
+    decks, (problem,) = build_editable_decks(tmp_path)
+    assert decks == []
+    assert problem.startswith("outline.json: ") and "02" in problem
     assert not (tmp_path / "deck.pptx").exists()
 
 
 def test_a_symlinked_outline_is_ignored(tmp_path: Path) -> None:
-    from studio1_worker.decks import build_editable_deck
+    from studio1_worker.decks import build_editable_decks
 
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -346,33 +345,33 @@ def test_a_symlinked_outline_is_ignored(tmp_path: Path) -> None:
     out = tmp_path / "out"
     out.mkdir()
     (out / "outline.json").symlink_to(outside / "outline.json")
-    assert build_editable_deck(out) == (None, None)
+    assert build_editable_decks(out) == ([], [])
     assert not (out / "deck.pptx").exists()
 
 
 def test_a_symlinked_outline_that_stays_inside_is_ignored_too(tmp_path: Path) -> None:
-    from studio1_worker.decks import build_editable_deck
+    from studio1_worker.decks import build_editable_decks
 
     (tmp_path / "notes.txt").write_text(_outline())
     (tmp_path / "x-outline.json").symlink_to(tmp_path / "notes.txt")
-    assert build_editable_deck(tmp_path) == (None, None)
+    assert build_editable_decks(tmp_path) == ([], [])
 
 
 def test_a_symlinked_out_dir_builds_nothing(tmp_path: Path) -> None:
-    from studio1_worker.decks import build_editable_deck
+    from studio1_worker.decks import build_editable_decks
 
     real = tmp_path / "real"
     real.mkdir()
     (real / "outline.json").write_text(_outline())
     link = tmp_path / "link"
     link.symlink_to(real)
-    deck, problem = build_editable_deck(link)
-    assert deck is None and problem and "symbolic link" in problem
+    decks, (problem,) = build_editable_decks(link)
+    assert decks == [] and "symbolic link" in problem
     assert not (real / "deck.pptx").exists()
 
 
 def test_an_existing_deck_symlink_is_replaced_not_written_through(tmp_path: Path) -> None:
-    from studio1_worker.decks import build_editable_deck
+    from studio1_worker.decks import build_editable_decks
 
     target = tmp_path / "precious.txt"
     target.write_text("keep me")
@@ -380,25 +379,25 @@ def test_an_existing_deck_symlink_is_replaced_not_written_through(tmp_path: Path
     out.mkdir()
     (out / "outline.json").write_text(_outline())
     (out / "deck.pptx").symlink_to(target)
-    deck, problem = build_editable_deck(out)
-    assert problem is None and deck == out / "deck.pptx"
+    (deck,), problems = build_editable_decks(out)
+    assert problems == [] and deck == out / "deck.pptx"
     assert not deck.is_symlink() and deck.is_file() and deck.stat().st_size > 100
     assert target.read_text() == "keep me"
     assert [p.name for p in out.iterdir() if p.name.startswith(".deck-")] == []
 
 
 def test_an_oversized_outline_is_refused(tmp_path: Path) -> None:
-    from studio1_worker.decks import MAX_OUTLINE_BYTES, build_editable_deck
+    from studio1_worker.decks import MAX_OUTLINE_BYTES, build_editable_decks
 
     (tmp_path / "outline.json").write_text(" " * (MAX_OUTLINE_BYTES + 1) + _outline())
-    deck, problem = build_editable_deck(tmp_path)
-    assert deck is None and problem and "larger than" in problem
+    decks, (problem,) = build_editable_decks(tmp_path)
+    assert decks == [] and "larger than" in problem
     assert not (tmp_path / "deck.pptx").exists()
 
 
 def test_a_failed_build_leaves_no_temp_file(tmp_path: Path) -> None:
-    from studio1_worker.decks import build_editable_deck
+    from studio1_worker.decks import build_editable_decks
 
     (tmp_path / "outline.json").write_text(_outline("Ship It Now!"))
-    build_editable_deck(tmp_path)
+    build_editable_decks(tmp_path)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["outline.json"]

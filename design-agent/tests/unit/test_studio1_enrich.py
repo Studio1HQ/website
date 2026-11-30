@@ -674,7 +674,9 @@ def test_a_new_lead_gets_its_profile_saved_before_the_turn(tmp_path: Path) -> No
     assert fake.calls("PATCH", "rest/v1/agent_events")[0]["status"] == "done"
     selects = [q for m, p, q, _b in fake.requests if m == "GET" and p == "rest/v1/outreach_orgs"]
     assert selects == [
-        {"select": "id,source,about,funding,why_fit", "id": f"eq.{ORG}", "limit": "1"}
+        # The payload does not say how the lead came, so the org's own source is read first.
+        {"select": "id,name,stage,source", "id": f"eq.{ORG}", "limit": "1"},
+        {"select": "id,source,about,funding,why_fit", "id": f"eq.{ORG}", "limit": "1"},
     ]
 
 

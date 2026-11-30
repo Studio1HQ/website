@@ -21,10 +21,13 @@ from studio1_worker.enrich import (
     profile_text,
 )
 from studio1_worker.events import (
+    FOUNDER_ASKER,
+    MAX_ASK_CHARS,
     NOTES_FILENAME,
     EventKind,
     LeadEvent,
     house_rules_from,
+    plain_lines,
     prompt_for,
     slugify,
     thread_id_for,
@@ -32,6 +35,7 @@ from studio1_worker.events import (
 from studio1_worker.queue import QueueError, Supabase
 from studio1_worker.runners import ApiRunner, CliRunner, Runner, RunnerError
 from studio1_worker.serve import Worker, drive_deck_link, make_stop_event
+from studio1_worker.slack import lead_poster_from_env
 from studio1_worker.sort_eval import collect as collect_eval_items
 from studio1_worker.sort_eval import count_model_calls, evaluate, format_report
 from studio1_worker.sorter import (
@@ -145,10 +149,10 @@ def _execute(
         store.set_status(event.lead_slug, number, "failed", type(error).__name__)
         raise
     result = outcome.result
-    if outcome.deck is not None:
-        click.echo(f"Editable deck: {outcome.deck}")
-    elif outcome.deck_problem:
-        click.echo(f"Editable deck not built: {outcome.deck_problem}", err=True)
+    for deck in outcome.decks:
+        click.echo(f"Editable deck: {deck}")
+    for problem in outcome.deck_problems:
+        click.echo(f"Editable deck not built: {problem}", err=True)
     lead = store.finish(event, number, result.reply, result.files)
     click.echo(f"\nEvent {number} ({event.kind.value}) done on {thread}.")
     if result.working:
@@ -267,6 +271,29 @@ def won(slug: str, runner_name: str, dry_run: bool) -> None:
 def lost(slug: str, reason: str, runner_name: str, dry_run: bool) -> None:
     """The lead is lost."""
     _execute(_existing(slug, EventKind.LOST, reason=reason), runner_name, dry_run)
+
+
+@cli.command("ask")
+@_lead_option
+@click.option(
+    "--text",
+    required=True,
+    help=f"What you want done for this lead, in your own words (up to {MAX_ASK_CHARS:,} characters).",
+)
+@click.option(
+    "--founder",
+    is_flag=True,
+    help="The ask is a founder's. Without it the agent leaves prices, discounts, terms and dates alone.",
+)
+@_common
+def ask(slug: str, text: str, founder: bool, runner_name: str, dry_run: bool) -> None:
+    """A free-form ask from Studio1's team, carried out on the lead's thread."""
+    if len(plain_lines(text)) > MAX_ASK_CHARS:
+        raise click.UsageError(f"--text is over {MAX_ASK_CHARS:,} characters.")
+    event = _existing(slug, EventKind.ASK, ask=text, asker=FOUNDER_ASKER if founder else "team")
+    if event.ask is None:
+        raise click.UsageError("--text is empty: write what you want the agent to do.")
+    _execute(event, runner_name, dry_run)
 
 
 @cli.command("status")
@@ -584,6 +611,7 @@ def serve(once: bool, poll_seconds: float, runner_name: str, no_enrich: bool) ->
         _LazyClient(settings),
         enricher=None if no_enrich else _enricher(),
         deck_link=drive_deck_link(),
+        slack=lead_poster_from_env(source_of=_org_source(db)),
     )
     logging.getLogger(__name__).info(
         "editable decks: %s",
@@ -594,6 +622,31 @@ def serve(once: bool, poll_seconds: float, runner_name: str, no_enrich: bool) ->
         worker.serve(once=once, poll_seconds=poll_seconds, stop=stop)
     except QueueError as error:
         raise click.ClickException(str(error)) from None
+
+
+def _org_source(db: Supabase) -> Callable[[str], str | None]:
+    """How a lead reached us, from its org row, for the first message of its Slack thread."""
+
+    def source_of(org_id: str) -> str | None:
+        found = db.get_org_stage(org_id)
+        return found.source if found else None
+
+    return source_of
+
+
+@cli.command("slack")
+def slack() -> None:
+    """Run the Slack app: the template's design asks everywhere, and in the leads channel a
+    founder's ask, call notes or answers, sent in a lead's thread, become an event.
+
+    Needs SLACK_BOT_TOKEN and SLACK_APP_TOKEN. Lead threads also need
+    STUDIO1_SLACK_LEADS_CHANNEL, STUDIO1_SLACK_FOUNDERS and the three STUDIO1_SUPABASE_*
+    settings. Run it instead of `design-agent slack`, never beside it: Slack gives each event to
+    one connection only. See docs/studio1-slack.md.
+    """
+    from studio1_worker.slack_app import serve_slack
+
+    serve_slack()
 
 
 @cli.command("sort-eval")

@@ -26,7 +26,7 @@ import logging
 import re
 import time
 from collections import OrderedDict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -199,8 +199,14 @@ def register(app: Any, adapter: SlackAdapter) -> None:
     app.event("message")(on_message)
 
 
-async def serve(project_root: Path, settings: Settings) -> None:
-    """Run the Slack app until stopped (module doc)."""
+async def serve(
+    project_root: Path,
+    settings: Settings,
+    *,
+    make_adapter: Callable[[SlackClient, str, str, str], SlackAdapter] = SlackAdapter,
+) -> None:
+    """Run the Slack app until stopped (module doc). `make_adapter` builds the adapter from the
+    client, team id, bot user id and trigger mode, so a fork can add behaviour to it."""
     from slack_bolt.async_app import AsyncApp
 
     from design_agent.runtime import maintenance
@@ -215,7 +221,7 @@ async def serve(project_root: Path, settings: Settings) -> None:
     token = settings.slack_bot_token.get_secret_value()
     client = SlackClient(token)
     identity = await client.identity()
-    adapter = SlackAdapter(client, identity.team_id, identity.user_id, settings.slack_trigger_mode)
+    adapter = make_adapter(client, identity.team_id, identity.user_id, settings.slack_trigger_mode)
     servers = servers_for_runtime(project_root, settings, "self_hosted")
     loaded = await load_mcp_tools(servers)
     servers = [s for s in servers if s.name not in loaded.failed]

@@ -1,8 +1,8 @@
 # Studio1 Design: decks in Google Slides
 
-After a deck is built, `studio1_worker/drive.py` uploads the `.pptx` to a Google Drive folder.
-Google converts it to Google Slides, and the link opens a copy a founder can edit. Run every
-command from the `design-agent` folder.
+After each PowerPoint is built, `studio1_worker/drive.py` uploads the `.pptx` to a Google Drive
+folder. Google converts it to Google Slides, and the link opens a copy a founder can edit. Run
+every command from the `design-agent` folder.
 
 ## Why a person signs in
 
@@ -25,7 +25,10 @@ created itself.
 
 ## Settings
 
-Put these in `.env` or the shell that starts the worker.
+Put these in `.env`. The worker and the commands below read only the environment they start
+with, not `.env` by themselves, so start each one through `uv run --env-file .env ...`: the
+worker as `uv run --env-file .env python -m studio1_worker serve`, and the commands below as
+written. (Setting them with `export` in the terminal works too; then leave `--env-file .env` out.)
 
 | Setting | What it is |
 | --- | --- |
@@ -37,7 +40,7 @@ Put these in `.env` or the shell that starts the worker.
 ## Sign in once
 
 ```bash
-uv run python -m studio1_worker.drive login
+uv run --env-file .env python -m studio1_worker.drive login
 ```
 
 It prints an address and tries to open the browser. Sign in with the shared account and accept the
@@ -48,9 +51,9 @@ minutes at most. Run it on the machine that will run the worker, with a browser.
 ## Upload a deck
 
 ```bash
-uv run python -m studio1_worker.drive upload workspace/out/lead-acme-cloud/deck.pptx --title "Acme Cloud intro deck"
-uv run python -m studio1_worker.drive status
-uv run python -m studio1_worker.drive logout     # revokes the sign-in with Google, deletes the token
+uv run --env-file .env python -m studio1_worker.drive upload workspace/out/lead-acme-cloud/deck.pptx --title "Acme Cloud intro deck"
+uv run --env-file .env python -m studio1_worker.drive status
+uv run --env-file .env python -m studio1_worker.drive logout     # revokes the sign-in with Google, deletes the token
 ```
 
 The first upload creates the folder and shares it with each address in `STUDIO1_DRIVE_SHARE_WITH`

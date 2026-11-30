@@ -1,0 +1,63 @@
+# Studio1's Slack app: the template's self-hosted app (design asks in any channel it is in) plus
+# the #leads channel (one thread per lead, posted by the worker; asks, call notes and answers
+# sent by a founder in a lead's thread). Setup steps: docs/studio1-slack.md.
+#
+# Create it at api.slack.com/apps ("From a manifest"), install it to the workspace, then set
+# SLACK_BOT_TOKEN (xoxb-...) and SLACK_APP_TOKEN (xapp-..., with connections:write) in .env.
+# Run it with `uv run python -m studio1_worker slack`, never beside `design-agent slack`: Slack
+# gives each event to one connection only.
+display_information:
+  name: Studio1 Design
+  description: Studio1's design agent, and each inbound lead's progress in #leads.
+features:
+  bot_user:
+    display_name: Studio1 Design
+    always_online: true
+  app_home:
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+oauth_config:
+  scopes:
+    bot:
+      # A mention starts a design turn, or sends an ask, notes or answers in a lead's thread.
+      - app_mentions:read
+      # Replies, live progress and the footer; the worker's lead messages and replies in #leads.
+      - chat:write
+      # The template's acknowledgement on the message that started a turn.
+      - reactions:write
+      # Attachments people drop in a design thread.
+      - files:read
+      # Finished files uploaded to a design thread.
+      - files:write
+      # Follow-ups in a public channel's thread while a job runs (the template's steering).
+      - channels:history
+      # The same in private channels, the message events of #leads, and reading a lead
+      # thread's first message (conversations.replies) to check it is ours.
+      - groups:history
+      # The worker's check that #leads is a private channel the bot is in (conversations.info).
+      - groups:read
+      # The lead id on a lead thread's first message (message metadata). Slack ties reading
+      # metadata to this scope.
+      - metadata.message:read
+      # Direct messages with the bot (the template).
+      - im:history
+      - im:read
+      - im:write
+      # A person's time zone for the date note (the template).
+      - users:read
+settings:
+  event_subscriptions:
+    bot_events:
+      # Mentions anywhere the bot is.
+      - app_mention
+      # Direct messages.
+      - message.im
+      # Messages in public channels (the template's thread follow-ups).
+      - message.channels
+      # Messages in private channels, #leads included.
+      - message.groups
+  interactivity:
+    is_enabled: false
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false

@@ -19,7 +19,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 from studio1_worker.directory import LeadRef
-from studio1_worker.events import EventKind, LeadEvent, slugify
+from studio1_worker.events import EventKind, LeadEvent, LeadSource, lead_source, slugify
 
 _LOGGER = logging.getLogger(__name__)
 BUCKET = "agent-files"
@@ -380,6 +380,22 @@ class Supabase:
             why_fit=str(row.get("why_fit") or ""),
         )
 
+    def get_org_stage(self, org_id: str) -> OrgStage | None:
+        """The org's name, stage and source, or None when there is no such org."""
+        rows = self._select(
+            "outreach_orgs",
+            {"select": "id,name,stage,source", "id": f"eq.{_uuid(org_id)}", "limit": "1"},
+        )
+        if not rows:
+            return None
+        row = rows[0]
+        return OrgStage(
+            org_id=_uuid(str(row.get("id") or "")),
+            name=str(row.get("name") or ""),
+            stage=str(row.get("stage") or ""),
+            source=str(row.get("source") or ""),
+        )
+
     def save_lead_research(
         self, org_id: str, fields: Mapping[str, str], *, only_empty: bool = True
     ) -> list[str]:
@@ -521,6 +537,20 @@ class LeadResearch:
         return not str(getattr(self, name)).strip()
 
 
+@dataclass(frozen=True)
+class OrgStage:
+    """Where an org stands: enough to decide whether an event may be queued for it."""
+
+    org_id: str
+    name: str
+    stage: str
+    source: str
+
+    @property
+    def inbound(self) -> bool:
+        return self.source in INBOUND_SOURCES
+
+
 def lead_slug_for(name: str, org_id: str) -> str:
     """`<name, lowercase, non-alphanumerics as hyphens, 40 characters>-<first 8 of the id>`."""
     base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40].rstrip("-") or "lead"
@@ -599,16 +629,22 @@ class QueuedEvent(BaseModel):
         value = self.payload.get(key)
         return value.strip() or None if isinstance(value, str) else None
 
-    def to_lead_event(self) -> LeadEvent:
-        """The same LeadEvent the hand-run commands build, so one prompt and runner path."""
-        source = self.text("source")
+    @property
+    def payload_source(self) -> LeadSource | None:
+        """How the lead reached us, from the payload: the website writes `inbound_call` or
+        `inbound_email`, the sorter `mail`. None when the payload does not say."""
+        return lead_source(self.payload.get("source"))
+
+    def to_lead_event(self, org_source: str | None = None) -> LeadEvent:
+        """The same LeadEvent the hand-run commands build, so one prompt and runner path.
+        `org_source` is the org's own `source`, used when the payload has none."""
         site = self.website or (f"https://{self.domain}" if self.domain else "")
         return LeadEvent(
             kind=self.kind,
             lead_slug=lead_slug_for(self.org_name, self.org_id),
             company_name=self.org_name or "(unnamed)",
             company_url=site,
-            source=source if source in ("booking", "mail", "manual") else "manual",
+            source=self.payload_source or lead_source(org_source) or "manual",
             contact_name=self.text("contact_name"),
             contact_role=self.text("contact_role"),
             message=self.text("message"),
@@ -616,6 +652,9 @@ class QueuedEvent(BaseModel):
             answers=self.text("answers"),
             call_at=self.text("call_at"),
             reason=self.text("reason"),
+            ask=self.text("ask"),
+            # As stored, not stripped: only exactly "founder" may touch prices.
+            asker=asker if isinstance(asker := self.payload.get("asker"), str) else None,
         )
 
 

@@ -1,0 +1,55 @@
+{
+  "company": "Example Client",
+  "deck_title": "Monthly Report: Example Client",
+  "date": "November 2026",
+  "slides": [
+    {
+      "n": "01",
+      "kind": "cover",
+      "purpose": "Name the client and the period",
+      "headline": "Monthly Report: Example Client",
+      "body": ["1 to 30 November 2026", "Prepared by Studio1"]
+    },
+    {
+      "n": "02",
+      "kind": "proof",
+      "purpose": "The numbers given for the month",
+      "headline": "What the Numbers Showed in November",
+      "body": ["Each number shows its period and where it was read"],
+      "proof": [
+        {
+          "claim": "Placeholder metric A, 1 to 30 November 2026: 1,111",
+          "source": "Placeholder source A"
+        },
+        {
+          "claim": "Placeholder metric B, 1 to 30 November 2026: 2.2K",
+          "source": "Placeholder source B"
+        },
+        {
+          "claim": "Placeholder metric C, 1 to 30 November 2026: 33",
+          "source": "Placeholder source C"
+        }
+      ],
+      "notes": "Placeholder values for a test. A real report uses only numbers in report/inputs.md."
+    },
+    {
+      "n": "03",
+      "kind": "generic",
+      "purpose": "The work delivered in the period",
+      "headline": "Work Delivered in November",
+      "body": [
+        "Placeholder tutorial, blog post, 4 November",
+        "Placeholder comparison, blog post, 12 November",
+        "Placeholder demo, video, 20 November"
+      ],
+      "notes": "Public links go here, one per line."
+    },
+    {
+      "n": "04",
+      "kind": "next",
+      "purpose": "What is planned, as given",
+      "headline": "Next Month",
+      "body": ["Placeholder planned item one", "Placeholder planned item two"]
+    }
+  ]
+}

@@ -18,8 +18,15 @@ The website's lint, type check, formatter and Vercel build all skip this folder.
 | Context pack | `skills/studio1-context/` | What Studio1 sells and has proved: services, 13 public case studies, testimonials, client names. Generated, do not edit by hand |
 | Research skill | `skills/studio1-company-research/` | A sourced brief on a named company |
 | Pitch deck skill | `skills/studio1-pitch-deck/` | An intro or proposal deck built from the brief and the context pack |
-| Lead events | `studio1_worker/` | Turns a lead event (created, call notes, founder answers and so on) into one agent turn on that lead's own thread |
+| Proposal skill | `skills/studio1-proposal/` | A proposal document and optional deck from the brief, call notes and founder answers. Prices, discounts, terms and dates come only from a founder, and gaps are marked |
+| Case study one-pager skill | `skills/studio1-case-study-one-pager/` | A one-page A4 and US Letter PDF of one public case study, with numbers only as written in the context pack |
+| Client report skill | `skills/studio1-client-report/` | A monthly report deck for one client from numbers and a work list the requester gives, with period and source on every number and no money on slides |
+| Blog cover and diagram skill | `skills/studio1-blog-cover-and-diagram/` | A 1600x900 cover on the sunrise panel and the post's paper-style diagrams as 2400px WebP, with the figures proposed from the post first |
+| LinkedIn carousel skill | `skills/studio1-linkedin-carousel/` | A blog post or public case study as a 1080x1350 PDF carousel with a caption and first comment |
+| Social card skill | `skills/studio1-social-card/` | One-message cards (announcement, quote, number, hiring, event) in the link preview, feed, X header and LinkedIn cover sizes from one page |
+| Lead events | `studio1_worker/` | Turns a lead event (created, call notes, founder answers, a free-form ask and so on) into one agent turn on that lead's own thread |
 | Enrichment | `studio1_worker/enrich.py` | Looks a new lead's company up and writes a short profile and a fit line to the lead before the agent starts, with no model |
+| Slack | `studio1_worker/slack.py`, `studio1_worker/slack_app.py` | One thread per lead in a private `#leads` channel, and asks, call notes or answers handed over from that thread; design asks as the template's app |
 | Model setup | `config/studio1.env.example` | Claude Opus 5.5 leads; open models on Nebius Token Factory take the helper roles |
 | Search setup | `config/mcp.studio1.example.toml` | Web search servers for the research skill |
 | Contrast exceptions | `design.contrastExceptions` in `tokens.json` | Lets the brand pack declare the two Studio1 elements that fail the WCAG check on purpose |
@@ -126,12 +133,31 @@ uv run python -m studio1_worker lead-created --company "Acme Cloud" --url https:
   --source booking --message "We want help with our launch content" --dry-run
 uv run python -m studio1_worker call-notes --lead acme-cloud --notes-file notes.txt
 uv run python -m studio1_worker founder-answers --lead acme-cloud --text "Pilot at ..., start in January"
+uv run python -m studio1_worker ask --lead acme-cloud --text "On slide 4, lead with the ranking result"
 uv run python -m studio1_worker status
 ```
 
 `--dry-run` prints the thread and the full prompt and calls nothing. Drop it to run for real. Each
 event's reply is saved under `workspace/state/leads/<slug>/reports/`, and every reply ends with
 three lists: Done, Waiting on a founder, Next.
+
+The source of a lead (booking, mail or manual) comes from the event's payload, where the website
+writes `inbound_call` or `inbound_email`, or else from the lead's own record in the database.
+
+### Asks
+
+An `ask` is a request from someone on Studio1's team, in their own words: change a slide, redo a
+section, or make one of the Studio1 skills' outputs for this lead. It comes from the lead page, from
+a founder's mention in the lead's Slack thread, or from the `ask` command above. It is at most 2,000
+characters, and it can be queued at every stage but won and lost.
+
+The agent carries it out on the lead's thread. The ask sits in its own marked block after the fixed
+rules and the house rules, so it cannot change them: nothing is sent to anyone and no price is made
+up. The website stamps each ask with `asker`, `founder` or `team`. Unless it is exactly `founder`,
+the prompt adds a rule: no price, discount, payment term or start date offered to the lead is
+stated, changed or added in the reply or in any file, and what the ask needed is listed under Waiting on a founder. The `ask`
+command counts as `team` unless you pass `--founder`. An empty ask is refused like empty call
+notes, and the daily cap counts asks like any event.
 
 ## Inbox sorter
 
@@ -198,6 +224,13 @@ uv run python -m studio1_pptx check deck.pptx --outline path/to/outline.json
 dash or an exclamation mark) and names the slide. Fix the outline and build again. `check` reopens
 the file and exits 1 if the slide size, a headline, a font, a colour or the frame count is off.
 
+After each event the worker builds one PowerPoint per outline the agent delivered, named after it:
+`outline.json` gives `deck.pptx`, and `<name>-outline.json` gives `<name>-deck.pptx` (so
+`proposal-outline.json` gives `proposal-deck.pptx` and a report outline gives its own deck). A
+proposal or report deck never replaces the intro deck's. An outline that cannot be built is logged
+and skipped; the others are still built and the event goes on. The same outline always builds the
+same file, so an unchanged deck is not uploaded again.
+
 What is editable: every word is a real text box, and the shapes (cards, the orange selection
 frame and its tag) are real shapes. The only pictures are the sunrise panel, the paper grain and
 the logos. The picture files and how to rebuild them are in `studio1_pptx/assets/README.md`.
@@ -219,8 +252,8 @@ off until Drive is set up and one Google account has signed in once. The steps a
 [docs/studio1-drive.md](docs/studio1-drive.md).
 
 ```bash
-uv run python -m studio1_worker.drive login     # once, in a browser
-uv run python -m studio1_worker.drive status
+uv run --env-file .env python -m studio1_worker.drive login     # once, in a browser
+uv run --env-file .env python -m studio1_worker.drive status
 ```
 
 `serve` says at start whether decks go to Drive. Every upload is a new file with the time in its
@@ -263,7 +296,7 @@ The sorter labels mail and wipes the stored body. It creates a lead only when th
 mail can never update a lead that exists. Any doubt, or any error, holds the mail for a person.
 
 After each event the worker uploads the files in `workspace/out/<thread>/` that are new or changed
-since the last event on that thread, including `deck.pptx`. A note of what was sent is kept in
+since the last event on that thread, including each PowerPoint. A note of what was sent is kept in
 `workspace/state/queue/manifests/`. Links, folders and files over 100 MiB are skipped. The API
 runner has no local files, so it uploads none.
 
@@ -365,6 +398,27 @@ uv run python -m studio1_worker enrich --company "Acme Cloud" --url https://acme
 `--dry-run` prints which providers would be tried and calls nothing. `--linkedin <company page>`
 skips the search for the LinkedIn page.
 
+## Slack
+
+One Slack app, Studio1 Design, made from `config/slack-manifest.studio1.yaml`. The setup steps,
+written for a founder, are in [docs/studio1-slack.md](docs/studio1-slack.md).
+
+- `serve` posts each lead's progress to its own thread in a private `#leads` channel: once the
+  company, how it reached us and a link to the lead page, then after every event its name and the
+  three lists, or the short failure reason. Never the report, and amounts in the lists are hidden.
+  It is off until `SLACK_BOT_TOKEN` and `STUDIO1_SLACK_LEADS_CHANNEL` are set, and it stays off
+  for a public or shared channel. Slack trouble never fails or holds up an event.
+- `python -m studio1_worker slack` runs the template's Slack app (design asks wherever the bot is
+  mentioned) with one addition: in a lead's thread, a founder listed in `STUDIO1_SLACK_FOUNDERS`
+  can mention the bot with `notes:` or `answers:` to queue call notes or founder answers, or with
+  any other text to queue an ask (as a founder's), under the same stage rule as the dashboard. The
+  agent run happens in the worker, and its result posts back to the thread; the Slack app itself
+  never starts a run in `#leads`. Run it instead of `design-agent slack`, never beside it.
+
+```bash
+uv run --env-file .env python -m studio1_worker slack
+```
+
 ## House rules
 
 The founders keep a list of one-line house rules on the dashboard (the `agent_settings` row
@@ -389,8 +443,14 @@ uv run pytest -q -m render tests/render/test_gates_render.py   # gates inside th
 
 ## Not built yet
 
-Hosting. Bright Data's LinkedIn company record is built but switched off until one real record has
-been checked with a key, and Crunchbase is not used (its funding data is not documented either).
-The queue reader, the enrichment's writes and the Drive upload are built but have only been tested
-against stand-ins: nothing here has run with real keys, a real Google sign-in or the live database
-yet. The dashboard's Inbound section is built, in the website code on this same branch.
+Hosting: the worker and the Slack app run on a laptop, and the self-host image does not carry the
+Studio1 packages yet. Bright Data's LinkedIn company record is built but switched off until one
+real record has been checked with a key, and Crunchbase is not used (its funding data is not
+documented either).
+
+Built, but only tested against stand-ins, with no real model run, real keys, real Google sign-in,
+real Slack workspace or the live database yet: the queue reader, the enrichment's writes, the Drive
+upload, the Slack posts and hand-over, free-form asks, one PowerPoint per outline, and the six
+newer skills (proposal, case study one-pager, client report, blog cover and diagram, LinkedIn
+carousel, social card). The dashboard's Inbound section, asks included, is built in the website
+code on this same branch.
