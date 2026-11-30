@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import PixelPlanet from "@/components/community/builder-house/pixel-planet";
 import PixelStars from "@/components/community/builder-house/pixel-stars";
@@ -11,10 +12,32 @@ const PIXELATED = "[image-rendering:pixelated]";
  * wide strip in the hackathon site's own pixel art (a twinkling pixel
  * starfield on black, dithered pixel planets) with its pixel wordmark.
  */
+type LenisLike = { scrollTo: (target: Element, opts?: { offset?: number; onComplete?: () => void }) => void };
+
+/** Bring the email box on this page to the middle of the screen and put the cursor in it. */
+function goToEmail(event: MouseEvent<HTMLAnchorElement>) {
+  const input = document.getElementById("community-email");
+  if (!input) return; // no signup on this page: let the link do its default
+  event.preventDefault();
+  // Lenis handles "#" links on its own and would jump to the box's top edge instead
+  event.stopPropagation();
+  const focus = () => input.focus({ preventScroll: true });
+  const offset = -Math.round(window.innerHeight / 2 - input.getBoundingClientRect().height / 2);
+  const lenis = (window as Window & { __lenis?: LenisLike }).__lenis;
+  if (lenis) {
+    lenis.scrollTo(input, { offset, onComplete: focus });
+  } else {
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(focus, 700);
+  }
+  history.replaceState(null, "", "#join");
+}
+
 export function BuilderHouseCard() {
   return (
     <a
-      href="#join"
+      href="#community-email"
+      onClick={goToEmail}
       className="group relative isolate flex min-h-[180px] w-full flex-col justify-between gap-6 overflow-hidden rounded-[14px] bg-black p-6 text-white ring-1 ring-inset ring-white/10 sm:flex-row sm:items-center md:min-h-[200px] md:px-10"
     >
       <div aria-hidden className="absolute inset-0 -z-10 [&_canvas]:block [&_canvas]:h-full [&_canvas]:w-full [&_canvas]:[image-rendering:pixelated]">
