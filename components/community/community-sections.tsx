@@ -439,7 +439,8 @@ export function CommunityBento({ data, index }: { data: CommunityData; index: nu
                   style={{ background: "linear-gradient(180deg, #e6e3de 0%, #d8d4ce 100%)" }}
                 >
                   {/* The open seat, as on the team page, in our orange */}
-                  <span aria-hidden className="absolute inset-y-0 right-0 w-1/2 max-w-[150px] [&>svg]:!inset-x-[6%] [&>svg]:!w-[88%]">
+                  {/* sized by the tile's height, standing on its bottom edge, so head and shoulders both show */}
+                  <span aria-hidden className="absolute inset-y-0 right-[4%] w-1/2 max-w-[150px] [&>svg]:!bottom-0 [&>svg]:!left-auto [&>svg]:!right-0 [&>svg]:!top-auto [&>svg]:!h-[88%] [&>svg]:!w-auto">
                     <DotSilhouette coarse fill={PRINT} opacity={0.9} />
                   </span>
                   <span className="relative text-[17px] font-medium tracking-[-0.03em]">And you?</span>

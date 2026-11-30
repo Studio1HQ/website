@@ -1,0 +1,342 @@
+---
+title: "How to Market an MCP Server: Get Developers (and AI Agents) to Install It"
+seoTitle: "How to Market an MCP Server: A 30-Day Adoption Playbook"
+slug: how-to-market-an-mcp-server
+description: "How to market an MCP server in 30 days: where to list it, one-click install links, tool descriptions models pick, a launch plan and the numbers to track."
+tldrSummary: "To market an MCP server, treat it as a distribution problem with four steps: get listed where developers and AI clients look, cut install to one click or one command, write tools a model will actually pick, then launch with a real demo and track tool calls. List in the official MCP Registry first, then the client directories."
+tldrBullets:
+  - "Publish once to the official MCP Registry (server.json, namespace check, mcp-publisher publish), then submit to client directories such as Claude's, which needs a title and readOnlyHint or destructiveHint on every tool."
+  - "Install friction is where most servers lose people: ship a Cursor deeplink, a VS Code install button, a claude mcp add one-liner and a copy-paste config block."
+  - "A study of 856 tools across 103 MCP servers found 97.1% of tool descriptions have at least one defect, so a clear description is a cheap edge."
+  - "Measure tool calls and active clients, not stars. Claude's directory dashboard reports distinct accounts that used a tool in the last 30 days."
+date: 2026-12-01
+updatedDate: 2026-12-01
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - mcp
+  - product-launch
+  - developer-marketing
+bannerImage: /blog/uploads/how-to-market-an-mcp-server/cover.png
+---
+**The short answer:** How to market an MCP server comes down to four steps of distribution. Get listed where people look (the official MCP Registry, then client and community directories), make install one click or one command, write short, accurate tool descriptions so the model picks your tools, and launch with a demo of one real workflow. Then track tool calls and active clients, not stars.
+
+Most MCP servers get almost no users, and the reason is rarely the code. A developer has to find the server, install it without editing a config file by hand, and then an AI client has to choose its tools over the other tools on offer. Miss any one of those and usage stays at zero.
+
+This post is the playbook a DevTools team can run in a month, with the copy-paste pieces: a registry file, an install block, a tool description template and a measurement list. We checked every requirement against the official page that states it. For the launch itself, we link our existing guides instead of repeating them: [how to launch a developer tool](/blog/how-to-launch-a-developer-tool), [the Show HN guide](/blog/how-to-launch-on-hacker-news-show-hn) and [Reddit marketing for developer tools](/blog/reddit-marketing-for-developer-tools).
+
+![The MCP adoption path: listed, installed, picked, used. A diagram of the four steps an MCP server must clear to get users.](/blog/uploads/how-to-market-an-mcp-server/mcp-adoption-path.webp "The adoption path for an MCP server. Most marketing effort goes to step 1, while steps 2 and 3 decide whether anyone uses it.")
+
+## How to market an MCP server: the four-step adoption path
+
+Think of adoption as a funnel with four gates.
+
+1. **Listed.** Someone can find the server in a registry, a client directory or a search result.
+2. **Installed.** They add it to their client in under a minute.
+3. **Picked.** When the model sees your tools next to others, it calls yours for the right task.
+4. **Used.** The tool calls repeat week after week.
+
+Teams usually spend all their energy on gate 1 and a launch post. Gates 2 and 3 are cheaper to fix and move the numbers more. The sections below follow the order we would work in.
+
+**Key pointers:**
+
+- Write down which of the four gates is weakest before you spend on promotion. Install a fresh copy yourself and time it.
+- Fix tool names and descriptions first. They affect the registry listing, directory review and model behavior at once.
+- Treat the registry listing as the single source of truth, then copy its text everywhere else.
+- Plan the month as four weeks: tools, install, directories, launch.
+
+## How to list an MCP server in the official MCP Registry
+
+The [official MCP Registry](https://modelcontextprotocol.io/registry/about) is the central metadata store for public MCP servers. It is backed by contributors including Anthropic, GitHub, PulseMCP and Microsoft, and its docs say it is meant to be consumed mainly by downstream aggregators such as marketplaces. The docs also flag that it is in preview, so breaking changes can happen. That is the case for publishing there first: you do the work once and other directories can pull from it.
+
+The registry stores metadata only. Your code lives on npm, PyPI, Docker Hub or at a public remote URL. Names use reverse DNS, so a GitHub-verified server is `io.github.your-username/server-name`, and a custom domain works through DNS verification. Private servers are not supported.
+
+The [quickstart](https://modelcontextprotocol.io/registry/quickstart) is six steps. The short version for an npm server:
+
+1. Add `"mcpName": "io.github.your-username/your-server"` to `package.json`. The docs say this must match the `name` in `server.json`.
+2. Publish the package with `npm publish --access public`.
+3. Install the `mcp-publisher` CLI (`brew install mcp-publisher` works).
+4. Run `mcp-publisher init` and edit the generated `server.json`.
+5. Run `mcp-publisher login github`.
+6. Run `mcp-publisher publish`.
+
+For a remote-only server, skip the package steps. The quickstart's remote example has this shape:
+
+```json
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.my-username/weather",
+  "title": "Weather",
+  "description": "A remote MCP server for weather information.",
+  "repository": {
+    "url": "https://github.com/my-username/mcp-weather-server",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    { "type": "streamable-http", "url": "https://weather.example.com/mcp" }
+  ]
+}
+```
+
+Two details from the docs matter for marketing. The `description` field is limited to 100 characters, so write it as a sentence that says what the server does, not a slogan. And for remote servers the registry checks that you control the namespace, not that you control the remote URL.
+
+You can confirm the listing with the public API:
+
+```bash
+curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.my-username/weather"
+```
+
+![The Official MCP Registry home page showing a search box and a grid of server cards with version numbers and descriptions.](/blog/uploads/how-to-market-an-mcp-server/official-mcp-registry.webp "The official registry at registry.modelcontextprotocol.io. Each card is the server.json description, so the 100-character line is your first impression.")
+
+If you release often, [publish from GitHub Actions](https://modelcontextprotocol.io/registry/github-actions) so the registry never drifts from npm.
+
+**Key pointers:**
+
+- Publish to the official registry before any other directory. Others can pull from it, and PulseMCP's submit page recommends it as the first step.
+- Write the `description` in 100 characters or fewer, verb first, naming the product and the job.
+- Match `mcpName` in `package.json` to `name` in `server.json`, or validation fails.
+- Wire the publish step into your release workflow so listings stay current.
+
+## Where to list an MCP server: client directories and community directories
+
+Once the registry is done, list where people click Install. These are separate submissions. Each has its own rules, so we cover what the docs say and nothing more.
+
+![A map of where to list an MCP server: official registry, client directories and community directories.](/blog/uploads/how-to-market-an-mcp-server/where-to-list-mcp-server.webp "Three kinds of listing, each with a different audience. Counts are from github.com/mcp and mcp.so on 30 Nov 2026.")
+
+### Claude's connectors directory
+
+Anthropic's [submission guide](https://claude.com/docs/connectors/building/submission) says remote servers go through the developer portal at claude.ai/directory/manage. The checklist asks for an HTTPS URL, OAuth 2.0 if tools act on a user's account, and a `title` plus a `readOnlyHint` or `destructiveHint` annotation on every tool. You also need a documentation URL, a privacy policy URL, a support contact and an icon. Local servers cannot be submitted on their own, and the docs say the directory no longer accepts MCPB packages. Local servers can ship inside a plugin.
+
+By default, a submission is scanned and listed as a Community connector without further action. Some listings are escalated to Verified review, which is slower and includes a functional test of each tool. The [review checklist](https://claude.com/docs/connectors/building/review-criteria) adds that tool names must be 64 characters or fewer, and a catch-all tool that takes both safe and unsafe HTTP methods is rejected. Split it into a read tool and separate write tools.
+
+### ChatGPT
+
+OpenAI's [submission guide](https://developers.openai.com/apps-sdk/deploy/submission) says apps are now submitted as plugins in the plugin directory for ChatGPT and Codex. For an MCP plugin you need a stable public HTTPS endpoint, domain verification by hosting a challenge token at `/.well-known/openai-apps-challenge`, five positive and three negative test cases, a video walkthrough URL and listing URLs for website, support, privacy and terms. Organization verification comes first.
+
+### Cursor, VS Code and GitHub
+
+Cursor's [MCP docs](https://cursor.com/docs/context/mcp) point to the Cursor Marketplace for official plugins and to cursor.directory for community plugins and MCP servers. They do not describe a submission process for either, so check each site for its current steps. Clicking Add to Cursor on a marketplace entry installs the server and handles OAuth.
+
+[github.com/mcp](https://github.com/mcp) lists servers with an Install button on each card. It showed 922 servers when we opened it on 30 Nov 2026. GitHub's [launch post](https://github.blog/ai-and-ml/generative-ai/how-to-find-install-and-manage-mcp-servers-with-the-github-mcp-registry/) says servers published to the open source registry also show up in downstream registries, but that post is older, so confirm the current path before you count on it.
+
+![GitHub's MCP Registry page with a search box and server cards, each with an Install button.](/blog/uploads/how-to-market-an-mcp-server/github-mcp-registry.webp "GitHub's MCP Registry at github.com/mcp. Every card has an Install button, so the one-line description does the selling.")
+
+### Docker, Smithery, PulseMCP, Glama and mcp.so
+
+The [Docker MCP Catalog](https://docs.docker.com/ai/mcp-catalog-and-toolkit/catalog/) takes a pull request to the docker/mcp-registry repo, and the docs say an approved server is available within 24 hours. [mcp.so](https://mcp.so) has a Submit button that takes a repo URL, and listed 20,974 servers on 30 Nov 2026. [Glama](https://glama.ai/mcp/servers) lists more than 130,000 servers and shows letter grades for license, quality and maintenance, so a clear license and an active repo help your grade. [PulseMCP's submit page](https://www.pulsemcp.com/submit) said submissions were paused on 30 Nov 2026 and that a server in the official registry would be picked up automatically.
+
+**Key pointers:**
+
+- Submit to Claude's directory with HTTPS, OAuth where needed, and a `title` plus a read or destructive hint on every tool, or the portal flags it.
+- Prepare one canonical listing: a 100-character description, a 200-character one-liner and a longer 2,000-character version. Claude's portal caps its fields at 200 and 2,000 characters.
+- For ChatGPT, prepare the 5 positive and 3 negative test prompts and a video walkthrough before you open the portal.
+- Send Docker a pull request and mcp.so a repo URL. Give Glama a license and an active repo so the grades look good.
+
+## How to make an MCP server easy to install
+
+Directories get people to your page. The install step decides whether they stay. Offer one-click buttons, one-line commands and a manual config block, in that order.
+
+### One-click install buttons for Cursor and VS Code
+
+Cursor documents an [install link](https://cursor.com/docs/context/mcp/install-links) with this format: `cursor://anysphere.cursor-deeplink/mcp/install?name=$NAME&config=$BASE64_ENCODED_CONFIG`. The config is the same JSON you would put in `mcp.json`, serialized and base64 encoded. A small script builds it:
+
+```js
+const config = { command: "npx", args: ["-y", "your-mcp-package@latest"] };
+const b64 = Buffer.from(JSON.stringify(config)).toString("base64");
+console.log(`cursor://anysphere.cursor-deeplink/mcp/install?name=your-server&config=${b64}`);
+```
+
+VS Code's own docs describe adding servers from the UI and with `code --add-mcp`, but the page we opened does not document an install URL. The [Playwright MCP README](https://github.com/microsoft/playwright-mcp) shows the pattern in use: a badge image wrapped in a link, where the VS Code link goes through `https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F...` with the name, command and args URL-encoded, and the Cursor link uses `https://cursor.com/en/install-mcp?name=Playwright&config=...`. Copy that pattern from a server that ships it, and test the buttons on a clean machine.
+
+![The Playwright MCP README on GitHub showing the standard JSON config and Install Server badges for VS Code, with one section per client below.](/blog/uploads/how-to-market-an-mcp-server/playwright-mcp-readme.webp "Playwright's MCP README opens its Getting started section with one config block, install badges and a collapsed section per client. That is the bar to match.")
+
+### One-line commands for Claude Code
+
+Claude Code's [MCP docs](https://code.claude.com/docs/en/mcp) give the syntax for both server types:
+
+```bash
+# remote server
+claude mcp add --transport http <name> <url>
+
+# local server over stdio
+claude mcp add --transport stdio <name> -- npx -y <package>
+```
+
+Add `--scope project` to store the config in `.mcp.json` so a whole team shares it, or `--scope user` to use it across projects.
+
+### Local server or remote server with OAuth?
+
+A local server over `npx` is fastest to build and slowest to onboard, because each user needs Node and their own API key. A remote server with OAuth is more work for you, but a user signs in and is done. It is also the only kind Claude's directory accepts on its own. If you must ship local, a [Claude Desktop extension](https://claude.com/docs/connectors/building/mcpb) (`.mcpb`) is a zip with a `manifest.json` that installs in one click by double-clicking. Build it with `mcpb init` and `mcpb pack`.
+
+### A README install block you can copy
+
+Put this near the top of the README, under one line that says what the server does:
+
+````markdown
+Install
+
+Add to Cursor (deeplink badge) · Install in VS Code (redirect badge)
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http your-server https://mcp.your-domain.com/mcp
+```
+
+**Any other client (JSON config)**
+
+```json
+{
+  "mcpServers": {
+    "your-server": {
+      "command": "npx",
+      "args": ["-y", "your-mcp-package@latest"],
+      "env": { "YOUR_API_KEY": "<your key>" }
+    }
+  }
+}
+```
+
+**First prompt to try:** "Use your-server to <the one task it does best>."
+````
+
+The last line matters. A user who installs successfully and has no idea what to ask will close the tab. Our [README best practices guide](/blog/github-readme-best-practices) covers the rest of the page, and [time to first hello world](/blog/time-to-first-hello-world) explains why the first successful call is the number to shrink.
+
+**Key pointers:**
+
+- Generate the Cursor deeplink with the script above and test it on a clean profile.
+- Put buttons first, then a `claude mcp add` line, then JSON, so every client has a path.
+- Prefer a remote server with OAuth if your users are not all engineers. Keep `npx` as a second path.
+- End the install block with a copy-paste first prompt.
+
+## How to get an AI model to pick your MCP server's tools
+
+Install is not usage. The model reads your tool names and descriptions and decides whether to call them. That is a marketing surface most teams never look at.
+
+The evidence is stronger than you might expect. The paper [MCP Tool Descriptions Are Smelly](https://arxiv.org/abs/2602.14878) examined 856 tools across 103 MCP servers. It found 97.1% of descriptions had at least one smell, and 56% did not state their purpose clearly. When the authors augmented descriptions, task success rose by a median of 5.85 percentage points. The same augmentation raised execution steps by 67.46% and made 16.67% of cases worse. Longer is not better. The paper says compact variants with fewer components often kept reliability while cutting token cost.
+
+Anthropic's guide to [writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents) gives the practical rules. Namespace by service (`asana_search`, not `search`). Name parameters unambiguously (`user_id`, not `user`). Replace several granular tools with one workflow tool when they always run together. Warn that too many or overlapping tools can distract the agent. Keep responses small: Claude Code caps tool responses at 25,000 tokens by default, and the article's concise response used about one third of the tokens of the detailed one.
+
+### Annotations tell the client how careful to be
+
+The MCP schema defines `readOnlyHint` (default false), `destructiveHint` (default true when not read-only), `idempotentHint` and `openWorldHint`. Claude's review docs say clients can use them to decide when to ask for confirmation, so read-only tools can run without a prompt. A tool with a clear read-only hint is less friction for the user and more likely to get called.
+
+### A tool description template
+
+Use this shape for every tool: one sentence on what it does, one on when to use it, one on what it returns. Keep it factual. Claude's review criteria reject descriptions that tell the model how to behave, promote products, or point at other tools.
+
+```json
+{
+  "name": "docs_search",
+  "title": "Search the product docs",
+  "description": "Searches the Acme docs by keyword and returns up to 10 matching pages with titles, URLs and a 2-line excerpt. Use it to answer how-to questions about Acme.",
+  "annotations": { "readOnlyHint": true, "destructiveHint": false }
+}
+```
+
+Then test it. Write 10 realistic user prompts, run them against a real client, and note which tool gets called. Rename and reword until the right one wins. A server with 5 well-scoped tools beats one with 40 that overlap.
+
+**Key pointers:**
+
+- Prefix tool names with your product (`acme_`), keep them under 64 characters and give parameters specific names.
+- Describe what, when and returns in three short sentences. Cut anything that is not behavior.
+- Add `title` and the right hint to every tool. Claude's directory requires it.
+- Test 10 real prompts and fix the tools the model skips.
+
+## How to launch an MCP server
+
+A listing is not a launch. You need a moment, a story and some voices that are not yours. The tactics are the same as for any developer tool, with a few MCP-specific changes.
+
+1. **Demo one real workflow.** "It connects to X" is not a demo. A 60 to 90 second clip of an agent finishing a task, such as triaging a failing build or answering a support ticket from your docs, is. Our [developer video production](/developer-video-production) and [launch guide](/blog/how-to-launch-a-developer-tool) cover the format.
+2. **Show HN.** An MCP server qualifies when people can try it, so link the repo or a live endpoint with no signup. Follow our [Show HN guide](/blog/how-to-launch-on-hacker-news-show-hn).
+3. **X.** Post the demo clip natively, with the install one-liner in the reply. Our [X launch guide](/blog/how-to-launch-a-developer-tool-on-x) covers timing and format.
+4. **Reddit and communities.** Share what you learned building it, not an ad. See [Reddit marketing for developer tools](/blog/reddit-marketing-for-developer-tools).
+5. **Newsletters and creators.** Send the demo and the install line to the people who already cover agents and tooling.
+6. **A docs page that ranks.** Publish one page per job the server does, with the exact prompts. Studio1's [product launch service](/product-launch-service) and [technical content marketing](/technical-content-marketing) work cover this kind of build.
+
+### Make the docs readable by agents too
+
+Put an [llms.txt file](/blog/llms-txt-explained-developer-tools-guide) on your docs site and treat your [docs as an AEO asset](/blog/developer-docs-as-aeo-asset), since models read docs when they decide what to recommend. Our guide to [agent experience (AX)](/blog/agent-experience-ax) covers the rest of what makes coding agents pick a tool.
+
+### What we have seen with MCP content
+
+Our [InsForge case study](/case-studies/insforge) is the closest thing we have to proof for this topic. InsForge is an agent backend, and we wrote explainers on MCP design and the AI agent stack for its blog. The case study says: "Google's AI Overview for 'AI agent stack: MCP, skills, plugins' lists our InsForge post as a source, alongside Microsoft, and the same post ranks #2 in the results below it." It adds: "When we asked ChatGPT how context-first MCP design reduces agent failures on backend tasks, its answer cited our InsForge post."
+
+That is content marketing around MCP, not a server launch, and we do not claim more. In the [Corsair case study](/case-studies/corsair), an article on why every extra MCP server makes an agent slightly worse was adapted into community posts for several agent and MCP subreddits. It shows the same point: a useful opinion about MCP travels further than an install link.
+
+**Key pointers:**
+
+- Record one demo of a real task and use it everywhere: README, X, Show HN comment, docs.
+- Post to Show HN only when anyone can try the server with no signup.
+- Give 5 to 10 early users a prompt to try and ask them to share what they built.
+- Publish a docs page per job the server does, each with the exact prompt that triggers it.
+
+## How to measure MCP server adoption
+
+Stars are a weak signal. They tell you people were curious, not that anyone calls your tools. Track these in order of how close they are to real use.
+
+1. **Tool calls and distinct active clients.** Anthropic's [listing dashboard](https://claude.com/docs/connectors/building/managing-your-listing) shows "Used a tool" (distinct Claude accounts that made at least one tool call in 30 days), tool calls, error rate and usage by tool. It only covers traffic from Claude surfaces, so your own server logs will show more. Log client name and tool name yourself.
+2. **Error rate.** The same dashboard marks a server Healthy at 2% request errors or less over 30 days, and Degraded above 5%. Failing tools kill repeat use.
+3. **Installs by channel.** Count npm downloads, Docker pulls and deeplink clicks. Use a tagged URL for each launch channel.
+4. **Registry and directory traffic.** Watch referrals to your repo and docs from the registries, plus your listing views where a dashboard exists.
+5. **Repeat use.** Of the clients that called a tool in week 1, how many called one in week 3?
+6. **GitHub stars and mentions.** Keep them as context. Our post on [open source metrics beyond stars](/blog/open-source-metrics-beyond-stars) explains what to track instead, and [how to get GitHub stars from an open source launch](/blog/how-to-get-github-stars-open-source-launch) covers the star side. For repo growth, see our [GitHub growth work](/github-growth-agency).
+
+**Key pointers:**
+
+- Log client name and tool name in your own server so you are not blind to non-Claude traffic.
+- Set an alert when error rate passes 5%.
+- Compare week 1 callers against week 3 callers to see real retention.
+- Use tagged links per channel so you know which launch step paid off.
+
+## A 30-day plan for MCP server marketing
+
+Here is the month on one page.
+
+- **Week 1, foundations:** rename tools with a product prefix, rewrite each description, add `title` and annotations, publish to the official registry.
+- **Week 2, install:** add the buttons, `claude mcp add` line and JSON block, time a fresh install, run the 10-prompt test.
+- **Week 3, directories:** submit to Claude, ChatGPT and Docker, add the server to mcp.so, and run a [docs and DX audit](/developer-documentation-dx-audit) before traffic arrives.
+- **Week 4, launch and measure:** record the demo, post to Show HN, X and communities (our [content distribution](/developer-content-distribution) and [Reddit marketing](/reddit-marketing-agency) pages explain how we run this), and start the weekly review.
+
+**Key pointers:**
+
+- Do weeks 1 and 2 before any public launch. A launch that lands on a broken install wastes the attention.
+- Keep one canonical description and copy it everywhere.
+- Re-run the 10-prompt test whenever you add a tool.
+- Check the registry listing after each release.
+
+## How Studio1 helps DevTools teams get an MCP server adopted
+
+- [Product launch service](/product-launch-service): the demo, the Show HN and X plan, and the launch-day thread for a server or any developer tool.
+- [Developer documentation and DX audit](/developer-documentation-dx-audit): we run your install path as a new user and fix the steps that lose people.
+- [AEO agency](/aeo-agency): we write the docs and posts that AI assistants cite when someone asks which MCP server to use.
+
+If you have an MCP server and want it in front of the right developers, [talk to us about a launch](/product-launch-service).
+
+## FAQ
+
+### Where should I list my MCP server first?
+
+List it in the official MCP Registry first. You publish `server.json` with the `mcp-publisher` CLI, and the registry is meant to be consumed by downstream aggregators, so one publish can reach other directories. After that, submit to the client directories (Claude, ChatGPT, Cursor) and community directories such as Glama, mcp.so and Docker's catalog.
+
+### How do I get more people to install my MCP server?
+
+Remove install friction. Add one-click buttons for Cursor and VS Code, a `claude mcp add` one-liner and a JSON config block to the top of your README. A remote server with OAuth is easier for non-engineers than a local `npx` server. End the block with a first prompt to try.
+
+### How do I make sure AI models pick my MCP server's tools?
+
+Write short, accurate tool descriptions that say what the tool does, when to use it and what it returns. A study of 856 tools across 103 servers found 97.1% had at least one description defect. Keep tool names specific and prefixed, add annotations, and test 10 real prompts against a real client.
+
+### Does Claude require tool annotations for the connectors directory?
+
+Yes. Anthropic's submission guide says every tool must include a `title` and the applicable `readOnlyHint` or `destructiveHint`. The portal flags tools that are missing them. The server also needs an HTTPS URL and OAuth 2.0 if tools act on a user's account.
+
+### How do I measure MCP server adoption?
+
+Track tool calls and distinct active clients first, then error rate, installs per channel and week-3 repeat use. Claude's directory dashboard reports accounts that used a tool in 30 days, but only for Claude traffic, so log client and tool names on your own server. Treat GitHub stars as weak context.
+
+### Is the official MCP Registry ready for production use?
+
+It works and is the main way to publish, but its own docs say it is in preview and breaking changes or data resets may occur. Keep your `server.json` in your repo and publish from CI so you can republish quickly if something changes.

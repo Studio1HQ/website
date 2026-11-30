@@ -683,7 +683,7 @@ const OUTCOMES: { icon: Icon; title: string; description: string }[] = [
     icon: Handshake,
     title: "Partner referrals",
     description:
-      "Studio1 works with devtool, AI and open-source companies. When they hire for DevRel, we refer participants whose work fits the role.",
+      "Studio1 works with devtool companies. When they hire for DevRel, we refer participants whose work fits the role.",
   },
   {
     icon: FolderOpen,

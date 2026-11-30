@@ -44,6 +44,11 @@ export const COVER_ARTS = [
   { key: "viral-launch", name: "Viral launch curve" },
   { key: "launch-post", name: "Launch post" },
   { key: "launch-plan", name: "Launch plan" },
+  { key: "mcp-server", name: "MCP server listing" },
+  { key: "agent-pick", name: "Agent picks a tool" },
+  { key: "launch-week", name: "Launch week" },
+  { key: "newsletter", name: "Newsletter sponsor slot" },
+  { key: "hackathon", name: "Hackathon board" },
   { key: "mark", name: "Studio1 mark" },
 ] as const;
 
@@ -70,6 +75,12 @@ const RULES: Rule[] = [
   // The two pillar guides; narrow on purpose so other GEO and AEO posts keep their art.
   ["citations", (t) => /complete guide to geo\b/i.test(t)],
   ["answer-box", (t) => /complete guide to aeo\b/i.test(t)],
+  // Narrow on purpose: "Developer Event Marketing: Hackathon and Conference…" keeps its ROI art.
+  ["agent-pick", (t) => /agent experience/i.test(t)],
+  ["mcp-server", (t) => /\bmcp servers?\b/i.test(t)],
+  ["launch-week", (t) => /\blaunch week\b/i.test(t)],
+  ["newsletter", (t) => /\bnewsletter/i.test(t)],
+  ["hackathon", (t) => /\brun(?:ning)? a hackathon\b/i.test(t)],
   ["versus", (t) => /\bvs\b/i.test(titleLead(t))],
   ["benchmarks", (t) => /\breviews?\b/i.test(t)],
   ["readme", (t) => /\breadme\b/i.test(t)],

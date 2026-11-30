@@ -11,12 +11,12 @@
   "Metadata": {
     "home": {
       "title": "DevRel and Developer Marketing Agency for Devtools",
-      "description": "Studio1 is a DevRel and developer marketing agency for devtool, AI, and open-source teams: technical content, docs, video, launches, and GitHub growth."
+      "description": "Studio1 is a DevRel and developer marketing agency for DevTools: technical content, docs, video, launches, and GitHub growth."
     },
     "services": {
       "technicalContent": {
         "title": "Technical Content Marketing Agency for Devtools",
-        "description": "Technical content marketing for devtool and AI teams: engineer-written tutorials, integration guides, and SEO articles. 400+ tutorials and guides written."
+        "description": "Technical content marketing for devtool teams: engineer-written tutorials, integration guides, and SEO articles. 400+ tutorials and guides written."
       },
       "docs": {
         "title": "Developer Experience Audit & Docs Services",
@@ -24,7 +24,7 @@
       },
       "video": {
         "title": "Developer Video and Demo Production for Devtools",
-        "description": "Developer video and demo agency for devtool and AI teams: product demo videos, coding tutorials, demo repos, YouTube series, Shorts, scripts, and edits."
+        "description": "Developer video and demo agency for devtool teams: product demo videos, coding tutorials, demo repos, YouTube series, Shorts, scripts, and edits."
       },
       "devrel": {
         "title": "DevRel as a Service & Developer Growth Campaigns",
@@ -34,7 +34,7 @@
     "pages": {
       "about": {
         "title": "About Us: The DevRel Agency for Devtools",
-        "description": "Studio1 is a DevRel and developer marketing agency for devtool, AI, and open-source teams. Meet the founders, engineers, and writers who do the work."
+        "description": "Studio1 is a DevRel and developer marketing agency for DevTools. Meet the founders, engineers, and writers who do the work."
       },
       "product": {
         "title": "Products: Tools We Build for Developers",
@@ -42,11 +42,11 @@
       },
       "careers": {
         "title": "Careers: Join the Team",
-        "description": "Join Studio1 in growth, content, DevRel and engineering roles, helping devtool, AI and open-source teams reach the developers who need them."
+        "description": "Join Studio1 in growth, content, DevRel and engineering roles, helping devtool teams reach the developers who need them."
       },
       "caseStudies": {
         "title": "Developer Growth Case Studies",
-        "description": "How Studio1 helped devtool, AI, and open-source teams grow developer adoption with technical content, docs, launches, and DevRel programs."
+        "description": "How Studio1 helped devtool teams grow developer adoption with technical content, docs, launches, and DevRel programs."
       },
       "devrelJobs": {
         "title": "DevRel Jobs Board",
@@ -100,20 +100,20 @@
       "badge": "Services",
       "titleAccent": "Developer Video",
       "titleRest": "Production Agency for Devtools",
-      "description": "Product demos, coding tutorials, and Shorts for devtool and AI teams.",
+      "description": "Product demos, coding tutorials, and Shorts for devtool teams.",
       "primaryCta": "Book a Strategy Call",
       "secondaryCta": "Explore Services"
     }
   },
   "Hero": {
     "badgePrefix": "Trusted by",
-    "badgeSuffix": "Devtool and AI Teams",
+    "badgeSuffix": "Devtool Teams",
     "badgeSuffixShort": "teams",
     "titleLine1": "Developer Marketing &",
     "titleLine2": "Partner for",
-    "description": "Studio1 helps devtool and SaaS teams create technical content and DevRel strategies that boost growth and developer adoption.",
-    "descriptionShort": "Studio1 helps devtool and SaaS teams create technical content and DevRel strategies that boost growth and developer adoption.",
-    "descriptionRich": "Studio1 helps devtool and SaaS teams create technical content and DevRel strategies that boost growth and developer adoption.",
+    "description": "Studio1 helps devtool teams create technical content and DevRel strategies that boost growth and developer adoption.",
+    "descriptionShort": "Studio1 helps devtool teams create technical content and DevRel strategies that boost growth and developer adoption.",
+    "descriptionRich": "Studio1 helps devtool teams create technical content and DevRel strategies that boost growth and developer adoption.",
     "primaryCta": "Book a Strategy Call",
     "secondaryCta": "Check Our Work",
     "primaryCtaShort": "Book a Call",
@@ -173,7 +173,7 @@
     "titleHighlightOne": "DevRel",
     "titleMiddle": "and Developer",
     "titleHighlightTwo": "Marketing",
-    "titleSuffix": "Agency for Devtool and AI Teams",
+    "titleSuffix": "Agency for DevTools",
     "descriptionLineOne": "We're the engineers, writers, and developer advocates behind the technical content,",
     "descriptionLineTwo": "docs, launches, and DevRel programs that help devtool teams reach more developers.",
     "tags": {
@@ -244,7 +244,7 @@
     "titlePrefix": "We're hiring for",
     "titleHighlight": "tech-native",
     "titleSuffix": "roles",
-    "description": "Studio1 helps devtool, AI, and open-source teams grow through technical content and DevRel.",
+    "description": "Studio1 helps devtool teams grow through technical content and DevRel.",
     "internship": "Internship",
     "openings": "{count, plural, one {# opening} other {# openings}}",
     "posted": "Posted {date}",
@@ -318,7 +318,7 @@
       },
       {
         "label": "Developer Video Production",
-        "description": "Product demos, how-tos, and integration videos made for AI and devtool teams who need developers to get it."
+        "description": "Product demos, how-tos, and integration videos made for devtool teams who need developers to get it."
       },
       {
         "label": "Content Creation",
@@ -418,7 +418,7 @@
   },
   "CaseStudiesIndex": {
     "metadataName": "Studio1 Case Studies",
-    "metadataDescription": "How Studio1 helps devtool, AI, and open-source teams earn GitHub stars, search rankings, and developer adoption through content and distribution.",
+    "metadataDescription": "How Studio1 helps devtool teams earn GitHub stars, search rankings, and developer adoption through content and distribution.",
     "badge": "Case Studies",
     "titlePrefix": "Case Studies From",
     "titleHighlight": "Developer Growth Work",
@@ -444,7 +444,7 @@
     "reference": "Ref"
   },
   "Footer": {
-    "description": "DevRel and developer marketing agency for devtool, AI, and open-source teams.",
+    "description": "DevRel and developer marketing agency for DevTools.",
     "rights": "All rights reserved.",
     "links": {
       "growth": "Developer Growth",

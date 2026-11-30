@@ -11,12 +11,12 @@
   "Metadata": {
     "home": {
       "title": "面向 Devtools 的 DevRel 与开发者营销机构",
-      "description": "Studio1 是面向 devtool、AI 和开源团队的 DevRel 与开发者营销机构，提供技术内容、文档、视频、产品发布和 GitHub 增长服务。"
+      "description": "Studio1 是面向 devtool 团队的 DevRel 与开发者营销机构，提供技术内容、文档、视频、产品发布和 GitHub 增长服务。"
     },
     "services": {
       "technicalContent": {
         "title": "面向 Devtools 的技术内容营销机构",
-        "description": "面向 devtool 和 AI 团队的技术内容营销：由工程师撰写的教程、集成指南和 SEO 文章。已撰写 400+ 篇教程和指南。"
+        "description": "面向 devtool 团队的技术内容营销：由工程师撰写的教程、集成指南和 SEO 文章。已撰写 400+ 篇教程和指南。"
       },
       "docs": {
         "title": "开发者体验审计与文档服务",
@@ -24,7 +24,7 @@
       },
       "video": {
         "title": "面向 Devtools 的开发者视频与演示制作",
-        "description": "面向 devtool 和 AI 团队的开发者视频与演示机构：产品演示视频、编程教程、演示仓库、YouTube 系列、Shorts、脚本和剪辑。"
+        "description": "面向 devtool 团队的开发者视频与演示机构：产品演示视频、编程教程、演示仓库、YouTube 系列、Shorts、脚本和剪辑。"
       },
       "devrel": {
         "title": "DevRel 外包服务与开发者增长活动",
@@ -34,7 +34,7 @@
     "pages": {
       "about": {
         "title": "关于我们：面向 Devtools 的 DevRel 机构",
-        "description": "Studio1 是面向 devtool、AI 和开源团队的 DevRel 与开发者营销机构。认识负责这些工作的创始人、工程师和作者。"
+        "description": "Studio1 是面向 devtool 团队的 DevRel 与开发者营销机构。认识负责这些工作的创始人、工程师和作者。"
       },
       "product": {
         "title": "产品：我们为开发者打造的工具",
@@ -42,11 +42,11 @@
       },
       "careers": {
         "title": "招聘：加入我们的团队",
-        "description": "加入 Studio1 的增长、内容、DevRel 和工程岗位，帮助开发者工具、AI 和开源团队触达真正需要他们的开发者。"
+        "description": "加入 Studio1 的增长、内容、DevRel 和工程岗位，帮助开发者工具团队触达真正需要他们的开发者。"
       },
       "caseStudies": {
         "title": "开发者增长案例研究",
-        "description": "了解 Studio1 如何通过技术内容、文档、产品发布和 DevRel 项目，帮助 devtool、AI 和开源团队提升开发者采用。"
+        "description": "了解 Studio1 如何通过技术内容、文档、产品发布和 DevRel 项目，帮助 devtool 团队提升开发者采用。"
       },
       "devrelJobs": {
         "title": "DevRel 职位板",
@@ -100,20 +100,20 @@
       "badge": "服务",
       "titleAccent": "Devtools",
       "titleRest": "开发者视频与演示制作",
-      "description": "为 devtool 和 AI 团队制作的产品演示、编程教程和 Shorts。",
+      "description": "为 devtool 团队制作的产品演示、编程教程和 Shorts。",
       "primaryCta": "预约策略沟通",
       "secondaryCta": "查看服务"
     }
   },
   "Hero": {
     "badgePrefix": "受到",
-    "badgeSuffix": "devtool 和 AI 团队信任",
+    "badgeSuffix": "devtool 团队信任",
     "badgeSuffixShort": "团队信任",
     "titleLine1": "开发者营销与",
     "titleLine2": "合作伙伴，专注于",
-    "description": "Studio1 帮助 devtool 和 SaaS 团队打造技术内容和 DevRel 策略，推动增长和开发者采用。",
-    "descriptionShort": "Studio1 帮助 devtool 和 SaaS 团队打造技术内容和 DevRel 策略，推动增长和开发者采用。",
-    "descriptionRich": "Studio1 帮助 devtool 和 SaaS 团队打造技术内容和 DevRel 策略，推动增长和开发者采用。",
+    "description": "Studio1 帮助 devtool 团队打造技术内容和 DevRel 策略，推动增长和开发者采用。",
+    "descriptionShort": "Studio1 帮助 devtool 团队打造技术内容和 DevRel 策略，推动增长和开发者采用。",
+    "descriptionRich": "Studio1 帮助 devtool 团队打造技术内容和 DevRel 策略，推动增长和开发者采用。",
     "primaryCta": "预约策略沟通",
     "secondaryCta": "查看我们的作品",
     "primaryCtaShort": "预约沟通",
@@ -173,7 +173,7 @@
     "titleHighlightOne": "DevRel",
     "titleMiddle": "与开发者营销",
     "titleHighlightTwo": "",
-    "titleSuffix": "机构，服务 devtool 与 AI 团队",
+    "titleSuffix": "机构，服务 devtool 团队",
     "descriptionLineOne": "我们是一支由工程师、作者和开发者布道师组成的团队，打造技术内容、文档、产品发布和 DevRel 项目，帮助 devtool 团队触达更多开发者。",
     "descriptionLineTwo": "",
     "tags": {
@@ -244,7 +244,7 @@
     "titlePrefix": "我们正在招聘",
     "titleHighlight": "tech-native",
     "titleSuffix": "岗位",
-    "description": "Studio1 通过技术内容和 DevRel 帮助 devtool、AI 和开源团队增长。",
+    "description": "Studio1 通过技术内容和 DevRel 帮助 devtool 团队增长。",
     "internship": "实习",
     "openings": "{count, plural, one {# 个岗位} other {# 个岗位}}",
     "posted": "发布于 {date}",
@@ -318,7 +318,7 @@
       },
       {
         "label": "开发者视频制作",
-        "description": "为 AI 和 devtool 团队制作产品演示、操作教程和集成视频，让开发者真正理解你的产品。"
+        "description": "为 devtool 团队制作产品演示、操作教程和集成视频，让开发者真正理解你的产品。"
       },
       {
         "label": "内容创作",
@@ -418,7 +418,7 @@
   },
   "CaseStudiesIndex": {
     "metadataName": "Studio1 案例研究",
-    "metadataDescription": "Studio1 如何通过内容与分发，帮助 devtool、AI 和开源团队获得 GitHub stars、搜索排名和开发者采用。",
+    "metadataDescription": "Studio1 如何通过内容与分发，帮助 devtool 团队获得 GitHub stars、搜索排名和开发者采用。",
     "badge": "案例研究",
     "titlePrefix": "来自开发者增长工作的",
     "titleHighlight": "案例研究",
@@ -444,7 +444,7 @@
     "reference": "编号"
   },
   "Footer": {
-    "description": "面向 devtool、AI 和开源团队的 DevRel 与开发者营销机构。",
+    "description": "面向 devtool 团队的 DevRel 与开发者营销机构。",
     "rights": "版权所有。",
     "links": {
       "growth": "开发者增长",

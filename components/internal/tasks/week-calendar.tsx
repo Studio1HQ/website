@@ -764,7 +764,7 @@ export function AddCard({
         <button
           type="button"
           onClick={close}
-          className={cn(buttonClass("ghost", inline ? "md" : "sm"), !startOpen && "flex-1 px-1")}
+          className={cn(buttonClass("ghost", "sm"), !startOpen && "flex-1 px-1")}
         >
           {startOpen ? "Clear" : "Cancel"}
         </button>
@@ -774,7 +774,7 @@ export function AddCard({
         onClick={save}
         disabled={pending || stale || (!several && !text.trim())}
         title={stale ? "Pick a last day after the first" : `Saves as ${saveAs}`}
-        className={cn(buttonClass("primary", inline ? "md" : "sm"), !startOpen && "flex-1 px-1")}
+        className={cn(buttonClass("primary", "sm"), !startOpen && "flex-1 px-1")}
       >
         {pending ? "Saving…" : several ? `Save ${list.length}` : "Save"}
       </button>
@@ -1002,6 +1002,7 @@ function Card({
   movable = false,
   lifted = null,
   onStatus,
+  className,
 }: {
   card: CalendarCard;
   own: boolean;
@@ -1017,6 +1018,8 @@ function Card({
   lifted?: CalendarCard | null;
   /** A status picked on the card, when the page shows it (the week: Done can move the card); else the card shows it itself. */
   onStatus?: (status: TaskStatus) => void;
+  /** Sizing from the list it's in (My day's rows stretch it to the row). */
+  className?: string;
 }) {
   const { run } = useTeamAction();
   /** A status picked on the card shows at once, while it saves. */
@@ -1047,6 +1050,7 @@ function Card({
         // Hold to drag on a phone: no text selection or callout getting in the way.
         draggable && "touch-manipulation select-none [-webkit-touch-callout:none] md:cursor-grab",
         (isDragging || (lifted && keyOf(lifted) === keyOf(card))) && "opacity-40",
+        className,
       )}
     >
       {editable ? (
@@ -1367,7 +1371,20 @@ export function DayList({
     startMoving(() => router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false }));
   };
   // The box on top, the cards under it; in a card with a set height (My day
-  // on a wide screen) the cards scroll on their own.
+  // on a wide screen) the cards scroll on their own. Open cards come first,
+  // each row as tall as its tallest card; done ones (a title line each) go
+  // under them, so a done card never sits beside an open one.
+  const open = cards.filter((card) => !(card.kind === "task" ? card.status === "done" : card.done));
+  const finished = cards.filter((card) => (card.kind === "task" ? card.status === "done" : card.done));
+  const grid = (list: CalendarCard[]) => (
+    <ul className="grid gap-1.5 sm:grid-cols-2">
+      {list.map((card) => (
+        <li key={`${card.kind}:${card.id}`} className="min-w-0">
+          <Card card={card} own who={who} team={team} options={options} today={today} className="h-full" />
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 border-b border-[var(--i-line)] p-3">
@@ -1387,13 +1404,19 @@ export function DayList({
         className={cn("min-h-0 flex-1 overflow-y-auto p-3 transition-opacity", moving && "opacity-50")}
       >
         {cards.length ? (
-          <ul className="grid gap-1.5 sm:grid-cols-2">
-            {cards.map((card) => (
-              <li key={`${card.kind}:${card.id}`}>
-                <Card card={card} own who={who} team={team} options={options} today={today} />
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-4">
+            {open.length ? grid(open) : null}
+            {finished.length ? (
+              <section>
+                {open.length ? (
+                  <h3 className="px-1 pb-1.5 text-[12px] font-medium text-[var(--i-faint)]">
+                    Done <span className="tabular-nums">· {finished.length}</span>
+                  </h3>
+                ) : null}
+                {grid(finished)}
+              </section>
+            ) : null}
+          </div>
         ) : (
           <p className="px-1 py-2 text-[12.5px] text-[var(--i-faint)]">
             {day === today

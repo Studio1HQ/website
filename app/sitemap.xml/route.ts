@@ -46,7 +46,6 @@ const PAGE_LAST_MODIFIED: Record<string, string> = {
   "/events": "2026-11-07",
   "/community": "2026-11-20",
   "/community/campus": "2026-11-27",
-  "/calendar": "2026-11-07",
   "/brand": "2026-11-07",
 };
 const STATIC_LAST_MODIFIED = "2026-11-09";
@@ -184,11 +183,6 @@ export async function GET() {
     { path: "/events", lastModified: lastModified("/events"), priority: 0.7 },
     { path: "/community", lastModified: lastModified("/community"), priority: 0.7 },
     { path: "/community/campus", lastModified: lastModified("/community/campus"), priority: 0.6 },
-    {
-      path: "/calendar",
-      lastModified: lastModified("/calendar"),
-      priority: 0.5,
-    },
     { path: "/terms", lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
     { path: "/privacy", lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
     ...getJobOpenings("en").map((job) => ({

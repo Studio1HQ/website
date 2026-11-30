@@ -149,10 +149,10 @@ export function pageMetadata({
 /** 60 characters with " | Studio1", the most a search result shows. */
 export const HOME_TITLE = "DevRel and Developer Marketing Agency for Devtools";
 export const HOME_DESCRIPTION =
-  "Studio1 is a DevRel and developer marketing agency for devtool, AI, and open-source teams: technical content, docs, video, launches, and GitHub growth.";
+  "Studio1 is a DevRel and developer marketing agency for DevTools: technical content, docs, video, launches, and GitHub growth.";
 /** Written for link previews, which show about 125 characters. */
 export const HOME_SOCIAL_DESCRIPTION =
-  "DevRel and developer marketing for devtool, AI, and open-source teams: content, docs, video, launches, and GitHub growth.";
+  "DevRel and developer marketing for devtool teams: content, docs, video, launches, and GitHub growth.";
 
 export function homePageMetadata({
   title = HOME_TITLE,
@@ -465,7 +465,7 @@ export function jobPostingJsonLd(job: {
 export const ORGANIZATION_ID = `${baseUrl}/#organization`;
 
 export const ORGANIZATION_DESCRIPTION =
-  "Studio1 (studio1hq.com) is a DevRel and developer marketing agency for devtool, AI, and open-source teams. We ship technical content, docs and DX audits, developer videos, launches, GitHub growth, and community programs that drive developer adoption. Studio1 also maintains the open-source Awesome AI Apps collection and Awesome LLM Benchmarks.";
+  "Studio1 (studio1hq.com) is a DevRel and developer marketing agency for DevTools. We ship technical content, docs and DX audits, developer videos, launches, GitHub growth, and community programs that drive developer adoption. Studio1 also maintains the open-source Awesome AI Apps collection and Awesome LLM Benchmarks.";
 
 export function organizationJsonLd() {
   return {

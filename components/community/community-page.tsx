@@ -18,6 +18,7 @@ import { IndexBar, PaperSection } from "@/components/paper/paper-sections";
 import { Landmark } from "@/components/community/landmarks";
 import { CommunityBento, TogetherSpread, TogetherWeBuild } from "@/components/community/community-sections";
 import { RegistrationBar, UpcomingEvents } from "@/components/community/upcoming";
+import { BuilderHouseCard } from "@/components/community/builder-house/builder-house-card";
 import { JoinCommunity } from "@/components/community/join";
 import { BeenHere } from "@/components/community/been-here";
 import { CommunityHero } from "@/components/community/hero";
@@ -150,6 +151,7 @@ export function CommunityPage({ data }: { data: CommunityData }) {
               items={hackathons}
               href="/hackathons"
               label="Check out all hackathons"
+              extra={<BuilderHouseCard />}
               heading={
                 <motion.h2 {...rise(reduce)} className="max-w-[640px] text-[34px] font-medium leading-[1.05] tracking-[-0.045em] md:text-[48px]">
                   Explore upcoming <span style={{ color: PRINT }}>hackathons</span>
