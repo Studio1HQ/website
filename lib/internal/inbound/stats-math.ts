@@ -142,18 +142,52 @@ export function monthStartIso(now: Date): string {
   ).toISOString();
 }
 
-/** "45 min", "3 h", "2 days": a short span for a headline number. */
+/** "45 min", "3 hours", "2 days": a short span for a headline number. */
 export function spanLabel(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return "—";
   const minutes = ms / 60_000;
   if (minutes < 1) return "under a minute";
   if (minutes < 60) return `${Math.round(minutes)} min`;
-  const hours = minutes / 60;
-  if (hours < 48) return `${Math.round(hours * 10) / 10} h`;
+  const hours = Math.round((minutes / 60) * 10) / 10;
+  if (hours < 48) return `${hours} ${hours === 1 ? "hour" : "hours"}`;
   return `${Math.round(hours / 24)} days`;
 }
 
 /** A share as a whole percent, or null with nothing to divide by. */
 export function percent(part: number, whole: number): number | null {
   return whole > 0 ? Math.round((part / whole) * 100) : null;
+}
+
+const dayMonth = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/** A week's Monday (YYYY-MM-DD) as "5 Oct", for a chart's axis; "" for anything else. */
+export function weekLabel(week: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) return "";
+  const date = new Date(`${week}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? "" : dayMonth.format(date);
+}
+
+/**
+ * Gridlines for a chart of counts: whole steps of 1, 2 or 5 (times 10, 100,
+ * ...) from 0 to the first one at or above the biggest value, at most four
+ * steps, so a bar of 3 reaches a line marked 3.
+ */
+export function countTicks(biggest: number): { top: number; ticks: number[] } {
+  const value = Number.isFinite(biggest) && biggest > 0 ? biggest : 0;
+  let step = 1;
+  let power = 1;
+  while (Math.ceil(value / step) > 4) {
+    const next = [1, 2, 5].map((base) => base * power).find((s) => s > step);
+    if (next === undefined) power *= 10;
+    else step = next;
+  }
+  const top = Math.max(step, Math.ceil(value / step) * step);
+  return {
+    top,
+    ticks: Array.from({ length: top / step + 1 }, (_, index) => index * step),
+  };
 }

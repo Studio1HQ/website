@@ -4,21 +4,19 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowSquareOut } from "@/components/internal/icons";
 import { SiteLogo } from "@/components/internal/site-logo";
 import { ConvertButton } from "@/components/internal/outreach/convert-button";
-import { LeadActions } from "@/components/internal/inbound/lead-controls";
+import { LeadMoreMenu } from "@/components/internal/inbound/lead-controls";
 import {
+  LeadFacts,
   LeadFiles,
   LeadNext,
   LeadProfile,
   LeadTimeline,
 } from "@/components/internal/inbound/lead-panels";
-import { ExternalLink, Notice, buttonClass } from "@/components/internal/ui";
+import { Notice, buttonClass } from "@/components/internal/ui";
 import { requireInbound } from "@/lib/internal/inbound/access";
 import { getInboundLead } from "@/lib/internal/inbound/data";
-import {
-  httpUrl,
-  sourceLabel,
-  stageLabel,
-} from "@/lib/internal/inbound/wording";
+import { nextStep, wasResearched } from "@/lib/internal/inbound/lead-page";
+import { httpUrl } from "@/lib/internal/inbound/wording";
 import { getClientById } from "@/lib/internal/outreach/client-link";
 import { canSeeMoney, canSeeOutreach } from "@/lib/internal/session";
 
@@ -31,6 +29,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: lead && lead !== "error" ? lead.org.name : "Inbound" };
 }
 
+/**
+ * One lead, in the order a person needs it: what is waiting on them and the
+ * one button for it, then the files the agent made and what it has done,
+ * with the company's details beside them for reference. Every other action
+ * this stage allows is in the More menu.
+ */
 export default async function InboundLeadPage({ params }: Props) {
   const [staff, { id }] = await Promise.all([requireInbound(), params]);
   const lead = await getInboundLead(id.toLowerCase());
@@ -42,7 +46,7 @@ export default async function InboundLeadPage({ params }: Props) {
     );
   if (!lead) notFound();
 
-  const { org, contacts, events, files } = lead;
+  const { org, column, contacts, events, files } = lead;
   const isFounder = canSeeMoney(staff);
   const client = org.client_id ? await getClientById(org.client_id) : null;
   const website = httpUrl(org.website);
@@ -53,16 +57,11 @@ export default async function InboundLeadPage({ params }: Props) {
     !org.client_id &&
     staff.clients === "manager" &&
     canSeeOutreach(staff);
-
-  const facts = [
-    stageLabel(org.stage),
-    sourceLabel(org.source),
-    primary ? [primary.name, primary.email].filter(Boolean).join(" · ") : "",
-  ].filter(Boolean);
+  const step = nextStep({ stage: org.stage, column, events, isFounder });
 
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:h-[clamp(32rem,calc(100dvh-7.5rem),60rem)]">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <header className="flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <Link
             href="/inbound"
@@ -79,26 +78,7 @@ export default async function InboundLeadPage({ params }: Props) {
             />
             <span className="min-w-0 truncate">{org.name}</span>
           </h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--i-muted)]">
-            {facts.map((fact, index) => (
-              <span key={index} className="inline-flex items-center gap-2">
-                {index ? <span aria-hidden>·</span> : null}
-                <span
-                  className={
-                    index === 0 ? "font-medium text-[var(--i-ink)]" : ""
-                  }
-                >
-                  {fact}
-                </span>
-              </span>
-            ))}
-            {website ? (
-              <span className="inline-flex items-center gap-2">
-                <span aria-hidden>·</span>
-                <ExternalLink href={website} className="text-[13px]" />
-              </span>
-            ) : null}
-          </p>
+          <LeadFacts org={org} column={column} contact={primary} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {client ? (
@@ -111,28 +91,34 @@ export default async function InboundLeadPage({ params }: Props) {
           ) : canConvert ? (
             <ConvertButton id={org.id} name={org.name} />
           ) : null}
-          <LeadActions orgId={org.id} stage={org.stage} isFounder={isFounder} />
+          <LeadMoreMenu
+            orgId={org.id}
+            stage={org.stage}
+            isFounder={isFounder}
+            researched={wasResearched(events)}
+            except={step?.type === "ask" ? step.kind : null}
+          />
         </div>
       </header>
 
-      <div className="grid min-h-0 gap-4 lg:flex-1 lg:grid-cols-2">
-        <div className="flex min-h-0 min-w-0 flex-col gap-4">
+      <div className="grid min-h-0 gap-4 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)] lg:items-start">
+        <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:max-h-full">
           <LeadNext
-            orgId={org.id}
-            stage={org.stage}
+            org={org}
             events={events}
-            isFounder={isFounder}
-          />
-          <LeadProfile org={org} />
-        </div>
-        <div className="flex min-h-0 min-w-0 flex-col gap-4">
-          <LeadTimeline
-            orgId={org.id}
-            stage={org.stage}
-            events={events}
+            step={step}
             isFounder={isFounder}
           />
           <LeadFiles files={files} isFounder={isFounder} />
+          <LeadTimeline
+            org={org}
+            events={events}
+            isFounder={isFounder}
+            retryElsewhere={step?.type === "retry" ? step.event.id : null}
+          />
+        </div>
+        <div className="flex min-h-0 min-w-0 flex-col lg:max-h-full">
+          <LeadProfile org={org} />
         </div>
       </div>
     </div>

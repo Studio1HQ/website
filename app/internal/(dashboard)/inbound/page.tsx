@@ -10,12 +10,12 @@ import {
 import { LinkTabs } from "@/components/internal/community/ui";
 import { AddLeadDialog } from "@/components/internal/inbound/add-lead-dialog";
 import { AgentStatus } from "@/components/internal/inbound/agent-status";
-import { BoardCard } from "@/components/internal/inbound/board-card";
 import { BoardFilters } from "@/components/internal/inbound/board-filters";
+import { BoardLanes } from "@/components/internal/inbound/board-lanes";
 import { BoardTable } from "@/components/internal/inbound/board-table";
 import {
   filterCards,
-  inColumn,
+  inBoardOrder,
   lastFailure,
   parseSource,
 } from "@/lib/internal/inbound/board";
@@ -23,9 +23,16 @@ import { requireInbound } from "@/lib/internal/inbound/access";
 import { agentActivity, listInboundLeads } from "@/lib/internal/inbound/data";
 import { visibleColumns } from "@/lib/internal/inbound/rules";
 import { one } from "@/lib/internal/community/stats";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Inbound" };
+
+/**
+ * One screen from lg: the header and toolbar on top, and the board's lanes
+ * (or the table) take the rest of the height, scrolling inside themselves.
+ * 6rem is the dashboard card's own margins, borders and padding around the
+ * page. Short windows get a floor and the page scrolls instead.
+ */
+const ONE_SCREEN = "lg:h-[max(32rem,calc(100dvh-6rem))]";
 
 export default async function InboundPage({
   searchParams,
@@ -54,7 +61,7 @@ export default async function InboundPage({
     <PageHeader
       eyebrow="Clients"
       title="Inbound"
-      description="Companies that came to us: they booked a call or wrote to the leads mailbox. The agent researches each one and drafts what to send."
+      description="Companies that booked a call or wrote to us. The agent researches each one."
       actionsClassName="max-sm:w-full"
       actions={
         <AddLeadDialog
@@ -78,17 +85,23 @@ export default async function InboundPage({
   }
 
   const all = leads.value;
-  const cards = filterCards(all, source, showLost);
+  const cards = inBoardOrder(filterCards(all, source, showLost));
   const columns = visibleColumns(showLost);
+  const counts = {
+    all: filterCards(all, "", showLost).length,
+    call: filterCards(all, "call", showLost).length,
+    mail: filterCards(all, "mail", showLost).length,
+    lost: filterCards(all, source, true).filter(
+      (card) => card.column === "lost",
+    ).length,
+  };
 
   return (
-    <>
+    <div className={`flex min-w-0 flex-col ${ONE_SCREEN}`}>
       {header}
-      <AgentStatus
-        activity={activity.ok ? activity.value : null}
-        failure={lastFailure(all)}
-      />
-      <div className="mb-3 flex flex-wrap items-center gap-2 [&>nav]:mb-0">
+      {/* One toolbar, like Clients: the view, the filters and the count on
+          the left; the agent's state at the right end (its own line on a phone). */}
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 [&>nav]:mb-0">
         <LinkTabs
           active={view}
           items={[
@@ -110,10 +123,20 @@ export default async function InboundPage({
           className="mx-1 hidden h-5 w-px bg-[var(--i-line)] sm:block"
           aria-hidden
         />
-        <BoardFilters source={source} showLost={showLost} view={view} />
-        <span className="text-[12.5px] text-[var(--i-muted)]">
+        <BoardFilters
+          source={source}
+          showLost={showLost}
+          view={view}
+          counts={counts}
+        />
+        <span className="px-1 text-[12.5px] tabular-nums text-[var(--i-muted)]">
           {cards.length === 1 ? "1 lead" : `${cards.length} leads`}
         </span>
+        <AgentStatus
+          activity={activity.ok ? activity.value : null}
+          failure={lastFailure(all)}
+          className="w-full pt-1 sm:ml-auto sm:w-auto sm:pt-0"
+        />
       </div>
 
       {!cards.length ? (
@@ -130,45 +153,13 @@ export default async function InboundPage({
       ) : view === "table" ? (
         <BoardTable cards={cards} now={now} />
       ) : (
-        // Columns side by side from lg, each scrolling inside itself;
-        // stacked, one stage after another, on phones.
-        <div
-          className={cn(
-            "grid gap-3",
-            columns.length > 5 ? "lg:grid-cols-6" : "lg:grid-cols-5",
-          )}
-        >
-          {columns.map((column) => {
-            const inThis = inColumn(cards, column.key);
-            return (
-              <section
-                key={column.key}
-                aria-label={column.label}
-                className="min-w-0"
-              >
-                <h2 className="mb-2 flex items-center gap-1.5 px-1 text-[12.5px] font-medium">
-                  {column.label}
-                  <span className="font-normal tabular-nums text-[var(--i-faint)]">
-                    {inThis.length}
-                  </span>
-                </h2>
-                <ul className="space-y-2 lg:max-h-[calc(100vh-17rem)] lg:overflow-y-auto internal-scroll">
-                  {inThis.map((card) => (
-                    <li key={card.org.id}>
-                      <BoardCard card={card} now={now} />
-                    </li>
-                  ))}
-                  {inThis.length ? null : (
-                    <li className="rounded-xl border border-dashed border-[var(--i-line)] px-3 py-4 text-center text-[12px] text-[var(--i-faint)]">
-                      Nothing here
-                    </li>
-                  )}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+        <BoardLanes
+          cards={cards}
+          columns={columns}
+          now={now}
+          className="min-h-0 flex-1"
+        />
       )}
-    </>
+    </div>
   );
 }

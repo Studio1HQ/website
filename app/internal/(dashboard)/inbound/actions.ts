@@ -15,6 +15,7 @@ import {
   canQueue,
   isEventKind,
   validatePayload,
+  withAsker,
 } from "@/lib/internal/inbound/rules";
 import type { EventKind, InboundResult } from "@/lib/internal/inbound/schema";
 import {
@@ -66,6 +67,7 @@ const ASKABLE: readonly EventKind[] = [
   "lead_created",
   "call_notes_added",
   "founder_answers",
+  "ask",
   "proposal_sent",
   "won",
   "lost",
@@ -108,7 +110,7 @@ export async function askAgent(
   const result = await queueEvent(
     orgId.toLowerCase(),
     kind,
-    checked.payload,
+    withAsker(kind, checked.payload, canSeeMoney(staff)),
     staff.email,
   );
   if (result.ok) refresh();
@@ -152,7 +154,7 @@ export async function retryEvent(
   const result = await queueEvent(
     lead.org.id,
     event.kind,
-    event.payload,
+    withAsker(event.kind, event.payload, canSeeMoney(staff)),
     staff.email,
   );
   if (result.ok) refresh();

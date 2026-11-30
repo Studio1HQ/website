@@ -1,4 +1,9 @@
-import type { BoardColumn, LeadCard } from "@/lib/internal/inbound/schema";
+import {
+  BOARD_COLUMNS,
+  type BoardColumn,
+  type LeadCard,
+} from "@/lib/internal/inbound/schema";
+import { shortError, statusLine } from "@/lib/internal/inbound/wording";
 
 /** Small pure helpers for the Inbound board page. */
 
@@ -26,6 +31,76 @@ export function filterCards(
 /** Cards of one column, in the order given. */
 export function inColumn(cards: readonly LeadCard[], column: BoardColumn) {
   return cards.filter((card) => card.column === column);
+}
+
+const columnRank = (column: BoardColumn) =>
+  BOARD_COLUMNS.findIndex((item) => item.key === column);
+
+const timeOf = (iso: string) => {
+  const time = Date.parse(iso);
+  return Number.isFinite(time) ? time : 0;
+};
+
+/**
+ * Leads in board order: by stage, the way the columns run (New first, Lost
+ * last), then newest first, then by name. The table lists them like this and
+ * each board column keeps the same order, so the two views agree.
+ */
+export function inBoardOrder(cards: readonly LeadCard[]): LeadCard[] {
+  return [...cards].sort(
+    (a, b) =>
+      columnRank(a.column) - columnRank(b.column) ||
+      timeOf(b.org.created_at) - timeOf(a.org.created_at) ||
+      a.org.name.localeCompare(b.org.name),
+  );
+}
+
+/**
+ * Who has the ball on a lead, from its newest event:
+ * - "you": the agent finished and waits on a person (the one to act on);
+ * - "working": the agent is on it now;
+ * - "queued": waiting for the agent to pick it up;
+ * - "failed": the agent's last step failed (`detail` says what went wrong);
+ * - "quiet": nothing waits on anyone ("Brief ready", "Marked won", ...).
+ */
+export type BallTone = "you" | "working" | "queued" | "failed" | "quiet";
+
+export type Ball = {
+  tone: BallTone;
+  /** The words on the card and in the table. */
+  text: string;
+  /** A longer note for a hover: the whole failure, or what waits on you. */
+  detail: string;
+};
+
+export function whoHasTheBall(latest: LeadCard["latest"], stage: string): Ball {
+  const text = statusLine(latest, stage);
+  if (!latest) return { tone: "quiet", text, detail: "" };
+  switch (latest.status) {
+    case "queued":
+      return { tone: "queued", text, detail: "" };
+    case "running":
+      return { tone: "working", text, detail: "" };
+    case "failed":
+      return {
+        tone: "failed",
+        text: "Failed",
+        detail: shortError(latest.error ?? "", 300),
+      };
+    case "done":
+      if (latest.waiting > 0)
+        return {
+          tone: "you",
+          text,
+          detail:
+            latest.waiting === 1
+              ? "The agent needs one thing from you"
+              : `The agent needs ${latest.waiting} things from you`,
+        };
+      return { tone: "quiet", text, detail: "" };
+    default:
+      return { tone: "quiet", text, detail: "" };
+  }
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

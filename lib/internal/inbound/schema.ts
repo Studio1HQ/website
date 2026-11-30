@@ -34,6 +34,7 @@ export const EVENT_KINDS = [
   "reply_received",
   "won",
   "lost",
+  "ask",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
@@ -56,6 +57,8 @@ export const PAYLOAD_KEYS = [
   "call_at",
   "reason",
   "source",
+  "ask",
+  "asker",
 ] as const;
 export type PayloadKey = (typeof PAYLOAD_KEYS)[number];
 export type EventPayload = Partial<Record<PayloadKey, string>>;

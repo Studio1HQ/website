@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useState,
-  useTransition,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "@/components/internal/icons";
 import { guarded } from "@/components/internal/guarded";
@@ -18,9 +13,15 @@ import type { InboundResult } from "@/lib/internal/inbound/schema";
  * and a refusal is written under the fields with what was typed kept. A
  * save closes it and toasts. The page refreshes itself from the action's
  * revalidate, so nothing here refreshes it again.
+ *
+ * A menu item can't hold the trigger (the menu closes and takes it along),
+ * so the dialog can also be opened from outside with `open` and
+ * `onOpenChange`; mount it fresh each time (a new `key`) to start clean.
  */
 export function FormDialog({
   trigger,
+  open: openFromOutside,
+  onOpenChange,
   title,
   description,
   submitLabel,
@@ -30,7 +31,10 @@ export function FormDialog({
   disabled = false,
   children,
 }: {
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  /** Opened from outside rather than by `trigger`. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   description: string;
   submitLabel: string;
@@ -44,7 +48,12 @@ export function FormDialog({
   children: ReactNode;
 }) {
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openFromOutside ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
@@ -75,7 +84,7 @@ export function FormDialog({
         }
       }}
     >
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
+      {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
         <Dialog.Content className="internal-pop internal-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(560px,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] text-[var(--i-ink)] shadow-[var(--i-shadow-pop)]">
@@ -98,7 +107,10 @@ export function FormDialog({
               </Dialog.Close>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-              <fieldset disabled={saving} className="m-0 grid min-w-0 gap-3.5 border-0 p-0">
+              <fieldset
+                disabled={saving}
+                className="m-0 grid min-w-0 gap-3.5 border-0 p-0"
+              >
                 <p className="text-[13px] leading-relaxed text-[var(--i-muted)]">
                   {description}
                 </p>

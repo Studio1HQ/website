@@ -98,13 +98,14 @@ export function visibleColumns(showLost: boolean) {
 /* ----------------------------------------------------------------- events */
 
 const QUEUEABLE: Record<string, readonly EventKind[]> = {
-  lead: ["lead_created", "reply_received", "lost"],
-  replied: ["lead_created", "reply_received", "lost"],
+  lead: ["lead_created", "reply_received", "ask", "lost"],
+  replied: ["lead_created", "reply_received", "ask", "lost"],
   call_booked: [
     "lead_created",
     "call_notes_added",
     "founder_answers",
     "reply_received",
+    "ask",
     "proposal_sent",
     "lost",
   ],
@@ -112,6 +113,7 @@ const QUEUEABLE: Record<string, readonly EventKind[]> = {
     "call_notes_added",
     "founder_answers",
     "reply_received",
+    "ask",
     "proposal_sent",
     "won",
     "lost",
@@ -468,6 +470,7 @@ const LIMITS = {
   notes: 10_000,
   answers: 10_000,
   reason: 500,
+  ask: 2_000,
   name: 120,
   source: 40,
 } as const;
@@ -488,7 +491,9 @@ function isoWhen(value: unknown) {
  *   founder_answers   answers
  *   reply_received    message
  *   lost              reason
- * The others need nothing, but keep what they are given.
+ *   ask               ask (what the person wants, in their own words)
+ * The others need nothing, but keep what they are given. `asker` is never
+ * taken from here: the server sets it (see withAsker).
  */
 export function validatePayload(kind: unknown, input: unknown): PayloadResult {
   if (!isEventKind(kind))
@@ -505,6 +510,7 @@ export function validatePayload(kind: unknown, input: unknown): PayloadResult {
   const notes = plainText(given.notes, LIMITS.notes);
   const answers = plainText(given.answers, LIMITS.answers);
   const reason = oneLineText(given.reason, LIMITS.reason);
+  const ask = plainText(given.ask, LIMITS.ask);
   const contactName = oneLineText(given.contact_name, LIMITS.name);
   const contactRole = oneLineText(given.contact_role, LIMITS.name);
   const source = oneLineText(given.source, LIMITS.source);
@@ -512,6 +518,7 @@ export function validatePayload(kind: unknown, input: unknown): PayloadResult {
   if (notes) payload.notes = notes;
   if (answers) payload.answers = answers;
   if (reason) payload.reason = reason;
+  if (ask) payload.ask = ask;
   if (contactName) payload.contact_name = contactName;
   if (contactRole) payload.contact_role = contactRole;
   if (source) payload.source = source;
@@ -532,7 +539,30 @@ export function validatePayload(kind: unknown, input: unknown): PayloadResult {
     return { ok: false, message: "Paste the reply first." };
   if (kind === "lost" && !payload.reason)
     return { ok: false, message: "Say why it was lost, in a few words." };
+  if (kind === "ask" && !payload.ask)
+    return {
+      ok: false,
+      message: "Write what you want the agent to do first.",
+    };
   return { ok: true, payload };
+}
+
+/**
+ * Stamps who is asking on a free-form ask: "founder" or "team". The agent
+ * leaves prices and terms alone for anyone but a founder, so this is set on
+ * the server from the signed-in person and never read from a form or kept
+ * from an earlier run. Any other kind carries no asker.
+ */
+export function withAsker(
+  kind: EventKind,
+  payload: EventPayload,
+  isFounder: boolean,
+): EventPayload {
+  const { asker: _dropped, ...rest } = payload;
+  void _dropped;
+  return kind === "ask"
+    ? { ...rest, asker: isFounder ? "founder" : "team" }
+    : rest;
 }
 
 /* ---------------------------------------------------------------- settings */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   countLeadsPerWeek,
+  countTicks,
   eventsThisMonth,
   firstLeadTimes,
   median,
@@ -9,6 +10,7 @@ import {
   spanLabel,
   stageCounts,
   weekKeys,
+  weekLabel,
   weekStart,
 } from "@/lib/internal/inbound/stats-math";
 
@@ -123,9 +125,32 @@ describe("month and labels", () => {
   it("words a span and a share", () => {
     expect(spanLabel(30_000)).toBe("under a minute");
     expect(spanLabel(12 * 60_000)).toBe("12 min");
-    expect(spanLabel(3 * 3_600_000)).toBe("3 h");
+    expect(spanLabel(60 * 60_000)).toBe("1 hour");
+    expect(spanLabel(72 * 60_000)).toBe("1.2 hours");
+    expect(spanLabel(3 * 3_600_000)).toBe("3 hours");
     expect(spanLabel(72 * 3_600_000)).toBe("3 days");
     expect(percent(1, 4)).toBe(25);
     expect(percent(0, 0)).toBeNull();
+  });
+});
+
+describe("chart axis", () => {
+  it("labels a week by its Monday's day and month", () => {
+    expect(weekLabel("2026-10-05")).toBe("5 Oct");
+    expect(weekLabel("2026-11-02")).toBe("2 Nov");
+    expect(weekLabel("not a week")).toBe("");
+  });
+  it("puts gridlines on whole steps up to the biggest value", () => {
+    expect(countTicks(0)).toEqual({ top: 1, ticks: [0, 1] });
+    expect(countTicks(3)).toEqual({ top: 3, ticks: [0, 1, 2, 3] });
+    expect(countTicks(4)).toEqual({ top: 4, ticks: [0, 1, 2, 3, 4] });
+    expect(countTicks(7)).toEqual({ top: 8, ticks: [0, 2, 4, 6, 8] });
+    expect(countTicks(13)).toEqual({ top: 15, ticks: [0, 5, 10, 15] });
+    expect(countTicks(38)).toEqual({ top: 40, ticks: [0, 10, 20, 30, 40] });
+    expect(countTicks(170)).toEqual({
+      top: 200,
+      ticks: [0, 50, 100, 150, 200],
+    });
+    expect(countTicks(Number.NaN)).toEqual({ top: 1, ticks: [0, 1] });
   });
 });

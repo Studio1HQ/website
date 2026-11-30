@@ -15,6 +15,8 @@ import {
   queueableEvents,
   threadIdFor,
   validatePayload,
+  stageAfter,
+  withAsker,
   validateSetting,
   visibleColumns,
 } from "@/lib/internal/inbound/rules";
@@ -153,6 +155,28 @@ describe("what a person may queue", () => {
     expect(canQueue("lead", "call_notes_added")).toBe(false);
     expect(canQueue("won", "lost")).toBe(false);
     expect(queueableEvents("nonsense")).toEqual([]);
+  });
+
+  it("takes a free-form ask while the lead is open, never once it is won or lost", () => {
+    for (const stage of ["lead", "replied", "call_booked", "proposal"])
+      expect(canQueue(stage, "ask")).toBe(true);
+    expect(canQueue("won", "ask")).toBe(false);
+    expect(canQueue("lost", "ask")).toBe(false);
+  });
+
+  it("an ask never moves the lead on the board or changes its stage", () => {
+    const brief = {
+      kind: "lead_created",
+      status: "done",
+      created_at: "2026-11-01T00:00:00Z",
+    } as const;
+    const ask = {
+      kind: "ask",
+      status: "running",
+      created_at: "2026-11-02T00:00:00Z",
+    } as const;
+    expect(boardColumn("lead", [brief, ask])).toBe("brief_ready");
+    expect(stageAfter("ask")).toBeNull();
   });
 });
 
@@ -343,6 +367,33 @@ describe("mail", () => {
 });
 
 describe("event payloads", () => {
+  it("an ask needs its text, capped, and never takes who asked from the form", () => {
+    expect(validatePayload("ask", {}).ok).toBe(false);
+    expect(validatePayload("ask", { ask: "   " }).ok).toBe(false);
+    const checked = validatePayload("ask", {
+      ask: "Slide 4: lead with the ranking result" + "x".repeat(5000),
+      asker: "founder",
+    });
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    expect(checked.payload.ask?.length).toBeLessThanOrEqual(2000);
+    expect(checked.payload.asker).toBeUndefined();
+  });
+
+  it("stamps who asked from the signed-in person, and only on an ask", () => {
+    expect(withAsker("ask", { ask: "x", asker: "founder" }, false)).toEqual({
+      ask: "x",
+      asker: "team",
+    });
+    expect(withAsker("ask", { ask: "x" }, true)).toEqual({
+      ask: "x",
+      asker: "founder",
+    });
+    expect(
+      withAsker("call_notes_added", { notes: "n", asker: "founder" }, true),
+    ).toEqual({ notes: "n" });
+  });
+
   it("needs what the kind needs", () => {
     expect(validatePayload("call_notes_added", {}).ok).toBe(false);
     expect(validatePayload("call_notes_added", { notes: "  " }).ok).toBe(false);

@@ -16,6 +16,7 @@ const KIND_WORDS: Record<EventKind, string> = {
   reply_received: "Reply received",
   won: "Marked won",
   lost: "Marked lost",
+  ask: "Asked the agent",
 };
 
 export function eventKindLabel(kind: EventKind) {
@@ -68,7 +69,10 @@ export function fileKindLabel(kind: FileKind) {
 }
 
 export function mailLabel(label: string) {
-  return MAIL_LABELS.find((item) => item.value === label)?.label ?? (label || "Not labelled");
+  return (
+    MAIL_LABELS.find((item) => item.value === label)?.label ??
+    (label || "Not labelled")
+  );
 }
 
 /** Who queued an event, in words: the system's own names, else the person's name. */
@@ -77,6 +81,7 @@ export function queuedBy(createdBy: string | null) {
   if (createdBy === "webhook:cal") return "Cal.com booking";
   if (createdBy === "sorter") return "Mail sorter";
   if (createdBy.startsWith("webhook:")) return "A webhook";
+  if (createdBy.startsWith("slack:")) return "A founder, in Slack";
   if (!createdBy.includes("@")) return createdBy;
   return createdBy
     .split("@")[0]
@@ -114,10 +119,7 @@ export function httpUrl(value: string | null | undefined) {
 }
 
 /** The one status line on a board card, from the lead's newest event. */
-export function statusLine(
-  latest: LeadCard["latest"],
-  stage: string,
-): string {
+export function statusLine(latest: LeadCard["latest"], stage: string): string {
   if (!latest) return stage === "call_booked" ? "Call booked" : "Not started";
   switch (latest.status) {
     case "queued":

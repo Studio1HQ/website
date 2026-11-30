@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { CheckCircle, Tray } from "@/components/internal/icons";
 import { guarded } from "@/components/internal/guarded";
 import { useToast } from "@/components/internal/toast";
 import { buttonClass } from "@/components/internal/ui";
@@ -9,6 +10,31 @@ import { resolveMail as resolveMailAction } from "@/app/internal/(dashboard)/inb
 import type { ReviewMail } from "@/lib/internal/inbound/review";
 
 const resolveMail = guarded(resolveMailAction);
+
+/** The quiet, centred note a list shows when nothing is in it. */
+function ReviewEmpty({
+  skipped,
+  keepDays,
+}: {
+  skipped: boolean;
+  keepDays: number;
+}) {
+  return (
+    <div className="flex h-full min-h-[14rem] flex-col items-center justify-center px-6 py-10 text-center">
+      <span className="mb-3 flex size-10 items-center justify-center rounded-xl border border-[var(--i-line)] bg-[var(--i-sunken)] text-[var(--i-muted)]">
+        {skipped ? <Tray size={18} /> : <CheckCircle size={18} />}
+      </span>
+      <p className="text-[13.5px] font-medium">
+        {skipped ? "Nothing was skipped" : "Nothing is waiting for you"}
+      </p>
+      <p className="mt-1 max-w-xs text-[12.5px] leading-relaxed text-[var(--i-muted)]">
+        {skipped
+          ? `Mail the sorter didn't make into a lead stays here for ${keepDays} days, in case one was wrong.`
+          : "When the sorter isn't sure about a mail, it waits here for you to decide."}
+      </p>
+    </div>
+  );
+}
 
 /**
  * Sorted mail with its buttons: "Lead" and "Not a lead" for mail the sorter
@@ -20,10 +46,13 @@ const resolveMail = guarded(resolveMailAction);
 export function ReviewHeldList({
   mail,
   skipped = false,
+  keepDays,
 }: {
   mail: ReviewMail[];
   /** The skipped log: these can only be turned into a lead. */
   skipped?: boolean;
+  /** How long mail is kept, for the empty note. */
+  keepDays: number;
 }) {
   const toast = useToast();
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
@@ -54,17 +83,15 @@ export function ReviewHeldList({
 
   const shown = mail.filter((item) => !gone.has(item.id));
   if (!shown.length)
-    return (
-      <p className="px-5 py-10 text-center text-[13px] text-[var(--i-muted)]">
-        {skipped ? "Nothing was skipped." : "Nothing is waiting for you."}
-      </p>
-    );
+    return <ReviewEmpty skipped={skipped} keepDays={keepDays} />;
   return (
     <ul className="divide-y divide-[var(--i-line)]">
       {shown.map((item) => (
         <ReviewMailItem
           key={item.id}
           mail={item}
+          compact={skipped}
+          busy={busy === item.id}
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -88,7 +115,7 @@ export function ReviewHeldList({
               {errors[item.id] ? (
                 <span
                   role="alert"
-                  className="text-[12.5px] text-rose-700 dark:text-rose-300"
+                  className="basis-full text-[12.5px] text-rose-700 dark:text-rose-300"
                 >
                   {errors[item.id]}
                 </span>

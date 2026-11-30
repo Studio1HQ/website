@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
+  askedFor,
+  cameInBy,
   canRetry,
+  columnName,
+  fitParts,
   groupFiles,
   inFlight,
   isLongReport,
   latestDone,
+  mailtoHref,
+  newestEvent,
+  nextStep,
+  runState,
+  runSummary,
+  sortedFiles,
+  waitingItems,
+  wasResearched,
 } from "@/lib/internal/inbound/lead-page";
 import type { AgentEvent, AgentFile } from "@/lib/internal/inbound/schema";
 
@@ -96,5 +108,252 @@ describe("lead page helpers", () => {
     ]);
     expect(groups.map((g) => g.name)).toEqual(["brief.md", "deck.pdf"]);
     expect(groups[1].versions.map((v) => v.id)).toEqual(["3", "1"]);
+  });
+
+  it("puts decks first, then briefs, and the outline apart", () => {
+    const { main, working } = sortedFiles([
+      file({ id: "1", name: "outline.json", kind: "outline" }),
+      file({ id: "2", name: "brief.pdf", kind: "brief" }),
+      file({ id: "3", name: "deck.pptx", kind: "deck_pptx" }),
+      file({ id: "4", name: "notes.txt", kind: "other" }),
+      file({ id: "5", name: "deck.pdf", kind: "deck_pdf" }),
+      file({
+        id: "6",
+        name: "deck.pdf",
+        kind: "deck_pdf",
+        created_at: "2026-11-26T10:00:00Z",
+      }),
+    ]);
+    expect(main.map((g) => g.name)).toEqual([
+      "deck.pdf",
+      "deck.pptx",
+      "brief.pdf",
+      "notes.txt",
+    ]);
+    expect(main[0].versions.map((v) => v.id)).toEqual(["5", "6"]);
+    expect(working.map((g) => g.name)).toEqual(["outline.json"]);
+    expect(sortedFiles([])).toEqual({ main: [], working: [] });
+  });
+});
+
+describe("what is next", () => {
+  const research = event({
+    id: "r",
+    kind: "lead_created",
+    created_at: "2026-11-25T10:00:00Z",
+    finished_at: "2026-11-25T10:05:00Z",
+  });
+  const notes = event({
+    id: "n",
+    kind: "call_notes_added",
+    waiting_items: ["Pilot price"],
+    next_items: ["Final proposal"],
+  });
+
+  it("waits on the founders while the newest run asks for something", () => {
+    expect(waitingItems([notes, research])).toEqual(["Pilot price"]);
+    expect(
+      nextStep({
+        stage: "call_booked",
+        column: "call_done",
+        events: [notes, research],
+        isFounder: true,
+      }),
+    ).toEqual({ type: "ask", kind: "founder_answers" });
+    // Others can't answer, and nothing else is pushed at them instead.
+    expect(
+      nextStep({
+        stage: "call_booked",
+        column: "call_done",
+        events: [notes, research],
+        isFounder: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("stops waiting once the answers are on their way", () => {
+    const answers = event({
+      id: "a",
+      kind: "founder_answers",
+      status: "queued",
+      created_at: "2026-11-27T11:00:00Z",
+      finished_at: null,
+    });
+    expect(waitingItems([answers, notes, research])).toEqual([]);
+    expect(
+      nextStep({
+        stage: "call_booked",
+        column: "call_done",
+        events: [answers, notes, research],
+        isFounder: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("offers Try again when the newest run failed", () => {
+    const failed = event({
+      id: "f",
+      status: "failed",
+      created_at: "2026-11-28T10:00:00Z",
+      error: "daily cap",
+    });
+    expect(
+      nextStep({
+        stage: "lead",
+        column: "new",
+        events: [failed],
+        isFounder: false,
+      }),
+    ).toEqual({ type: "retry", event: failed });
+    // A failed founders' run can't be tried again by someone else.
+    const answers = event({
+      ...failed,
+      kind: "founder_answers",
+    });
+    expect(
+      nextStep({
+        stage: "call_booked",
+        column: "call_done",
+        events: [answers, research],
+        isFounder: false,
+      }),
+    ).toEqual({ type: "ask", kind: "proposal_sent" });
+  });
+
+  it("follows the stage when nothing is waiting", () => {
+    expect(
+      nextStep({ stage: "lead", column: "new", events: [], isFounder: false }),
+    ).toEqual({ type: "ask", kind: "lead_created" });
+    expect(
+      nextStep({
+        stage: "lead",
+        column: "brief_ready",
+        events: [research],
+        isFounder: true,
+      }),
+    ).toBeNull();
+    expect(
+      nextStep({
+        stage: "call_booked",
+        column: "brief_ready",
+        events: [research],
+        isFounder: true,
+      }),
+    ).toEqual({ type: "ask", kind: "call_notes_added" });
+    const running = event({ status: "running", finished_at: null });
+    expect(
+      nextStep({
+        stage: "call_booked",
+        column: "new",
+        events: [running],
+        isFounder: true,
+      }),
+    ).toBeNull();
+    expect(
+      nextStep({ stage: "won", column: "won", events: [], isFounder: true }),
+    ).toBeNull();
+    expect(
+      nextStep({
+        stage: "proposal",
+        column: "proposal",
+        events: [research],
+        isFounder: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("knows whether the lead was ever researched", () => {
+    expect(wasResearched([research])).toBe(true);
+    expect(wasResearched([notes])).toBe(false);
+    expect(newestEvent([research, notes])?.id).toBe("n");
+    expect(newestEvent([])).toBeNull();
+  });
+});
+
+describe("lead page words", () => {
+  it("names the column the way the board does", () => {
+    expect(columnName("call_done")).toBe("Call done");
+    expect(columnName("brief_ready")).toBe("Brief ready");
+    expect(columnName("new")).toBe("New");
+  });
+
+  it("says how the lead reached us", () => {
+    expect(cameInBy("inbound_call")).toBe("Reached us by call");
+    expect(cameInBy("inbound_email")).toBe("Reached us by mail");
+    expect(cameInBy("conference")).toBe("");
+  });
+
+  it("links only plain mail addresses", () => {
+    expect(mailtoHref("Priya@Kestrel.example")).toBe(
+      "mailto:priya@kestrel.example",
+    );
+    expect(mailtoHref("x?bcc=a%40evil.example@kestrel.example")).toBeNull();
+    expect(mailtoHref("not an address")).toBeNull();
+    expect(mailtoHref(null)).toBeNull();
+  });
+
+  it("splits what they asked for into a subject and the rest", () => {
+    expect(
+      askedFor("Launch content\n\nWe launch a new SDK.", "inbound_call"),
+    ).toEqual({ subject: "Launch content", body: "We launch a new SDK." });
+    expect(askedFor("Partnership?", "inbound_email")).toEqual({
+      subject: "Partnership?",
+      body: "",
+    });
+    expect(askedFor("Just one paragraph.", "inbound_call")).toEqual({
+      subject: "",
+      body: "Just one paragraph.",
+    });
+    expect(askedFor("Line one\nline two", "inbound_email")).toEqual({
+      subject: "",
+      body: "Line one\nline two",
+    });
+    expect(askedFor("  ", "inbound_email")).toEqual({ subject: "", body: "" });
+  });
+
+  it("drops the machine line from why they fit", () => {
+    expect(
+      fitParts(
+        "Fit: Strong - developer product, Series A\nShips an SDK every month.",
+      ),
+    ).toEqual({
+      fit: {
+        level: "strong",
+        label: "Strong fit",
+        reasons: "Developer product, Series A",
+      },
+      rest: "Ships an SDK every month.",
+    });
+    expect(fitParts("Fit: Weak")).toEqual({
+      fit: { level: "weak", label: "Weak fit", reasons: "" },
+      rest: "",
+    });
+    expect(fitParts("They ship SDKs.\n")).toEqual({
+      fit: null,
+      rest: "They ship SDKs.",
+    });
+  });
+
+  it("puts each run's state and result in words", () => {
+    expect(runState({ id: "a", status: "done" }, "a")).toEqual({
+      tone: "waiting",
+      label: "Waiting on you",
+    });
+    expect(runState({ id: "a", status: "done" }, null).label).toBe("Done");
+    expect(runState({ id: "a", status: "queued" }, null).label).toBe(
+      "Waiting to start",
+    );
+    expect(runState({ id: "a", status: "failed" }, null).tone).toBe("failed");
+    expect(
+      runSummary({ report: "Brief ready.", done_items: ["Brief"] }),
+    ).toEqual({ line: "Brief ready.", fold: "" });
+    const long = "x".repeat(300);
+    expect(
+      runSummary({ report: long, done_items: ["Summary", "Draft"] }),
+    ).toEqual({ line: "Summary · Draft", fold: long });
+    expect(runSummary({ report: "", done_items: [] })).toEqual({
+      line: "",
+      fold: "",
+    });
   });
 });

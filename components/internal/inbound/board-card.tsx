@@ -1,14 +1,9 @@
 import Link from "next/link";
-import { Card } from "@/components/internal/ui";
 import { SiteLogo } from "@/components/internal/site-logo";
+import { BoardStatus } from "@/components/internal/inbound/board-status";
 import { ageLabel } from "@/lib/internal/inbound/board";
 import type { LeadCard } from "@/lib/internal/inbound/schema";
-import {
-  FIT_LABELS,
-  fitOf,
-  sourceLabel,
-  statusLine,
-} from "@/lib/internal/inbound/wording";
+import { FIT_LABELS, fitOf, sourceLabel } from "@/lib/internal/inbound/wording";
 import { cn } from "@/lib/utils";
 
 /** A lead's mark: its website's icon in the house style (Outreach's, but for Inbound people). */
@@ -30,38 +25,33 @@ export function LeadLogo({
 }
 
 /** A small neutral tag with the fit the research gave, when it gave one. */
-export function FitTag({ whyFit }: { whyFit: string }) {
+export function FitTag({
+  whyFit,
+  className,
+}: {
+  whyFit: string;
+  className?: string;
+}) {
   const fit = fitOf(whyFit);
   if (!fit) return null;
   return (
     <span
       title={fit.reasons || undefined}
-      className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--i-sunken)] px-2 py-0.5 text-[11.5px] text-[var(--i-ink-2)] ring-1 ring-inset ring-[var(--i-line)]"
+      className={cn(
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--i-sunken)] px-2 py-0.5 text-[11.5px] leading-4 text-[var(--i-ink-2)] ring-1 ring-inset ring-[var(--i-line)]",
+        className,
+      )}
     >
       {FIT_LABELS[fit.level]}
     </span>
   );
 }
 
-/** The one line on a card: what the agent is doing or waiting for. */
-export function StatusText({
-  card,
-  className,
-}: {
-  card: LeadCard;
-  className?: string;
-}) {
-  const failed = card.latest?.status === "failed";
-  return (
-    <span
-      className={cn(
-        failed ? "text-rose-700 dark:text-rose-300" : "text-[var(--i-ink-2)]",
-        className,
-      )}
-    >
-      {statusLine(card.latest, card.org.stage)}
-    </span>
-  );
+/** The lead's contact, by name or else address; empty when there's none. */
+export function contactOf(card: LeadCard) {
+  return card.primaryContact
+    ? card.primaryContact.name || card.primaryContact.email || ""
+    : "";
 }
 
 /** "Call · 3 days ago". */
@@ -71,36 +61,41 @@ export function sourceAndAge(card: LeadCard, now: Date) {
     .join(" · ");
 }
 
-/** One lead on the board. */
+/**
+ * One lead on the board, the whole card a link to its page. Always in this
+ * order: logo and name; one quiet line of how and when they came in and who
+ * wrote; the fit, when the research gave one; then who has the ball.
+ */
 export function BoardCard({ card, now }: { card: LeadCard; now: Date }) {
+  const quiet = [sourceAndAge(card, now), contactOf(card)]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <Card className="px-3.5 py-3">
-      <Link
-        href={`/inbound/${card.org.id}`}
-        className="group flex min-w-0 items-start gap-2.5"
-      >
-        <LeadLogo lead={card.org} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium group-hover:text-[var(--i-accent-text)]">
-            {card.org.name}
-          </span>
-          <span className="mt-0.5 block truncate text-[12px] text-[var(--i-muted)]">
-            {sourceAndAge(card, now)}
-          </span>
+    <Link
+      href={`/inbound/${card.org.id}`}
+      className="group block rounded-xl border border-[var(--i-line)] bg-[var(--i-panel)] p-2.5 shadow-[var(--i-shadow-sm)] outline-none transition-colors hover:border-[var(--i-line-strong)] focus-visible:ring-2 focus-visible:ring-[var(--i-ring)] dark:border-transparent dark:shadow-none dark:hover:border-[var(--i-line-strong)]"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <LeadLogo lead={card.org} size={20} />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-5 group-hover:text-[var(--i-accent-text)]">
+          {card.org.name}
         </span>
-      </Link>
-      {card.primaryContact ? (
-        <p className="mt-2 truncate text-[12px] text-[var(--i-muted)]">
-          {card.primaryContact.name || card.primaryContact.email}
-        </p>
-      ) : null}
-      <div className="mt-2 flex items-start justify-between gap-2">
-        <StatusText
-          card={card}
-          className="line-clamp-2 min-w-0 text-[12.5px] leading-snug"
-        />
-        <FitTag whyFit={card.org.why_fit} />
-      </div>
-    </Card>
+        {/* Stacked lanes (phones, tablets) are wide: the fit sits by the name. */}
+        <FitTag whyFit={card.org.why_fit} className="lg:hidden" />
+      </span>
+      <span
+        className="mt-1 block truncate text-[12px] leading-4 text-[var(--i-muted)]"
+        title={quiet}
+      >
+        {quiet}
+      </span>
+      {/* Side by side, a lane is too narrow for the name and the fit on one
+          line (six lanes leave a name a few letters), so it gets its own. */}
+      <FitTag
+        whyFit={card.org.why_fit}
+        className="mt-1.5 hidden lg:inline-flex"
+      />
+      <BoardStatus card={card} className="mt-2" />
+    </Link>
   );
 }
