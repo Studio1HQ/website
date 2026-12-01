@@ -20,6 +20,8 @@ const ICONS: Record<SectionKey, Icon> = {
   hackathons: Nav.Trophy,
   cohort: Nav.GraduationCap,
   campus: Nav.ClipboardList,
+  waitlist: Nav.ListChecks,
+  partners: Nav.Handshake,
   subscribers: Nav.Mail,
   "partner-pool": Nav.Handshake,
 };
@@ -468,8 +470,10 @@ export function InternalNav({
       : "companies";
   const hackathonsNew = community ? (awaiting.hackathons ?? 0) : 0;
   const campusNew = community ? (awaiting.campus ?? 0) : 0;
+  // The waitlist has nothing to review, so only partner applications count.
+  const partnersNew = community ? (awaiting.partners ?? 0) : 0;
   const communityBadge = community
-    ? community.tasks + community.sponsors + community.partners + hackathonsNew + campusNew
+    ? community.tasks + community.sponsors + community.partners + hackathonsNew + campusNew + partnersNew
     : 0;
 
   return (
@@ -688,6 +692,9 @@ export function InternalNav({
                   campusNew
                     ? `${campusNew} new campus ${campusNew === 1 ? "application" : "applications"}`
                     : null,
+                  partnersNew
+                    ? `${partnersNew} new hackathon partner ${partnersNew === 1 ? "application" : "applications"}`
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -730,6 +737,20 @@ export function InternalNav({
                   badge={awaiting.campus}
                   badgeTitle={`${awaiting.campus ?? 0} new ${awaiting.campus === 1 ? "application" : "applications"} to review`}
                   active={isActive(SECTIONS.campus.path)}
+                />
+                <NavLink
+                  href={SECTIONS.waitlist.path}
+                  label={SECTIONS.waitlist.nav}
+                  icon={ICONS.waitlist}
+                  active={isActive(SECTIONS.waitlist.path)}
+                />
+                <NavLink
+                  href={SECTIONS.partners.path}
+                  label={SECTIONS.partners.nav}
+                  icon={ICONS.partners}
+                  badge={awaiting.partners}
+                  badgeTitle={`${awaiting.partners ?? 0} new ${awaiting.partners === 1 ? "application" : "applications"} to review`}
+                  active={isActive(SECTIONS.partners.path)}
                 />
                 <NavLink
                   href="/community/campus"

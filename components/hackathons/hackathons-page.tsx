@@ -1,37 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
 import {
   ArrowDown,
   ArrowUpRight,
+  CalendarBlank,
   ChartBar,
   Compass,
   Handshake,
   ListChecks,
-  MagnifyingGlass,
+  MapPin,
   Megaphone,
   PencilSimpleLine,
   RocketLaunch,
   SealCheck,
   Strategy,
   UsersThree,
-  X,
   type Icon,
 } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
-import { Container, EASE } from "@/components/home/ui";
-import { DeparturesBoard } from "@/components/hackathons/departures-board";
-import {
-  LiveSpotlight,
-  type Spotlight,
-} from "@/components/hackathons/spotlight";
+import { Container } from "@/components/home/ui";
+import { HackathonCover } from "@/components/hackathons/hackathon-cover";
 import { TrackRecord } from "@/components/hackathons/track-record";
-import type { PastPartnership } from "@/data/hackathons";
+import type {
+  CoverPattern,
+  CoverTone,
+  PastPartnership,
+} from "@/data/hackathons";
 import type { IndiaMap } from "@/lib/india-map";
 import {
   Accent,
   CELL,
-  FAINT,
   IndexBar,
   MUTED,
   PaperCta,
@@ -39,36 +38,25 @@ import {
   SectionHead,
 } from "@/components/paper/paper-sections";
 import {
-  HackathonCardLink,
   HackathonFaqList,
   InkPill,
   RULED_LINES,
   Underlined,
   pad,
 } from "@/components/hackathons/hackathon-ui";
-import type { HackathonFaq, HackathonFormat } from "@/data/hackathons";
-import {
-  FORMAT_LABEL,
-  type HackathonCard,
-  type HackathonStatus,
-} from "@/lib/hackathons";
+import type { HackathonFaq } from "@/data/hackathons";
 import { GRAIN, INK, PAPER, PAPER_SCOPE, PRINT } from "@/lib/paper";
 import { cn } from "@/lib/utils";
 
 const PARTNER_CALL = "https://cal.com/studio1/collab";
 
 type HackathonsPageProps = {
-  cards: HackathonCard[];
-  /** The live event, else the next one; null when nothing is scheduled. */
-  spotlight: Spotlight | null;
   /** Hackathons Studio1 partnered on before, with their map. */
   track: { partnerships: PastPartnership[]; map: IndiaMap };
-  /** Prize money across live and upcoming events, formatted. */
-  openPrizes: string;
 };
 
 /* ------------------------------------------------------------------ */
-/* Hero: headline, then every event on a split-flap departures board  */
+/* Hero: headline and the two ways in                                  */
 /* ------------------------------------------------------------------ */
 
 function BrowseButton() {
@@ -110,8 +98,7 @@ function BrowseButton() {
   );
 }
 
-function HackathonsHero({ cards, spotlight, openPrizes }: HackathonsPageProps) {
-  const reduceMotion = useReducedMotion();
+function HackathonsHero() {
   return (
     <section
       id="hero"
@@ -125,280 +112,257 @@ function HackathonsHero({ cards, spotlight, openPrizes }: HackathonsPageProps) {
       />
       <div aria-hidden className={RULED_LINES} />
 
-      <Container className="pb-20 pt-32 md:pt-40 lg:pb-24">
-        {/* Centred heading */}
-        <div className="relative">
-          <div className="mx-auto flex max-w-[720px] flex-col items-center text-center">
-            <p className="flex items-center justify-center gap-3 text-[13px] font-medium">
-              <span className="relative flex size-2">
-                <span
-                  className="absolute inset-0 animate-ping rounded-full opacity-70 motion-reduce:hidden"
-                  style={{ background: PRINT }}
-                />
-                <span
-                  className="relative size-2 rounded-full"
-                  style={{ background: PRINT }}
-                />
-              </span>
-              Studio1 Hackathons
-              <span aria-hidden className="text-[#141414]/30">
-                —
-              </span>
-              <span className="text-[#141414]/60">
-                Online · In person · Hybrid
-              </span>
-            </p>
-            <h1 className="mt-8 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[76px]">
-              Your next build
-              <br />
-              is <Underlined>boarding</Underlined>
-              <span style={{ color: PRINT }}>.</span>
-            </h1>
-            <p className="mt-8 mx-auto max-w-[520px] text-[16px] leading-[1.7] text-[#141414]/70 sm:text-[17px]">
-              Weekend sprints and month-long challenges with devtool, AI, and
-              open-source teams. Pick a departure, register, finish the pre-hack
-              tasks, and you&apos;re ready to ship.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-5">
-              <BrowseButton />
-              <a
-                href="#partners"
-                className="group inline-flex items-center gap-1.5 text-[15px] font-medium underline decoration-[#141414]/25 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#f97316]"
-              >
-                or host one with us
-                <ArrowUpRight
-                  weight="bold"
-                  className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                />
-              </a>
-            </div>
+      <Container className="pb-4 pt-32 md:pt-40 lg:pb-6">
+        <div className="mx-auto flex max-w-[720px] flex-col items-center text-center">
+          <p className="flex items-center justify-center gap-3 text-[13px] font-medium">
+            <span className="relative flex size-2">
+              <span
+                className="absolute inset-0 animate-ping rounded-full opacity-70 motion-reduce:hidden"
+                style={{ background: PRINT }}
+              />
+              <span
+                className="relative size-2 rounded-full"
+                style={{ background: PRINT }}
+              />
+            </span>
+            Studio1 Hackathons
+            <span aria-hidden className="text-[#141414]/30">
+              —
+            </span>
+            <span className="text-[#141414]/60">
+              Online · In person · Hybrid
+            </span>
+          </p>
+          <h1 className="mt-8 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[76px]">
+            Your next build
+            <br />
+            is <Underlined>boarding</Underlined>
+            <span style={{ color: PRINT }}>.</span>
+          </h1>
+          <p className="mt-8 mx-auto max-w-[520px] text-[16px] leading-[1.7] text-[#141414]/70 sm:text-[17px]">
+            Weekend sprints and month-long challenges with devtool, AI, and
+            open-source teams. Pick an event, register, finish the pre-hack
+            tasks, and you&apos;re ready to ship.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-5">
+            <BrowseButton />
+            <a
+              href="#partners"
+              className="group inline-flex items-center gap-1.5 text-[15px] font-medium underline decoration-[#141414]/25 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#f97316]"
+            >
+              or host one with us
+              <ArrowUpRight
+                weight="bold"
+                className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              />
+            </a>
           </div>
         </div>
-
-        {spotlight ? (
-          <div className="mt-14 md:mt-16">
-            <LiveSpotlight spotlight={spotlight} />
-          </div>
-        ) : null}
-
-        <motion.div
-          className="mt-14 md:mt-16"
-          initial={reduceMotion ? false : { opacity: 0, y: 32 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: EASE, delay: 0.2 }}
-        >
-          <DeparturesBoard cards={cards} openPrizes={openPrizes} />
-        </motion.div>
       </Container>
     </section>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 01 — Every hackathon, filterable                                    */
+/* 01 — The lineup: Builder House first, the rest still to announce    */
 /* ------------------------------------------------------------------ */
 
-type StatusFilter = HackathonStatus | "all";
-type FormatFilter = HackathonFormat | "all";
+/**
+ * Builder House '27 runs on its own site. The card is a teaser that links
+ * out; keep its copy free of track names and prize amounts until they're
+ * revealed there.
+ */
+const BUILDER_HOUSE = {
+  href: "https://builderhouse.studio1hq.com",
+  host: "builderhouse.studio1hq.com",
+  name: "Builder House ’27",
+  summary:
+    "A two-stage hackathon for people who ship: 48 hours online, then a 12-hour in-person finale.",
+  location: "Kolkata, India",
+  dates: "Dates coming soon",
+  image: "/assets/hackathons/builder-house.webp",
+};
 
-const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "live", label: "Live" },
-  { key: "upcoming", label: "Upcoming" },
-  { key: "past", label: "Past" },
+/**
+ * Placeholders for the hackathons after Builder House, so the row isn't
+ * empty. Each points partners at the For partners section. Replace one with
+ * a real card when its event is announced.
+ */
+const COMING_SOON: {
+  key: string;
+  number: string;
+  tone: CoverTone;
+  pattern: CoverPattern;
+  title: string;
+  summary: string;
+  action: string;
+}[] = [
+  {
+    key: "next-hackathon",
+    number: "02",
+    tone: "night",
+    pattern: "dots",
+    title: "Next hackathon",
+    summary:
+      "Another Studio1 hackathon is in the works. It'll be announced here first.",
+    action: "Host it with us",
+  },
+  {
+    key: "your-hackathon",
+    number: "03",
+    tone: "paper",
+    pattern: "rings",
+    title: "Your hackathon?",
+    summary:
+      "Have a devtool developers should build with? We'll design a hackathon around it.",
+    action: "Partner with us",
+  },
 ];
 
-const FORMAT_FILTERS: { key: FormatFilter; label: string }[] = [
-  { key: "all", label: "Any format" },
-  { key: "online", label: FORMAT_LABEL.online },
-  { key: "in-person", label: FORMAT_LABEL["in-person"] },
-  { key: "hybrid", label: FORMAT_LABEL.hybrid },
-];
-
-function HackathonDirectory({ cards }: { cards: HackathonCard[] }) {
-  const reduceMotion = useReducedMotion();
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [format, setFormat] = useState<FormatFilter>("all");
-  const [query, setQuery] = useState("");
-
-  const search = query.trim().toLowerCase();
-  const matchesSearch = (card: HackathonCard) =>
-    !search ||
-    [card.name, card.tagline, card.summary, card.location]
-      .join(" ")
-      .toLowerCase()
-      .includes(search);
-  const matchesFormat = (card: HackathonCard) =>
-    format === "all" || card.format === format;
-  const matchesStatus = (card: HackathonCard, key: StatusFilter) =>
-    key === "all" || card.status === key;
-
-  const shown = cards.filter(
-    (card) =>
-      matchesStatus(card, status) && matchesFormat(card) && matchesSearch(card),
+function ComingSoonCard({ slot }: { slot: (typeof COMING_SOON)[number] }) {
+  return (
+    <a href="#partners" className={cn("group flex h-full flex-col p-2", CELL)}>
+      <div className="overflow-hidden rounded-[3px]">
+        <div className="transition-transform duration-700 ease-out-quint group-hover:scale-[1.03] motion-reduce:transform-none">
+          <HackathonCover
+            slug={slot.key}
+            name="Coming soon"
+            tone={slot.tone}
+            pattern={slot.pattern}
+            topRight={`Hackathon ${slot.number}`}
+          />
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-medium text-[#141414]/60">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin weight="bold" className="size-3.5 shrink-0" />
+            Location TBA
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarBlank weight="bold" className="size-3.5 shrink-0" />
+            Dates TBA
+          </span>
+        </div>
+        <h3 className="mt-3 text-[22px] font-medium leading-tight tracking-[-0.035em]">
+          {slot.title}
+        </h3>
+        <p className={cn("mt-1.5 text-[14.5px] leading-[1.55]", MUTED)}>
+          {slot.summary}
+        </p>
+        <div className="mt-auto pt-6">
+          <div className="flex items-center justify-between gap-3 border-t border-[#141414]/10 pt-4">
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span className="inline-flex items-center px-1.5 py-[3px] text-[11px] font-medium leading-none text-[#141414] ring-1 ring-inset ring-[#141414]/30">
+                Coming soon
+              </span>
+              <span className="truncate text-[13px] text-[#141414]/60">
+                {slot.action}
+              </span>
+            </span>
+            <ArrowUpRight
+              weight="bold"
+              className="size-4 shrink-0 text-[#141414]/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#141414]"
+            />
+          </div>
+        </div>
+      </div>
+    </a>
   );
+}
 
-  const filtered = status !== "all" || format !== "all" || search !== "";
-  const reset = () => {
-    setStatus("all");
-    setFormat("all");
-    setQuery("");
-  };
+function BuilderHouseCard() {
+  return (
+    <a
+      href={BUILDER_HOUSE.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn("group flex h-full flex-col p-2", CELL)}
+    >
+      <div className="relative aspect-[16/10] overflow-hidden rounded-[3px] bg-black">
+        <Image
+          src={BUILDER_HOUSE.image}
+          alt="The Builder House ’27 site: the title over a pixel-art Earth, planets and an astronaut"
+          fill
+          sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+          className="object-cover transition-transform duration-700 ease-out-quint group-hover:scale-[1.03] motion-reduce:transform-none"
+        />
+        <span
+          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-1.5 py-[3px] text-[11px] font-medium leading-none text-white"
+          style={{ background: PRINT }}
+        >
+          <span className="relative flex size-1.5">
+            <span className="absolute inset-0 animate-ping rounded-full bg-white/80 motion-reduce:hidden" />
+            <span className="relative size-1.5 rounded-full bg-white" />
+          </span>
+          Coming soon
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-medium text-[#141414]/60">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin weight="bold" className="size-3.5 shrink-0" />
+            {BUILDER_HOUSE.location}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarBlank weight="bold" className="size-3.5 shrink-0" />
+            {BUILDER_HOUSE.dates}
+          </span>
+        </div>
+        <h3 className="mt-3 text-[22px] font-medium leading-tight tracking-[-0.035em]">
+          {BUILDER_HOUSE.name}
+        </h3>
+        <p className={cn("mt-1.5 text-[14.5px] leading-[1.55]", MUTED)}>
+          {BUILDER_HOUSE.summary}
+        </p>
+        <div className="mt-auto pt-6">
+          <div className="flex items-center justify-between gap-3 border-t border-[#141414]/10 pt-4">
+            <span className="truncate text-[13px] text-[#141414]/60">
+              {BUILDER_HOUSE.host}
+            </span>
+            <ArrowUpRight
+              weight="bold"
+              className="size-4 shrink-0 text-[#141414]/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#141414]"
+            />
+          </div>
+        </div>
+      </div>
+    </a>
+  );
+}
 
+function HackathonLineup() {
   return (
     <PaperSection id="hackathons" tone="paper" className="scroll-mt-24">
       <Container>
-        <IndexBar
-          index={1}
-          name="Hackathons"
-          aside={`${cards.length} events · newest first`}
-        />
+        <IndexBar index={1} name="Hackathons" aside="Next up · Builder House" />
         <SectionHead
           title={
             <>
               Every Studio1 hackathon, <Accent>in one place</Accent>
             </>
           }
-          description="Live and upcoming events come first. Past events stay up with their tracks, rules, and prizes."
+          description="Builder House ’27 is up first. The next ones will be announced here."
         />
 
-        <div className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div
-            role="group"
-            aria-label="Filter hackathons by status"
-            className="flex flex-wrap gap-2"
-          >
-            {STATUS_FILTERS.map(({ key, label }) => {
-              // Counts respect the other filters, so they match what you'd see.
-              const total = cards.filter(
-                (card) =>
-                  matchesStatus(card, key) &&
-                  matchesFormat(card) &&
-                  matchesSearch(card),
-              ).length;
-              const active = key === status;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setStatus(key)}
-                  aria-pressed={active}
-                  className={cn(
-                    "inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] px-5 text-[14px] font-medium transition-colors duration-300",
-                    active
-                      ? "border-[#141414] bg-[#141414] text-[#f4efe7]"
-                      : "border-[#141414]/20 hover:border-[#141414] hover:bg-white",
-                  )}
-                >
-                  {label}
-                  <span
-                    className={cn(
-                      "text-[11px] tabular-nums",
-                      active ? "text-[#f97316]" : FAINT,
-                    )}
-                  >
-                    {pad(total)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <label className="relative block w-full lg:w-[320px]">
-            <span className="sr-only">Search hackathons</span>
-            <MagnifyingGlass
-              weight="bold"
-              aria-hidden
-              className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#141414]/45"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search hackathons"
-              className="h-11 w-full rounded-full bg-white/80 pl-11 pr-4 text-[14px] outline-none ring-1 ring-inset ring-[#141414]/15 transition-shadow placeholder:text-[#141414]/40 focus:bg-white focus:ring-2 focus:ring-[#f97316] [&::-webkit-search-cancel-button]:hidden"
-            />
-          </label>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Filter hackathons by format"
-          className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-2 text-[13px] font-medium"
+        <ul
+          role="list"
+          className="mt-10 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
         >
-          <span className={cn("mr-2", MUTED)}>Format</span>
-          {FORMAT_FILTERS.map(({ key, label }) => {
-            const active = key === format;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFormat(key)}
-                aria-pressed={active}
-                className={cn(
-                  "rounded-[4px] px-2.5 py-1.5 transition-colors",
-                  active
-                    ? "bg-white text-[#141414] ring-1 ring-inset ring-[#141414]/15"
-                    : "text-[#141414]/55 hover:text-[#141414]",
-                )}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-
-        {shown.length > 0 ? (
-          <motion.ul
-            key={`${status}-${format}-${search}`}
-            role="list"
-            className="mt-8 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
-            initial="hidden"
-            animate="visible"
-            variants={{
-              hidden: {},
-              visible: { transition: { staggerChildren: 0.06 } },
-            }}
-          >
-            {shown.map((card) => (
-              <motion.li
-                key={card.slug}
-                className="min-w-0"
-                variants={{
-                  hidden: reduceMotion ? {} : { opacity: 0, y: 14 },
-                  visible: {
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.6, ease: EASE },
-                  },
-                }}
-              >
-                <HackathonCardLink card={card} />
-              </motion.li>
-            ))}
-          </motion.ul>
-        ) : (
-          <div
-            className={cn(
-              "mt-8 flex flex-col items-center gap-5 px-6 py-14 text-center",
-              CELL,
-            )}
-          >
-            <p className="text-[18px] font-medium tracking-[-0.02em]">
-              No hackathons match those filters.
-            </p>
-            {filtered ? (
-              <button
-                type="button"
-                onClick={reset}
-                className="inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] border-[#141414] px-5 text-[14px] font-medium transition-colors hover:bg-[#141414] hover:text-[#f4efe7]"
-              >
-                <X weight="bold" className="size-3.5" />
-                Clear filters
-              </button>
-            ) : null}
-          </div>
-        )}
+          <li className="min-w-0">
+            <BuilderHouseCard />
+          </li>
+          {/* Two columns on tablets would leave the last card alone, so it
+              hides there and comes back in the three-column row. */}
+          {COMING_SOON.map((slot, index) => (
+            <li
+              key={slot.key}
+              className={cn("min-w-0", index === 1 && "sm:hidden lg:block")}
+            >
+              <ComingSoonCard slot={slot} />
+            </li>
+          ))}
+        </ul>
       </Container>
     </PaperSection>
   );
@@ -749,8 +713,8 @@ const HUB_FAQS: HackathonFaq[] = [
 export function HackathonsPage(props: HackathonsPageProps) {
   return (
     <div className="overflow-x-clip" style={PAPER_SCOPE}>
-      <HackathonsHero {...props} />
-      <HackathonDirectory cards={props.cards} />
+      <HackathonsHero />
+      <HackathonLineup />
       <ParticipantSteps />
       <TrackRecord
         index={3}

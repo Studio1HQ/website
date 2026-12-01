@@ -6,8 +6,13 @@ import {
   CheckCircle,
 } from "@/components/internal/icons";
 import { requireCommunity } from "@/lib/internal/session";
-import { campusOverview, hackathonBreakdown } from "@/lib/internal/data";
+import {
+  campusOverview,
+  hackathonBreakdown,
+  hackathonSiteOverview,
+} from "@/lib/internal/data";
 import { baseUrl } from "@/lib/site";
+import { partnerKindLabel } from "@/lib/hackathon-partner-application";
 import { hackathonListHref } from "@/components/internal/hackathon-tabs";
 import {
   incomplete,
@@ -103,6 +108,7 @@ export default async function CommunityOverview({
     owners,
     registrations,
     campus,
+    hackathonSite,
   ] = await Promise.all([
     loadEvents(staff.community),
     loadGuestCounts(),
@@ -118,6 +124,7 @@ export default async function CommunityOverview({
     ownerChoices(),
     hackathonBreakdown(),
     campusOverview(),
+    hackathonSiteOverview(),
   ]);
 
   const header = (
@@ -167,6 +174,7 @@ export default async function CommunityOverview({
     people === null ||
     !registrations.ok ||
     !campus.ok ||
+    !hackathonSite.ok ||
     incomplete(
       events,
       guestCounts,
@@ -305,6 +313,17 @@ export default async function CommunityOverview({
         ? `${campus.overdue} waiting over 5 days`
         : "Read them and reach out",
       day: campus.overdue ? addDays(today, -5) : today,
+    });
+  }
+  // Sponsors and partners who wrote in through the Builder House site.
+  if (canEdit && hackathonSite.ok && hackathonSite.partners.fresh) {
+    const { fresh, overdue } = hackathonSite.partners;
+    attention.push({
+      key: "hackathon-partners",
+      href: "/community/partner-applications?status=new",
+      title: `${fresh} new hackathon partner ${fresh === 1 ? "application" : "applications"}`,
+      detail: overdue ? `${overdue} waiting over 5 days` : "Read them and reply",
+      day: overdue ? addDays(today, -5) : today,
     });
   }
   attention.sort((a, b) => (a.day ?? "").localeCompare(b.day ?? ""));
@@ -631,6 +650,81 @@ export default async function CommunityOverview({
                 ) : (
                   "Couldn't load the campus applications. Reload in a minute."
                 )}
+              </p>
+            )}
+          </Card>
+          <Card>
+            <CardTitle
+              action={
+                <Link
+                  href="/community/partner-applications"
+                  className="inline-flex items-center gap-1 text-[12.5px] text-[var(--i-muted)] hover:text-[var(--i-ink)]"
+                >
+                  All <ArrowRight size={12} />
+                </Link>
+              }
+            >
+              Builder House site{" "}
+              {hackathonSite.ok && hackathonSite.partners.fresh ? (
+                <span className="font-normal text-[var(--i-faint)]">
+                  {hackathonSite.partners.fresh} new
+                </span>
+              ) : null}
+            </CardTitle>
+            {hackathonSite.ok ? (
+              <>
+                <Link
+                  href="/community/waitlist"
+                  className="flex items-center justify-between gap-3 border-b border-[var(--i-line)] px-5 py-2.5 text-[13px] hover:bg-[var(--i-hover)]"
+                >
+                  <span className="font-medium">Waitlist</span>
+                  <span className="text-[var(--i-muted)]">
+                    {hackathonSite.waitlist.total} people
+                    {hackathonSite.waitlist.lastWeek
+                      ? ` · ${hackathonSite.waitlist.lastWeek} this week`
+                      : ""}
+                  </span>
+                </Link>
+                {hackathonSite.partners.latest.length ? (
+                  <ul className="divide-y divide-[var(--i-line)]">
+                    {hackathonSite.partners.latest.map((entry) => (
+                      <li key={entry.id}>
+                        <Link
+                          href={`/community/partner-applications/${entry.id}`}
+                          className="flex items-center gap-3 px-5 py-2.5 text-[13px] hover:bg-[var(--i-hover)]"
+                        >
+                          <StatusDot status={entry.status} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">
+                              {entry.org}
+                            </span>
+                            <span className="block truncate text-[12px] text-[var(--i-muted)]">
+                              {[partnerKindLabel(entry.kind), entry.name]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          </span>
+                          <span
+                            className="shrink-0 text-[12px] text-[var(--i-faint)]"
+                            suppressHydrationWarning
+                          >
+                            {relativeDate(entry.createdAt)}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="px-5 py-4 text-[13px] text-[var(--i-muted)]">
+                    Sponsors and community partners who write in on the
+                    Builder House site show up here.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="px-5 py-5 text-[13px] text-[var(--i-muted)]">
+                Couldn&apos;t load the Builder House site entries. Reload in a
+                minute.
               </p>
             )}
           </Card>

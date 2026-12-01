@@ -330,16 +330,60 @@ export const EMAIL_TEMPLATES: Partial<Record<SectionKey, EmailTemplate[]>> = {
     },
     CUSTOM,
   ],
+  // Builder House waitlist (/api/hackathons/waitlist): one email when registrations open.
+  waitlist: [
+    {
+      key: "registrations-open",
+      label: "Registrations are open",
+      group: "Move forward",
+      subject: "Registrations are open for {program}",
+      body: `Hi {first_name},\n\nGood news: registrations for {program} are now open. You're getting this first because you joined the waitlist.\n\nRegister here: [registration link]\n\n- When: [dates]\n- Where: [venue]\n- Register by: [closing date]\n\nSpots are limited, so register soon. If you have a question, reply to this email.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "notified",
+    },
+    CUSTOM,
+  ],
+  // Sponsors and community partners (/api/hackathons/partners).
+  partners: [
+    {
+      key: "call",
+      label: "Set up a call",
+      group: "Move forward",
+      subject: "Partnering on {program}: let's talk",
+      body: `Hi {first_name},\n\nThanks for reaching out about partnering on {program}. We'd like to hear more.\n\nCould you pick a time for a short call with our team, using the button below? We'll go through what you have in mind and how we could work together.\n\n${SIGN_OFF}`,
+      call: true,
+      status: "in_talks",
+    },
+    {
+      key: "more-info",
+      label: "Need more details",
+      group: "Follow up",
+      subject: "A few questions about partnering on {program}",
+      body: `Hi {first_name},\n\nThanks for reaching out about partnering on {program}. Before we go further, could you tell us a little more?\n\n- [your question]\n\nReply to this email and we'll pick it up from there.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "contacted",
+    },
+    {
+      key: "decline",
+      label: "Not this time",
+      group: "Close out",
+      subject: "Partnering on {program}",
+      body: `Hi {first_name},\n\nThanks for reaching out about partnering on {program}. We can't take it forward this time: [the reason, e.g. the sponsor slots are full].\n\nWe run events regularly, and we'd be glad to hear from you again for the next one.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "declined",
+    },
+    CUSTOM,
+  ],
 };
 
 /** The forms that send an automatic confirmation when someone submits. */
-export type FormKey = "jobs" | "hackathons" | "cohort" | "campus";
+export type FormKey = "jobs" | "hackathons" | "cohort" | "campus" | "waitlist" | "partners";
 
 /** `sent_by` in internal_email_log for emails nobody sent by hand. */
 export const AUTOMATIC_SENDER = "automatic";
 
 /** One light "while you wait" line per form: applicants, not clients. */
-const WHILE_YOU_WAIT: Record<FormKey, string> = {
+const WHILE_YOU_WAIT: Record<"jobs" | "cohort" | "hackathons" | "campus", string> = {
   jobs: `While you wait, have a read of [our blog](${baseUrl}/blog), or see our other [open roles](${baseUrl}/careers).`,
   cohort: `While you wait, have a read of [our blog](${baseUrl}/blog), or pick up an issue in [our open-source projects](${baseUrl}/oss).`,
   hackathons: `While you wait, you could warm up on [our open-source projects](${baseUrl}/oss).`,
@@ -369,6 +413,16 @@ export const CONFIRMATION_EMAILS: Record<FormKey, { subject: string; body: strin
     // this goes out before anyone has checked the address or the entry.
     body: `Hi {first_name},\n\nThanks for applying to Studio1 Across the Campus. Our community team reads every application and will be in touch soon to learn more.\n\nGood to know: we usually support events with people and resources, like talks, mentors, swag, promotion and introductions to devtool teams. Financial support is something we can offer only now and then.\n\n${WHILE_YOU_WAIT.campus}\n\nIf you have a question before then, reply to this email.\n\nThe Studio1 team`,
   },
+  // {program} is the event's name from the site's own list (lib/hackathon-forms.ts),
+  // never text the person typed.
+  waitlist: {
+    subject: "You're on the {program} waitlist",
+    body: `Hi {first_name},\n\nThanks for joining the {program} waitlist. Registrations aren't open yet. We'll email you the moment they open, along with the dates and venue.\n\nThere's nothing else you need to do for now.\n\nThe Studio1 team`,
+  },
+  partners: {
+    subject: "Thanks for reaching out about {program}",
+    body: `Hi {first_name},\n\nThanks for getting in touch about partnering on {program}. We've got your note, and someone from the Studio1 team will reply within a few working days.\n\nIf there's anything you'd like to add, just reply to this email.\n\nThe Studio1 team`,
+  },
 };
 
 export type EmailVars = { first_name: string; program: string; sender: string };
@@ -379,6 +433,8 @@ export const SAMPLE_VARS: Record<FormKey, { first_name: string; program: string 
   cohort: { first_name: "Priya", program: "DevRel Cohort 01" },
   hackathons: { first_name: "Priya", program: "the Studio1 Hackathon" },
   campus: { first_name: "Priya", program: "GDG on Campus JU" },
+  waitlist: { first_name: "Priya", program: "Builder House 2027" },
+  partners: { first_name: "Priya", program: "Builder House 2027" },
 };
 
 /** A pipeline's emails as the templates page lists them: the automatic confirmation first. */
@@ -444,6 +500,8 @@ export function unfilledParts(text: string) {
 export function reasonFor(form: string, program: string) {
   // Fixed wording: a campus entry's program is text the applicant typed.
   if (form === "campus") return "You're getting this because you applied to Studio1 Across the Campus.";
+  if (form === "waitlist") return "You're getting this because you joined the Studio1 hackathon waitlist.";
+  if (form === "partners") return "You're getting this because you reached out to Studio1 about partnering on a hackathon.";
   return `You're getting this because you ${form === "hackathons" ? "registered for" : "applied for"} ${program} at Studio1.`;
 }
 

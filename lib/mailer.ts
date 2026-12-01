@@ -19,9 +19,15 @@ import "server-only";
  */
 
 /** The program an email is about; each can send from its own domain. */
-export type MailStream = "jobs" | "hackathons" | "cohort" | "campus";
+export type MailStream = "jobs" | "hackathons" | "cohort" | "campus" | "waitlist" | "partners";
 
 const DEFAULT_FROM = "Studio1 <contact@studio1hq.com>";
+
+const HACKATHONS_STREAM = {
+  env: "EMAIL_FROM_HACKATHONS",
+  from: "Studio1 Hackathons <team@hackathons.studio1hq.com>",
+  replyTo: "contact@studio1hq.com",
+};
 
 const STREAMS: Record<MailStream, { env: string; from?: string; replyTo: string }> = {
   jobs: {
@@ -29,11 +35,10 @@ const STREAMS: Record<MailStream, { env: string; from?: string; replyTo: string 
     from: "Studio1 Careers <team@careers.studio1hq.com>",
     replyTo: "careers@studio1hq.com",
   },
-  hackathons: {
-    env: "EMAIL_FROM_HACKATHONS",
-    from: "Studio1 Hackathons <team@hackathons.studio1hq.com>",
-    replyTo: "contact@studio1hq.com",
-  },
+  hackathons: HACKATHONS_STREAM,
+  // The hackathon site's waitlist and partner forms send from the hackathons domain.
+  waitlist: HACKATHONS_STREAM,
+  partners: HACKATHONS_STREAM,
   // No subdomain of its own (the Resend plan holds 3 domains): sends from
   // studio1hq.com.
   cohort: { env: "EMAIL_FROM_COHORT", replyTo: "contact@studio1hq.com" },
