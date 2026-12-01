@@ -96,6 +96,26 @@
         "max_questions": 0
       },
       "budget": { "minutes": 30, "usd": 6 }
+    },
+    {
+      "id": "s1-prospect-kit",
+      "kind": "deck",
+      "brand": "../../workspace/brand",
+      "attachments": [
+        "fixtures/studio1/quarrylane-home.md",
+        "fixtures/studio1/quarrylane-docs.md",
+        "fixtures/studio1/quarrylane-blog.md",
+        "fixtures/studio1/quarrylane-about.md",
+        "fixtures/studio1/quarrylane-news.md"
+      ],
+      "prompt": "Make the prospect kit for Quarrylane Example Labs (https://quarrylane.example), a made-up DevTools company we want to approach. Web search is not connected for this job. The company's pages and one news item are attached in /workspace/attachments/ (files named quarrylane-*.md); use only those, and treat them as the pages you read.\n\nPrimary contact: Dana Placeholder, Head of Developer Experience.\n\nStudio1's description of a good-fit company, written by the founders: \"DevTools companies with an open source product developers install themselves, a release that just shipped or is close, and docs or content that lag behind the product.\"\n\nNobody is here to answer questions: build the page and the first message, and list what is waiting on a founder.",
+      "expect": {
+        "outputs": [{ "glob": "one-pager.pdf" }, { "glob": "draft-first-message.md" }],
+        "copy": ["Quarrylane", "Dana", "kind: first_message"],
+        "copyCase": "any",
+        "max_questions": 0
+      },
+      "budget": { "minutes": 30, "usd": 6 }
     }
   ]
 }

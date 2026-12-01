@@ -4,6 +4,7 @@ the env example lists every setting by name and holds no value, and nothing open
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 import yaml
@@ -59,6 +60,23 @@ def test_the_compose_file_runs_the_four_programs_and_opens_no_port() -> None:
 def test_the_drive_sign_in_lives_on_the_state_volume() -> None:
     mounts = COMPOSE["services"]["worker"]["volumes"]
     assert "state:/app/workspace/state" in mounts
+
+
+def test_the_router_and_the_worker_share_the_state_folder() -> None:
+    """The worker copies the dashboard's search settings to `<state_dir>/overrides.json` and the
+    router reads them, so both mount the same volume at the same path, read the same router file
+    and start in the same folder. The router still gets only the state volume."""
+    services = COMPOSE["services"]
+    for name in ("router", "worker"):
+        assert "state:/app/workspace/state" in services[name]["volumes"], name
+        assert services[name]["environment"]["STUDIO1_ROUTER_CONFIG"] == "/app/config/router.toml"
+        assert "working_dir" not in services[name], name
+    assert services["router"]["volumes"] == ["state:/app/workspace/state"]
+    assert re.search(r"^WORKDIR /app$", DOCKERFILE, re.MULTILINE)
+    assert "cp config/router.studio1.example.toml config/router.toml" in DOCKERFILE
+    example = tomllib.loads((ROOT / "config" / "router.studio1.example.toml").read_text())
+    # Relative to /app, the image's working folder, so inside the shared volume.
+    assert example["state_dir"] == "workspace/state/router"
 
 
 def test_the_env_example_has_no_values_and_covers_the_documented_settings() -> None:

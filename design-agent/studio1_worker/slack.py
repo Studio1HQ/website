@@ -2,12 +2,16 @@
 
 For every event the worker finishes or fails, wherever it was started:
 
-- the first time a lead comes up, a parent message: the company, how it reached us and a link to
-  the lead's dashboard page. The parent carries Slack message metadata with the org id, so the
-  Slack app (`slack_app.py`) can tell a lead thread from any other thread without this machine's
-  files;
+- the first time a company comes up, a parent message: the company, how it reached us (or that it
+  is an Outreach prospect) and a link to its dashboard page. The parent carries Slack message
+  metadata with the org id, so the Slack app (`slack_app.py`) can tell a lead thread from any
+  other thread without this machine's files;
 - a reply in that thread: the event's plain name and the three lists (Done, Waiting on a
   founder, Next), or the short failure reason.
+
+A lead's links go to its Inbound page, a prospect's (a prospect kit or a signal check) to its
+Outreach page. `post_message` posts one message at the top of the channel instead, for the
+Monday pipeline review (`posts.py`).
 
 The report body is never posted: prices are founders-only and a report can quote them. Amounts in
 list items are hidden as well, for the same reason.
@@ -44,7 +48,7 @@ import httpx
 
 from design_agent.surfaces.slack.client import SlackClient, SlackError
 from studio1_worker.drive import _read_json, _write_private
-from studio1_worker.events import HEADINGS, EventKind, plain_text
+from studio1_worker.events import HEADINGS, PROSPECT_KINDS, EventKind, plain_text
 from studio1_worker.queue import QueuedEvent
 from studio1_worker.runners import REPO_ROOT
 
@@ -84,6 +88,8 @@ KIND_WORDS: Mapping[EventKind, str] = {
     EventKind.ASK: "Asked the agent",
     EventKind.FOLLOW_UP_DUE: "Follow-up was due",
     EventKind.REFRESH_PROFILE: "Looked the company up again",
+    EventKind.PROSPECT_KIT: "Prospect kit",
+    EventKind.SIGNAL_CHECK: "Checked for signals",
 }
 _HOW_IT_CAME = {
     "inbound_call": "Booked a call",
@@ -185,6 +191,20 @@ def lead_link(base: str, org_id: str) -> str:
     return f"{base}/inbound/{org_id}"
 
 
+def company_link(base: str, event: QueuedEvent) -> tuple[str, str]:
+    """The dashboard page for the event's company and the link's words: the Outreach page for
+    a prospect's event, the Inbound page for a lead's."""
+    if event.kind in PROSPECT_KINDS:
+        if not _UUID.fullmatch(event.org_id):
+            raise ValueError("an org id is a UUID")
+        return f"{base}/outreach/{event.org_id}", "Open the company page"
+    return lead_link(base, event.org_id), "Open the lead page"
+
+
+#: The dashboard page the Monday pipeline review links to.
+GTM_PATH = "/gtm"
+
+
 def lead_metadata(org_id: str) -> dict[str, Any]:
     return {"event_type": LEAD_EVENT_TYPE, "event_payload": {"org_id": org_id}}
 
@@ -264,6 +284,10 @@ class ThreadBook:
 
 #: Reads an org's source from the database (for the parent message). May raise.
 SourceOf = Callable[[str], str | None]
+
+
+class SlackOff(RuntimeError):
+    """Posting is off: the channel is not one the worker may post in."""
 
 
 class LeadPoster:
@@ -363,10 +387,10 @@ class LeadPoster:
         try:
             if not self.check():
                 return
-            link = lead_link(self.settings.dashboard, event.org_id)
-            blocks = [*blocks, section(f"<{link}|Open the lead page>")]
+            link, words = company_link(self.settings.dashboard, event)
+            blocks = [*blocks, section(f"<{link}|{words}>")]
             parent = self.book.get(event.org_id, self.settings.channel)
-            parent_blocks = None if parent else self._parent_blocks(event, link)
+            parent_blocks = None if parent else self._parent_blocks(event, link, words)
 
             async def work(client: SlackClient) -> None:
                 await self._send(client, event, parent, parent_blocks, blocks, fallback)
@@ -430,13 +454,36 @@ class LeadPoster:
                 self.book.forget(event.org_id)
             raise
 
-    def _parent_blocks(self, event: QueuedEvent, link: str) -> list[dict[str, Any]]:
+    def _parent_blocks(self, event: QueuedEvent, link: str, words: str) -> list[dict[str, Any]]:
+        if event.kind in PROSPECT_KINDS:
+            name = shown(event.org_name, MAX_NAME_CHARS, amounts=True) or "Unnamed company"
+            return [
+                section(f"*{name}*\nAn Outreach prospect: we are the ones reaching out"),
+                section(f"<{link}|{words}>"),
+            ]
         name = shown(event.org_name, MAX_NAME_CHARS, amounts=True) or "Unnamed lead"
         how = _HOW_IT_CAME.get(event.text("source") or "") or self._how_from_database(event)
         return [
             section(f"*{name}*\nHow it reached us: {how}"),
-            section(f"<{link}|Open the lead page>"),
+            section(f"<{link}|{words}>"),
         ]
+
+    # -- a message of its own in the channel (the Monday pipeline review) --
+
+    def post_message(self, blocks: list[dict[str, Any]], fallback: str) -> None:
+        """Post one message at the top of the leads channel, not in a thread. Unlike the event
+        posts it raises (SlackError, TimeoutError and the like), so the caller can record why a
+        post failed. Off (the channel check failed) raises `SlackOff`."""
+        if not self.check():
+            raise SlackOff("the leads channel did not pass its check")
+
+        async def work(client: SlackClient) -> None:
+            await client.call(
+                "chat.postMessage",
+                {**_quiet(self.settings.channel), "text": fallback, "blocks": blocks},
+            )
+
+        self._run(work)
 
     def _how_from_database(self, event: QueuedEvent) -> str:
         if self._source_of is not None:

@@ -25,6 +25,11 @@ The website's lint, type check, formatter and Vercel build all skip this folder.
 | LinkedIn carousel skill | `skills/studio1-linkedin-carousel/` | A blog post or public case study as a 1080x1350 PDF carousel with a caption and first comment |
 | Social card skill | `skills/studio1-social-card/` | One-message cards (announcement, quote, number, hiring, event) in the link preview, feed, X header and LinkedIn cover sizes from one page |
 | Lead events | `studio1_worker/` | Turns a lead event (created, call notes, founder answers, a free-form ask and so on) into one agent turn on that lead's own thread |
+| Outreach prospects | `studio1_worker/serve.py`, `studio1_worker/signals.py` | A prospect kit (a one-pager and a first message) and a daily check of watched prospects for a reason to talk now |
+| Drafts | `studio1_worker/drafts.py` | A message the agent writes for someone outside is a draft file, which becomes a draft a founder approves on the dashboard. Nothing is sent |
+| Fit | `studio1_worker/enrich.py` | Every lookup also writes the company's fit (strong, good, weak, unclear) and its reasons to `agent_fit` |
+| Monday review | `studio1_worker/posts.py` | Posts the pipeline review the dashboard prepares to the private `#leads` channel |
+| Search settings | `studio1_worker/overrides.py` | Copies the founders' search settings from the dashboard to a file the router reads |
 | Enrichment | `studio1_worker/enrich.py` | Looks a new lead's company up and writes a short profile and a fit line to the lead before the agent starts, with no model, and again on "Look the company up again" |
 | Spend log and caps | `studio1_worker/usage.py`, `studio1_worker/agent_cli.py` | What each run spent on models and search goes to the dashboard's `agent_usage` table, and the dollar caps are checked before a run |
 | Edits in Google Slides | `studio1_worker/handback.py` | A deck a founder edited in Google Slides is read back before the next run, and the agent keeps their words |
@@ -167,13 +172,15 @@ notes, and the daily cap counts asks like any event.
 ### A follow-up that came due
 
 When a founder queues "Proposal sent" on the dashboard, they set a follow-up date. The event's
-payload carries it as `follow_up_on`, and the agent is told the date so the nudge draft names it.
+payload carries it as `follow_up_on`. The agent notes the date and writes no message then: a
+follow-up is drafted on that date if no reply has come.
 A daily job on the website queues `follow_up_due` (payload `due_on`) for each inbound lead still at
 Proposal whose date has come, and clears the date so it fires once. A reply, Won or Lost clears it
 too.
 
-For `follow_up_due` the agent drafts a short follow-up as plain text for a founder to send, on the
-lead's own thread. It sends nothing. It changes no stage, it is allowed only at Proposal, it counts
+For `follow_up_due` the agent drafts a short follow-up for a founder to send, on the lead's own
+thread, in a draft file (see "Drafts" below); its report says in one line that a draft is
+waiting. It sends nothing. It changes no stage, it is allowed only at Proposal, it counts
 toward the daily cap and the dollar caps like any run, and it is never a button (a failed one can
 be tried again). Both dates count only when written exactly `YYYY-MM-DD` as a real date; anything
 else is ignored, and each is read only on its own event.
@@ -196,6 +203,180 @@ count toward the daily cap and no dollar cap refuses it, but its search calls ar
 and it has its own limit: a fourth lookup for the same lead in one UTC day is refused, before
 anything is looked up, with `this company was already looked up 3 times today` (see "Spend and
 caps").
+
+## Outreach prospects
+
+The agent also works on Outreach prospects: companies Studio1 goes after, not ones that came to
+us. A prospect is a row of `outreach_orgs` whose `kind` is `client`, whose `source` is not
+`inbound_call` or `inbound_email`, and that has no `client_id`. The agent prepares; a person
+sends. Nothing here sends mail or posts anywhere outside the private `#leads` channel.
+
+Which events fit which company: every older event kind is for inbound leads only, and
+`prospect_kit` and `signal_check` are for prospects only, at stage Lead, Contacted, Replied or Not
+now. The website refuses to queue the wrong one, and the worker checks again when it claims an
+event: it reads the company's row first and fails the event with `this event is not for this kind
+of company`. That refusal ran nothing, so it does not count toward the daily cap. For a lead's
+event, a row that cannot be read lets the event go ahead, as before; for a prospect's event it
+fails the event with the reason.
+
+The worker still cannot change a prospect's row or read its contacts. What it learns about a
+prospect goes to `agent_fit`, `agent_signals`, `agent_drafts` and `agent_files`. These come with
+the migration `20261201100000_agent_gtm.sql` in the website's `supabase/migrations`. Until it
+runs, leads work as before: a missing table is one log line that names the migration, the fit and
+the Monday review are left out, and a draft is stored as an ordinary file on the lead instead.
+
+### Prospect kit
+
+`prospect_kit` comes from the Outreach company page ("Make a prospect kit"). Its payload may carry
+`ask` (what to focus on, up to 2,000 characters), `asker` (`founder` or `team`, set by the
+website), and `contact_name` and `contact_role`, so the first message can be addressed: the
+worker cannot read a prospect's contacts.
+
+It is a full agent run on the company's own thread (`lead-<slug>`, named like a lead's, so the
+thread carries on if the prospect later books a call). It counts toward the runs-per-day limit and
+both dollar limits, exactly like a lead's run. The agent uses the `studio1-prospect-kit` skill and
+delivers `one-pager.pdf` with its source, and a first message in `draft-first-message.md`. A file
+whose name starts with `one-pager` and ends `.pdf` is stored with kind `one_pager`. The founders'
+fit profile goes in the prompt as their own words, after the house rules. An ask from anyone but
+a founder gets the no-prices rule, as on a lead. It changes no stage, and the report ends with the
+three lists.
+
+### Drafts
+
+A message the agent writes for someone outside Studio1 goes in a draft file in the run's folder,
+`out/<thread>/draft-<slug>.md`, never in its report:
+
+```text
+kind: follow_up
+channel: email
+subject: Following up on the proposal
+---
+Hi Priya,
+...
+```
+
+After each event, each new or changed draft file becomes one row in `agent_drafts`, for a founder
+to approve, edit or drop on the dashboard. It is not also stored as a file. The rules:
+
+- Header lines run until the first line that is exactly `---`. `kind` is first_message,
+  follow_up or reply (anything else is other), `channel` is email, linkedin or x (anything else
+  is email), and `subject` is one line of up to 200 characters, empty for LinkedIn and X. If the
+  lines before `---` are not all such headers, or there is no `---` line, the whole file is the
+  message, so a wrong header never loses a draft.
+- The message is plain text with its line breaks, cleaned like the rest of the worker's text and
+  cut to 6,000 characters.
+- At most 5 drafts a run. A sixth, a file over 32 KB (more than 6,000 characters in any
+  script), or one with no message is stored as an ordinary file on the company instead, with a
+  log line, so nothing a run wrote disappears.
+- The same new-or-changed note the uploads keep (`workspace/state/queue/manifests/`) means an
+  unchanged draft adds no row on a later event, and the table's own key means a retried event adds
+  no second row. If a retried event rewrote the file, the text this event saved is kept and the
+  new text is saved as a new draft with the next event (one log line). A draft the database
+  refused is tried again after the next event.
+- A changed file under the same name makes a new draft. The website puts the older waiting draft
+  of the same company and name aside.
+
+The events that end with a draft are `call_notes_added` (the follow-up mail after the call),
+`follow_up_due` (a follow-up), `reply_received` (a reply), `prospect_kit` (a first message) and an
+`ask` that asks for a message. `proposal_sent` writes no message: it notes the follow-up date, and
+the follow-up is drafted on that date if no reply has come. Their report says in one
+line that a draft is waiting. LinkedIn and X drafts are only text for a person to paste.
+
+### Fit
+
+Every lookup writes the company's row in `agent_fit`: a new lead's first lookup, "Look the company
+up again", and every signal check. The level is the fixed rule in "Enrichment" (`fit_of`), in the
+table's words (strong, good, weak, unclear), with up to 8 short reasons. The founders' fit profile
+never changes it. A lookup that failed and found nothing writes nothing. `facts` keeps the headline
+repository's stars, the day they were counted and a short hash of the repository's name (so an
+account name that could be a person's is never kept). A failed write is one log line: it never
+fails the event it rides on.
+
+### Signal checks
+
+`signal_check` comes from the website's daily job (`cron:signals`, for watched prospects) or from
+"Check for signals now" on the Outreach company page. It starts no agent run. In order, the worker:
+
+1. Refuses it when the company is not a prospect (`this event is not for this kind of company`),
+   is no longer watched (`this company is not on the watch list`), was already checked 2 times
+   today in India time, this one included and refused ones left out (`this company was already
+   checked 2 times today`), or the month's dollar limit is reached (`spend cap reached for this
+   month`, or `spend could not be checked, so the run did not start` when it cannot be read).
+   With `serve --no-enrich` it is refused with `looking the company up is switched off on the
+   worker`.
+2. Looks the company up again (the enrichment step) and writes its fit.
+3. Compares the headline repository's stars with the count kept at least 14 days ago for the same
+   repository. Up 10% or more, and by at least 50 stars, is a GitHub signal, strong at 25% or more:
+   "GitHub stars up 18% in 30 days (4.1K to 4.8K)". One a month at most. A count is kept until a
+   signal check has compared it at 14 days or more, so a lookup in between never resets it.
+4. Makes one news search through the search router, then one call to the small model the mail
+   sorter uses (the `STUDIO1_SORTER_*` settings). The results are outside text, fenced like mail.
+   The model may name at most three results by number, each with a kind (funding, launch or
+   other) and one line; anything but that exact JSON means no findings. A signal's link is always
+   the URL of the result it names, never a link the model wrote, and only https results count.
+   Funding and launch are strong. With no search provider on, the news is not checked and the model
+   is not called.
+5. Saves each signal, leaving out ones already on file: the same company, kind and link without
+   its query string, or the same month for GitHub.
+6. Finishes with one line ("Found 2 new signals for Acme." or "Nothing new for Acme.") and one
+   Done item, and records the small model's call and each search provider's calls in
+   `agent_usage`. The model's dollars are left blank: its client does not report tokens.
+
+It is outside the runs-per-day limit and the per-lead dollar limit, and inside the monthly one. A
+check that found nothing new, or that was refused, is not posted to Slack. The blog-gone-quiet signal is not built (see
+"Not built yet").
+
+### Settings the founders control
+
+Three more `agent_settings` rows (a missing row reads as the default):
+
+| Setting | Default | What the worker does with it |
+| --- | --- | --- |
+| `watch` | `{"enabled": false, "per_day": 5, "every_days": 7}` | Nothing: the website's daily job reads it to queue signal checks |
+| `fit_profile` | `{"text": ""}` | The founders' words for a good-fit company, cleaned like a house rule (one line, no control characters, up to 600 characters), given to a prospect kit as Studio1's own words |
+| `search` | `{}` | Copied to the router's overrides file, below |
+
+### The router's overrides file
+
+The router has no database access. At most once a minute the worker reads the `search` setting,
+cleans it, and when it differs from what the file holds, writes it whole (a temporary file, then a
+rename) to `overrides.json` in the router's `state_dir`: `workspace/state/router/overrides.json`
+by default, beside the usage log, so run both from this folder or share that folder. The file is
+the same JSON object as the setting:
+
+```json
+{"order": {"web_search": ["brightdata", "olostep"]}, "monthly_caps": {"olostep": 1000, "scrapegraph": null}, "off": ["scrapegraph"]}
+```
+
+The worker keeps only the tools `web_search`, `read_page` and `extract_fields`, the providers
+`olostep`, `brightdata`, `scrapegraph` and `github`, and caps that are whole numbers from 0 to
+100,000 or null, and drops everything else. An empty setting writes nothing until there is a file
+to clear. The router cleans the file again and applies it only within its own config: it can
+reorder, cap and switch off the providers its file lists, never add one or change a key, a URL or a
+timeout.
+
+### Why it closed
+
+For `won` and `lost` the agent starts its report with a line that reads exactly `Why it closed`,
+then two to four plain lines from what is on the thread, or `Not known`. The dashboard's Reports
+page reads that part out of the report.
+
+### Try them by hand
+
+```bash
+uv run python -m studio1_worker prospect-kit --company "Acme Cloud" --url https://acme.example \
+  --contact-name Priya --contact-role CTO --ask "Lead with launch work" --dry-run
+uv run python -m studio1_worker signal-check --company "Acme Cloud" --url https://acme.example --dry-run
+uv run python -m studio1_worker signal-check --company "Acme Cloud" --url https://acme.example
+```
+
+`prospect-kit --dry-run` prints the thread and the full prompt (with the house rules and the fit
+profile when the `STUDIO1_SUPABASE_*` settings are set) and calls nothing. Without `--dry-run` it
+runs the agent like the other lead commands, and its draft stays a file in `workspace/out/`.
+`signal-check --dry-run` prints which providers would be tried and the small model's rules, and
+calls nothing. Without it, it makes the lookup, one search and one model call, which cost money,
+prints the fit, the stars and the news it found, and saves nothing. The GitHub signal needs a count
+kept 14 days earlier, which only `serve` has.
 
 ## Inbox sorter
 
@@ -345,7 +526,9 @@ uv run python -m studio1_worker serve --once                # one tick, then exi
 uv run python -m studio1_worker serve --poll-seconds 30 --runner api
 ```
 
-Each tick sorts all waiting mail first (cheap), then claims and runs at most one event (costly),
+Each tick sorts all waiting mail first (cheap), then does two small jobs on their own clocks (the
+router's overrides file, at most once a minute, and the Monday review, at most every five
+minutes; see "Outreach prospects" and "Slack"), then claims and runs at most one event (costly),
 then sleeps. Events run one at a time. On SIGINT or SIGTERM the worker stops after the current
 event. An event that fails is marked failed with a short message and the loop carries on. Every
 action logs one line with ids, never content.
@@ -357,7 +540,8 @@ The sorter labels mail and wipes the stored body. It creates a lead only when th
 mail can never update a lead that exists. Any doubt, or any error, holds the mail for a person.
 
 After each event the worker uploads the files in `workspace/out/<thread>/` that are new or changed
-since the last event on that thread, including each PowerPoint. A note of what was sent is kept in
+since the last event on that thread, including each PowerPoint. Draft files (`draft-*.md`) become
+drafts for a founder instead (see "Drafts"). A note of what was sent is kept in
 `workspace/state/queue/manifests/`. Links, folders and files over 100 MiB are skipped. The API
 runner has no local files, so it uploads none.
 
@@ -393,10 +577,11 @@ every run:
 
 | Limit | What happens | The event's error |
 | --- | --- | --- |
-| `events_per_lead_per_day` (default 6) | More events than this claimed for one lead since UTC midnight. Events refused by a cap or by the follow-up stage check do not count, nor does "Look the company up again" | `daily cap reached for this lead` |
+| `events_per_lead_per_day` (default 6) | More events than this claimed for one lead since UTC midnight. Events refused by a cap, by the follow-up stage check or because the event is not for that kind of company do not count, nor do "Look the company up again" and signal checks. A prospect kit counts like any run | `daily cap reached for this lead` |
 | `usd_per_lead` | The lead's known spend, all time, has reached it | `spend cap reached for this lead` |
 | `usd_per_month` | Known spend across all leads in this calendar month (India time) has reached it | `spend cap reached for this month` |
 | Either dollar cap, when set | Its spend could not be read: the table did not answer, or the 5,000-row bound was hit before the cap was reached | `spend could not be checked, so the run did not start` |
+| Signal checks, 2 per company per day (fixed in the code, `SIGNALS_PER_DAY`) | A third signal check claimed for the company since midnight in India, refused ones left out. Checked before anything is looked up. A signal check is outside the runs-per-day and per-lead dollar limits and inside the monthly one. If the count cannot be read, the check goes ahead | `this company was already checked 2 times today` |
 | Lookups, 3 per lead per day (fixed in the code, `LOOKUPS_PER_LEAD_PER_DAY`) | "Look the company up again" already claimed 3 times for this lead since UTC midnight, not counting ones this limit refused. Checked before any lookup is made. It runs no model, so it is outside the runs and dollar limits above (a lookup still works when a lead's spend has hit its cap). If the count cannot be read, the lookup goes ahead and a log line says so | `this company was already looked up 3 times today` |
 
 A dollar cap is a number from 1 to 10,000. Null, a missing key, true or false, text, a negative or
@@ -503,7 +688,19 @@ written for a founder, are in [docs/studio1-slack.md](docs/studio1-slack.md).
 - `serve` posts each lead's progress to its own thread in a private `#leads` channel: once the
   company, how it reached us and a link to the lead page, then after every event its name (such as
   "Follow-up was due" or "Looked the company up again") and the three lists, or the short failure
-  reason. Never the report, and amounts in the lists are hidden.
+  reason. Never the report, and amounts in the lists are hidden. An Outreach prospect's events
+  ("Prospect kit", "Checked for signals") go to its own thread the same way, with links to its
+  Outreach page (`/outreach/<id>`) instead of the Inbound one. A signal check that found nothing
+  new is not posted, and neither is one that was refused (not watched, checked twice today, the
+  month's limit and the like); a signal check that failed for any other reason is.
+- Every Monday the dashboard prepares a pipeline review (`agent_posts`) and `serve` posts it as
+  one message in `#leads` with a link to the dashboard's `/gtm` page. It cleans every line again
+  (plain text, amounts hidden, no email addresses) and caps the sizes. It takes a review with a
+  conditional update, so two workers cannot both post it, and marks it posted, or failed with a
+  short reason. A worker without Slack leaves reviews alone, so a second worker or a `serve
+  --once` run without Slack settings never cancels one. Any worker marks a review still waiting
+  two days after it was made as skipped. It looks for one between events, at most every five
+  minutes.
   It is off until `SLACK_BOT_TOKEN` and `STUDIO1_SLACK_LEADS_CHANNEL` are set, and it stays off
   for a public or shared channel. Slack trouble never fails or holds up an event.
 - `python -m studio1_worker slack` runs the template's Slack app (design asks wherever the bot is
@@ -546,6 +743,15 @@ Hosting: see [docs/studio1-hosting.md](docs/studio1-hosting.md).
 
 Bright Data's LinkedIn company record is built but switched off until one real record has been
 checked with a key, and Crunchbase is not used (its funding data is not documented either).
+
+The blog-gone-quiet signal (`blog_quiet`): finding a company's own blog and the date of its newest
+post reliably would take several page reads per check, more than a daily check should spend, so
+signal checks do not look for it.
+
+The GTM layer (prospect kits, signal checks, drafts, the fit row, the Monday review and the
+router's overrides file) is tested only against stand-ins: no real model run, search, Slack
+workspace or database, and its migration has not run anywhere yet. The router reading the
+overrides file is built separately, in `studio1_router/`.
 
 Built, but only tested against stand-ins, with no real model run, real keys, real Google sign-in,
 real Slack workspace or the live database yet: the queue reader, the enrichment's writes, the Drive

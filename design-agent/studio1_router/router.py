@@ -15,6 +15,7 @@ from typing import TypeVar
 import httpx
 
 from studio1_router.config import TOOL_CAPABILITY, ConfigFile, RouterConfig
+from studio1_router.overrides import OverridesFile
 from studio1_router.providers import ALL
 from studio1_router.providers.base import Call, Provider
 from studio1_router.usage import UsageLog, month_of
@@ -44,6 +45,7 @@ class Router:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._file = ConfigFile(config_path)
+        self._overrides = OverridesFile()
         self._env = os.environ if env is None else env
         self._providers = ALL if providers is None else providers
         self._transport = transport
@@ -51,7 +53,10 @@ class Router:
 
     @property
     def config(self) -> RouterConfig:
-        return self._file.get()
+        """The router file's settings, with the dashboard's search settings
+        (`<state_dir>/overrides.json`) on top within their limits. Both files are read again
+        when they change."""
+        return self._overrides.apply_to(self._file.get())
 
     @property
     def usage(self) -> UsageLog:
@@ -156,11 +161,18 @@ class Router:
         counts = self.usage.month_counts(now)
         config = self.config
         lines = [f"Router usage for {month_of(now)} (UTC)"]
+        if not self._overrides.get(config.state_dir).empty:
+            lines.append(
+                "  Caps and switches below include the search settings from the dashboard."
+            )
         for name in sorted({*self._providers, *(p for p, _ in counts)}):
             per_tool = {t: n for (p, t), n in counts.items() if p == name}
             total = sum(per_tool.values())
-            cap = config.provider(name).monthly_cap
+            settings = config.provider(name)
+            cap = settings.monthly_cap
             limit = f"{total} / {cap}" if cap is not None else f"{total} / no cap"
             detail = ", ".join(f"{t} {n}" for t, n in sorted(per_tool.items())) or "no calls"
+            if not settings.enabled:
+                detail += ", switched off"
             lines.append(f"  {name:<12} {limit:<14} {detail}")
         return "\n".join(lines)

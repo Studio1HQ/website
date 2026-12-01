@@ -114,3 +114,22 @@ End the reply with the three lists, in this order:
 - **Done:** what is built (document, deck if any, pages).
 - **Waiting on a founder:** every gap, as a question, and anything unconfirmed from the brief.
 - **Next:** what you will do on each answer (fill the gaps, rebuild, a nudge draft after sending).
+
+## 7. Follow-ups, nudges and replies
+
+A nudge after the proposal went out, a follow-up that came due, or a reply to the lead's mail is a
+message for someone outside, so it is a draft file in the format in
+[studio1-context's draft-files.md](../studio1-context/draft-files.md), never only text in your
+reply:
+
+- A nudge or a follow-up: `draft-follow-up.md`, `kind: follow_up`, `channel: email`, a short
+  subject that names the proposal.
+- A reply to the lead: `draft-reply.md`, `kind: reply`, `channel: email`, the subject of their
+  mail with `Re:` in front when you have it.
+- Short and plain: three to six lines, one question or one next step. When a founder set the
+  follow-up date, the nudge can name it.
+- Section 0 holds here too: a price, discount, term or date appears only as a founder typed it in
+  this thread. Do not say the proposal or any file is attached.
+
+Deliver the draft with `upload_files` and say in one line under **Waiting on a founder** that it is
+waiting.

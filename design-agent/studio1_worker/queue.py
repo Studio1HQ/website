@@ -14,14 +14,22 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from urllib.parse import quote, urlparse
 
 import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 from studio1_worker.directory import LeadRef
-from studio1_worker.events import EventKind, LeadEvent, LeadSource, lead_source, slugify
+from studio1_worker.events import (
+    PROSPECT_KINDS,
+    PROSPECT_STAGES,
+    EventKind,
+    LeadEvent,
+    LeadSource,
+    lead_source,
+    slugify,
+)
 
 _LOGGER = logging.getLogger(__name__)
 BUCKET = "agent-files"
@@ -36,6 +44,10 @@ USAGE_MAX_PAGES = 5
 MAX_PROVIDER_CHARS = 120
 MAX_ROW_USD = 100_000
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+# A draft file's name, as `drafts.is_draft_name` takes it: safe inside a PostgREST filter.
+_DRAFT_NAME = re.compile(r"draft-[A-Za-z0-9][A-Za-z0-9_.-]{0,120}\.md")
+_DRAFT_KINDS = ("first_message", "follow_up", "reply", "other")
+_DRAFT_CHANNELS = ("email", "linkedin", "x", "other")
 _ENV_URL, _ENV_KEY, _ENV_JWT = (
     "STUDIO1_SUPABASE_URL",
     "STUDIO1_SUPABASE_APIKEY",
@@ -44,11 +56,29 @@ _ENV_URL, _ENV_KEY, _ENV_JWT = (
 
 
 class QueueError(RuntimeError):
-    """A database call failed. The message has the status and PostgREST's message, no headers."""
+    """A database call failed. The message has the status and PostgREST's message, no headers.
+    `status` and `code` are the HTTP status and PostgREST's error code, when there was an answer."""
+
+    def __init__(self, message: str, *, status: int | None = None, code: str = "") -> None:
+        super().__init__(message)
+        self.status = status
+        self.code = code
 
 
 class QueueConfigError(QueueError):
     """A setting is missing or wrong; the message names it."""
+
+
+#: PostgREST's and Postgres's answers for a table or a column the database does not have yet.
+_MISSING_CODES = frozenset({"42P01", "42703", "PGRST204", "PGRST205"})
+#: The migration that adds the GTM tables, named in the one log line when one is missing.
+GTM_MIGRATION = "20261201100000_agent_gtm.sql"
+
+
+def missing_schema(error: BaseException) -> bool:
+    """True when a call failed because a table or column is not in the database yet (its
+    migration has not run): PostgREST answers 404 for an unknown table, or names the code."""
+    return isinstance(error, QueueError) and (error.status == 404 or error.code in _MISSING_CODES)
 
 
 def _uuid(value: str) -> str:
@@ -74,6 +104,8 @@ class Supabase:
     ) -> None:
         self._secrets = [s for s in (apikey, jwt) if s]
         self._base = url.rstrip("/")
+        # Tables found missing, so each is named in the log once per process, not every call.
+        self._missing: set[str] = set()
         self._client = httpx.Client(
             headers={"apikey": apikey, "Authorization": f"Bearer {jwt}"},
             timeout=httpx.Timeout(timeout, connect=10.0),
@@ -133,23 +165,41 @@ class Supabase:
         _LOGGER.info("%s %s %s", method, path, response.status_code)
         if response.status_code >= 400 and response.status_code not in allow:
             raise QueueError(
-                f"{method} {path} failed with HTTP {response.status_code}: {self._message(response)}"
+                f"{method} {path} failed with HTTP {response.status_code}: {self._message(response)}",
+                status=response.status_code,
+                code=self._code(response),
             )
         return response
 
-    def _message(self, response: httpx.Response) -> str:
+    @staticmethod
+    def _parts(response: httpx.Response) -> tuple[str, str]:
         try:
             body = response.json()
-            text = (
-                str(body.get("message") or body.get("error") or "")
-                if isinstance(body, dict)
-                else ""
-            )
-            code = str(body.get("code") or "") if isinstance(body, dict) else ""
         except ValueError:
-            text, code = "", ""
+            return "", ""
+        if not isinstance(body, dict):
+            return "", ""
+        return str(body.get("message") or body.get("error") or ""), str(body.get("code") or "")
+
+    def _code(self, response: httpx.Response) -> str:
+        return self._scrub(self._parts(response)[1])[:20]
+
+    def _message(self, response: httpx.Response) -> str:
+        text, code = self._parts(response)
         shown = f"{text} ({code})" if code and text else text or code or "no message"
         return self._scrub(shown)[:200]
+
+    def note_missing(self, table: str, what: str) -> None:
+        """One plain log line, once per process per table, when a table is not there yet."""
+        if table in self._missing:
+            return
+        self._missing.add(table)
+        _LOGGER.warning(
+            "%s is not in the database yet, so %s. Run the migration %s to switch it on.",
+            table,
+            what,
+            GTM_MIGRATION,
+        )
 
     def _rpc(self, name: str) -> Any:
         response = self._send("POST", f"rest/v1/rpc/{name}", json={})
@@ -234,17 +284,19 @@ class Supabase:
         ignore_kinds: Sequence[str] = (),
         *,
         only_kinds: Sequence[str] = (),
+        since: datetime | None = None,
     ) -> int:
-        """Events claimed for this org since UTC midnight, not counting ones a cap refused
-        (`ignore_errors`, the exact refusal messages) or of the kinds in `ignore_kinds`. With
-        `only_kinds`, only events of those kinds count."""
+        """Events claimed for this org since UTC midnight (or since `since`), not counting ones
+        a cap refused (`ignore_errors`, the exact refusal messages) or of the kinds in
+        `ignore_kinds`. With `only_kinds`, only events of those kinds count."""
         if ignore_kinds and only_kinds:
             raise QueueError("count either without some kinds or only some kinds, not both")
         midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        start = (since or midnight).astimezone(UTC)
         params = {
             "select": "id",
             "org_id": f"eq.{_uuid(org_id)}",
-            "claimed_at": f"gte.{midnight.isoformat(timespec='seconds')}",
+            "claimed_at": f"gte.{start.isoformat(timespec='seconds')}",
             "limit": "1000",
         }
         if ignore_errors:
@@ -459,19 +511,186 @@ class Supabase:
         )
 
     def get_org_stage(self, org_id: str) -> OrgStage | None:
-        """The org's name, stage and source, or None when there is no such org."""
+        """The org's name, stage, source, kind and client link, or None when there is no such
+        org. Only columns the worker's grant has had from the start, so this works before the
+        GTM migration too."""
         rows = self._select(
             "outreach_orgs",
-            {"select": "id,name,stage,source", "id": f"eq.{_uuid(org_id)}", "limit": "1"},
+            {
+                "select": "id,name,stage,source,kind,client_id",
+                "id": f"eq.{_uuid(org_id)}",
+                "limit": "1",
+            },
         )
         if not rows:
             return None
         row = rows[0]
+        client = row.get("client_id")
         return OrgStage(
             org_id=_uuid(str(row.get("id") or "")),
             name=str(row.get("name") or ""),
             stage=str(row.get("stage") or ""),
             source=str(row.get("source") or ""),
+            kind=str(row.get("kind") or ""),
+            client_id=client if isinstance(client, str) and client else None,
+        )
+
+    def get_org_watch(self, org_id: str) -> bool:
+        """Whether a person put the org on the watch list. Only a real true is true."""
+        rows = self._select(
+            "outreach_orgs", {"select": "id,watch", "id": f"eq.{_uuid(org_id)}", "limit": "1"}
+        )
+        return bool(rows) and rows[0].get("watch") is True
+
+    # ---------- fit, signals and drafts (the GTM tables) ----------
+
+    def get_fit_facts(self, org_id: str) -> dict[str, Any] | None:
+        """The org's `agent_fit.facts`, or None when it has no fit row yet."""
+        rows = self._select(
+            "agent_fit", {"select": "org_id,facts", "org_id": f"eq.{_uuid(org_id)}", "limit": "1"}
+        )
+        if not rows:
+            return None
+        facts = rows[0].get("facts")
+        return facts if isinstance(facts, dict) else {}
+
+    def save_fit(self, org_id: str, row: FitRow, *, exists: bool) -> None:
+        """Write the org's one fit row: an update when it `exists`, else an insert (and an
+        update after all if another write got there first). Never an upsert: PostgREST's would
+        set `org_id` too, and the worker's update grant leaves it out on purpose."""
+        body = {
+            "level": row.level,
+            "reasons": list(row.reasons),
+            "facts": row.facts,
+            "checked_at": _now(),
+        }
+        if not exists:
+            response = self._send(
+                "POST",
+                "rest/v1/agent_fit",
+                json={"org_id": _uuid(org_id), **body},
+                headers={"Prefer": "return=minimal"},
+                allow=(409,),
+            )
+            if response.status_code != 409:
+                return
+        self._patch("agent_fit", {"org_id": f"eq.{_uuid(org_id)}"}, body)
+
+    def insert_signal(self, org_id: str, event_id: str, signal: SignalRow) -> bool:
+        """Add one signal. False when the same one is already on file (the table's unique key
+        on org, kind and dedupe key), so a signal found again on a later day adds nothing."""
+        response = self._send(
+            "POST",
+            "rest/v1/agent_signals",
+            json={
+                "org_id": _uuid(org_id),
+                "event_id": _uuid(event_id),
+                "kind": signal.kind,
+                "strength": signal.strength,
+                "summary": signal.summary,
+                "source_url": signal.source_url,
+                "dedupe_key": signal.dedupe_key,
+                "seen_on": signal.seen_on,
+            },
+            headers={"Prefer": "return=minimal"},
+            allow=(409,),
+        )
+        return response.status_code != 409
+
+    def insert_draft(self, org_id: str, event_id: str, name: str, draft: DraftRow) -> bool:
+        """Add one draft for a founder to approve. False when this event already added a draft
+        from the same file (the table's unique key on event and name): a retried event adds
+        nothing twice. Status and the final text are the website's to set."""
+        response = self._send(
+            "POST",
+            "rest/v1/agent_drafts",
+            json={
+                "org_id": _uuid(org_id),
+                "event_id": _uuid(event_id),
+                "name": name,
+                "kind": draft.kind,
+                "channel": draft.channel,
+                "subject": draft.subject,
+                "body": draft.body,
+            },
+            headers={"Prefer": "return=minimal"},
+            allow=(409,),
+        )
+        return response.status_code != 409
+
+    def get_draft(self, event_id: str, name: str) -> DraftRow | None:
+        """The draft this event saved from the file `name`, or None when there is none."""
+        if not _DRAFT_NAME.fullmatch(name):
+            raise QueueError("a draft name had characters a filter cannot carry")
+        rows = self._select(
+            "agent_drafts",
+            {
+                "select": "kind,channel,subject,body",
+                "event_id": f"eq.{_uuid(event_id)}",
+                "name": f"eq.{name}",
+                "limit": "1",
+            },
+        )
+        if not rows:
+            return None
+        row = rows[0]
+        kind, channel = row.get("kind"), row.get("channel")
+        return DraftRow(
+            kind=cast(DraftKind, kind if kind in _DRAFT_KINDS else "other"),
+            channel=cast(DraftChannel, channel if channel in _DRAFT_CHANNELS else "other"),
+            subject=str(row.get("subject") or ""),
+            body=str(row.get("body") or ""),
+        )
+
+    # ---------- posts the website prepared for Slack ----------
+
+    def skip_stale_posts(self, before: datetime, error: str) -> None:
+        """Mark posts still queued since before `before` as skipped: never posted late."""
+        self._patch(
+            "agent_posts",
+            {"status": "eq.queued", "created_at": f"lt.{before.astimezone(UTC).isoformat()}"},
+            {"status": "skipped", "finished_at": _now(), "error": error[:MAX_ERROR_LENGTH]},
+        )
+
+    def fail_stuck_posts(self, before: datetime, error: str) -> None:
+        """Mark posts left in `posting` since before `before` (a worker stopped mid-post) as
+        failed, so they do not sit there for ever."""
+        self._patch(
+            "agent_posts",
+            {"status": "eq.posting", "created_at": f"lt.{before.astimezone(UTC).isoformat()}"},
+            {"status": "failed", "finished_at": _now(), "error": error[:MAX_ERROR_LENGTH]},
+        )
+
+    def next_post(self) -> dict[str, Any] | None:
+        """The oldest queued post, or None."""
+        rows = self._select(
+            "agent_posts",
+            {
+                "select": "id,created_at,kind,body,status",
+                "status": "eq.queued",
+                "order": "created_at.asc",
+                "limit": "1",
+            },
+        )
+        return rows[0] if rows and _UUID.fullmatch(str(rows[0].get("id") or "")) else None
+
+    def claim_post(self, post_id: str) -> bool:
+        """queued to posting, only if it is still queued: two workers cannot both take it."""
+        response = self._send(
+            "PATCH",
+            "rest/v1/agent_posts",
+            params={"id": f"eq.{_uuid(post_id)}", "status": "eq.queued", "select": "id"},
+            json={"status": "posting"},
+            headers={"Prefer": "return=representation"},
+        )
+        rows = response.json() if response.content else []
+        return isinstance(rows, list) and bool(rows)
+
+    def finish_post(self, post_id: str, status: Literal["posted", "failed"], error: str) -> None:
+        self._patch(
+            "agent_posts",
+            {"id": f"eq.{_uuid(post_id)}", "status": "eq.posting"},
+            {"status": status, "finished_at": _now(), "error": error[:MAX_ERROR_LENGTH]},
         )
 
     def save_lead_research(
@@ -684,10 +903,62 @@ class OrgStage:
     name: str
     stage: str
     source: str
+    #: The org's `kind` ('client' for a company we sell to) and its link to a client record.
+    kind: str = ""
+    client_id: str | None = None
 
     @property
     def inbound(self) -> bool:
         return self.source in INBOUND_SOURCES
+
+    @property
+    def prospect(self) -> bool:
+        """An Outreach prospect (the shared contract): a company we sell to, that did not come
+        in by itself, and that is not a client yet."""
+        return self.kind == "client" and not self.inbound and self.client_id is None
+
+
+def fits_company(kind: EventKind, org: OrgStage) -> bool:
+    """Whether an event of this kind is for this company (the shared contract): a prospect kind
+    for a prospect at an open stage, every other kind for an inbound lead."""
+    if kind in PROSPECT_KINDS:
+        return org.prospect and org.stage in PROSPECT_STAGES
+    return org.inbound
+
+
+@dataclass(frozen=True)
+class FitRow:
+    """One `agent_fit` row: the level, short reasons and the worker's own small facts."""
+
+    level: Literal["strong", "good", "weak", "unclear"]
+    reasons: tuple[str, ...]
+    facts: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class SignalRow:
+    """One `agent_signals` row, already cleaned and capped to the table's limits."""
+
+    kind: Literal["funding", "hiring", "launch", "github", "blog_quiet", "other"]
+    strength: Literal["strong", "normal"]
+    summary: str
+    source_url: str | None
+    dedupe_key: str
+    seen_on: str
+
+
+DraftKind = Literal["first_message", "follow_up", "reply", "other"]
+DraftChannel = Literal["email", "linkedin", "x", "other"]
+
+
+@dataclass(frozen=True)
+class DraftRow:
+    """One `agent_drafts` row from a draft file, already cleaned and capped."""
+
+    kind: DraftKind
+    channel: DraftChannel
+    subject: str
+    body: str
 
 
 def lead_slug_for(name: str, org_id: str) -> str:

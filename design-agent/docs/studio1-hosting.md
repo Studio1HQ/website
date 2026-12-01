@@ -36,6 +36,32 @@ so you can stop one and keep the other.
 Never start the template's own `slack` service next to this one. Slack gives each event to one
 connection only, so the two would take turns and drop messages.
 
+## Search settings: what the dashboard changes and what stays on the server
+
+The founders can change three things about web search from the dashboard's agent settings, with no
+change on the server and no restart:
+
+- The order in which the search providers are tried for web search, page reading and picking
+  fields out of a page. Only among the providers the server's file already lists for that job.
+- A monthly limit of calls for each provider, from 0 to 100,000. 0 stops that provider.
+- Switching a provider off.
+
+The router cannot read the dashboard, so the worker copies these settings into a small file,
+`router/overrides.json`, in the state volume, shortly after a change (it looks at most once a
+minute). The router and the
+worker both mount that volume at the same place, which is how the file gets from one to the other.
+The router notices the new file by itself.
+
+Everything else stays in the router's own file, `config/router.studio1.example.toml`, which is
+built into the image as `config/router.toml`. To change it, edit that file, then rebuild as in step
+7. That covers which providers each job may use at all, a provider or a job shipped switched off,
+the Bright Data zone names, time limits, how much of a page is kept, and the price per call. The
+provider keys stay in the env file. The dashboard can never add a provider to a job, switch on
+something the file ships off, or change an address, a key, a zone or a time limit.
+
+If the settings file is missing, broken or larger than 16 KB, the router uses its own file alone
+and writes one line about it to its log.
+
 ## Steps, in order
 
 1. **Copy the folder.** Put the whole `design-agent` folder on the server (for example with
@@ -130,7 +156,13 @@ reads from outside (mail, web pages) is treated as data. The risk is still real,
 - **The worker starts and keeps stopping.** Read the last lines of `logs worker`. A message about
   the dashboard means a `STUDIO1_SUPABASE_*` value is wrong or the worker token expired.
 - **Research says no web search is connected.** The router is down or the secret in the env file
-  was changed after the containers started. Run `up -d --force-recreate`.
+  was changed after the containers started. Run `up -d --force-recreate`. It also happens when
+  every search provider is switched off or set to 0 calls on the dashboard.
+- **A search setting changed on the dashboard does nothing.** The worker copies it, so check that
+  `worker` is running, then wait a minute, or until the event in hand is done. `... logs router` shows a line that starts with
+  `search settings from the dashboard` when the copied file could not be used. To see the limits
+  in force this month, run
+  `docker compose -f deploy/studio1/compose.yaml exec router python -m studio1_router usage`.
 - **Renders fail with a permission error on the Docker socket.** `DOCKER_GID` is wrong. Set it to
   the number `stat -c %g /var/run/docker.sock` prints, then recreate the containers.
 - **Slack messages are missed or answered twice.** Something else is using the same Slack app

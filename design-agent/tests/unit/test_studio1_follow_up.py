@@ -86,7 +86,9 @@ def test_the_follow_up_prompt_asks_for_a_draft_a_founder_sends() -> None:
     prompt = prompt_for(queued("follow_up_due", due_on="2026-12-07").to_lead_event())
     assert f"Event: follow_up_due on thread {THREAD}." in prompt
     assert "no reply has come since it was sent" in prompt
-    assert "Draft a short follow-up to the lead as plain text in your reply" in prompt
+    assert "Draft a short follow-up to the lead" in prompt
+    assert "in a draft file named draft-follow-up.md with kind follow_up" in prompt
+    assert "say in one line that the draft is waiting" in prompt
     assert "for a founder to send" in prompt and "You send nothing yourself" in prompt
     assert "The follow-up was due on 2026-12-07." in prompt
     assert "Send nothing to the client" in prompt
@@ -158,7 +160,9 @@ def test_a_follow_up_still_at_proposal_runs_with_one_read_of_the_lead(tmp_path: 
     # The same read gives the source: the payload from the daily job has none.
     assert "Source: mail" in runner.calls[0][1]
     reads = [q for m, p, q, _b in fake.requests if m == "GET" and p == "rest/v1/outreach_orgs"]
-    assert reads == [{"select": "id,name,stage,source", "id": f"eq.{ORG}", "limit": "1"}]
+    assert reads == [
+        {"select": "id,name,stage,source,kind,client_id", "id": f"eq.{ORG}", "limit": "1"}
+    ]
 
 
 def test_a_follow_up_whose_stage_cannot_be_read_goes_ahead(
@@ -186,13 +190,15 @@ def test_a_follow_up_whose_stage_cannot_be_read_goes_ahead(
     assert len(runner2.calls) == 1
 
 
-def test_other_kinds_with_a_source_do_not_read_the_lead(tmp_path: Path) -> None:
+def test_other_kinds_read_the_lead_once_and_never_check_its_stage(tmp_path: Path) -> None:
     fake = FakeSupabase()
     fake.orgs = [stage_org("won")]
     fake.events = [event_row("reply_received", message="yes", source="inbound_email")]
     worker_for(fake, tmp_path).run_next_event()
     assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["status"] == "done"
-    assert "rest/v1/outreach_orgs" not in [p for m, p, _q, _b in fake.requests if m == "GET"]
+    # Read once, to check the event is for an inbound lead; only a follow-up checks the stage.
+    gets = [p for m, p, _q, _b in fake.requests if m == "GET"]
+    assert gets.count("rest/v1/outreach_orgs") == 1
 
 
 def test_the_new_kinds_post_under_the_dashboards_names(tmp_path: Path) -> None:
@@ -490,7 +496,7 @@ def test_refresh_leaves_a_lead_that_is_not_inbound_alone(tmp_path: Path) -> None
     enricher = LookupEnricher(FOUND, tmp_path)
     fake, _ = run_refresh(tmp_path, enricher, lead_org(source="outbound"))
     assert fake.calls("PATCH", "rest/v1/agent_events")[0]["error"] == (
-        "this is not an inbound lead, so nothing was changed"
+        "this event is not for this kind of company"
     )
     assert enricher.calls == [] and fake.calls("PATCH", "rest/v1/outreach_orgs") == []
 

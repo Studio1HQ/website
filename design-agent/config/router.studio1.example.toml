@@ -3,15 +3,29 @@
 # Keys come from the environment of the shell that starts the router, never from this file:
 #   OLOSTEP_API_KEY, BRIGHTDATA_API_TOKEN, SGAI_API_KEY, GITHUB_TOKEN (optional)
 # A provider with no key is skipped, not an error.
+#
+# What the founders can change on the dashboard's agent settings, with no change to this file:
+#   - the order of the providers listed below for web_search, read_page and extract_fields, but
+#     only among the ones this file lists for that tool
+#   - each provider's monthly_cap, a whole number from 0 to 100000 (0 stops that provider)
+#   - switching a provider off
+# The worker copies those settings to overrides.json in state_dir, and the router applies them on
+# top of this file. Everything else stays in this file and can only be changed on the server:
+# which providers each tool may use, disabled_tools, enabled = false, the Bright Data zones and
+# other options, timeouts, max_chars, usd_per_call and state_dir. The keys stay in the environment.
+# If overrides.json is missing, broken or larger than 16 KB, the router uses this file alone and
+# logs one line.
 
-# Usage log and caps are counted here (usage.jsonl). Already Git-ignored.
+# Usage log and caps are counted here (usage.jsonl), and the dashboard's search settings are read
+# from here (overrides.json). Already Git-ignored. The worker must use the same folder.
 state_dir = "workspace/state/router"
 
 [defaults]
 timeout = 30          # seconds per provider call
 
 # Providers are tried in the order listed. A provider is skipped when disabled, keyless, out of
-# monthly calls, or switched off for that tool in `disabled_tools`.
+# monthly calls, or switched off for that tool in `disabled_tools`. The dashboard can reorder each
+# list below except lookup_company and company_profile, but never add a provider to one.
 [tools.web_search]
 providers = ["brightdata", "olostep"]
 
@@ -31,7 +45,8 @@ providers = ["github"]
 providers = ["brightdata"]
 
 # monthly_cap counts calls in the calendar month (UTC), errors included, from the usage log.
-# Leave it out for no cap. Caps below are placeholders: set them from each plan's credits.
+# Leave it out for no cap. Caps below are placeholders: set them from each plan's credits. A cap
+# set on the dashboard replaces the one here until a founder clears it there.
 #
 # usd_per_call is optional: what one call costs on your plan, in dollars (0 to 100). The worker
 # records each run's search calls per provider on the dashboard's spend log; with a price set it

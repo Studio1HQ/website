@@ -53,9 +53,72 @@ class FakeSupabase:
         self.requests: list[tuple[str, str, dict[str, str], Any]] = []
         self.uploads: list[str] = []
         self.fail_with: tuple[int, dict[str, Any]] | None = None
+        # The GTM tables, with their unique keys.
+        self.fit: dict[str, dict[str, Any]] = {}
+        self.signals: list[dict[str, Any]] = []
+        self.drafts: list[dict[str, Any]] = []
+        self.posts: list[dict[str, Any]] = []
+        #: Tables (and the `watch` column) answered as PostgREST does before the migration ran.
+        self.missing: set[str] = set()
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
+
+    def _gtm(self, request: httpx.Request, table: str, query: dict[str, str], body: Any) -> Any:
+        method = request.method
+        conflict = httpx.Response(409, json={"code": "23505", "message": "duplicate key value"})
+        if table == "agent_fit":
+            org = query.get("org_id", "").removeprefix("eq.")
+            if method == "GET":
+                return httpx.Response(200, json=[self.fit[org]] if org in self.fit else [])
+            if method == "POST":
+                if body["org_id"] in self.fit:
+                    return conflict
+                self.fit[body["org_id"]] = dict(body)
+                return httpx.Response(201)
+            if method == "PATCH" and org in self.fit:
+                self.fit[org].update(body)
+            return httpx.Response(204)
+        if table == "agent_drafts" and method == "GET":
+            wanted = {
+                k: v.removeprefix("eq.") for k, v in query.items() if k in ("event_id", "name")
+            }
+            found = [d for d in self.drafts if all(d[k] == v for k, v in wanted.items())]
+            return httpx.Response(200, json=found[:1])
+        if table in ("agent_signals", "agent_drafts") and method == "POST":
+            rows, key = (
+                (self.signals, ("org_id", "kind", "dedupe_key"))
+                if table == "agent_signals"
+                else (self.drafts, ("event_id", "name"))
+            )
+            if any(all(row[k] == body[k] for k in key) for row in rows):
+                return conflict
+            rows.append(dict(body))
+            return httpx.Response(201)
+        if table == "agent_posts":
+            found = [p for p in self.posts if self._post_matches(p, query)]
+            if method == "GET":
+                found.sort(key=lambda p: p["created_at"])
+                return httpx.Response(200, json=found[: int(query.get("limit", 100))])
+            if method == "PATCH":
+                for post in found:
+                    post.update(body)
+                if "return=representation" in request.headers.get("prefer", ""):
+                    return httpx.Response(200, json=[{"id": p["id"]} for p in found])
+        return httpx.Response(204)
+
+    @staticmethod
+    def _post_matches(post: dict[str, Any], query: dict[str, str]) -> bool:
+        from datetime import datetime
+
+        for name in ("id", "status"):
+            if name in query and query[name] != f"eq.{post[name]}":
+                return False
+        if "created_at" in query:
+            before = datetime.fromisoformat(query["created_at"].removeprefix("lt."))
+            if not datetime.fromisoformat(post["created_at"]) < before:
+                return False
+        return True
 
     def calls(self, method: str, path: str) -> list[Any]:
         return [b for m, p, _q, b in self.requests if m == method and p == path]
@@ -70,6 +133,16 @@ class FakeSupabase:
         self.requests.append((request.method, path, query, body))
         if self.fail_with:
             return httpx.Response(self.fail_with[0], json=self.fail_with[1])
+        table = path.removeprefix("rest/v1/")
+        if table in self.missing:
+            message = f"Could not find the table 'public.{table}' in the schema cache"
+            return httpx.Response(404, json={"code": "PGRST205", "message": message})
+        if table == "outreach_orgs" and "watch" in query.get("select", ""):
+            if "watch" in self.missing:
+                message = "column outreach_orgs.watch does not exist"
+                return httpx.Response(400, json={"code": "42703", "message": message})
+        if table in ("agent_fit", "agent_signals", "agent_drafts", "agent_posts"):
+            return self._gtm(request, table, query, body)
         if path == "rest/v1/rpc/agent_claim_event":
             return httpx.Response(200, json=self.events[:1])
         if path == "rest/v1/rpc/agent_claim_mail":
@@ -409,9 +482,11 @@ def test_the_daily_cap_refuses_the_event(tmp_path: Path) -> None:
         'not.in.("daily cap reached for this lead","spend cap reached for this lead",'
         '"spend cap reached for this month","spend could not be checked, so the run did not '
         'start","the lead is no longer waiting on a reply to a proposal",'
-        '"this company was already looked up 3 times today")'
+        '"this company was already looked up 3 times today",'
+        '"this event is not for this kind of company")'
     )
-    assert count["kind"] == 'not.in.("refresh_profile")'
+    # Neither a lookup nor a signal check is a run.
+    assert count["kind"] == 'not.in.("refresh_profile","signal_check")'
     assert count["org_id"] == f"eq.{ORG}"
     assert count["claimed_at"].startswith("gte.") and "T00:00:00" in count["claimed_at"]
 
@@ -1152,8 +1227,8 @@ def test_the_websites_sources_reach_the_prompt(
     runner = FakeRunner(tmp_path / "out")
     worker_for(fake, tmp_path, runner=runner).run_next_event()
     assert f"Source: {source}\n" in runner.calls[0][1]
-    # The payload said, so the org is not read for it.
-    assert fake.calls("GET", "rest/v1/outreach_orgs") == []
+    # The org is read once, to check the event is for an inbound lead; the payload's source wins.
+    assert len(fake.calls("GET", "rest/v1/outreach_orgs")) == 1
 
 
 @pytest.mark.parametrize(
@@ -1162,7 +1237,6 @@ def test_the_websites_sources_reach_the_prompt(
         ("inbound_call", None, "booking"),
         ("inbound_email", None, "mail"),
         ("inbound_email", "linkedin", "mail"),
-        ("outbound", None, "manual"),
     ],
 )
 def test_an_event_without_a_source_takes_the_orgs(
@@ -1175,6 +1249,20 @@ def test_an_event_without_a_source_takes_the_orgs(
     runner = FakeRunner(tmp_path / "out")
     worker_for(fake, tmp_path, runner=runner).run_next_event()
     assert f"Source: {source}\n" in runner.calls[0][1]
+
+
+def test_a_lead_event_for_a_company_that_is_not_an_inbound_lead_is_refused(
+    tmp_path: Path,
+) -> None:
+    fake = FakeSupabase()
+    fake.orgs = [{"id": ORG, "name": "Acme Cloud", "stage": "call_booked", "source": "outbound"}]
+    fake.events = [event_row("call_notes_added", notes="We talked")]
+    runner = FakeRunner(tmp_path / "out")
+    worker_for(fake, tmp_path, runner=runner).run_next_event()
+    assert runner.calls == []
+    assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["error"] == (
+        "this event is not for this kind of company"
+    )
 
 
 def test_a_failed_source_read_still_runs_the_event(tmp_path: Path) -> None:

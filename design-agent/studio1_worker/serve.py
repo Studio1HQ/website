@@ -12,26 +12,58 @@ import stat
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from studio1_router.router import Router
+from studio1_worker import posts
 from studio1_worker.agent_cli import Spend
 from studio1_worker.directory import FREE_MAIL, host_of
-from studio1_worker.enrich import Enricher, RefreshError, enrich_lead, refresh_lead
-from studio1_worker.events import NOTES_FILENAME, EventKind, house_rules_from, prompt_for
+from studio1_worker.drafts import MAX_DRAFTS_PER_RUN, is_draft_name, parse_draft
+from studio1_worker.enrich import (
+    Enricher,
+    RefreshError,
+    Target,
+    enrich_lead,
+    kept_stars,
+    refresh_lead,
+    save_fit,
+    stars_now,
+)
+from studio1_worker.events import (
+    NOTES_FILENAME,
+    PROSPECT_KINDS,
+    WRONG_COMPANY_ERROR,
+    EventKind,
+    fit_profile_from,
+    house_rules_from,
+    prompt_for,
+)
 from studio1_worker.handback import DeckEdits, HandBack
+from studio1_worker.overrides import OverridesFile, overrides_path
 from studio1_worker.queue import (
     DbDirectory,
     OrgStage,
     QueuedEvent,
     QueuedMail,
     QueueError,
+    SignalRow,
     Supabase,
+    UsageRow,
+    fits_company,
+    missing_schema,
 )
 from studio1_worker.runners import REPO_ROOT, Runner, RunnerError
+from studio1_worker.signals import (
+    NOT_WATCHED_ERROR,
+    SIGNAL_CAP_ERROR,
+    SIGNALS_PER_DAY,
+    SignalChecker,
+    report_line,
+    star_signal,
+)
 from studio1_worker.slack import LeadPoster
 from studio1_worker.sorter import (
     Mail,
@@ -45,6 +77,7 @@ from studio1_worker.sorter import (
 from studio1_worker.store import parse_report
 from studio1_worker.turn import OUT_ROOT, run_turn
 from studio1_worker.usage import (
+    KOLKATA,
     SearchCalls,
     model_row,
     month_start,
@@ -77,10 +110,23 @@ CAP_REFUSALS = (
     SPEND_UNKNOWN_ERROR,
     NOT_WAITING_ERROR,
     LOOKUP_CAP_ERROR,
+    WRONG_COMPANY_ERROR,
 )
-#: Kinds outside the runs and dollar limits (a lookup has its own, above).
-UNCAPPED_KINDS = frozenset({EventKind.REFRESH_PROFILE})
+#: Kinds outside the runs-per-day limit and the per-lead dollar limit. A lookup has its own
+#: daily limit (above) and no dollar limit; a signal check has its own (2 a day) and stays
+#: inside the monthly dollar limit.
+UNCAPPED_KINDS = frozenset({EventKind.REFRESH_PROFILE, EventKind.SIGNAL_CHECK})
 REFRESH_OFF = "looking the company up is switched off on the worker"
+#: Signal checks refused before anything was looked up: they do not count toward the 2 a day.
+SIGNAL_REFUSALS = (
+    SIGNAL_CAP_ERROR,
+    NOT_WATCHED_ERROR,
+    WRONG_COMPANY_ERROR,
+    MONTH_SPEND_ERROR,
+    SPEND_UNKNOWN_ERROR,
+    REFRESH_OFF,
+)
+SIGNALS_TABLE_MISSING = "the signals table is not in the database yet, so nothing was saved"
 
 #: Uploads an editable deck and answers with its link, or None. Given the file and a title.
 DeckLink = Callable[[Path, str], str | None]
@@ -151,6 +197,9 @@ _ADDRESS = re.compile(r"[^\s<>,;:\"'\\()\[\]@]+@[^\s<>,;:\"'\\()\[\]@]+")
 
 def file_kind(name: str) -> str:
     lower = name.lower()
+    # The prospect kit's one-page PDF: one-pager.pdf, one-pager-acme.pdf.
+    if lower.startswith("one-pager") and lower.endswith(".pdf"):
+        return "one_pager"
     if lower.endswith(".pptx"):
         return "deck_pptx"
     if lower.endswith(".pdf") and "deck" in lower:
@@ -188,13 +237,18 @@ def upload_new_files(
     state_root: Path = STATE_ROOT,
     deck_link: DeckLink | None = None,
 ) -> int:
-    """Upload what is new or changed in `out/<thread>/` since this thread's last event.
+    """Upload what is new or changed in `out/<thread>/` since this thread's last event, and
+    turn each new or changed draft file (`draft-<slug>.md`) into a draft for a founder to
+    approve instead of a file. Returns how many files and drafts were stored.
 
     With `deck_link`, a PowerPoint deck also goes to Google Drive, and the link to its editable
     copy is recorded beside the file.
 
     The manifest holds name, size and sha256 per file. An entry is written only after its file
-    is stored and recorded, so a failed upload is tried again after the next event.
+    is stored and recorded, so a failed upload is tried again after the next event. A draft's
+    entry is written once it is saved, or once it is found too big, empty or over the 5 a run,
+    so an unchanged draft from an earlier event adds nothing. Where the drafts table is not in
+    the database yet, a draft is stored as an ordinary file instead, so it is not lost.
     """
     folder = out_root / thread
     if folder.is_symlink() or not folder.is_dir():
@@ -205,7 +259,14 @@ def upload_new_files(
         manifest: dict[str, dict[str, Any]] = json.loads(manifest_path.read_text())
     except (OSError, ValueError):
         manifest = {}
+
+    def remember(name: str, size: int, digest: str) -> None:
+        manifest[name] = {"size": size, "sha256": digest}
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+
     uploaded = 0
+    drafts = 0
     for entry in sorted(root.iterdir(), key=lambda p: p.name):
         name = entry.name
         if not _FILE_NAME.fullmatch(name) or entry.is_symlink() or not entry.is_file():
@@ -221,6 +282,14 @@ def upload_new_files(
         digest = hashlib.sha256(data).hexdigest()
         if manifest.get(name) == {"size": len(data), "sha256": digest}:
             continue
+        if is_draft_name(name):
+            drafts += 1
+            outcome = _save_draft(db, event, thread, name, data, over=drafts > MAX_DRAFTS_PER_RUN)
+            if outcome == "saved":
+                uploaded += 1
+                remember(name, len(data), digest)
+            if outcome != "as_file":
+                continue
         path = f"{event.org_id}/{event.id}/{name}"
         content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
         open_url = None
@@ -229,24 +298,75 @@ def upload_new_files(
             open_url = _slides_link(deck_link, entry, title, thread)
         try:
             db.upload_file(path, data, content_type)
-            db.record_file(
-                event.org_id,
-                event.id,
-                name,
-                path,
-                content_type,
-                len(data),
-                file_kind(name),
-                open_url=open_url,
-            )
+            _record(db, event, name, path, content_type, len(data), open_url)
         except QueueError as error:
             _LOGGER.warning("file %s on %s not stored: %s", name, thread, error)
             continue
-        manifest[name] = {"size": len(data), "sha256": digest}
-        manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+        remember(name, len(data), digest)
         uploaded += 1
     return uploaded
+
+
+def _record(
+    db: Supabase,
+    event: QueuedEvent,
+    name: str,
+    path: str,
+    content_type: str,
+    size: int,
+    open_url: str | None,
+) -> None:
+    """Record a stored file. A one-pager is recorded as `other` where the database does not
+    take the `one_pager` kind yet (its migration has not run), so the file is not lost."""
+    kind = file_kind(name)
+    try:
+        db.record_file(event.org_id, event.id, name, path, content_type, size, kind, open_url)
+    except QueueError as error:
+        if kind != "one_pager" or error.code != "23514":
+            raise
+        db.note_missing("agent_files kind one_pager", "a one-pager is stored as another file")
+        db.record_file(event.org_id, event.id, name, path, content_type, size, "other", open_url)
+
+
+def _save_draft(
+    db: Supabase, event: QueuedEvent, thread: str, name: str, data: bytes, *, over: bool
+) -> str:
+    """One draft file into `agent_drafts`. "saved"; "retry" (not saved, or this event already
+    saved another text under the name, so it is tried again with the next event); or "as_file"
+    (past the 5 a run, too big to read, no message, or the drafts table is not there yet: it is
+    stored as an ordinary file on the company, so nothing a run wrote disappears)."""
+    if over:
+        _LOGGER.warning(
+            "draft %s on %s stored as a file: more than %s drafts", name, thread, MAX_DRAFTS_PER_RUN
+        )
+        return "as_file"
+    draft = parse_draft(data)
+    if draft is None:
+        _LOGGER.warning("draft %s on %s stored as a file: over 32 KB or no message", name, thread)
+        return "as_file"
+    try:
+        if db.insert_draft(event.org_id, event.id, name, draft):
+            _LOGGER.info("draft %s on %s saved", name, thread)
+            return "saved"
+        # This event saved a draft under this name already (a retried event). Only the same text
+        # counts as saved: a rewrite waits for the next event, which saves it as a new draft.
+        on_file = db.get_draft(event.id, name)
+    except QueueError as error:
+        if missing_schema(error):
+            db.note_missing("agent_drafts", "drafts are stored as files on the company instead")
+            return "as_file"
+        _LOGGER.warning("draft %s on %s not saved: %s", name, thread, error)
+        return "retry"
+    if on_file is None or (on_file.subject, on_file.body) != (draft.subject, draft.body):
+        _LOGGER.warning(
+            "draft %s on %s changed after this event saved it; the new text is saved with the "
+            "next event",
+            name,
+            thread,
+        )
+        return "retry"
+    _LOGGER.info("draft %s on %s was already saved", name, thread)
+    return "saved"
 
 
 # ---------- mail ----------
@@ -308,6 +428,10 @@ class Worker:
     deck_edits: DeckEdits | None = None
     #: Now, for the calendar month of the spend cap.
     clock: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
+    #: Where the router reads the founders' search setting; None keeps the router's state folder.
+    overrides_file: Path | None = None
+    _overrides: OverridesFile | None = field(default=None, init=False, repr=False)
+    _posts_due: datetime | None = field(default=None, init=False, repr=False)
 
     # -- mail --
 
@@ -465,11 +589,16 @@ class Worker:
             except QueueError as again:
                 _LOGGER.error("event %s: could not record the failure (%s)", event.id, again)
             self._record_usage(event, used)
-            if self.slack is not None:
+            # A refused signal check is not news: when the month's limit is reached the daily
+            # job's checks would post one failure each, some opening new threads.
+            refused_check = event.kind is EventKind.SIGNAL_CHECK and isinstance(error, _Refused)
+            if self.slack is not None and not refused_check:
                 self.slack.failed(event, message)
             return True
         self._record_usage(event, used)
-        if self.slack is not None:
+        # A signal check that found nothing new is not posted: the daily checks would fill the
+        # channel with "nothing new".
+        if self.slack is not None and not used.quiet:
             self.slack.finished(event, lists)
         return True
 
@@ -497,6 +626,7 @@ class Worker:
         it never fails the event or loses its report."""
         try:
             rows = [model_row(used.spend)] if used.model_ran else []
+            rows += used.extra
             if used.search is not None:
                 rows += search_rows(used.search.counts(), price_of(self._usage_router()))
             if not rows:
@@ -548,21 +678,20 @@ class Worker:
     # -- events --
 
     def _run(self, event: QueuedEvent, used: _RunUsage) -> dict[str, list[str]]:
-        if event.kind in UNCAPPED_KINDS:
+        # Every event's company is read first: a lead's event only for an inbound lead, a
+        # prospect's only for an Outreach prospect. The row also says how a lead came, and
+        # whether a follow-up's lead has moved on since the daily job queued it.
+        org = self._check_company(event)
+        if event.kind is EventKind.REFRESH_PROFILE:
             return self._refresh_profile(event, used)
-        # The org row is read when the payload does not say how the lead came, and for a
-        # follow-up, whose lead may have moved on since the daily job queued it.
-        org = (
-            self._read_org(event)
-            if event.payload_source is None or event.kind is EventKind.FOLLOW_UP_DUE
-            else None
-        )
+        if event.kind is EventKind.SIGNAL_CHECK:
+            return self._signal_check(event, used)
         if event.kind is EventKind.FOLLOW_UP_DUE and org is not None and org.stage != "proposal":
             raise _Refused(NOT_WAITING_ERROR)
         # Read once per event, so a change on the dashboard reaches the next event.
         settings = self.db.get_settings()
         counted = self.db.count_events_today(
-            event.org_id, CAP_REFUSALS, tuple(kind.value for kind in UNCAPPED_KINDS)
+            event.org_id, CAP_REFUSALS, tuple(sorted(kind.value for kind in UNCAPPED_KINDS))
         )
         if counted > self.daily_cap(settings):
             raise _Refused(CAP_ERROR)
@@ -570,6 +699,7 @@ class Worker:
         house_rules = house_rules_from(settings)
         if house_rules:
             _LOGGER.info("event %s: %s house rules", event.id, len(house_rules))
+        fit_profile = fit_profile_from(settings) if event.kind is EventKind.PROSPECT_KIT else ""
         lead_event = event.to_lead_event(
             org.source if org is not None and event.payload_source is None else None
         )
@@ -590,7 +720,11 @@ class Worker:
         profile = self._profile(event)
         handback = self._hand_back(thread)
         prompt = prompt_for(
-            lead_event, profile=profile, house_rules=house_rules, edited_decks=handback.decks
+            lead_event,
+            profile=profile,
+            house_rules=house_rules,
+            edited_decks=handback.decks,
+            fit_profile=fit_profile,
         )
         used.model_ran = True
         try:
@@ -647,6 +781,121 @@ class Worker:
         self.db.finish_event(event.id, result.report, lists["Done"], [], [])
         _LOGGER.info("event %s: company looked up again, %s saved", event.id, len(result.saved))
         return lists
+
+    # -- which events fit which company --
+
+    def _check_company(self, event: QueuedEvent) -> OrgStage | None:
+        """Refuse an event whose kind is not for its company (the shared contract). A prospect's
+        event needs its row: a read that fails fails the event, and no row refuses it. A lead's
+        event goes ahead when the row cannot be read, as it always has."""
+        if event.kind in PROSPECT_KINDS:
+            org = self.db.get_org_stage(event.org_id)
+            if org is None or not fits_company(event.kind, org):
+                raise _Refused(WRONG_COMPANY_ERROR)
+            return org
+        org = self._read_org(event)
+        if org is not None and not fits_company(event.kind, org):
+            raise _Refused(WRONG_COMPANY_ERROR)
+        return org
+
+    # -- signal_check --
+
+    def _signal_check(self, event: QueuedEvent, used: _RunUsage) -> dict[str, list[str]]:
+        """Look a watched prospect up for a reason to talk now (`signals.py`). No run of the
+        agent, so outside the runs-per-day and per-lead dollar limits, but inside the monthly
+        one, with its own limit of 2 a day. Its searches and its one small-model call are
+        recorded like a run's."""
+        if not self.db.get_org_watch(event.org_id):
+            raise _Refused(NOT_WATCHED_ERROR)
+        if self._signal_checks_today(event) > SIGNALS_PER_DAY:
+            raise _Refused(SIGNAL_CAP_ERROR)
+        settings = self.db.get_settings()
+        self._check_month_spend(event, settings)
+        if self.enricher is None:
+            raise _Refused(REFRESH_OFF)
+        thread = event.thread
+        used.search = self._search_calls(thread)
+        today = self.clock().astimezone(KOLKATA).date()
+        lead = event.to_lead_event()
+        target = Target(lead.company_name, lead.company_url)
+        look = SignalChecker(self.enricher, self.client).look(target, thread, today)
+        if look.model_called:
+            used.extra.append(UsageRow("model", self.sorter.model, 1, None))
+        found = list(look.news)
+        before = kept_stars(self.db, event.org_id)
+        stars = star_signal(
+            before, stars_now(look.profile, today), look.profile.headline_repo, today
+        )
+        if stars is not None:
+            found.insert(0, stars)
+        new = sum(self._save_signal(event, signal) for signal in found)
+        # Only once the signals are saved does the kept star count move on: a check that fails
+        # before this finds the same GitHub signal again next time.
+        save_fit(self.db, event.org_id, look.profile, look.fit, today, compared=True)
+        report = report_line(event.org_name, new)
+        checked = "GitHub and the news" if look.searched else "GitHub"
+        done = f"Looked the company up and checked {checked} for signals: " + (
+            f"{new} new" if new else "nothing new"
+        )
+        lists = {"Done": [done], "Waiting on a founder": [], "Next": []}
+        self.db.finish_event(event.id, report, lists["Done"], [], [])
+        used.quiet = new == 0
+        _LOGGER.info("event %s: signal check, %s found, %s new", event.id, len(found), new)
+        return lists
+
+    def _save_signal(self, event: QueuedEvent, signal: SignalRow) -> bool:
+        """Save one signal; True when it is new. The database refusing this one signal (a 4xx
+        that is not a duplicate) skips it with a log line, so the others are still saved. A
+        missing table, a refused sign-in or a server error fails the check."""
+        try:
+            return self.db.insert_signal(event.org_id, event.id, signal)
+        except QueueError as error:
+            if missing_schema(error):
+                raise _Refused(SIGNALS_TABLE_MISSING) from None
+            if error.status is None or not 400 <= error.status < 500 or error.status in (401, 403):
+                raise
+            _LOGGER.warning(
+                "event %s: a %s signal was not saved (HTTP %s %s)",
+                event.id,
+                signal.kind,
+                error.status,
+                error.code or "no code",
+            )
+            return False
+
+    def _signal_checks_today(self, event: QueuedEvent) -> int:
+        """This company's signal checks claimed since midnight in India, this one included,
+        leaving out ones that were refused. Zero when the count cannot be read, like lookups."""
+        midnight = (
+            self.clock().astimezone(KOLKATA).replace(hour=0, minute=0, second=0, microsecond=0)
+        )
+        try:
+            return self.db.count_events_today(
+                event.org_id,
+                SIGNAL_REFUSALS,
+                only_kinds=(EventKind.SIGNAL_CHECK.value,),
+                since=midnight,
+            )
+        except Exception as error:  # noqa: BLE001 - an unread count never blocks a check
+            reason = str(error) if isinstance(error, QueueError) else type(error).__name__
+            _LOGGER.warning(
+                "event %s: signal checks today not counted, going ahead (%s)", event.id, reason
+            )
+            return 0
+
+    def _check_month_spend(self, event: QueuedEvent, settings: dict[str, Any]) -> None:
+        """The monthly dollar limit only (a signal check is outside the per-lead one)."""
+        _lead_cap, month_cap = spend_caps(settings)
+        if month_cap is None:
+            return
+        try:
+            refusal = self._spend_refusal(event, None, month_cap)
+        except Exception as error:  # noqa: BLE001 - any failed read means "could not check"
+            reason = str(error) if isinstance(error, QueueError) else type(error).__name__
+            _LOGGER.warning("event %s: spend not read, check refused (%s)", event.id, reason)
+            refusal = SPEND_UNKNOWN_ERROR
+        if refusal is not None:
+            raise _Refused(refusal)
 
     def _lookups_today(self, event: QueuedEvent) -> int:
         """This lead's lookups claimed since UTC midnight, this one included, leaving out ones
@@ -707,7 +956,27 @@ class Worker:
     def tick(self, stop: threading.Event) -> None:
         self.sort_waiting_mail(stop)
         if not stop.is_set():
+            self.housekeeping()
+        if not stop.is_set():
             self.run_next_event()
+
+    def housekeeping(self) -> None:
+        """The small jobs between events, each on its own clock so the loop stays quick: the
+        router overrides file at most once a minute, the Monday post at most every five
+        minutes. Neither can fail the loop."""
+        if self._overrides is None:
+            self._overrides = OverridesFile(self._overrides_path, self.db.get_settings, self.clock)
+        self._overrides.check()
+        now = self.clock()
+        if self._posts_due is None or now >= self._posts_due:
+            self._posts_due = now + timedelta(seconds=posts.POLL_SECONDS)
+            posts.post_reviews(self.db, self.slack, now)
+
+    def _overrides_path(self) -> Path:
+        if self.overrides_file is not None:
+            return self.overrides_file
+        router = self._usage_router()
+        return overrides_path(router.config.state_dir if router is not None else None)
 
     def serve(
         self, *, once: bool, poll_seconds: float, stop: threading.Event | None = None
@@ -739,6 +1008,10 @@ class _RunUsage:
     #: True once a model run started: then the event gets a model row, spend known or not.
     model_ran: bool = False
     spend: Spend | None = None
+    #: Rows the worker's own steps add (a signal check's small-model call).
+    extra: list[UsageRow] = field(default_factory=list)
+    #: True for a finished event that is not worth a Slack post (a check with nothing new).
+    quiet: bool = False
 
 
 def make_stop_event(install: Callable[[int, Any], Any]) -> threading.Event:

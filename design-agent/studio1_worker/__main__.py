@@ -27,6 +27,7 @@ from studio1_worker.events import (
     EventKind,
     LeadEvent,
     day_of,
+    fit_profile_from,
     house_rules_from,
     plain_lines,
     prompt_for,
@@ -103,24 +104,30 @@ def _runner(name: str) -> Runner:
         raise click.ClickException(str(error)) from None
 
 
-def _house_rules() -> tuple[tuple[str, ...], str]:
-    """The founders' house rules from the dashboard, and one line saying where they came from.
+def _dashboard_settings() -> tuple[dict[str, Any], str]:
+    """The dashboard's settings rows, and one line saying where the house rules came from.
     A read of the settings rows only; no model, no provider."""
     if not Supabase.configured():
-        return (), "house rules: not read (the dashboard database settings are not set)"
+        return {}, "house rules: not read (the dashboard database settings are not set)"
     try:
-        rules = house_rules_from(Supabase.from_env().get_settings())
+        settings = Supabase.from_env().get_settings()
     except QueueError as error:
-        return (), f"house rules: not read ({error})"
-    return rules, f"house rules: {len(rules)} from the dashboard"
+        return {}, f"house rules: not read ({error})"
+    return settings, f"house rules: {len(house_rules_from(settings))} from the dashboard"
 
 
 def _execute(
     event: LeadEvent, runner_name: str, dry_run: bool, notes_text: str | None = None
 ) -> None:
     thread = thread_id_for(event)
-    rules, where = _house_rules()
-    prompt = prompt_for(event, house_rules=rules)
+    settings, where = _dashboard_settings()
+    rules = house_rules_from(settings)
+    fit_profile = fit_profile_from(settings) if event.kind is EventKind.PROSPECT_KIT else ""
+    if event.kind is EventKind.PROSPECT_KIT:
+        where += (
+            f"; fit profile: {len(fit_profile)} characters" if fit_profile else "; no fit profile"
+        )
+    prompt = prompt_for(event, house_rules=rules, fit_profile=fit_profile)
     if dry_run:
         click.echo(f"thread: {thread}")
         if notes_text is not None:
@@ -318,6 +325,53 @@ def ask(slug: str, text: str, founder: bool, runner_name: str, dry_run: bool) ->
     event = _existing(slug, EventKind.ASK, ask=text, asker=FOUNDER_ASKER if founder else "team")
     if event.ask is None:
         raise click.UsageError("--text is empty: write what you want the agent to do.")
+    _execute(event, runner_name, dry_run)
+
+
+@cli.command("prospect-kit")
+@click.option("--company", required=True, help="The prospect's company name.")
+@click.option("--url", required=True, help="The prospect's website.")
+@click.option("--contact-name", default=None, help="Who the first message is for (optional).")
+@click.option("--contact-role", default=None, help="Their role (optional).")
+@click.option(
+    "--ask",
+    "ask_text",
+    default=None,
+    help=f"What to focus on, in your own words (optional, up to {MAX_ASK_CHARS:,} characters).",
+)
+@click.option(
+    "--founder",
+    is_flag=True,
+    help="The ask is a founder's. Without it the agent leaves prices, discounts, terms and dates alone.",
+)
+@_common
+def prospect_kit(
+    company: str,
+    url: str,
+    contact_name: str | None,
+    contact_role: str | None,
+    ask_text: str | None,
+    founder: bool,
+    runner_name: str,
+    dry_run: bool,
+) -> None:
+    """A one-pager and a first message for an Outreach prospect, on the company's own thread.
+    The message is a draft file for a founder; nothing is sent."""
+    slug = slugify(company)
+    if not slug:
+        raise click.ClickException("The company name needs at least one letter or digit.")
+    if ask_text is not None and len(plain_lines(ask_text)) > MAX_ASK_CHARS:
+        raise click.UsageError(f"--ask is over {MAX_ASK_CHARS:,} characters.")
+    event = LeadEvent(
+        kind=EventKind.PROSPECT_KIT,
+        lead_slug=slug,
+        company_name=company.strip(),
+        company_url=url.strip(),
+        contact_name=(contact_name or "").strip() or None,
+        contact_role=(contact_role or "").strip() or None,
+        ask=ask_text,
+        asker=FOUNDER_ASKER if founder else "team",
+    )
     _execute(event, runner_name, dry_run)
 
 
@@ -593,6 +647,61 @@ def enrich(company: str, url: str, github: str | None, linkedin: str | None, dry
     click.echo("\n--- would be saved on a new lead (empty fields only) ---")
     for name, value in lead_fields(profile, fit, today).items():
         click.echo(f"{name}:\n{value}")
+
+
+@cli.command("signal-check")
+@click.option("--company", required=True, help="Company name.")
+@click.option("--url", required=True, help="Company website.")
+@click.option("--github", default=None, help="The company's GitHub org or owner/repo, if known.")
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    help="Print what would be called and the model's rules. Call nothing.",
+)
+def signal_check(company: str, url: str, github: str | None, dry_run: bool) -> None:
+    """Look a company up for signals the way `serve` does for a watched prospect: the lookup,
+    one news search and one small-model call. Prints what it found and saves nothing. Without
+    --dry-run it spends search credits and one model call. The GitHub signal needs a star
+    count kept from at least 14 days ago, which only `serve` has, so here it shows the count."""
+    from datetime import datetime
+
+    from studio1_worker.signals import SignalChecker, news_prompt
+    from studio1_worker.usage import KOLKATA
+
+    if github is not None and not GITHUB_REF.fullmatch(
+        github.strip().removeprefix("https://github.com/").strip("/")
+    ):
+        raise click.UsageError("--github must be an org or owner/repo, like acme or acme/core.")
+    target = Target(company.strip(), url.strip(), github)
+    today = datetime.now(KOLKATA).date()
+    try:
+        enricher = _enricher()
+        if dry_run:
+            checker = SignalChecker(enricher, _LazyClient(_sorter_settings()))
+            for line in checker.plan(target):
+                click.echo(line)
+            click.echo("--- the small model's rules ---")
+            click.echo(news_prompt(target.company, target.website, [], today).system)
+            return
+        checker = SignalChecker(enricher, _model_client(_sorter_settings()))
+        context = f"signals-{slugify(company)[:40] or 'company'}"
+        look = checker.look(target, context, today)
+    except ConfigError as error:
+        raise click.ClickException(f"Router config: {error}") from None
+    click.echo(look.fit.line())
+    if look.profile.stars is not None:
+        click.echo(f"GitHub: {look.profile.headline_repo}, {look.profile.stars:,} stars today")
+    click.echo(
+        "News: "
+        + ("searched" if look.searched else "not searched (no search provider)")
+        + (", the model answered" if look.model_called else "")
+    )
+    if not look.news:
+        click.echo("No news signals found.")
+    for signal in look.news:
+        click.echo(f"- {signal.kind} ({signal.strength}): {signal.summary}")
+        click.echo(f"  {signal.source_url}")
+    click.echo("Nothing was saved: serve saves signals for watched prospects.")
 
 
 @cli.command("serve")

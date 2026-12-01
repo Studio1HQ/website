@@ -20,13 +20,14 @@ addresses and phone numbers are removed. No person is ever looked up.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import re
 from collections.abc import Coroutine, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from studio1_router import tools
 from studio1_router.config import ConfigError
@@ -34,7 +35,14 @@ from studio1_router.providers.github import REF as GITHUB_REF
 from studio1_router.providers.github import site_host
 from studio1_router.router import AllProvidersFailed, Router
 from studio1_worker.events import plain_text
-from studio1_worker.queue import LeadResearch, QueuedEvent, Supabase
+from studio1_worker.queue import (
+    FitRow,
+    LeadResearch,
+    QueuedEvent,
+    QueueError,
+    Supabase,
+    missing_schema,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -364,6 +372,144 @@ def fit_of(profile: Profile, today: date) -> Fit:
     return Fit(FitLevel.UNCLEAR, ("too little public data",))
 
 
+# ---------- the fit row (agent_fit) ----------
+
+#: The table's limits on reasons.
+MAX_FIT_REASONS = 8
+MAX_FIT_REASON_CHARS = 1_200
+#: A star count is compared only with one at least this old (the GitHub signal).
+STAR_BASELINE_DAYS = 14
+_LEVELS: Mapping[FitLevel, Literal["strong", "good", "weak", "unclear"]] = {
+    FitLevel.STRONG: "strong",
+    FitLevel.GOOD: "good",
+    FitLevel.WEAK: "weak",
+    FitLevel.UNCLEAR: "unclear",
+}
+
+
+@dataclass(frozen=True)
+class Stars:
+    """A repository's star count on a day: the GitHub signal compares two of these. `repo` is
+    a short hash of the repository's name, so the facts can tell one repository from another
+    without keeping an account name that could be a person's."""
+
+    count: int
+    on: date
+    repo: str
+
+
+_REPO_KEY = re.compile(r"[0-9a-f]{16}")
+
+
+def repo_key(name: str) -> str:
+    return hashlib.sha256(name.strip().lower().encode()).hexdigest()[:16]
+
+
+def stars_now(profile: Profile, today: date) -> Stars | None:
+    """The headline repository's stars from this lookup, or None when it found none."""
+    if profile.stars is None or not profile.headline_repo:
+        return None
+    return Stars(profile.stars, today, repo_key(profile.headline_repo))
+
+
+def stars_of(facts: Mapping[str, Any] | None) -> Stars | None:
+    """The star count kept in `agent_fit.facts`, or None when it is missing or not well formed.
+    The row is the worker's own, but it is checked like anything read back."""
+    if not facts:
+        return None
+    count, on, repo = _count(facts.get("stars")), _day(facts.get("stars_on")), facts.get("repo")
+    if count is None or not on or not isinstance(repo, str) or not _REPO_KEY.fullmatch(repo):
+        return None
+    return Stars(count, date.fromisoformat(on), repo)
+
+
+def next_facts(
+    previous: Mapping[str, Any] | None, now: Stars | None, *, compared: bool
+) -> dict[str, Any]:
+    """The facts to keep. The star count kept is the one to compare with next time: it stays
+    until it is at least 14 days old and a signal check has compared it (`compared`), so a
+    lookup in between never resets the clock. A new repository, or none kept, starts over.
+    Only the known keys are kept, and nothing about a person."""
+    before = stars_of(previous)
+    keep = before
+    if now is not None:
+        old = before is not None and (now.on - before.on).days >= STAR_BASELINE_DAYS
+        if before is None or before.repo != now.repo or (old and compared):
+            keep = now
+    facts: dict[str, Any] = {}
+    if keep is not None:
+        facts.update(stars=keep.count, stars_on=keep.on.isoformat(), repo=keep.repo)
+    last_post = _day((previous or {}).get("last_post_on"))
+    if last_post:
+        facts["last_post_on"] = last_post
+    return facts
+
+
+def fit_row(fit: Fit, facts: dict[str, Any]) -> FitRow:
+    """The row for the table: the level in its lower-case form, at most 8 reasons of plain
+    public text and 1,200 characters in all (emails and phone numbers taken out)."""
+    reasons: list[str] = []
+    total = 0
+    for reason in fit.reasons:
+        text = public_text(reason, 200)
+        if not text or text in reasons:
+            continue
+        if len(reasons) == MAX_FIT_REASONS or total + len(text) > MAX_FIT_REASON_CHARS:
+            break
+        reasons.append(text)
+        total += len(text)
+    return FitRow(level=_LEVELS[fit.level], reasons=tuple(reasons), facts=facts)
+
+
+def kept_stars(db: Supabase, org_id: str) -> Stars | None:
+    """The star count kept in the company's fit row, or None when there is none or it cannot be
+    read (one log line). Never raises: a signal check goes on without the GitHub comparison."""
+    try:
+        return stars_of(db.get_fit_facts(org_id))
+    except Exception as error:  # noqa: BLE001 - the comparison is one source; the news still counts
+        if missing_schema(error):
+            db.note_missing("agent_fit", "the fit label was not saved")
+        else:
+            reason = str(error) if isinstance(error, QueueError) else type(error).__name__
+            _LOGGER.warning("fit for org %s not read (%s)", org_id, reason)
+        return None
+
+
+def save_fit(
+    db: Supabase,
+    org_id: str,
+    profile: Profile,
+    fit: Fit,
+    today: date,
+    *,
+    compared: bool = False,
+) -> Stars | None:
+    """Write the company's `agent_fit` row from a lookup, and return the star count that was
+    on file before it (None when there was none). `compared` is true for a signal check, which
+    compares the stars and so may move the count kept (`next_facts`).
+
+    It never raises: the fit rides on another event, and a failed write must never fail it.
+    A lookup that failed and found nothing writes nothing, so a failure never reads as
+    "Unclear". A table that is not there yet (the migration has not run) is one log line, once.
+    """
+    if profile.failed and not profile.found:
+        return None
+    try:
+        previous = db.get_fit_facts(org_id)
+        before = stars_of(previous)
+        facts = next_facts(previous, stars_now(profile, today), compared=compared)
+        db.save_fit(org_id, fit_row(fit, facts), exists=previous is not None)
+    except Exception as error:  # noqa: BLE001 - the fit is a record, never a blocker
+        if missing_schema(error):
+            db.note_missing("agent_fit", "the fit label was not saved")
+        else:
+            reason = str(error) if isinstance(error, QueueError) else type(error).__name__
+            _LOGGER.warning("fit for org %s not saved (%s)", org_id, reason)
+        return None
+    _LOGGER.info("fit for org %s saved, %s", org_id, fit.level.value)
+    return before
+
+
 # ---------- writing it out ----------
 
 
@@ -620,6 +766,7 @@ def enrich_lead(
         }
         if wanted:
             saved = db.save_lead_research(event.org_id, wanted, only_empty=not refresh)
+    save_fit(db, event.org_id, profile, fit, day)
     _LOGGER.info(
         "event %s: profile for org %s, fit %s, saved %s",
         event.id,
@@ -696,6 +843,7 @@ def refresh_lead(
         )
     day = today or datetime.now(UTC).date()
     fit = fit_of(profile, day)
+    save_fit(db, event.org_id, profile, fit, day)
     saved = db.save_lead_research(event.org_id, lead_fields(profile, fit, day), only_empty=False)
     if not saved:
         raise RefreshError("the lead could not be updated, so nothing was changed")

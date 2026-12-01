@@ -675,7 +675,7 @@ def test_a_new_lead_gets_its_profile_saved_before_the_turn(tmp_path: Path) -> No
     selects = [q for m, p, q, _b in fake.requests if m == "GET" and p == "rest/v1/outreach_orgs"]
     assert selects == [
         # The payload does not say how the lead came, so the org's own source is read first.
-        {"select": "id,name,stage,source", "id": f"eq.{ORG}", "limit": "1"},
+        {"select": "id,name,stage,source,kind,client_id", "id": f"eq.{ORG}", "limit": "1"},
         {"select": "id,source,about,funding,why_fit", "id": f"eq.{ORG}", "limit": "1"},
     ]
 
@@ -745,9 +745,13 @@ def test_a_failed_lookup_that_found_nothing_writes_nothing(tmp_path: Path) -> No
 
 
 def test_a_lead_that_is_not_inbound_is_not_written(tmp_path: Path) -> None:
-    fake, runner = run_lead_created(tmp_path, FakeEnricher(FOUND), lead_org(source="outbound"))
-    assert research_writes(fake) == []
-    assert "START company profile" in runner.calls[0][1]
+    # The worker refuses a lead's event for any other company before anything is looked up.
+    enricher = FakeEnricher(FOUND)
+    fake, runner = run_lead_created(tmp_path, enricher, lead_org(source="outbound"))
+    assert research_writes(fake) == [] and enricher.calls == [] and runner.calls == []
+    assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["error"] == (
+        "this event is not for this kind of company"
+    )
 
 
 def test_enrichment_fails_soft_with_one_line_of_ids(

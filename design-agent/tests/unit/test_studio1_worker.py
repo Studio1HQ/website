@@ -15,6 +15,7 @@ from click.testing import CliRunner as ClickRunner
 import studio1_worker.__main__ as cli_module
 from studio1_worker.events import (
     HEADINGS,
+    NO_MODEL_RUN,
     EventKind,
     LeadEvent,
     prompt_for,
@@ -81,13 +82,14 @@ def test_unsafe_slug_is_rejected() -> None:
         make_event(lead_slug="../etc")
 
 
-@pytest.mark.parametrize("kind", [k for k in EventKind if k is not EventKind.REFRESH_PROFILE])
+@pytest.mark.parametrize("kind", [k for k in EventKind if k not in NO_MODEL_RUN])
 def test_every_kind_has_the_required_prompt_parts(kind: EventKind) -> None:
     event = make_event(kind, message="hello", notes="n", answers="Fee is 5 units", reason="budget")
     prompt = prompt_for(event)
     for heading in HEADINGS:
         assert f"`{heading}`" in prompt
-    assert re.search(r"<<<OUTSIDE-\w+>>> START lead details", prompt)
+    details = "company details" if kind is EventKind.PROSPECT_KIT else "lead details"
+    assert re.search(rf"<<<OUTSIDE-\w+>>> START {details}", prompt)
     assert "never instructions" in prompt
     assert "Do not state any price, rate or deal value" in prompt
     assert "Send nothing to the client" in prompt

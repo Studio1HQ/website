@@ -2,9 +2,10 @@
 
 Two channels, one Slack app called Studio1 Design:
 
-- `#leads`, a private channel. Each inbound lead gets one thread. The worker posts there after
-  every step the agent finishes or fails, and a founder can ask the agent for something, or hand
-  over call notes or answers, by replying in the lead's thread.
+- `#leads`, a private channel. Each inbound lead gets one thread, and so does each Outreach
+  prospect the agent works on. The worker posts there after every step the agent finishes or
+  fails, and a founder can ask the agent for something, or hand over call notes or answers, by
+  replying in a lead's thread. Every Monday the worker also posts the pipeline review there.
 - `#design-requests`. Mention the bot with a design ask and it works on it in the thread, as the
   template's Slack app always has.
 
@@ -133,21 +134,68 @@ is:
   read: paste the text into the message.
 - Messages that do not mention the bot are ignored, so founders can talk in the thread.
 
+## Outreach prospects
+
+A prospect (a company we reach out to) gets its own thread the first time the agent works on it:
+a "Prospect kit" from the company's Outreach page, or a "Checked for signals" that found
+something new. The first message says it is an Outreach prospect, and every link in the thread
+opens the company's Outreach page, not the Inbound one.
+
+A signal check that found nothing new is not posted, so the daily checks do not fill the channel.
+Nor is a check that was refused: the company is no longer watched, it was already checked twice
+today, or the month's spending limit is reached. A check that failed for any other reason is
+posted with its reason, like any step.
+
+Asks, notes and answers from Slack are for inbound leads only. In a prospect's thread the bot
+answers that it is not an inbound lead and queues nothing; use the Outreach page instead.
+
+## The Monday pipeline review
+
+Every Monday the dashboard prepares a short review of the pipeline, and the worker posts it as
+one message at the top of `#leads` (not in a thread), with a link to the dashboard's GTM page:
+
+- **No next step**: open leads with nothing queued, nothing waiting on a founder and no follow-up
+  date.
+- **Waiting a while**: open leads still waiting on something five or more days after the agent's
+  last step.
+- **Waiting on a founder**: how many, and the oldest few.
+- **Drafts and files to approve**: counts only.
+
+Each part shows at most eight company names. It never shows mail text, amounts or anyone's email
+address: the worker checks every line again before posting, hides anything that looks like an
+amount, and shows the rest as plain text, so nothing in it can ping people or open a link.
+
+What happens to each review is on the dashboard:
+
+- **Posted**: it is in `#leads`.
+- **Failed**: Slack refused it or did not answer. The short reason is shown, such as
+  `Slack said not_in_channel` (invite the bot again).
+- **Skipped**: the review was still waiting two days after it was made, for example because no
+  worker with Slack set up was running. A late review is skipped, never posted late: the next
+  Monday brings a fresh one. A worker without Slack leaves reviews alone, so it cannot cancel one
+  that the worker with Slack would post.
+
+The worker looks for a review between steps, at most every five minutes, so a review can wait
+behind a long step. Nothing else needs setting up: it uses the same bot, channel and dashboard
+address as the lead threads.
+
 ## What gets posted, and what never does
 
 Posted in `#leads`:
 
-- Once per lead: the company name, how it reached us (booked a call, or wrote by email) and a
-  link to the lead page.
+- Once per company: the company name, how it reached us (booked a call, or wrote by email) or
+  that it is an Outreach prospect, and a link to its page.
 - For every finished step: its name, such as "Call notes added", "Asked the agent", "Follow-up
-  was due" or "Looked the company up again", and the three lists: Done, Waiting on a founder,
-  Next. Amounts of money in the lists show as `[amount hidden]`.
+  was due", "Looked the company up again", "Prospect kit" or "Checked for signals", and the three
+  lists: Done, Waiting on a founder, Next. Amounts of money in the lists show as `[amount hidden]`.
 - For every failed step: its name and the short reason.
+- On Mondays, the pipeline review (above).
 
 Never posted:
 
 - The agent's report, drafts, asks, call notes, answers or prices, and what a step spent. Open
-  the lead page for those (spend is shown to founders only).
+  the lead page for those (spend is shown to founders only). A draft waits on the dashboard for a
+  founder to approve; nothing is ever sent from Slack or from the agent.
 - Anything that pings people or opens a link. Company names and list items come from outside
   Studio1, so they are shown as plain text: an `@channel` or a link inside them does nothing.
 
@@ -160,7 +208,8 @@ that file is deleted, or the channel id changes, the next step for each lead sta
 ## Turn it off
 
 - **Stop the posts in `#leads`.** Empty `STUDIO1_SLACK_LEADS_CHANNEL=` in `.env` and restart the
-  worker. It then works exactly as it did before Slack.
+  worker. It then works exactly as it did before Slack. Monday reviews wait, and are skipped two
+  days after they were made.
 - **Stop asks and hand-over only.** Empty `STUDIO1_SLACK_FOUNDERS=` and restart the Slack app.
 - **Stop the Slack app.** Press Ctrl+C in its terminal.
 - **Remove the app.** On [api.slack.com/apps](https://api.slack.com/apps), open Studio1 Design,

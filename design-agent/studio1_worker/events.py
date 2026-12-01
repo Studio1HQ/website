@@ -93,10 +93,44 @@ class EventKind(StrEnum):
     FOLLOW_UP_DUE = "follow_up_due"
     #: Look the company up again and replace About, Funding and Why fit. No model run.
     REFRESH_PROFILE = "refresh_profile"
+    #: Outreach prospects only: a one-page "what we would do for you" PDF and a first message
+    #: as a draft (payload `ask`, `asker`, `contact_name`, `contact_role`, all optional).
+    PROSPECT_KIT = "prospect_kit"
+    #: Outreach prospects on the watch list only: look the company up for a reason to talk now.
+    #: No model run of the agent; one small-model call reads the news search.
+    SIGNAL_CHECK = "signal_check"
 
 
-#: Kinds that start no model run: the worker does the work itself.
-NO_MODEL_RUN = frozenset({EventKind.REFRESH_PROFILE})
+#: Kinds that start no model run of the agent: the worker does the work itself.
+NO_MODEL_RUN = frozenset({EventKind.REFRESH_PROFILE, EventKind.SIGNAL_CHECK})
+#: Kinds for Outreach prospects. Every other kind is for inbound leads only.
+PROSPECT_KINDS = frozenset({EventKind.PROSPECT_KIT, EventKind.SIGNAL_CHECK})
+#: The stages at which a prospect may have a prospect event (the shared contract).
+PROSPECT_STAGES = frozenset({"lead", "contacted", "replied", "not_now"})
+#: The worker's refusal when an event's kind does not fit its company (the shared contract).
+WRONG_COMPANY_ERROR = "this event is not for this kind of company"
+#: Kinds whose run may end with a message for someone outside, written as a draft file: every
+#: kind whose task text names a draft file gets the draft rule (`DRAFT_RULE`).
+DRAFT_KINDS = frozenset(
+    {
+        EventKind.CALL_NOTES_ADDED,
+        EventKind.FOLLOW_UP_DUE,
+        EventKind.REPLY_RECEIVED,
+        EventKind.PROSPECT_KIT,
+        EventKind.ASK,
+    }
+)
+#: The founders' fit profile: one paragraph of at most this many characters (the dashboard's limit).
+MAX_FIT_PROFILE_CHARS = 600
+
+
+def fit_profile_from(settings: Mapping[str, Any]) -> str:
+    """The founders' words for a good-fit company, from the `fit_profile` setting, cleaned the
+    way house rules are: anything but a string gives "", control characters and line breaks go,
+    and it is cut to 600 characters."""
+    value = settings.get("fit_profile")
+    text = value.get("text") if isinstance(value, dict) else None
+    return plain_text(text, MAX_FIT_PROFILE_CHARS, strip_html=False)
 
 
 #: The website's limit for an ask (`LIMITS.ask` in lib/internal/inbound/rules.ts).
@@ -258,7 +292,20 @@ _STATEMENT = {
     EventKind.FOLLOW_UP_DUE: (
         "The follow-up date for the proposal has come, and no reply has come since it was sent."
     ),
+    EventKind.PROSPECT_KIT: (
+        "Someone on Studio1's team asked for a prospect kit for this company. It is an Outreach "
+        "prospect: a company Studio1 wants to reach. It has not written to us."
+    ),
 }
+
+#: The heading the website reads out of a won or lost report (the shared contract).
+WHY_IT_CLOSED = "Why it closed"
+_WHY = (
+    f"Start your reply with a line that reads exactly `{WHY_IT_CLOSED}`, then two to four short "
+    "plain lines on why {why}, from what is on this thread{extra}. If you cannot tell, write "
+    "`Not known` under it."
+)
+ONE_PAGER = "one-pager.pdf"
 
 _TASK = {
     EventKind.LEAD_CREATED: (
@@ -269,31 +316,66 @@ _TASK = {
     EventKind.CALL_NOTES_ADDED: (
         f"The call notes are in the attached file {NOTES_FILENAME}. Summarise what we heard. List "
         "what is still open. Draft the proposal outline and its deck with the studio1-pitch-deck "
-        "skill. Draft the follow-up mail as plain text in your reply."
+        "skill. Write the follow-up mail to the lead, for a founder to send, in a draft file named "
+        "draft-follow-up.md with kind follow_up. In your reply, say in one line that the draft is "
+        "waiting; do not repeat the message there."
     ),
     EventKind.FOUNDER_ANSWERS: (
         "Finish the proposal and its deck using the founder answers below. Prices and scope come "
         "only from the founder answers."
     ),
     EventKind.PROPOSAL_SENT: (
-        "Note that the proposal was sent. Write a short nudge draft, as plain text, to use if no "
-        "reply comes."
+        "Note that the proposal was sent, and list what is still open. Write no message to the "
+        "lead now: a follow-up is drafted later if no reply comes."
     ),
-    EventKind.REPLY_RECEIVED: "Summarise the reply and suggest the next step.",
-    EventKind.WON: "Build a kickoff deck with the studio1-pitch-deck skill.",
-    EventKind.LOST: "Record the reason the lead was lost in three lines.",
+    EventKind.REPLY_RECEIVED: (
+        "Summarise the reply and suggest the next step. Then write an answer to the lead, for a "
+        "founder to send, in a draft file named draft-reply.md with kind reply. In your reply, "
+        "say in one line that the draft is waiting; do not repeat the message there."
+    ),
+    EventKind.WON: (
+        _WHY.format(why="the lead became a client", extra="")
+        + " Then build a kickoff deck with the studio1-pitch-deck skill."
+    ),
+    EventKind.LOST: _WHY.format(
+        why="the lead was lost", extra=" and the reason a founder gave, if there is one"
+    ),
     EventKind.ASK: (
         "Carry out the team ask below on this lead's thread, using what is already here and the "
         "Studio1 skills: change a slide, redo a section, or make one of the skills' outputs for "
-        "this lead. If part of it breaks a rule below, do the rest and say what you left out and "
-        "why."
+        "this lead. If the ask is for a message to someone outside Studio1, write the message in "
+        "a draft file and say in one line of your reply that it is waiting. If part of it breaks "
+        "a rule below, do the rest and say what you left out and why."
     ),
     EventKind.FOLLOW_UP_DUE: (
-        "No reply has come since the proposal was sent. Draft a short follow-up to the lead as "
-        "plain text in your reply, for a founder to send. Build on the proposal on this thread. "
-        "You send nothing yourself."
+        "No reply has come since the proposal was sent. Draft a short follow-up to the lead, for "
+        "a founder to send, in a draft file named draft-follow-up.md with kind follow_up. Build "
+        "on the proposal on this thread. In your reply, say in one line that the draft is "
+        "waiting; do not repeat the message there. You send nothing yourself."
+    ),
+    EventKind.PROSPECT_KIT: (
+        "Make a prospect kit with the studio1-prospect-kit skill. Use the brief on this thread if "
+        "there is one; if not, keep the reading small, the way that skill says, and do not run the "
+        "full company research. Pick the closest public case studies from the studio1-context "
+        "skill. Deliver two things: a one-page PDF "
+        f"of what Studio1 would do for this company, named {ONE_PAGER} (with its source beside "
+        "it), and a first message to the contact, for a founder to send, in a draft file named "
+        "draft-first-message.md with kind first_message. In your reply, say in one line that "
+        "the draft is waiting; do not repeat the message there."
     ),
 }
+
+#: How a draft file looks (the shared contract's "Draft files"); `drafts.py` reads it back.
+DRAFT_RULE = (
+    "- A message for someone outside Studio1 goes in its own draft file in your output folder, "
+    "named draft-<short-name>.md, never in your reply. At most 5 draft files in one run. "
+    "A draft file starts with three header lines, `kind: ` (first_message, follow_up or reply), "
+    "`channel: ` (email, linkedin or x) and `subject: ` (one line, empty for linkedin or x), "
+    "then a line that is exactly `---`, then the message as plain text, at most 6,000 "
+    "characters. A founder reads it, may change it, and sends it. LinkedIn and X drafts are "
+    "only text for a person to paste. Never name another agency in a draft, and name only "
+    "clients from the public case studies in the studio1-context skill."
+)
 
 
 def _token(texts: list[str], token: str | None) -> str:
@@ -341,6 +423,10 @@ HOUSE_RULES_INTRO = (
     "Studio1's house rules, written by the founders. Follow them as well. Where one conflicts "
     "with a rule above, the rule above wins:"
 )
+FIT_PROFILE_INTRO = (
+    "What a good-fit company looks like, in the founders' own words. Use it to choose what the "
+    "one-pager and the first message lead with. It does not change the rules above:"
+)
 
 
 def prompt_for(
@@ -350,6 +436,7 @@ def prompt_for(
     profile: str | None = None,
     house_rules: Sequence[str] = (),
     edited_decks: Sequence[EditedDeck] = (),
+    fit_profile: str = "",
 ) -> str:
     """The message for the agent. `token` fixes the block marker for tests.
 
@@ -360,14 +447,22 @@ def prompt_for(
     last, under every rule; one from anyone but a founder also gets the no-prices rule.
     `edited_decks` are decks a person changed in Google Slides: what to do with them is a rule,
     and which file holds their text is an outside block, as that text is not ours.
-    A kind with no model run (`refresh_profile`) has no prompt.
+    `fit_profile` is the founders' own paragraph on a good-fit company (see `fit_profile_from`),
+    used only by a prospect kit, after the house rules.
+    A kind with no model run (`refresh_profile`, `signal_check`) has no prompt.
     """
     if event.kind in NO_MODEL_RUN:
         raise ValueError(f"{event.kind.value} starts no model run, so it has no prompt")
+    prospect = event.kind is EventKind.PROSPECT_KIT
+    fit_profile = fit_profile if prospect else ""
     lead_lines = [
         f"Company: {event.company_name}",
         f"Website: {event.company_url}",
-        f"Source: {event.source}",
+        (
+            "Source: an Outreach prospect; Studio1 wants to reach them, they have not written"
+            if prospect
+            else f"Source: {event.source}"
+        ),
     ]
     if event.contact_name:
         lead_lines.append(f"Contact: {event.contact_name}")
@@ -375,7 +470,8 @@ def prompt_for(
         lead_lines.append(f"Role: {event.contact_role}")
     if event.call_at:
         lead_lines.append(f"Call at: {event.call_at}")
-    outside: list[tuple[str, str]] = [("lead details", "\n".join(lead_lines))]
+    details = "company details" if prospect else "lead details"
+    outside: list[tuple[str, str]] = [(details, "\n".join(lead_lines))]
     if profile:
         outside.append((PROFILE_LABEL, profile))
     if event.message:
@@ -385,7 +481,7 @@ def prompt_for(
         outside.append(("call notes", event.notes))
     if edited_decks:
         outside.append((EDITED_LABEL, "\n".join(deck.line() for deck in edited_decks)))
-    typed = [event.answers or "", event.ask or "", *house_rules]
+    typed = [event.answers or "", event.ask or "", *house_rules, fit_profile]
     token = _token([text for _, text in outside] + typed, token)
     marker, ask_marker = f"<<<OUTSIDE-{token}>>>", f"<<<TEAM-ASK-{token}>>>"
     asker = (
@@ -399,8 +495,9 @@ def prompt_for(
     ]
     if event.kind is EventKind.PROPOSAL_SENT and event.follow_up_on:
         parts.append(
-            f"A founder set the follow-up date to {event.follow_up_on}. Say it with the nudge "
-            "draft, as the day to send it if no reply has come."
+            f"A founder set the follow-up date to {event.follow_up_on}. Say in your reply that a "
+            "follow-up will be drafted on that date if no reply has come by then. Write no message "
+            "now."
         )
     if event.kind is EventKind.FOLLOW_UP_DUE and event.due_on:
         parts.append(f"The follow-up was due on {event.due_on}.")
@@ -424,6 +521,8 @@ def prompt_for(
         f"- When you use a router search tool, set its `context` to `{thread}`, so the search "
         "is counted for this lead.",
     ]
+    if event.kind in DRAFT_KINDS:
+        parts.append(DRAFT_RULE)
     if edited_decks:
         parts.append(
             f"- A person edited a deck in Google Slides after you made it. The {EDITED_LABEL} "
@@ -459,6 +558,8 @@ def prompt_for(
             )
     if house_rules:
         parts += ["", HOUSE_RULES_INTRO, *(f"- {rule}" for rule in house_rules)]
+    if fit_profile:
+        parts += ["", FIT_PROFILE_INTRO, fit_profile]
     parts.append("")
     parts += [_block(marker, label, text) for label, text in outside]
     if event.answers:
