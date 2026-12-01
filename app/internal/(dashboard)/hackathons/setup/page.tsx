@@ -87,8 +87,7 @@ export default async function HackathonSetupPage() {
             </Step>
             <Step n={3} title="Check the preview">
               A developer builds the page and comments a preview link on the issue. Check the page, the form and the
-              tasks, and ask for fixes in the same issue. Until the hackathons section launches, the page only opens for
-              people who have its link.
+              tasks, and ask for fixes in the same issue.
             </Step>
             <Step n={4} title="Link it in Community">
               Add an event in{" "}
@@ -192,8 +191,8 @@ export default async function HackathonSetupPage() {
             </ul>
           ) : (
             <p className="px-5 py-4 text-[13px] leading-relaxed text-[var(--i-muted)]">
-              No real hackathons yet. The ones on the site now (Docs Sprint, Agents in Production and others) are
-              samples: they&apos;re hidden here and are removed when the first real one is added.
+              No real hackathons yet. The sample events (Docs Sprint, Agents in Production and others) only open in
+              local development, are hidden here, and are removed when the first real one is added.
             </p>
           )}
         </Card>
