@@ -10,6 +10,7 @@ import type { FormKey } from "@/lib/internal/email-templates";
  *   SLACK_WEBHOOK_URL_HACKATHONS optional: hackathon registrations
  *   SLACK_WEBHOOK_URL_COHORT     optional: DevRel Cohort applications
  *   SLACK_WEBHOOK_URL_CAMPUS     optional: Studio1 Across the Campus applications
+ *   (hackathon waitlist and partner applications use SLACK_WEBHOOK_URL_HACKATHONS)
  *
  * A title with the person's name, up to three short points about them and a
  * button into the dashboard, which asks for sign-in. No email address, links
@@ -45,6 +46,18 @@ const FORMS: Record<FormKey, { label: string; emoji: string; path: string; env: 
     emoji: ":school:",
     path: "/community/applications",
     env: "SLACK_WEBHOOK_URL_CAMPUS",
+  },
+  waitlist: {
+    label: "New hackathon waitlist sign-up",
+    emoji: ":raising_hand:",
+    path: "/community/waitlist",
+    env: "SLACK_WEBHOOK_URL_HACKATHONS",
+  },
+  partners: {
+    label: "New hackathon partner application",
+    emoji: ":handshake:",
+    path: "/community/partner-applications",
+    env: "SLACK_WEBHOOK_URL_HACKATHONS",
   },
 };
 

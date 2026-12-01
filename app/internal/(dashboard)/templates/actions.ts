@@ -15,7 +15,7 @@ import { requireMember } from "@/lib/internal/session";
 import { isMailerConfigured, sendMail } from "@/lib/mailer";
 import { unsubscribeUrl } from "@/lib/unsubscribe";
 
-const PIPELINES: FormKey[] = ["jobs", "cohort", "hackathons", "campus"];
+const PIPELINES: FormKey[] = ["jobs", "cohort", "hackathons", "campus", "waitlist", "partners"];
 
 export type TestSendResult = { ok: true; to: string } | { ok: false; message: string };
 

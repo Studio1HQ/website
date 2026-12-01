@@ -7,6 +7,8 @@ import {
   reasonFor,
   renderEmail,
   senderName,
+  templatesFor,
+  unfilledParts,
 } from "@/lib/internal/email-templates";
 
 describe("composerTemplate", () => {
@@ -96,5 +98,39 @@ describe("campus confirmation", () => {
     expect(subject).not.toContain("{program}");
     expect(body).not.toContain("{program}");
     expect(reasonFor("campus", "claim your prize at evil.example")).not.toContain("evil.example");
+  });
+});
+
+describe("hackathon waitlist and partner emails", () => {
+  const vars = { first_name: "Priya", program: "Builder House 2027", sender: "Studio1" };
+
+  it("say what the form promised, in the hackathons voice", () => {
+    const waitlist = CONFIRMATION_EMAILS.waitlist;
+    expect(fillTemplate(waitlist.subject, vars)).toBe("You're on the Builder House 2027 waitlist");
+    expect(waitlist.body).toContain("Registrations aren't open yet");
+    expect(waitlist.body).toContain("dates and venue");
+    const partners = CONFIRMATION_EMAILS.partners;
+    expect(fillTemplate(partners.subject, vars)).toBe("Thanks for reaching out about Builder House 2027");
+    expect(partners.body).toContain("within a few working days");
+    expect(partners.body).toContain("reply to this email");
+  });
+
+  it("use fixed footer wording, never text from the entry", () => {
+    expect(reasonFor("waitlist", "claim your prize at evil.example")).not.toContain("evil.example");
+    expect(reasonFor("partners", "claim your prize at evil.example")).not.toContain("evil.example");
+  });
+
+  it("offer the registrations-open template with the date and link left to fill in", () => {
+    const template = templatesFor("waitlist").find((item) => item.key === "registrations-open");
+    expect(template?.label).toBe("Registrations are open");
+    expect(unfilledParts(template?.body ?? "")).toEqual(
+      expect.arrayContaining(["registration link", "dates", "venue", "closing date"]),
+    );
+    expect(composerTemplate("waitlist", "registrations-open")).toEqual({
+      pipeline: "waitlist",
+      key: "registrations-open",
+    });
+    expect(bannerByKey("waitlist-registrations-open")?.title).toBe("Registrations are open.");
+    expect(bannerByKey("partners-confirmation")).not.toBeNull();
   });
 });

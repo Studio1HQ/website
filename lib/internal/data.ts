@@ -1059,3 +1059,51 @@ export async function campusOverview(
     })),
   };
 }
+
+export type HackathonSiteOverview = {
+  /** People on the waitlist, and how many joined in the last 7 days. */
+  waitlist: { total: number; lastWeek: number };
+  partners: {
+    total: number;
+    fresh: number;
+    overdue: number;
+    latest: { id: string; name: string; org: string; kind: string; status: string; createdAt: string }[];
+  };
+};
+
+/**
+ * The hackathon site's two forms for the Community overview: the waitlist
+ * count and the newest partner applications. Reads the same kept rows as the
+ * lists.
+ */
+export async function hackathonSiteOverview(
+  limit = 4,
+): Promise<({ ok: true } & HackathonSiteOverview) | { ok: false; message: string }> {
+  await requireSection(SECTIONS.waitlist);
+  const [waitlist, partners] = await Promise.all([loadSection(SECTIONS.waitlist), loadSection(SECTIONS.partners)]);
+  if (!waitlist.ok || !partners.ok) {
+    return { ok: false, message: "Couldn't load the hackathon waitlist and partner applications." };
+  }
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const rows = [...partners.rows].sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
+  return {
+    ok: true,
+    waitlist: {
+      total: waitlist.rows.length,
+      lastWeek: waitlist.rows.filter((row) => Date.parse(String(row.created_at ?? "")) >= weekAgo).length,
+    },
+    partners: {
+      total: rows.length,
+      fresh: rows.filter((row) => row.review_status === "new").length,
+      overdue: rows.filter((row) => isOverdue(row, SECTIONS.partners)).length,
+      latest: rows.slice(0, limit).map((row) => ({
+        id: String(row.id),
+        name: String(row.name ?? ""),
+        org: String(row.org_name ?? ""),
+        kind: String(row.kind ?? ""),
+        status: String(row.review_status ?? "new"),
+        createdAt: String(row.created_at ?? ""),
+      })),
+    },
+  };
+}
