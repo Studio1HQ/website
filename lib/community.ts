@@ -1,7 +1,7 @@
 import "server-only";
 import { EVENTS, isUpcomingEvent, type StudioEvent } from "@/data/events";
 import { HACKATHONS } from "@/data/hackathons";
-import { HACKATHONS_PUBLIC, sortHackathons, statusOf } from "@/lib/hackathons";
+import { sortHackathons, statusOf } from "@/lib/hackathons";
 import { isSupabaseConfigured, selectRows } from "@/lib/supabase-server";
 
 /*
@@ -167,9 +167,8 @@ async function loadDbEvents(now: number): Promise<CommunityItem[]> {
   return result.rows.map((row) => fromDb(row, now)).filter((x): x is CommunityItem => x !== null);
 }
 
-/** Hackathons from the hackathon program, once it is public. */
+/** Hackathons from the hackathon program. */
 function programHackathons(now: number): CommunityItem[] {
-  if (!HACKATHONS_PUBLIC) return [];
   return sortHackathons(HACKATHONS, now)
     // Placeholder entries are layout examples, never real events
     .filter((h) => !h.placeholder && statusOf(h, now) !== "past")
@@ -194,7 +193,6 @@ export type CommunityData = {
   past: CommunityItem[];
   cities: { city: string; count: number; kinds: CommunityKind[] }[];
   totals: { events: number; cities: number; meetups: number; hackathons: number };
-  hackathonsOpen: boolean;
 };
 
 export async function loadCommunity(now = Date.now()): Promise<CommunityData> {
@@ -226,6 +224,5 @@ export async function loadCommunity(now = Date.now()): Promise<CommunityData> {
       meetups: past.filter((e) => e.kind === "meetup").length,
       hackathons: past.filter((e) => e.kind === "hackathon").length,
     },
-    hackathonsOpen: HACKATHONS_PUBLIC,
   };
 }

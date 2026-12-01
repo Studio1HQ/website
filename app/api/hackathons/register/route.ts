@@ -13,7 +13,7 @@ import {
 import { sendConfirmation } from "@/lib/confirmation-email";
 import { alertNewEntry } from "@/lib/internal/slack";
 import { storedAnswers, validateRegistration } from "@/lib/hackathon-registration";
-import { HACKATHONS_PUBLIC, isRegistrationOpen } from "@/lib/hackathons";
+import { isPublished, isRegistrationOpen } from "@/lib/hackathons";
 import { insertRow, isSupabaseConfigured } from "@/lib/supabase-server";
 
 /**
@@ -23,9 +23,6 @@ import { insertRow, isSupabaseConfigured } from "@/lib/supabase-server";
  * refuses, so no registration is ever silently dropped.
  */
 export async function POST(request: Request) {
-  if (!HACKATHONS_PUBLIC) {
-    return NextResponse.json({ error: "Not found." }, { status: 404 });
-  }
   if (!(await networkWithinLimit("hackathons", request))) {
     return NextResponse.json({ error: TOO_MANY_FROM_NETWORK }, { status: 429 });
   }
@@ -42,7 +39,7 @@ export async function POST(request: Request) {
 
   const hackathon =
     typeof body.slug === "string" ? getHackathon(body.slug) : undefined;
-  if (!hackathon) {
+  if (!hackathon || !isPublished(hackathon)) {
     return NextResponse.json(
       { error: "That hackathon doesn't exist." },
       { status: 404 },
