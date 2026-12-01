@@ -325,9 +325,10 @@ const FILE_ORDER: Record<FileKind, number> = {
   deck_pdf: 0,
   deck_pptx: 1,
   proposal: 2,
-  brief: 3,
-  other: 4,
-  outline: 5,
+  one_pager: 3,
+  brief: 4,
+  other: 5,
+  outline: 6,
 };
 
 /** Kinds only the agent works from: listed after the rest, folded. */

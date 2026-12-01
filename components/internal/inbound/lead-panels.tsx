@@ -451,6 +451,8 @@ const FILE_ICONS: Record<FileKind, typeof FileText> = {
   deck_pdf: FilePdf,
   deck_pptx: Presentation,
   proposal: Article,
+  // A prospect's one-pager (contract: file kind one_pager); never a lead's.
+  one_pager: FilePdf,
   brief: FileText,
   outline: Files,
   other: FileText,

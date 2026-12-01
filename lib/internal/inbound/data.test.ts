@@ -323,17 +323,84 @@ describe("counts", () => {
     const now = new Date("2026-11-27T12:00:00Z");
     const at = (days: number) =>
       new Date(now.getTime() - days * 86_400_000).toISOString();
+    db.add("outreach_orgs", {
+      id: ORG,
+      name: "Acme",
+      stage: "lead",
+      source: "inbound_call",
+      kind: "client",
+    });
+    const lead = { org_id: ORG, kind: "lead_created" };
     db.add(
       "agent_events",
-      { status: "queued", created_at: at(1) },
-      { status: "running", created_at: at(2) },
-      { status: "failed", created_at: at(3) },
-      { status: "failed", created_at: at(10) },
-      { status: "done", created_at: at(1) },
+      { ...lead, status: "queued", created_at: at(1) },
+      { ...lead, status: "running", created_at: at(2) },
+      { ...lead, status: "failed", created_at: at(3) },
+      { ...lead, status: "failed", created_at: at(10) },
+      { ...lead, status: "done", created_at: at(1) },
     );
     expect(await agentActivity(now)).toEqual({
       ok: true,
       value: { queued: 1, running: 1, failed: 1 },
+    });
+  });
+
+  it("leaves the agent's work on Outreach prospects out of the status line", async () => {
+    const now = new Date("2026-11-27T12:00:00Z");
+    const PROSPECT = "33333333-3333-4333-8333-333333333333";
+    db.add(
+      "outreach_orgs",
+      {
+        id: ORG,
+        name: "Acme",
+        stage: "lead",
+        source: "inbound_call",
+        kind: "client",
+      },
+      {
+        id: PROSPECT,
+        name: "Kestrel",
+        stage: "contacted",
+        source: "outbound",
+        kind: "client",
+        client_id: null,
+      },
+    );
+    const at = new Date(now.getTime() - 86_400_000).toISOString();
+    db.add(
+      "agent_events",
+      { org_id: ORG, kind: "ask", status: "running", created_at: at },
+      // A prospect's own kinds, and anything on a company that isn't a lead.
+      {
+        org_id: PROSPECT,
+        kind: "prospect_kit",
+        status: "running",
+        created_at: at,
+      },
+      {
+        org_id: PROSPECT,
+        kind: "signal_check",
+        status: "queued",
+        created_at: at,
+      },
+      {
+        org_id: PROSPECT,
+        kind: "signal_check",
+        status: "failed",
+        created_at: at,
+      },
+      {
+        org_id: PROSPECT,
+        kind: "lead_created",
+        status: "failed",
+        created_at: at,
+      },
+      // A prospect_kit left on a company that later moved to Inbound.
+      { org_id: ORG, kind: "prospect_kit", status: "queued", created_at: at },
+    );
+    expect(await agentActivity(now)).toEqual({
+      ok: true,
+      value: { queued: 0, running: 1, failed: 0 },
     });
   });
 
@@ -1255,6 +1322,232 @@ describe("the board's status for a lead", () => {
       kind: "lead_created",
       status: "done",
       waiting: 1,
+    });
+  });
+});
+
+/* The GTM layer: the agent works on Outreach prospects too. None of that
+   may show on the Inbound board, its status line, My day or a lead. */
+
+describe("prospect events stay out of Inbound", () => {
+  const PROSPECT = "44444444-4444-4444-8444-444444444444";
+  beforeEach(() => {
+    db.add(
+      "outreach_orgs",
+      {
+        id: ORG,
+        name: "Acme",
+        stage: "lead",
+        source: "inbound_call",
+        kind: "client",
+      },
+      {
+        id: PROSPECT,
+        name: "Kestrel",
+        stage: "lead",
+        source: "outbound",
+        kind: "client",
+        client_id: null,
+      },
+    );
+  });
+
+  it("never lists a prospect, and never takes a prospect event for a lead's status", async () => {
+    db.add(
+      "agent_events",
+      {
+        org_id: ORG,
+        kind: "lead_created",
+        status: "done",
+        created_at: "2026-11-27T10:00:00Z",
+        waiting_items: ["Pilot price"],
+      },
+      // Newer, but a prospect's kind: left on the company from its Outreach days.
+      {
+        org_id: ORG,
+        kind: "prospect_kit",
+        status: "failed",
+        error: "boom",
+        created_at: "2026-11-29T10:00:00Z",
+      },
+      {
+        org_id: PROSPECT,
+        kind: "prospect_kit",
+        status: "done",
+        created_at: "2026-11-28T10:00:00Z",
+        waiting_items: ["Who to write to"],
+      },
+    );
+    const cards = await listInboundLeads();
+    expect(cards.ok).toBe(true);
+    if (!cards.ok) return;
+    expect(cards.value.map((card) => card.org.id)).toEqual([ORG]);
+    expect(cards.value[0].latest).toMatchObject({
+      kind: "lead_created",
+      waiting: 1,
+    });
+  });
+
+  it("keeps a prospect's kinds off a lead's own page", async () => {
+    const { getInboundLead } = await import("@/lib/internal/inbound/data");
+    db.add(
+      "agent_events",
+      { org_id: ORG, kind: "lead_created", status: "done" },
+      { org_id: ORG, kind: "prospect_kit", status: "done" },
+      { org_id: ORG, kind: "signal_check", status: "queued" },
+    );
+    const lead = await getInboundLead(ORG);
+    expect(
+      lead && lead !== "error" && lead.events.map((event) => event.kind),
+    ).toEqual(["lead_created"]);
+    expect(await getInboundLead(PROSPECT)).toBeNull();
+  });
+
+  it("keeps My day's waiting leads to leads", async () => {
+    const { waitingLeads } = await import("@/lib/internal/inbound/my-day");
+    db.add("agent_events", {
+      org_id: PROSPECT,
+      kind: "prospect_kit",
+      status: "done",
+      created_at: "2026-11-28T10:00:00Z",
+      waiting_items: ["Who to write to"],
+    });
+    expect(await waitingLeads()).toBeNull();
+  });
+
+  it("puts the worker's fit on a lead's card, and a missing fit table changes nothing else", async () => {
+    db.add("agent_fit", {
+      org_id: ORG,
+      level: "strong",
+      reasons: ["Raised a seed in October", 7],
+      checked_at: "2026-11-30T10:00:00Z",
+    });
+    const cards = await listInboundLeads();
+    expect(cards.ok && cards.value[0].fit).toEqual({
+      level: "strong",
+      reasons: ["Raised a seed in October"],
+      checked_at: "2026-11-30T10:00:00Z",
+    });
+    db.fail("agent_fit");
+    const again = await listInboundLeads();
+    expect(again.ok && again.value[0].fit).toBeNull();
+  });
+
+  it("refuses a prospect's kinds, and any lead kind for a prospect, whoever asks", async () => {
+    for (const kind of ["prospect_kit", "signal_check"] as const) {
+      const result = await queueEvent(ORG, kind, {}, FOUNDER.email);
+      expect(result.ok).toBe(false);
+    }
+    for (const by of [FOUNDER.email, "webhook:cal", "cron:follow-up"]) {
+      const result = await queueEvent(PROSPECT, "lead_created", {}, by);
+      expect(result.ok).toBe(false);
+    }
+    expect(db.rows("agent_events")).toEqual([]);
+  });
+
+  it("opens and approves a prospect's one-pager, and only a lead's file through Inbound", async () => {
+    const { getProspectFile } = await import("@/lib/internal/inbound/data");
+    const FILE = "55555555-5555-4555-8555-555555555555";
+    const KIT = "66666666-6666-4666-8666-666666666666";
+    db.add("agent_events", {
+      id: KIT,
+      org_id: PROSPECT,
+      kind: "prospect_kit",
+      status: "done",
+    });
+    db.add("agent_files", {
+      id: FILE,
+      org_id: PROSPECT,
+      event_id: KIT,
+      name: "one-pager.pdf",
+      kind: "one_pager",
+      approved_to_send: false,
+    });
+    expect(await getInboundFile(FILE)).toBeNull();
+    expect(await getProspectFile(FILE)).toMatchObject({
+      id: FILE,
+      kind: "one_pager",
+    });
+    expect(await setFileApproval(FILE, true, FOUNDER)).toMatchObject({
+      ok: true,
+    });
+    expect(db.rows("agent_files")[0].approved_to_send).toBe(true);
+    // A partner or a client is neither a lead nor a prospect.
+    db.rows("outreach_orgs")[1].kind = "partner";
+    expect(await getProspectFile(FILE)).toBeNull();
+    expect((await setFileApproval(FILE, false, FOUNDER)).ok).toBe(false);
+  });
+
+  it("never opens a file a prospect's own runs didn't make, whatever its row says now", async () => {
+    const { getProspectFile, prospectFileIds } =
+      await import("@/lib/internal/inbound/data");
+    const LEAD_RUN = "77777777-7777-4777-8777-777777777777";
+    const OTHER_KIT = "88888888-8888-4888-8888-888888888888";
+    db.add(
+      "agent_events",
+      // A lead's run on this company (say its source was changed by hand).
+      { id: LEAD_RUN, org_id: PROSPECT, kind: "follow_up_due", status: "done" },
+      // Another company's prospect kit.
+      { id: OTHER_KIT, org_id: ORG, kind: "prospect_kit", status: "done" },
+    );
+    const files = [
+      { id: "aaaaaaaa-0000-4000-8000-000000000001", event_id: LEAD_RUN },
+      { id: "aaaaaaaa-0000-4000-8000-000000000002", event_id: null },
+      { id: "aaaaaaaa-0000-4000-8000-000000000003", event_id: OTHER_KIT },
+    ];
+    for (const file of files)
+      db.add("agent_files", {
+        ...file,
+        org_id: PROSPECT,
+        name: "proposal.pdf",
+        kind: "proposal",
+      });
+    for (const file of files) {
+      expect(await getProspectFile(file.id)).toBeNull();
+      expect((await setFileApproval(file.id, true, FOUNDER)).ok).toBe(false);
+    }
+    expect([
+      ...((await prospectFileIds(PROSPECT, files)) ?? ["error"]),
+    ]).toEqual([]);
+  });
+
+  it("takes a company moved to Inbound off the watch list", async () => {
+    db.rows("outreach_orgs")[1].watch = true;
+    const result = await moveOrgToInbound(PROSPECT, FOUNDER);
+    expect(result).toMatchObject({ ok: true });
+    expect(db.rows("outreach_orgs")[1]).toMatchObject({
+      source: "inbound_call",
+      watch: false,
+    });
+  });
+
+  it("counts a lead's events past the first 1,000 companies", async () => {
+    const now = new Date("2026-11-27T12:00:00Z");
+    for (let n = 0; n < 1000; n += 1)
+      db.add("outreach_orgs", {
+        id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+        name: `Filler ${n}`,
+        stage: "lead",
+        source: "inbound_email",
+        kind: "client",
+      });
+    const LAST = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    db.add("outreach_orgs", {
+      id: LAST,
+      name: "Last",
+      stage: "lead",
+      source: "inbound_call",
+      kind: "client",
+    });
+    db.add("agent_events", {
+      org_id: LAST,
+      kind: "ask",
+      status: "running",
+      created_at: new Date(now.getTime() - 3_600_000).toISOString(),
+    });
+    expect(await agentActivity(now)).toEqual({
+      ok: true,
+      value: { queued: 0, running: 1, failed: 0 },
     });
   });
 });

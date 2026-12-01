@@ -103,7 +103,12 @@ export const ORG_FIELDS: readonly FieldDef[] = [
     wide: true,
     placeholder: "Acme Cloud",
   },
-  { key: "website", label: "Website", type: "url", placeholder: "https://acme.dev" },
+  {
+    key: "website",
+    label: "Website",
+    type: "url",
+    placeholder: "https://acme.dev",
+  },
   { key: "kind", label: "Kind", type: "select", options: ORG_KINDS },
   { key: "stage", label: "Stage", type: "select", options: ORG_STAGES },
   {
@@ -113,7 +118,12 @@ export const ORG_FIELDS: readonly FieldDef[] = [
     options: [{ value: "", label: "Not set" }, ...ORG_PRIORITIES],
     initial: "",
   },
-  { key: "source", label: "How it started", type: "select", options: ORG_SOURCES },
+  {
+    key: "source",
+    label: "How it started",
+    type: "select",
+    options: ORG_SOURCES,
+  },
   { key: "owner", label: "Owner", type: "owner" },
   {
     key: "about",
@@ -135,7 +145,14 @@ export const ORG_FIELDS: readonly FieldDef[] = [
     type: "text",
     max: 200,
     placeholder: "Blogs, a launch, DevRel",
-    suggestions: ["Blog as a service", "DevRel as a service", "Launch", "Video", "Docs audit", "Influencer campaign"],
+    suggestions: [
+      "Blog as a service",
+      "DevRel as a service",
+      "Launch",
+      "Video",
+      "Docs audit",
+      "Influencer campaign",
+    ],
   },
   {
     key: "next_step",
@@ -146,7 +163,12 @@ export const ORG_FIELDS: readonly FieldDef[] = [
     placeholder: "Send the proposal after Thursday's call",
   },
   { key: "follow_up_on", label: "Follow up on", type: "date" },
-  { key: "est_value", label: "Rough value a month", type: "money", placeholder: "3000" },
+  {
+    key: "est_value",
+    label: "Rough value a month",
+    type: "money",
+    placeholder: "3000",
+  },
   { key: "currency", label: "Currency", type: "currency" },
   {
     key: "lost_reason",
@@ -190,17 +212,40 @@ export const ORG_FIELDS: readonly FieldDef[] = [
     placeholder: "Possible: Motia",
     help: "Close to a Studio1 client? Name it, and check before reaching out.",
   },
-  { key: "tags", label: "Tags", type: "tags", placeholder: "Comma separated", wide: true },
+  {
+    key: "tags",
+    label: "Tags",
+    type: "tags",
+    placeholder: "Comma separated",
+    wide: true,
+  },
   { key: "notes", label: "Notes", type: "textarea", max: 5000, wide: true },
 ];
 
 export const CONTACT_FIELDS: readonly FieldDef[] = [
   { key: "name", label: "Name", type: "text", required: true, max: 120 },
-  { key: "title", label: "Role", type: "text", max: 120, placeholder: "Head of DevRel" },
+  {
+    key: "title",
+    label: "Role",
+    type: "text",
+    max: 120,
+    placeholder: "Head of DevRel",
+  },
   { key: "email", label: "Email", type: "email" },
   { key: "phone", label: "Phone", type: "text", max: 40 },
-  { key: "linkedin", label: "LinkedIn", type: "url", placeholder: "https://linkedin.com/in/…" },
-  { key: "x_handle", label: "X handle", type: "text", max: 40, placeholder: "@handle" },
+  {
+    key: "linkedin",
+    label: "LinkedIn",
+    type: "url",
+    placeholder: "https://linkedin.com/in/…",
+  },
+  {
+    key: "x_handle",
+    label: "X handle",
+    type: "text",
+    max: 40,
+    placeholder: "@handle",
+  },
   { key: "is_primary", label: "Main contact", type: "bool" },
   {
     key: "do_not_contact",
@@ -250,6 +295,11 @@ export type Org = Stamps & {
   signal_url: string | null;
   /** "" or the client it's close to: "Possible: Motia". */
   conflict: string;
+  /**
+   * On the agent's watch list (the daily signal check). Undefined until
+   * supabase/migrations/20261201100000_agent_gtm.sql adds the column.
+   */
+  watch?: boolean;
 };
 
 export type OrgContact = Stamps & {

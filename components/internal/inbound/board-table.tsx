@@ -9,7 +9,7 @@ import {
 import { BoardRow } from "@/components/internal/inbound/board-row";
 import { BoardStatus } from "@/components/internal/inbound/board-status";
 import { BOARD_COLUMNS, type LeadCard } from "@/lib/internal/inbound/schema";
-import { fitOf } from "@/lib/internal/inbound/wording";
+import { fitToShow } from "@/lib/internal/inbound/wording";
 import { cn } from "@/lib/utils";
 
 const stageOf = (card: LeadCard) =>
@@ -55,7 +55,7 @@ export function BoardTable({
                   <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">
                     {card.org.name}
                   </span>
-                  <FitTag whyFit={card.org.why_fit} />
+                  <FitTag card={card} />
                 </span>
                 <span className="block truncate text-[12.5px] text-[var(--i-muted)]">
                   {quiet}
@@ -124,8 +124,8 @@ export function BoardTable({
                     <BoardStatus card={card} inline />
                   </td>
                   <td>
-                    {fitOf(card.org.why_fit) ? (
-                      <FitTag whyFit={card.org.why_fit} />
+                    {fitToShow(card.fit, card.org.why_fit) ? (
+                      <FitTag card={card} />
                     ) : (
                       dash
                     )}

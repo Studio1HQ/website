@@ -3,7 +3,7 @@ import { SiteLogo } from "@/components/internal/site-logo";
 import { BoardStatus } from "@/components/internal/inbound/board-status";
 import { ageLabel } from "@/lib/internal/inbound/board";
 import type { LeadCard } from "@/lib/internal/inbound/schema";
-import { FIT_LABELS, fitOf, sourceLabel } from "@/lib/internal/inbound/wording";
+import { fitToShow, sourceLabel } from "@/lib/internal/inbound/wording";
 import { cn } from "@/lib/utils";
 
 /** A lead's mark: its website's icon in the house style (Outreach's, but for Inbound people). */
@@ -24,15 +24,19 @@ export function LeadLogo({
   );
 }
 
-/** A small neutral tag with the fit the research gave, when it gave one. */
+/**
+ * A small neutral tag with the lead's fit: the worker's own (agent_fit)
+ * when it has one, else the line the research wrote on why_fit (see
+ * fitToShow). Nothing when neither says.
+ */
 export function FitTag({
-  whyFit,
+  card,
   className,
 }: {
-  whyFit: string;
+  card: Pick<LeadCard, "fit"> & { org: Pick<LeadCard["org"], "why_fit"> };
   className?: string;
 }) {
-  const fit = fitOf(whyFit);
+  const fit = fitToShow(card.fit, card.org.why_fit);
   if (!fit) return null;
   return (
     <span
@@ -42,7 +46,7 @@ export function FitTag({
         className,
       )}
     >
-      {FIT_LABELS[fit.level]}
+      {fit.label}
     </span>
   );
 }
@@ -81,7 +85,7 @@ export function BoardCard({ card, now }: { card: LeadCard; now: Date }) {
           {card.org.name}
         </span>
         {/* Stacked lanes (phones, tablets) are wide: the fit sits by the name. */}
-        <FitTag whyFit={card.org.why_fit} className="lg:hidden" />
+        <FitTag card={card} className="lg:hidden" />
       </span>
       <span
         className="mt-1 block truncate text-[12px] leading-4 text-[var(--i-muted)]"
@@ -91,10 +95,7 @@ export function BoardCard({ card, now }: { card: LeadCard; now: Date }) {
       </span>
       {/* Side by side, a lane is too narrow for the name and the fit on one
           line (six lanes leave a name a few letters), so it gets its own. */}
-      <FitTag
-        whyFit={card.org.why_fit}
-        className="mt-1.5 hidden lg:inline-flex"
-      />
+      <FitTag card={card} className="mt-1.5 hidden lg:inline-flex" />
       <BoardStatus card={card} className="mt-2" />
     </Link>
   );

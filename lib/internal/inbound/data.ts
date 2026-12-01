@@ -6,10 +6,13 @@ import { todayKey } from "@/lib/internal/community/schema";
 import {
   CONTACT_COLUMNS,
   DEFAULT_SETTINGS,
+  GTM_MIGRATION_HINT,
   INBOUND_MIGRATION_HINT,
   INBOUND_SOURCES,
   INBOUND_STAGES,
   LEAD_COLUMNS,
+  LEAD_EVENT_KINDS,
+  PROSPECT_EVENT_KINDS,
   toAgentEvent,
   toAgentFile,
   toAgentSettings,
@@ -19,7 +22,9 @@ import {
   type AgentEvent,
   type AgentFile,
   type AgentSettings,
+  type CompanyFit,
   type EventKind,
+  type EventPayload,
   type InboundLoad,
   type InboundMail,
   type InboundResult,
@@ -38,8 +43,11 @@ import {
   cleanMail,
   clearsFollowUp,
   companyDomainFromEmail,
+  eventFitsCompany,
   inboundStageFor,
   isInboundSource,
+  isProspect,
+  isProspectEventKind,
   isSideRun,
   mailReplies,
   nameFromDomain,
@@ -63,6 +71,7 @@ import {
 } from "@/lib/internal/inbound/stats-math";
 import type { CalBooking } from "@/lib/internal/inbound/webhooks";
 import { domainOf } from "@/lib/internal/outreach/rules";
+import { toCompanyFit } from "@/lib/internal/gtm/fit";
 import { isOwner } from "@/lib/internal/roles";
 import { audit } from "@/lib/internal/team/audit";
 import {
@@ -103,6 +112,7 @@ export const TABLES = {
   settings: "agent_settings",
   usage: "agent_usage",
   audit: "team_audit",
+  fit: "agent_fit",
 } as const;
 
 /** Who queues a follow-up when its date comes (app/api/cron/inbound-follow-ups). */
@@ -166,7 +176,7 @@ const PAGE_ROWS = 1000;
  * possibly left. `query` sets no order, limit or id filter; `select`
  * includes id.
  */
-async function selectPaged<T extends { id: string }>(
+export async function selectPaged<T extends { id: string }>(
   table: string,
   query: URLSearchParams,
   options: { pageSize?: number; maxPages?: number } = {},
@@ -195,6 +205,45 @@ async function selectPaged<T extends { id: string }>(
 /* ----------------------------------------------------------------- reads */
 
 /**
+ * The fit the worker's lookups gave these companies (agent_fit), by id.
+ * Empty, never an error, before the GTM migration has run or when it
+ * can't be read: a missing label never stops a page.
+ */
+export async function readFits(
+  orgIds: readonly string[],
+): Promise<Map<string, CompanyFit>> {
+  const fits = new Map<string, CompanyFit>();
+  for (const part of chunks(
+    orgIds.filter((id) => isUuid(id)),
+    100,
+  )) {
+    const result = await selectRows<Record<string, unknown>>(
+      TABLES.fit,
+      new URLSearchParams({
+        select: "org_id,level,reasons,checked_at",
+        org_id: inList(part),
+        limit: "1000",
+      }),
+    );
+    if (!result.ok) {
+      if (!isMissingTable(result.message))
+        console.error(`[inbound] reading fit failed: ${result.message}`);
+      return fits;
+    }
+    for (const row of result.rows) {
+      const fit = toCompanyFit(row);
+      if (fit)
+        fits.set(fit.org_id, {
+          level: fit.level,
+          reasons: fit.reasons,
+          checked_at: fit.checked_at,
+        });
+    }
+  }
+  return fits;
+}
+
+/**
  * Every inbound lead as a board card, by name. Cached for the request.
  * Call after requireInbound().
  */
@@ -214,16 +263,37 @@ export const listInboundLeads = cache(
     const leads = orgs.rows.map(toLeadOrg);
     if (leads.length === 0) return { ok: true, value: [] };
 
-    // Every event is some lead's, so no filter by lead is needed.
-    const events = await selectRows<Record<string, unknown>>(
-      TABLES.events,
-      new URLSearchParams({
-        select: "id,org_id,kind,status,created_at,error,waiting_items",
-        order: "created_at.desc",
-        limit: "5000",
-      }),
-    );
-    if (!events.ok) return readFailed("events", events.message);
+    // Only these leads' events, and only the kinds that are for leads: the
+    // agent also works on Outreach prospects now (prospect_kit,
+    // signal_check), and none of that belongs on the board, its status
+    // line or My day, even for a company that moved over from Outreach.
+    // Each lead's events come in one part, newest first.
+    const eventRows: Record<string, unknown>[] = [];
+    for (const part of chunks(
+      leads.map((lead) => lead.id),
+      100,
+    )) {
+      // A page at a time (one read stops at 1,000 rows); newest first
+      // below, since the pages come by id.
+      const events = await selectPaged<
+        Record<string, unknown> & { id: string }
+      >(
+        TABLES.events,
+        new URLSearchParams({
+          select: "id,org_id,kind,status,created_at,error,waiting_items",
+          org_id: inList(part),
+          kind: inList([...LEAD_EVENT_KINDS]),
+        }),
+      );
+      if (!events.ok) return readFailed("events", events.message);
+      eventRows.push(...events.rows);
+    }
+    eventRows.sort((a, b) => {
+      const left = String(a.created_at ?? "");
+      const right = String(b.created_at ?? "");
+      return left < right ? 1 : left > right ? -1 : 0;
+    });
+    const fits = await readFits(leads.map((lead) => lead.id));
     const byOrg = new Map<
       string,
       {
@@ -234,7 +304,7 @@ export const listInboundLeads = cache(
         waiting: number;
       }[]
     >();
-    for (const row of events.rows) {
+    for (const row of eventRows) {
       const event = toAgentEvent(row);
       const list = byOrg.get(event.org_id) ?? [];
       list.push({
@@ -280,6 +350,7 @@ export const listInboundLeads = cache(
       cards.push({
         org,
         column,
+        fit: fits.get(org.id) ?? null,
         primaryContact: main.get(org.id) ?? null,
         // A lookup of the company is never the card's status (isSideRun).
         latest: history.find((event) => !isSideRun(event.kind)) ?? null,
@@ -324,11 +395,14 @@ async function readInboundLead(
         limit: "200",
       }),
     ),
+    // The lead's kinds only: a prospect_kit or signal_check left from the
+    // company's Outreach days is not part of its Inbound story.
     selectRows<Record<string, unknown>>(
       TABLES.events,
       new URLSearchParams({
         select: "*",
         org_id: `eq.${id}`,
+        kind: inList([...LEAD_EVENT_KINDS]),
         order: "created_at.desc",
         limit: "500",
       }),
@@ -425,11 +499,46 @@ export async function signedFileUrl(
 /* ---------------------------------------------------------------- writes */
 
 /**
+ * Adds one queued event, its payload already checked (validatePayload) and
+ * its company already checked (eventFitsCompany) by the caller. A missing
+ * company answers GONE; an event kind the table doesn't take yet (the GTM
+ * migration not run: its kind check refuses prospect_kit and signal_check)
+ * answers the migration's hint.
+ */
+export async function insertAgentEvent(
+  orgId: string,
+  kind: EventKind,
+  payload: EventPayload,
+  createdBy: string,
+): Promise<InboundResult> {
+  const id = crypto.randomUUID();
+  const inserted = await insertRow(TABLES.events, {
+    id,
+    org_id: orgId,
+    kind,
+    payload,
+    status: "queued",
+    created_by: createdBy.slice(0, 254),
+  });
+  if (inserted.ok) return { ok: true, id };
+  if (inserted.message.includes("23503")) return GONE;
+  if (
+    isProspectEventKind(kind) &&
+    /23514|agent_events_kind_check/.test(inserted.message)
+  )
+    return { ok: false, message: GTM_MIGRATION_HINT };
+  return writeFailed("an event", inserted.message);
+}
+
+/**
  * Queues something for the agent to do for a lead. `createdBy` is the
  * signed-in person's email (call after requireInbound()), or "webhook:cal"
- * or "sorter". A person's event must suit the lead's stage (canQueue) and
- * moves the stage where it means one (a proposal sent, won, lost); the
- * system's own events skip that check. Writes an audit entry for a person.
+ * or "sorter". The company must be an inbound lead (eventFitsCompany),
+ * whoever asks: a prospect's own kinds (prospect_kit, signal_check) are
+ * queued from Outreach (lib/internal/gtm/prospects.ts), never here. A
+ * person's event must also suit the lead's stage (canQueue) and moves the
+ * stage where it means one (a proposal sent, won, lost); the system's own
+ * events skip that check. Writes an audit entry for a person.
  */
 export async function queueEvent(
   orgId: string,
@@ -438,45 +547,48 @@ export async function queueEvent(
   createdBy: string,
 ): Promise<InboundResult> {
   if (!isUuid(orgId)) return GONE;
+  if (isProspectEventKind(kind))
+    return {
+      ok: false,
+      message:
+        "That is for Outreach prospects. Ask for it on the company's Outreach page.",
+    };
   const checked = validatePayload(kind, payload);
   if (!checked.ok) return checked;
   const person = isPerson(createdBy);
 
-  let stage = "";
-  if (person) {
-    const org = await selectRows<{ stage: string; source: string }>(
-      TABLES.orgs,
-      new URLSearchParams({
-        select: "stage,source",
-        id: `eq.${orgId}`,
-        limit: "1",
-      }),
-    );
-    if (!org.ok) return writeFailed("an event", org.message);
-    // Only an inbound lead: Inbound access must never reach an outreach
-    // prospect or a client, which share this table.
-    if (!org.rows[0] || !isInboundSource(org.rows[0].source)) return GONE;
-    stage = org.rows[0].stage;
-    if (!canQueue(stage, kind))
-      return {
-        ok: false,
-        message: "The agent can't be asked that at this stage.",
-      };
-  }
+  const org = await selectRows<{
+    stage: string;
+    source: string | null;
+    kind: string | null;
+    client_id: string | null;
+  }>(
+    TABLES.orgs,
+    new URLSearchParams({
+      select: "stage,source,kind,client_id",
+      id: `eq.${orgId}`,
+      limit: "1",
+    }),
+  );
+  if (!org.ok) return writeFailed("an event", org.message);
+  // Only an inbound lead: Inbound access must never reach an outreach
+  // prospect or a client, which share this table.
+  if (!org.rows[0] || !eventFitsCompany(kind, org.rows[0])) return GONE;
+  const stage = org.rows[0].stage;
+  if (person && !canQueue(stage, kind))
+    return {
+      ok: false,
+      message: "The agent can't be asked that at this stage.",
+    };
 
-  const id = crypto.randomUUID();
-  const inserted = await insertRow(TABLES.events, {
-    id,
-    org_id: orgId,
+  const inserted = await insertAgentEvent(
+    orgId,
     kind,
-    payload: checked.payload,
-    status: "queued",
-    created_by: createdBy.slice(0, 254),
-  });
-  if (!inserted.ok) {
-    if (inserted.message.includes("23503")) return GONE;
-    return writeFailed("an event", inserted.message);
-  }
+    checked.payload,
+    createdBy,
+  );
+  if (!inserted.ok) return inserted;
+  const id = inserted.id ?? "";
 
   const moveTo = person ? stageAfter(kind) : null;
   const patch: Record<string, unknown> = {};
@@ -782,6 +894,7 @@ export async function upsertLeadFromBooking(
           .message,
       };
     if (!moved.count) return needsPerson;
+    await clearWatch(orgId, by);
     await audit({
       actor: by,
       area: "inbound",
@@ -1147,23 +1260,39 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * How many agent events were queued, are running or failed in the last 7
- * days, for the board's status line. Call after requireInbound().
+ * days, for the board's status line. Leads' events only: the agent's work
+ * on Outreach prospects (its own kinds, or any event on a company that
+ * isn't an inbound lead) is left out. Call after requireInbound().
  */
 export async function agentActivity(
   now = new Date(),
 ): Promise<InboundLoad<{ queued: number; running: number; failed: number }>> {
-  const result = await selectRows<{ status: string }>(
-    TABLES.events,
-    new URLSearchParams({
-      select: "status",
-      status: "in.(queued,running,failed)",
-      created_at: `gte.${new Date(now.getTime() - 7 * DAY_MS).toISOString()}`,
-      limit: "5000",
-    }),
-  );
+  // Both a page at a time: one read stops at 1,000 rows, and a lead left
+  // out of the second would drop its events from the count.
+  const [result, leads] = await Promise.all([
+    selectPaged<{ id: string; status: string; org_id: string }>(
+      TABLES.events,
+      new URLSearchParams({
+        select: "id,status,org_id",
+        status: "in.(queued,running,failed)",
+        kind: inList([...LEAD_EVENT_KINDS]),
+        created_at: `gte.${new Date(now.getTime() - 7 * DAY_MS).toISOString()}`,
+      }),
+    ),
+    selectPaged<{ id: string }>(
+      TABLES.orgs,
+      new URLSearchParams({
+        select: "id",
+        source: inList([...INBOUND_SOURCES]),
+      }),
+    ),
+  ]);
   if (!result.ok) return readFailed("agent activity", result.message);
+  if (!leads.ok) return readFailed("agent activity", leads.message);
+  const isLead = new Set(leads.rows.map((row) => row.id));
   const count = (status: string) =>
-    result.rows.filter((row) => row.status === status).length;
+    result.rows.filter((row) => row.status === status && isLead.has(row.org_id))
+      .length;
   return {
     ok: true,
     value: {
@@ -1188,13 +1317,16 @@ export async function heldMailCount(): Promise<number> {
   return result.ok ? result.rows.length : 0;
 }
 
-/**
- * One file of an inbound lead, for a download. Null when there is no such
- * file or its lead isn't an inbound one; "error" when it couldn't be read.
- * Call after checking canSeeInbound.
- */
-export async function getInboundFile(
+type FileOwner = {
+  source: string | null;
+  kind: string | null;
+  client_id: string | null;
+};
+
+/** One agent file whose company passes `belongs`; null when not, "error" when it couldn't be read. */
+async function readCompanyFile(
   id: string,
+  belongs: (org: FileOwner) => boolean,
 ): Promise<AgentFile | null | "error"> {
   if (!isUuid(id)) return null;
   const file = await selectRows<Record<string, unknown>>(
@@ -1208,10 +1340,10 @@ export async function getInboundFile(
   const row = file.rows[0];
   if (!row) return null;
   const found = toAgentFile(row);
-  const org = await selectRows<{ source: string }>(
+  const org = await selectRows<FileOwner>(
     TABLES.orgs,
     new URLSearchParams({
-      select: "source",
+      select: "source,kind,client_id",
       id: `eq.${found.org_id}`,
       limit: "1",
     }),
@@ -1220,14 +1352,81 @@ export async function getInboundFile(
     readFailed("a file's lead", org.message);
     return "error";
   }
-  const source = org.rows[0]?.source;
-  return source && isInboundSource(source) ? found : null;
+  return org.rows[0] && belongs(org.rows[0]) ? found : null;
 }
 
 /**
- * Marks a file approved to send, or takes that back. Only the founders may:
- * this checks that itself, on top of the caller's own check. Writes an
- * audit entry.
+ * One file of an inbound lead, for a download. Null when there is no such
+ * file or its lead isn't an inbound one; "error" when it couldn't be read.
+ * Call after checking canSeeInbound.
+ */
+export function getInboundFile(id: string) {
+  return readCompanyFile(id, (org) => isInboundSource(org.source));
+}
+
+/**
+ * Whether these files' events are this company's own prospect_kit or
+ * signal_check runs: the ids of the files that are, by event_id. A file
+ * with no event, or made by any other run, is never a prospect's file, so
+ * nothing a company made as a lead shows on Outreach whatever its row says
+ * now. Null when it can't be read.
+ */
+export async function prospectFileIds(
+  orgId: string,
+  files: readonly Pick<AgentFile, "id" | "event_id">[],
+): Promise<Set<string> | null> {
+  const eventIds = [
+    ...new Set(
+      files
+        .map((file) => file.event_id)
+        .filter((id): id is string => Boolean(id && isUuid(id))),
+    ),
+  ];
+  const mine = new Set<string>();
+  for (const part of chunks(eventIds, 100)) {
+    const events = await selectRows<{ id: string }>(
+      TABLES.events,
+      new URLSearchParams({
+        select: "id",
+        id: inList(part),
+        org_id: `eq.${orgId}`,
+        kind: inList([...PROSPECT_EVENT_KINDS]),
+        limit: "1000",
+      }),
+    );
+    if (!events.ok) {
+      readFailed("a file's run", events.message);
+      return null;
+    }
+    for (const event of events.rows) mine.add(event.id);
+  }
+  return new Set(
+    files
+      .filter((file) => file.event_id && mine.has(file.event_id))
+      .map((file) => file.id),
+  );
+}
+
+/**
+ * One file of an Outreach prospect (isProspect), for a download from its
+ * Outreach page: only a file one of its own prospect_kit or signal_check
+ * runs made (prospectFileIds). Null otherwise. Call after checking
+ * canSeeOutreach.
+ */
+export async function getProspectFile(
+  id: string,
+): Promise<AgentFile | null | "error"> {
+  const file = await readCompanyFile(id, isProspect);
+  if (!file || file === "error") return file;
+  const mine = await prospectFileIds(file.org_id, [file]);
+  if (!mine) return "error";
+  return mine.has(file.id) ? file : null;
+}
+
+/**
+ * Marks a file approved to send, or takes that back: a lead's file, or an
+ * Outreach prospect's (its one-pager). Only the founders may: this checks
+ * that itself, on top of the caller's own check. Writes an audit entry.
  */
 export async function setFileApproval(
   fileId: string,
@@ -1236,7 +1435,9 @@ export async function setFileApproval(
 ): Promise<InboundResult> {
   if (!isOwner(staff.email))
     return { ok: false, message: "Only the founders can approve a file." };
-  const file = await getInboundFile(fileId);
+  // A lead's file, or a prospect's own (see getProspectFile).
+  let file = await getInboundFile(fileId);
+  if (file === null) file = await getProspectFile(fileId);
   if (file === "error") return TRY_AGAIN;
   if (!file) return GONE;
   const by = staff.email.toLowerCase();
@@ -1394,6 +1595,22 @@ export async function createInboundLead(
 /* --------------------------------------------------- Outreach to Inbound */
 
 /**
+ * Takes a company off the agent's watch list once it stops being a
+ * prospect (moved to Inbound, say), so it never holds one of the 100
+ * places. Best effort: before the GTM migration there is no column, and
+ * that is fine.
+ */
+export async function clearWatch(orgId: string, by: string) {
+  const result = await updateRows(
+    TABLES.orgs,
+    new URLSearchParams({ id: `eq.${orgId}`, watch: "is.true" }),
+    { watch: false, updated_by: by.slice(0, 254) },
+  );
+  if (!result.ok && !isMissingTable(result.message))
+    console.error(`[inbound] clearing a watch mark failed: ${result.message}`);
+}
+
+/**
  * Moves an Outreach company into Inbound by a person's choice (a booking
  * that matched it only by domain, say). Conditions as canMoveToInbound: a
  * client prospect, not a client, not inbound yet, not won or lost. The
@@ -1471,6 +1688,7 @@ export async function moveOrgToInbound(
       ok: false,
       message: "It changed while you were looking. Reload the page.",
     };
+  await clearWatch(org.id, by);
   await audit({
     actor: staff.email,
     area: "inbound",

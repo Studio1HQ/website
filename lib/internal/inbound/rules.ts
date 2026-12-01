@@ -3,18 +3,25 @@ import {
   BOARD_COLUMNS,
   CAP_LIMITS,
   EVENT_KINDS,
+  FIT_PROFILE_MAX,
   INBOUND_SOURCES,
   INBOUND_STAGES,
   KEPT_HEADERS,
+  PROSPECT_EVENT_KINDS,
   SETTING_KEYS,
+  WATCH_LIMITS,
+  cleanSearchSetting,
   type AgentEvent,
   type AgentSettings,
   type BoardColumn,
   type EventKind,
   type EventPayload,
+  type ProspectEventKind,
   type SettingKey,
   runsCap,
   usdCap,
+  watchEveryDays,
+  watchPerDay,
 } from "@/lib/internal/inbound/schema";
 
 /**
@@ -42,6 +49,50 @@ export function isInboundLead(org: {
   stage: string | null | undefined;
 }) {
   return isInboundSource(org.source) && isInboundStage(org.stage);
+}
+
+/* -------------------------------------------------------------- prospects */
+
+/**
+ * An Outreach prospect, as the agent's GTM work means it: a client
+ * prospect (not an influencer or partner) that didn't come in by itself
+ * (not inbound) and isn't a client yet.
+ */
+export function isProspect(org: {
+  kind: string | null | undefined;
+  source: string | null | undefined;
+  client_id: string | null | undefined;
+}) {
+  return (
+    org.kind === "client" && !isInboundSource(org.source) && !org.client_id
+  );
+}
+
+/** The Outreach stages a prospect's events may be queued at. */
+export const PROSPECT_STAGES = ["lead", "contacted", "replied", "not_now"];
+
+export function isProspectEventKind(kind: unknown): kind is ProspectEventKind {
+  return (PROSPECT_EVENT_KINDS as readonly unknown[]).includes(kind);
+}
+
+/**
+ * Which events fit which company (the contract's rule): every kind from
+ * before the GTM layer is for an inbound lead only; prospect_kit and
+ * signal_check are for a prospect only (isProspect), at lead, contacted,
+ * replied or not now. Stages within Inbound are canQueue's business.
+ */
+export function eventFitsCompany(
+  kind: string,
+  org: {
+    kind: string | null | undefined;
+    source: string | null | undefined;
+    client_id: string | null | undefined;
+    stage: string | null | undefined;
+  },
+) {
+  if (isProspectEventKind(kind))
+    return isProspect(org) && PROSPECT_STAGES.includes(org.stage ?? "");
+  return isEventKind(kind) && isInboundSource(org.source);
 }
 
 /** Stages where a booking still moves the lead on to "call booked". */
@@ -774,6 +825,8 @@ function isoWhen(value: unknown) {
  *   lost              reason
  *   ask               ask (what the person wants, in their own words)
  *   follow_up_due     due_on (a real "YYYY-MM-DD")
+ *   prospect_kit      nothing; keeps only ask, contact_name, contact_role
+ *   signal_check      nothing, and keeps nothing
  * The others need nothing, but keep what they are given. Two dates belong
  * to one kind each and are dropped elsewhere: proposal_sent may carry
  * follow_up_on (from today, IST, to 90 days on) and follow_up_due carries
@@ -844,14 +897,26 @@ export function validatePayload(
       ok: false,
       message: "Write what you want the agent to do first.",
     };
+  // A prospect's two kinds carry only what the contract gives them: a kit
+  // the focus and the primary contact's name and role, a signal check
+  // nothing at all.
+  if (kind === "prospect_kit") {
+    const kit: EventPayload = {};
+    if (payload.ask) kit.ask = payload.ask;
+    if (payload.contact_name) kit.contact_name = payload.contact_name;
+    if (payload.contact_role) kit.contact_role = payload.contact_role;
+    return { ok: true, payload: kit };
+  }
+  if (kind === "signal_check") return { ok: true, payload: {} };
   return { ok: true, payload };
 }
 
 /**
- * Stamps who is asking on a free-form ask: "founder" or "team". The agent
- * leaves prices and terms alone for anyone but a founder, so this is set on
- * the server from the signed-in person and never read from a form or kept
- * from an earlier run. Any other kind carries no asker.
+ * Stamps who is asking on a free-form ask or a prospect kit: "founder" or
+ * "team". The agent leaves prices and terms alone for anyone but a
+ * founder, so this is set on the server from the signed-in person and
+ * never read from a form or kept from an earlier run. Any other kind
+ * carries no asker.
  */
 export function withAsker(
   kind: EventKind,
@@ -860,7 +925,7 @@ export function withAsker(
 ): EventPayload {
   const { asker: _dropped, ...rest } = payload;
   void _dropped;
-  return kind === "ask"
+  return kind === "ask" || kind === "prospect_kit"
     ? { ...rest, asker: isFounder ? "founder" : "team" }
     : rest;
 }
@@ -934,6 +999,42 @@ export function validateSetting(key: unknown, input: unknown): SettingResult {
         usd_per_month: perMonth,
       },
     };
+  }
+  if (key === "watch") {
+    if (typeof given.enabled !== "boolean")
+      return { ok: false, message: "Choose on or off for the daily check." };
+    const perDay = watchPerDay(given.per_day);
+    if (perDay === null)
+      return {
+        ok: false,
+        message: `Companies checked in a day must be a whole number from ${WATCH_LIMITS.perDayMin} to ${WATCH_LIMITS.perDayMax}.`,
+      };
+    const everyDays = watchEveryDays(given.every_days);
+    if (everyDays === null)
+      return {
+        ok: false,
+        message: `Days between checks must be a whole number from ${WATCH_LIMITS.everyDaysMin} to ${WATCH_LIMITS.everyDaysMax}.`,
+      };
+    return {
+      ok: true,
+      value: { enabled: given.enabled, per_day: perDay, every_days: everyDays },
+    };
+  }
+  if (key === "fit_profile") {
+    if (typeof given.text !== "string")
+      return { ok: false, message: "The description has to be text." };
+    // One paragraph: line breaks and runs of spaces become one space.
+    const text = oneLineText(given.text, FIT_PROFILE_MAX * 4);
+    if (text.length > FIT_PROFILE_MAX)
+      return {
+        ok: false,
+        message: `Keep the description to ${FIT_PROFILE_MAX} characters.`,
+      };
+    return { ok: true, value: { text } };
+  }
+  if (key === "search") {
+    const search = cleanSearchSetting(given, true);
+    return search.ok ? { ok: true, value: search.value } : search;
   }
   if (
     !Array.isArray(given.rules) ||

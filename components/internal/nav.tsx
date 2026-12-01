@@ -4,8 +4,10 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import {
   CaretRight,
+  CheckCircle,
   type Icon,
   Nav,
+  RocketLaunch,
 } from "@/components/internal/icons";
 import { useSidebarCollapsed } from "@/components/internal/mobile-nav";
 import { useHiddenSections } from "@/components/internal/sidebar-prefs";
@@ -43,7 +45,15 @@ const InSubNav = createContext(false);
  * A row's count: a small solid circle with the number (wider for 10+),
  * the same orange as the bell's unread dot. Still, no glow.
  */
-function Count({ children, title, className }: { children: number; title: string | null; className?: string }) {
+function Count({
+  children,
+  title,
+  className,
+}: {
+  children: number;
+  title: string | null;
+  className?: string;
+}) {
   return (
     <span
       title={title ?? undefined}
@@ -60,6 +70,7 @@ function Count({ children, title, className }: { children: number; title: string
 function NavLink({
   href,
   label,
+  tip,
   icon: IconComponent,
   badge,
   badgeTitle,
@@ -68,6 +79,11 @@ function NavLink({
 }: {
   href: string;
   label: string;
+  /**
+   * The name in the folded sidebar's tooltip and in search, when the label
+   * alone says too little there ("GTM overview" for GTM's Overview).
+   */
+  tip?: string;
   icon: Icon;
   badge?: number;
   badgeTitle?: string;
@@ -76,12 +92,13 @@ function NavLink({
   open?: boolean;
 }) {
   const count = badge ? badgeTitle || `${badge} new` : null;
+  const name = tip ?? label;
   const sub = useContext(InSubNav);
   if (sub) {
     return (
       <HoverLink
         href={href}
-        data-tip={label}
+        data-tip={name}
         aria-current={active ? "page" : undefined}
         className={cn(
           "group/sub relative ml-[14px] flex h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg pl-2 pr-2 text-[14px] transition-colors",
@@ -108,13 +125,13 @@ function NavLink({
           aria-hidden
           className={cn(
             "shrink-0 transition-colors",
-            active ? "text-[var(--i-ink)]" : "text-[var(--i-faint)] group-hover/sub:text-[var(--i-muted)]",
+            active
+              ? "text-[var(--i-ink)]"
+              : "text-[var(--i-faint)] group-hover/sub:text-[var(--i-muted)]",
           )}
         />
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        {badge ? (
-          <Count title={count}>{badge}</Count>
-        ) : null}
+        {badge ? <Count title={count}>{badge}</Count> : null}
       </HoverLink>
     );
   }
@@ -122,7 +139,7 @@ function NavLink({
     <HoverLink
       href={href}
       aria-current={active ? "page" : undefined}
-      data-tip={count ? `${label} · ${count}` : label}
+      data-tip={count ? `${name} · ${count}` : name}
       className={cn(
         "group flex h-10 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg px-[9px] text-[15px] transition-colors md:h-9 md:text-[14.5px]",
         open
@@ -199,12 +216,17 @@ function GroupTitle({
           aria-expanded={open}
           className="group/title mb-1 flex h-7 w-full items-center gap-2.5 whitespace-nowrap rounded-md px-[10px] text-left text-[12px] font-medium tracking-[0.01em] text-[var(--i-faint)] transition-colors hover:text-[var(--i-muted)]"
         >
-          {GroupIcon ? <GroupIcon size={14} aria-hidden className="shrink-0" /> : null}
+          {GroupIcon ? (
+            <GroupIcon size={14} aria-hidden className="shrink-0" />
+          ) : null}
           <span className="flex-1">{children}</span>
           <CaretRight
             size={13}
             aria-hidden
-            className={cn("shrink-0 transition-transform duration-200", open && "rotate-90")}
+            className={cn(
+              "shrink-0 transition-transform duration-200",
+              open && "rotate-90",
+            )}
           />
         </button>
       </div>
@@ -233,6 +255,7 @@ function FoldedRule({ className }: { className: string }) {
 /** Each section's icon, on its heading row. */
 const GROUP_ICONS: Record<string, Icon> = {
   Work: Nav.CalendarClock,
+  GTM: RocketLaunch,
   Clients: Nav.Briefcase,
   Marketing: Nav.Radio,
   Community: Nav.HeartHandshake,
@@ -281,7 +304,9 @@ function NavGroup({
   children: React.ReactNode;
 }) {
   // Open on the server and on first paint; a closed one folds once the browser says so.
-  const closed = useSyncExternalStore(subscribeClosed, readClosed, () => "").split("|").includes(title);
+  const closed = useSyncExternalStore(subscribeClosed, readClosed, () => "")
+    .split("|")
+    .includes(title);
   const folded = useSidebarCollapsed();
   // Switched off in Customise sidebar: kept in the page (hidden), so the
   // dialog can still list it to switch back on.
@@ -289,7 +314,11 @@ function NavGroup({
   return (
     <div className="mt-5" data-group={title} hidden={off}>
       <FoldedRule className="-top-2.5" />
-      <GroupTitle icon={GROUP_ICONS[title]} open={!closed} onToggle={() => setClosed(title, !closed)}>
+      <GroupTitle
+        icon={GROUP_ICONS[title]}
+        open={!closed}
+        onToggle={() => setClosed(title, !closed)}
+      >
         {title}
       </GroupTitle>
       {/* Folded to icons, every section shows: there are no titles to reopen them by. */}
@@ -375,6 +404,16 @@ export type CommunityNav = {
   partners: number;
 };
 
+/**
+ * GTM: winning work, from Inbound and Outreach. Shown to anyone with either
+ * area; Approvals and Reports are the founders' only.
+ */
+export type GtmNav = {
+  founders: boolean;
+  /** Drafts waiting for a founder (the Approvals badge). */
+  drafts: number;
+};
+
 export type ClientsNav = {
   access: "manager" | "member";
   /** My deliverables past due. */
@@ -395,6 +434,7 @@ export function InternalNav({
   clients = null,
   outreach = null,
   inbound = null,
+  gtm = null,
   influencers = false,
   socials = false,
   jobBoard = false,
@@ -417,6 +457,8 @@ export function InternalNav({
   outreach?: { due: number } | null;
   /** Inbound, with the held mail waiting for a decision; null without access. Settings is for the founders. */
   inbound?: { held: number; settings: boolean } | null;
+  /** The GTM group (Overview, Inbound, Outreach, and the founders' Approvals and Reports); null without Inbound or Outreach. */
+  gtm?: GtmNav | null;
   /** Influencers: given one by one, like Outreach. */
   influencers?: boolean;
   /** Social growth: given one by one, like Outreach. */
@@ -474,7 +516,11 @@ export function InternalNav({
   const hackathonsNew = community ? (awaiting.hackathons ?? 0) : 0;
   const campusNew = community ? (awaiting.campus ?? 0) : 0;
   const communityBadge = community
-    ? community.tasks + community.sponsors + community.partners + hackathonsNew + campusNew
+    ? community.tasks +
+      community.sponsors +
+      community.partners +
+      hackathonsNew +
+      campusNew
     : 0;
 
   return (
@@ -518,72 +564,17 @@ export function InternalNav({
           ) : null}
         </NavGroup>
       ) : null}
-      {/* Clients: winning and delivering paid work. */}
-      {clients || outreach || inbound ? (
-        <NavGroup title="Clients">
-          {clients ? (
-            <>
-              <NavLink
-                href="/clients"
-                label="Clients"
-                icon={Nav.Building2}
-                badge={clientsBadge}
-                badgeTitle={[
-                  clients.late
-                    ? `${clients.late} of your deliverables late`
-                    : null,
-                  clients.toReview
-                    ? `${clients.toReview} waiting for your review`
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                active={false}
-                open={section === "clients"}
-              />
-              <SubNav open={section === "clients"}>
-                <NavLink
-                  href="/clients"
-                  label="Companies"
-                  icon={Nav.Building}
-                  active={clientPage === "companies"}
-                />
-                <NavLink
-                  href="/clients/projects"
-                  label="Projects"
-                  icon={Nav.FolderKanban}
-                  badge={clientsBadge}
-                  badgeTitle={[
-                    clients.late
-                      ? `${clients.late} of your deliverables late`
-                      : null,
-                    clients.toReview
-                      ? `${clients.toReview} waiting for your review`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  active={clientPage === "projects"}
-                />
-                <NavLink
-                  href="/clients/stats"
-                  label="Stats"
-                  icon={Nav.ChartColumn}
-                  active={clientPage === "stats"}
-                />
-              </SubNav>
-            </>
-          ) : null}
-          {outreach ? (
-            <NavLink
-              href="/outreach"
-              label="Outreach"
-              icon={Nav.Target}
-              badge={outreach.due}
-              badgeTitle={`${outreach.due} of your follow-ups due`}
-              active={isActive("/outreach")}
-            />
-          ) : null}
+      {/* GTM: winning work, from leads that come to us (Inbound) and
+          companies we go after (Outreach). */}
+      {gtm ? (
+        <NavGroup title="GTM">
+          <NavLink
+            href="/gtm"
+            label="Overview"
+            tip="GTM overview"
+            icon={Nav.LayoutList}
+            active={pathname === "/gtm"}
+          />
           {inbound ? (
             <>
               <NavLink
@@ -602,7 +593,11 @@ export function InternalNav({
                   icon={Nav.FolderKanban}
                   active={
                     isActive("/inbound") &&
-                    !["/inbound/review", "/inbound/stats", "/inbound/settings"].some(isActive)
+                    ![
+                      "/inbound/review",
+                      "/inbound/stats",
+                      "/inbound/settings",
+                    ].some(isActive)
                   }
                 />
                 <NavLink
@@ -630,6 +625,87 @@ export function InternalNav({
               </SubNav>
             </>
           ) : null}
+          {outreach ? (
+            <NavLink
+              href="/outreach"
+              label="Outreach"
+              icon={Nav.Target}
+              badge={outreach.due}
+              badgeTitle={`${outreach.due} of your follow-ups due`}
+              active={isActive("/outreach")}
+            />
+          ) : null}
+          {gtm.founders ? (
+            <>
+              <NavLink
+                href="/gtm/approvals"
+                label="Approvals"
+                icon={CheckCircle}
+                badge={gtm.drafts}
+                badgeTitle={`${gtm.drafts} ${gtm.drafts === 1 ? "draft" : "drafts"} waiting for approval`}
+                active={isActive("/gtm/approvals")}
+              />
+              <NavLink
+                href="/gtm/reports"
+                label="Reports"
+                tip="GTM reports"
+                icon={Nav.FileChartColumn}
+                active={isActive("/gtm/reports")}
+              />
+            </>
+          ) : null}
+        </NavGroup>
+      ) : null}
+      {/* Clients: delivering paid work. */}
+      {clients ? (
+        <NavGroup title="Clients">
+          <NavLink
+            href="/clients"
+            label="Clients"
+            icon={Nav.Building2}
+            badge={clientsBadge}
+            badgeTitle={[
+              clients.late ? `${clients.late} of your deliverables late` : null,
+              clients.toReview
+                ? `${clients.toReview} waiting for your review`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            active={false}
+            open={section === "clients"}
+          />
+          <SubNav open={section === "clients"}>
+            <NavLink
+              href="/clients"
+              label="Companies"
+              icon={Nav.Building}
+              active={clientPage === "companies"}
+            />
+            <NavLink
+              href="/clients/projects"
+              label="Projects"
+              icon={Nav.FolderKanban}
+              badge={clientsBadge}
+              badgeTitle={[
+                clients.late
+                  ? `${clients.late} of your deliverables late`
+                  : null,
+                clients.toReview
+                  ? `${clients.toReview} waiting for your review`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              active={clientPage === "projects"}
+            />
+            <NavLink
+              href="/clients/stats"
+              label="Stats"
+              icon={Nav.ChartColumn}
+              active={clientPage === "stats"}
+            />
+          </SubNav>
         </NavGroup>
       ) : null}
       {/* Marketing: Studio1's own brand. */}

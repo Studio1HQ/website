@@ -9,7 +9,12 @@ import { CustomiseSidebar } from "@/components/internal/customise-sidebar";
 import Logo from "@/components/ui/svgs/logo";
 import { InternalNav } from "@/components/internal/nav";
 import { KeepFresh } from "@/components/internal/keep-fresh";
-import { MobileNavButton, MobileNavClose, MobileNavPanel, MobileNavProvider } from "@/components/internal/mobile-nav";
+import {
+  MobileNavButton,
+  MobileNavClose,
+  MobileNavPanel,
+  MobileNavProvider,
+} from "@/components/internal/mobile-nav";
 import { NavProgress, RefreshButton } from "@/components/internal/nav-progress";
 import { TeamPhotosProvider } from "@/components/internal/team-photos";
 import { ToastProvider } from "@/components/internal/toast";
@@ -33,13 +38,18 @@ import {
   staffName,
   type Staff,
 } from "@/lib/internal/session";
-import { isSidebarCollapsed, SIDEBAR_COOKIE, SIDEBAR_FADE } from "@/lib/internal/sidebar";
+import {
+  isSidebarCollapsed,
+  SIDEBAR_COOKIE,
+  SIDEBAR_FADE,
+} from "@/lib/internal/sidebar";
 import { cn } from "@/lib/utils";
 import { teamBadges } from "@/lib/internal/team/badges";
 import { canSeeOthers } from "@/lib/internal/tasks/access";
 import { canSeeCalls } from "@/lib/internal/calls/access";
 import { taskNeeds } from "@/lib/internal/tasks/needs";
 import { heldMailCount } from "@/lib/internal/inbound/data";
+import { waitingDraftCount } from "@/lib/internal/gtm/drafts";
 import { outreachDue } from "@/lib/internal/outreach/data";
 import { teamPhotos } from "@/lib/internal/team/photos";
 import { PERSON_KINDS, photoUrl } from "@/lib/internal/team/shared";
@@ -56,6 +66,8 @@ type Counts = {
   outreach: number;
   /** Held mail waiting for a decision (people given Inbound). */
   inbound: number;
+  /** Drafts waiting for a founder's approval (the founders' Approvals badge). */
+  drafts: number;
   /** Reports due (yours) plus reports to read (founders). */
   tasks: number;
 };
@@ -69,12 +81,26 @@ const NO_COUNTS: Counts = {
   clients: { late: 0, toReview: 0 },
   outreach: 0,
   inbound: 0,
+  drafts: 0,
   tasks: 0,
 };
 
+/** The GTM group: anyone given Inbound or Outreach (the founders always are). */
+function seesGtm(staff: Staff) {
+  return canSeeInbound(staff) || canSeeOutreach(staff);
+}
+
 /** Tasks is for everyone on the team list, and anyone who sees others' tasks. */
 function seesTasks(staff: Staff) {
-  return staff.person !== null || canSeeOthers({ email: staff.email, roles: staff.roles, status: staff.status, interns: staff.interns });
+  return (
+    staff.person !== null ||
+    canSeeOthers({
+      email: staff.email,
+      roles: staff.roles,
+      status: staff.status,
+      interns: staff.interns,
+    })
+  );
 }
 
 /** The sidebar's links for this person, with whatever counts are known. */
@@ -99,10 +125,25 @@ function Sidebar({ staff, counts }: { staff: Staff; counts: Counts }) {
         payrollBadge: counts.money.payroll,
         paymentsBadge: counts.money.payments,
       }}
-      community={staff.community ? { access: staff.community, ...counts.community } : null}
-      clients={staff.clients ? { access: staff.clients, ...counts.clients } : null}
+      community={
+        staff.community
+          ? { access: staff.community, ...counts.community }
+          : null
+      }
+      clients={
+        staff.clients ? { access: staff.clients, ...counts.clients } : null
+      }
       outreach={canSeeOutreach(staff) ? { due: counts.outreach } : null}
-      inbound={canSeeInbound(staff) ? { held: counts.inbound, settings: canSeeMoney(staff) } : null}
+      inbound={
+        canSeeInbound(staff)
+          ? { held: counts.inbound, settings: canSeeMoney(staff) }
+          : null
+      }
+      gtm={
+        seesGtm(staff)
+          ? { founders: canSeeMoney(staff), drafts: counts.drafts }
+          : null
+      }
       influencers={canSeeInfluencers(staff)}
       socials={canSeeSocials(staff)}
       jobBoard={canEditJobBoard(staff)}
@@ -114,16 +155,37 @@ function Sidebar({ staff, counts }: { staff: Staff; counts: Counts }) {
 
 /** Reads the counts (only the ones this person's sidebar shows). */
 async function SidebarWithCounts({ staff }: { staff: Staff }) {
-  const [awaiting, requests, blog, money, community, clients, tasks, outreach, inbound] = await Promise.all([
-    staff.role || staff.community ? awaitingCounts() : Promise.resolve(NO_COUNTS.awaiting),
+  const [
+    awaiting,
+    requests,
+    blog,
+    money,
+    community,
+    clients,
+    tasks,
+    outreach,
+    inbound,
+    drafts,
+  ] = await Promise.all([
+    staff.role || staff.community
+      ? awaitingCounts()
+      : Promise.resolve(NO_COUNTS.awaiting),
     isAdmin(staff) ? pendingCount() : Promise.resolve(0),
     staff.blog ? blogBadge(staff) : Promise.resolve(0),
     canSeeMoney(staff) ? teamBadges() : Promise.resolve(NO_COUNTS.money),
-    staff.community ? communityBadges(staff.email) : Promise.resolve(NO_COUNTS.community),
-    staff.clients ? clientNeeds(staff.email, staff.clientScope) : Promise.resolve(NO_COUNTS.clients),
+    staff.community
+      ? communityBadges(staff.email)
+      : Promise.resolve(NO_COUNTS.community),
+    staff.clients
+      ? clientNeeds(staff.email, staff.clientScope)
+      : Promise.resolve(NO_COUNTS.clients),
     seesTasks(staff) ? taskNeeds(staff) : Promise.resolve(null),
     canSeeOutreach(staff) ? outreachDue(staff.email) : Promise.resolve(0),
     canSeeInbound(staff) ? heldMailCount() : Promise.resolve(0),
+    // Kept for 30 seconds, and 0 (never an error) before the GTM migration.
+    canSeeMoney(staff) && seesGtm(staff)
+      ? waitingDraftCount()
+      : Promise.resolve(0),
   ]);
   return (
     <Sidebar
@@ -137,8 +199,11 @@ async function SidebarWithCounts({ staff }: { staff: Staff }) {
         clients: { late: clients.late, toReview: clients.toReview },
         outreach,
         inbound,
+        drafts,
         // Late tasks badge; ones due today are an ordinary day and don't.
-        tasks: tasks ? tasks.reportsDue.length + tasks.reportsToRead + tasks.tasksLate : 0,
+        tasks: tasks
+          ? tasks.reportsDue.length + tasks.reportsToRead + tasks.tasksLate
+          : 0,
       }}
     />
   );
@@ -149,9 +214,24 @@ async function SidebarWithCounts({ staff }: { staff: Staff }) {
  * phone bar and the desktop page corner each show one), and streamed in so it never
  * holds the page up.
  */
-async function BellFor({ email, side, className }: { email: string; side: "bottom" | "right"; className?: string }) {
+async function BellFor({
+  email,
+  side,
+  className,
+}: {
+  email: string;
+  side: "bottom" | "right";
+  className?: string;
+}) {
   const bell = await bellFor(email);
-  return <NotificationBell items={bell.items} unread={bell.unread} side={side} className={className} />;
+  return (
+    <NotificationBell
+      items={bell.items}
+      unread={bell.unread}
+      side={side}
+      className={className}
+    />
+  );
 }
 
 export default async function DashboardLayout({
@@ -167,7 +247,9 @@ export default async function DashboardLayout({
   const name = staffName(staff);
   const home = homeFor(staff);
   // Desktop sidebar folded to its icons, as this person left it.
-  const collapsed = isSidebarCollapsed((await cookies()).get(SIDEBAR_COOKIE)?.value);
+  const collapsed = isSidebarCollapsed(
+    (await cookies()).get(SIDEBAR_COOKIE)?.value,
+  );
 
   return (
     <ToastProvider>
@@ -179,7 +261,10 @@ export default async function DashboardLayout({
         {/* Phones: a top bar; the sidebar opens from its menu button. */}
         <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-[var(--i-line)] bg-[var(--i-sidebar)] px-2 print:hidden md:hidden">
           <MobileNavButton />
-          <Link href={home} className="flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1">
+          <Link
+            href={home}
+            className="flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1"
+          >
             <Logo className="size-6 shrink-0" />
             <span className="truncate text-[14px] font-medium">Studio1</span>
           </Link>
@@ -193,7 +278,12 @@ export default async function DashboardLayout({
               aria-label="Your profile"
               className="flex size-10 items-center justify-center rounded-lg hover:bg-[var(--i-hover)]"
             >
-              <Avatar name={name} email={staff.email} size={28} src={photoUrl(staff.person)} />
+              <Avatar
+                name={name}
+                email={staff.email}
+                size={28}
+                src={photoUrl(staff.person)}
+              />
             </Link>
           </div>
         </header>
@@ -206,7 +296,12 @@ export default async function DashboardLayout({
             <div className="mb-4 flex items-center justify-between gap-3 px-1 md:mb-6">
               <Link href={home} className="flex items-center gap-2.5 py-1">
                 <Logo className="size-7 shrink-0" />
-                <span className={cn("whitespace-nowrap text-[17px] font-medium tracking-[-0.02em]", SIDEBAR_FADE)}>
+                <span
+                  className={cn(
+                    "whitespace-nowrap text-[17px] font-medium tracking-[-0.02em]",
+                    SIDEBAR_FADE,
+                  )}
+                >
                   Studio1
                 </span>
               </Link>
@@ -240,7 +335,8 @@ export default async function DashboardLayout({
                       ? rolesLabel(staff.roles)
                       : staff.person
                         ? PERSON_KINDS[staff.person.kind]
-                        : "Intern reviewer") + (staff.status === "owner" ? " · Owner" : "")
+                        : "Intern reviewer") +
+                  (staff.status === "owner" ? " · Owner" : "")
                 }
               />
             </div>
@@ -255,11 +351,17 @@ export default async function DashboardLayout({
             <div className="pointer-events-none absolute right-4 top-4 z-40 hidden items-center gap-2 md:flex print:hidden">
               <RefreshButton className="pointer-events-auto size-9 rounded-full bg-[var(--i-panel)] shadow-[var(--i-shadow-sm)] ring-1 ring-[var(--i-line)] hover:bg-[var(--i-hover)]" />
               <Suspense fallback={<span className="size-9" />}>
-                <BellFor email={staff.email} side="bottom" className="pointer-events-auto size-9 rounded-full bg-[var(--i-panel)] shadow-[var(--i-shadow-sm)] ring-1 ring-[var(--i-line)] hover:bg-[var(--i-hover)]" />
+                <BellFor
+                  email={staff.email}
+                  side="bottom"
+                  className="pointer-events-auto size-9 rounded-full bg-[var(--i-panel)] shadow-[var(--i-shadow-sm)] ring-1 ring-[var(--i-line)] hover:bg-[var(--i-hover)]"
+                />
               </Suspense>
             </div>
             <div className="mx-auto max-w-[1280px]">
-              <TeamPhotosProvider photos={photos}>{children}</TeamPhotosProvider>
+              <TeamPhotosProvider photos={photos}>
+                {children}
+              </TeamPhotosProvider>
             </div>
           </main>
         </div>

@@ -988,3 +988,193 @@ describe("limits", () => {
     ).toEqual(DEFAULT_SETTINGS.caps);
   });
 });
+
+/* The GTM layer: Outreach prospects, their two event kinds and the three
+   new settings. */
+
+describe("which events fit which company", () => {
+  const lead = {
+    kind: "client",
+    source: "inbound_call",
+    client_id: null,
+    stage: "lead",
+  };
+  const prospect = {
+    kind: "client",
+    source: "outbound",
+    client_id: null,
+    stage: "contacted",
+  };
+
+  it("knows a prospect: a client prospect, not inbound, not a client yet", async () => {
+    const { isProspect } = await import("@/lib/internal/inbound/rules");
+    expect(isProspect(prospect)).toBe(true);
+    expect(isProspect({ ...prospect, source: "referral" })).toBe(true);
+    expect(isProspect({ ...prospect, source: null })).toBe(true);
+    expect(isProspect(lead)).toBe(false);
+    expect(isProspect({ ...prospect, source: "inbound_email" })).toBe(false);
+    expect(isProspect({ ...prospect, kind: "influencer" })).toBe(false);
+    expect(isProspect({ ...prospect, client_id: "c1" })).toBe(false);
+  });
+
+  it("keeps the old kinds to leads and the two new ones to prospects at their stages", async () => {
+    const { eventFitsCompany } = await import("@/lib/internal/inbound/rules");
+    for (const kind of [
+      "lead_created",
+      "ask",
+      "follow_up_due",
+      "refresh_profile",
+    ]) {
+      expect(eventFitsCompany(kind, lead)).toBe(true);
+      expect(eventFitsCompany(kind, prospect)).toBe(false);
+    }
+    for (const kind of ["prospect_kit", "signal_check"]) {
+      expect(eventFitsCompany(kind, lead)).toBe(false);
+      for (const stage of ["lead", "contacted", "replied", "not_now"])
+        expect(eventFitsCompany(kind, { ...prospect, stage })).toBe(true);
+      for (const stage of ["call_booked", "proposal", "won", "lost", ""])
+        expect(eventFitsCompany(kind, { ...prospect, stage })).toBe(false);
+      expect(eventFitsCompany(kind, { ...prospect, kind: "partner" })).toBe(
+        false,
+      );
+      expect(eventFitsCompany(kind, { ...prospect, client_id: "c1" })).toBe(
+        false,
+      );
+    }
+    expect(eventFitsCompany("not_a_kind", lead)).toBe(false);
+  });
+
+  it("stamps who asked on a kit, and keeps only the kit's own keys", () => {
+    expect(withAsker("prospect_kit", { asker: "founder" }, false)).toEqual({
+      asker: "team",
+    });
+    expect(withAsker("prospect_kit", {}, true)).toEqual({ asker: "founder" });
+    expect(withAsker("signal_check", { asker: "founder" }, true)).toEqual({});
+    expect(
+      validatePayload("prospect_kit", {
+        ask: "  Lead with their docs  ",
+        contact_name: "Priya",
+        contact_role: "Head of DevRel",
+        message: "kept out",
+        notes: "kept out",
+        asker: "founder",
+      }),
+    ).toEqual({
+      ok: true,
+      payload: {
+        ask: "Lead with their docs",
+        contact_name: "Priya",
+        contact_role: "Head of DevRel",
+      },
+    });
+    expect(validatePayload("prospect_kit", {})).toEqual({
+      ok: true,
+      payload: {},
+    });
+    expect(validatePayload("signal_check", { ask: "x", reason: "y" })).toEqual({
+      ok: true,
+      payload: {},
+    });
+    const long = validatePayload("prospect_kit", { ask: "a".repeat(5000) });
+    expect(long.ok && long.payload.ask?.length).toBe(2000);
+  });
+});
+
+describe("the watch, fit and search settings", () => {
+  it("reads missing or odd values as the defaults", () => {
+    const empty = toAgentSettings([]);
+    expect(empty.watch).toEqual({ enabled: false, per_day: 5, every_days: 7 });
+    expect(empty.fit_profile).toEqual({ text: "" });
+    expect(empty.search).toEqual({});
+    const odd = toAgentSettings([
+      { key: "watch", value: { enabled: "yes", per_day: 40, every_days: 2.5 } },
+      { key: "fit_profile", value: { text: 7 } },
+      { key: "search", value: { order: "x", off: ["olostep", "nope"] } },
+    ]);
+    expect(odd.watch).toEqual({ enabled: false, per_day: 5, every_days: 7 });
+    expect(odd.fit_profile.text).toBe("");
+    expect(odd.search).toEqual({ off: ["olostep"] });
+    expect(
+      toAgentSettings([
+        { key: "watch", value: { enabled: true, per_day: 3, every_days: 14 } },
+      ]).watch,
+    ).toEqual({ enabled: true, per_day: 3, every_days: 14 });
+  });
+
+  it("checks the watch rules", () => {
+    expect(
+      validateSetting("watch", { enabled: true, per_day: 25, every_days: 1 }),
+    ).toEqual({
+      ok: true,
+      value: { enabled: true, per_day: 25, every_days: 1 },
+    });
+    for (const bad of [
+      { enabled: "on", per_day: 5, every_days: 7 },
+      { enabled: true, per_day: 0, every_days: 7 },
+      { enabled: true, per_day: 26, every_days: 7 },
+      { enabled: true, per_day: 2.5, every_days: 7 },
+      { enabled: true, per_day: 5, every_days: 31 },
+      { enabled: true, per_day: 5, every_days: "7" },
+    ])
+      expect(validateSetting("watch", bad).ok).toBe(false);
+  });
+
+  it("keeps the good-fit words to one paragraph of 600 characters", () => {
+    expect(
+      validateSetting("fit_profile", {
+        text: " DevTools with a\nfresh seed round,\n\n  no DevRel yet ",
+      }),
+    ).toEqual({
+      ok: true,
+      value: { text: "DevTools with a fresh seed round, no DevRel yet" },
+    });
+    expect(validateSetting("fit_profile", { text: "" })).toEqual({
+      ok: true,
+      value: { text: "" },
+    });
+    expect(validateSetting("fit_profile", { text: "a".repeat(600) }).ok).toBe(
+      true,
+    );
+    expect(validateSetting("fit_profile", { text: "a".repeat(601) }).ok).toBe(
+      false,
+    );
+    expect(validateSetting("fit_profile", { text: 3 }).ok).toBe(false);
+  });
+
+  it("cleans the search setting: unknown names go, the server's file decides the rest", () => {
+    expect(validateSetting("search", {})).toEqual({ ok: true, value: {} });
+    expect(
+      validateSetting("search", {
+        order: {
+          web_search: ["olostep", "Brightdata", "olostep", "google"],
+          read_page: [],
+          lookup_company: ["github"],
+          extract_fields: "scrapegraph",
+        },
+        monthly_caps: {
+          olostep: 0,
+          brightdata: null,
+          scrapegraph: 500,
+          serpapi: 10,
+        },
+        off: ["scrapegraph", "scrapegraph", "keys"],
+        url: "https://evil.example",
+        key: "secret",
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        order: { web_search: ["olostep", "brightdata"] },
+        monthly_caps: { olostep: 0, scrapegraph: 500 },
+        off: ["scrapegraph"],
+      },
+    });
+    for (const cap of [-1, 100_001, 2.5, "500"])
+      expect(
+        validateSetting("search", { monthly_caps: { olostep: cap } }).ok,
+      ).toBe(false);
+    expect(
+      validateSetting("search", { monthly_caps: { olostep: 100_000 } }).ok,
+    ).toBe(true);
+  });
+});

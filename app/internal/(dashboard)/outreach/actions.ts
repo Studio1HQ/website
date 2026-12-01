@@ -29,7 +29,9 @@ import {
 import {
   activityEffect,
   domainOf,
+  orgFieldsFor,
   orgsFromCsv,
+  sourceProblem,
   stageEdit,
   stageProblem,
   stageStamps,
@@ -38,14 +40,22 @@ import {
   ACTIVITY_KINDS,
   CONTACT_FIELDS,
   DIRECTIONS,
-  ORG_FIELDS,
   ORG_STAGES,
   isOrgStage,
   type ActivityKind,
   type Direction,
   type OutreachResult,
 } from "@/lib/internal/outreach/schema";
-import { canSeeOutreach, requireMember } from "@/lib/internal/session";
+import {
+  dismissSignal,
+  queueProspectEvent,
+  setWatch,
+} from "@/lib/internal/gtm/prospects";
+import {
+  canSeeMoney,
+  canSeeOutreach,
+  requireMember,
+} from "@/lib/internal/session";
 
 /**
  * Outreach writes. Server actions are public endpoints, so every one checks
@@ -53,9 +63,18 @@ import { canSeeOutreach, requireMember } from "@/lib/internal/session";
  * alone isn't enough).
  */
 
-const DENIED: OutreachResult = { ok: false, message: "You don't have access to Outreach." };
-const UNKNOWN: OutreachResult = { ok: false, message: "That isn't there any more. Reload the page." };
-const TRY_AGAIN: OutreachResult = { ok: false, message: "Couldn't check that just now. Try again in a minute." };
+const DENIED: OutreachResult = {
+  ok: false,
+  message: "You don't have access to Outreach.",
+};
+const UNKNOWN: OutreachResult = {
+  ok: false,
+  message: "That isn't there any more. Reload the page.",
+};
+const TRY_AGAIN: OutreachResult = {
+  ok: false,
+  message: "Couldn't check that just now. Try again in a minute.",
+};
 
 /** The signed-in person, if they may use this area; null otherwise. */
 async function allowed() {
@@ -74,24 +93,36 @@ function refresh() {
  * lib/internal/clients/logo.ts).
  */
 function warmLogos(websites: readonly unknown[]) {
-  const list = [...new Set(websites.filter((site): site is string => typeof site === "string" && Boolean(site)))];
+  const list = [
+    ...new Set(
+      websites.filter(
+        (site): site is string => typeof site === "string" && Boolean(site),
+      ),
+    ),
+  ];
   if (!list.length) return;
   after(async () => {
     for (let index = 0; index < list.length; index += 4) {
-      await Promise.all(list.slice(index, index + 4).map((site) => clientLogo(site)));
+      await Promise.all(
+        list.slice(index, index + 4).map((site) => clientLogo(site)),
+      );
     }
   });
 }
 
 function asInput(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
 /** The owner has to be someone who can open Outreach, so a follow-up always reaches a person. */
 async function ownerProblem(owner: unknown) {
   if (owner === null || owner === undefined || owner === "") return null;
   const choices = await ownerChoices();
-  return typeof owner === "string" && choices.includes(owner) ? null : "Pick an owner from the list.";
+  return typeof owner === "string" && choices.includes(owner)
+    ? null
+    : "Pick an owner from the list.";
 }
 
 /* --------------------------------------------------------- organisations */
@@ -101,28 +132,52 @@ async function ownerProblem(owner: unknown) {
  * fields it was sent, so two people editing different fields don't undo
  * each other.
  */
-export async function saveOrg(id: unknown, values: unknown): Promise<OutreachResult> {
+export async function saveOrg(
+  id: unknown,
+  values: unknown,
+): Promise<OutreachResult> {
   const staff = await allowed();
   if (!staff) return DENIED;
   const key = typeof id === "string" && isUuid(id) ? id.toLowerCase() : null;
   if (id && !key) return UNKNOWN;
-  const clean = cleanFields(ORG_FIELDS, asInput(values), key ? "update" : "create");
+  const input = asInput(values);
+  // "How it started" never crosses the line between Inbound's leads and the
+  // rest (see sourceProblem): only Move to Inbound does that.
+  const before = key ? await getOrg(key) : undefined;
+  if (before === "error") return TRY_AGAIN;
+  if (key && !before) return UNKNOWN;
+  const crossing = sourceProblem(before?.source, input.source, !key);
+  if (crossing) return { ok: false, message: crossing };
+  const clean = cleanFields(
+    orgFieldsFor(before ? before.source : null),
+    input,
+    key ? "update" : "create",
+  );
   if (!clean.ok) return clean;
   const row = clean.row;
   // The domain follows the website, so the same company can't be added twice.
-  if ("website" in row) row.domain = domainOf(typeof row.website === "string" ? row.website : null);
+  if ("website" in row)
+    row.domain = domainOf(typeof row.website === "string" ? row.website : null);
   const today = todayKey();
 
   if (!key) {
     const owner = await ownerProblem(row.owner);
     if (owner) return { ok: false, message: owner };
     const stage = isOrgStage(row.stage) ? row.stage : "lead";
-    const problem = stageProblem(stage, typeof row.lost_reason === "string" ? row.lost_reason : "");
+    const problem = stageProblem(
+      stage,
+      typeof row.lost_reason === "string" ? row.lost_reason : "",
+    );
     if (problem) return { ok: false, message: problem };
     const result = await insertRecord(
       TABLES.orgs,
       "an organisation",
-      { ...row, stage, ...stageStamps(null, stage, today), ...(stage === "lost" ? {} : { lost_reason: "" }) },
+      {
+        ...row,
+        stage,
+        ...stageStamps(null, stage, today),
+        ...(stage === "lost" ? {} : { lost_reason: "" }),
+      },
       staff.email,
     );
     if (!result.ok) return result;
@@ -131,8 +186,6 @@ export async function saveOrg(id: unknown, values: unknown): Promise<OutreachRes
     return { ...result, message: "Organisation added" };
   }
 
-  const before = await getOrg(key);
-  if (before === "error") return TRY_AGAIN;
   if (!before) return UNKNOWN;
   // An owner who has since lost access can stay; only a new pick is checked.
   if ("owner" in row && row.owner !== before.owner) {
@@ -143,15 +196,35 @@ export async function saveOrg(id: unknown, values: unknown): Promise<OutreachRes
   const edit = stageEdit(before, row, today);
   if (!edit.ok) return edit;
   Object.assign(row, edit.patch);
-  const result = await updateRecord(TABLES.orgs, "an organisation", key, row, staff.email);
+  // No longer a client prospect: off the agent's watch list (only when it
+  // was on it, so the column is there).
+  if (before.watch === true && "kind" in row && row.kind !== "client")
+    row.watch = false;
+  const result = await updateRecord(
+    TABLES.orgs,
+    "an organisation",
+    key,
+    row,
+    staff.email,
+    // A new source only while it is still on the same side of the line
+    // (Move to Inbound may have run meanwhile).
+    "source" in row
+      ? { source: before.source ? `eq.${before.source}` : "is.null" }
+      : {},
+  );
   if (!result.ok) return result;
-  if ("website" in row && row.website !== before.website) warmLogos([row.website]);
+  if ("website" in row && row.website !== before.website)
+    warmLogos([row.website]);
   refresh();
   return { ...result, message: "Saved" };
 }
 
 /** Moves an organisation to another stage. Lost needs `reason`. */
-export async function setStage(id: unknown, to: unknown, reason?: unknown): Promise<OutreachResult> {
+export async function setStage(
+  id: unknown,
+  to: unknown,
+  reason?: unknown,
+): Promise<OutreachResult> {
   const staff = await allowed();
   if (!staff) return DENIED;
   if (typeof id !== "string" || !isUuid(id) || !isOrgStage(to)) return UNKNOWN;
@@ -171,14 +244,21 @@ export async function setStage(id: unknown, to: unknown, reason?: unknown): Prom
     TABLES.orgs,
     "an organisation",
     org.id,
-    { stage: to, lost_reason: to === "lost" ? why : "", ...stageStamps(org.stage, to, todayKey()) },
+    {
+      stage: to,
+      lost_reason: to === "lost" ? why : "",
+      ...stageStamps(org.stage, to, todayKey()),
+    },
     staff.email,
     // Only if nobody moved it meanwhile.
     { stage: `eq.${org.stage}` },
   );
   if (!result.ok) {
     return result.message === UNKNOWN.message
-      ? { ok: false, message: "Someone else moved it just now. Reload to see where it is." }
+      ? {
+          ok: false,
+          message: "Someone else moved it just now. Reload to see where it is.",
+        }
       : result;
   }
   refresh();
@@ -203,7 +283,13 @@ export async function clearFollowUp(id: unknown): Promise<OutreachResult> {
   const staff = await allowed();
   if (!staff) return DENIED;
   if (typeof id !== "string" || !isUuid(id)) return UNKNOWN;
-  const result = await updateRecord(TABLES.orgs, "an organisation", id, { follow_up_on: null }, staff.email);
+  const result = await updateRecord(
+    TABLES.orgs,
+    "an organisation",
+    id,
+    { follow_up_on: null },
+    staff.email,
+  );
   if (!result.ok) return result;
   refresh();
   return { ok: true, message: "Follow-up cleared" };
@@ -212,13 +298,21 @@ export async function clearFollowUp(id: unknown): Promise<OutreachResult> {
 /* -------------------------------------------------------------- contacts */
 
 /** Adds a person to an organisation (no id) or changes one. */
-export async function saveContact(orgId: unknown, id: unknown, values: unknown): Promise<OutreachResult> {
+export async function saveContact(
+  orgId: unknown,
+  id: unknown,
+  values: unknown,
+): Promise<OutreachResult> {
   const staff = await allowed();
   if (!staff) return DENIED;
   if (typeof orgId !== "string" || !isUuid(orgId)) return UNKNOWN;
   const key = typeof id === "string" && isUuid(id) ? id.toLowerCase() : null;
   if (id && !key) return UNKNOWN;
-  const clean = cleanFields(CONTACT_FIELDS, asInput(values), key ? "update" : "create");
+  const clean = cleanFields(
+    CONTACT_FIELDS,
+    asInput(values),
+    key ? "update" : "create",
+  );
   if (!clean.ok) return clean;
 
   let saved: OutreachResult;
@@ -226,15 +320,27 @@ export async function saveContact(orgId: unknown, id: unknown, values: unknown):
     const contact = await getContact(key);
     if (contact === "error") return TRY_AGAIN;
     if (!contact || contact.org_id !== orgId.toLowerCase()) return UNKNOWN;
-    saved = await updateRecord(TABLES.contacts, "a contact", key, clean.row, staff.email);
+    saved = await updateRecord(
+      TABLES.contacts,
+      "a contact",
+      key,
+      clean.row,
+      staff.email,
+    );
   } else {
     const org = await getOrg(orgId);
     if (org === "error") return TRY_AGAIN;
     if (!org) return UNKNOWN;
-    saved = await insertRecord(TABLES.contacts, "a contact", { ...clean.row, org_id: org.id }, staff.email);
+    saved = await insertRecord(
+      TABLES.contacts,
+      "a contact",
+      { ...clean.row, org_id: org.id },
+      staff.email,
+    );
   }
   if (!saved.ok) return saved;
-  if (clean.row.is_primary === true && saved.id) await clearOtherPrimaries(orgId.toLowerCase(), saved.id, staff.email);
+  if (clean.row.is_primary === true && saved.id)
+    await clearOtherPrimaries(orgId.toLowerCase(), saved.id, staff.email);
   refresh();
   return { ...saved, message: key ? "Contact saved" : "Contact added" };
 }
@@ -257,23 +363,41 @@ export async function removeContact(id: unknown): Promise<OutreachResult> {
  * Also stamps the last contact, moves the follow-up and next step when
  * given, and moves a lead along (see activityEffect).
  */
-export async function logActivity(orgId: unknown, values: unknown): Promise<OutreachResult> {
+export async function logActivity(
+  orgId: unknown,
+  values: unknown,
+): Promise<OutreachResult> {
   const staff = await allowed();
   if (!staff) return DENIED;
   if (typeof orgId !== "string" || !isUuid(orgId)) return UNKNOWN;
   const input = asInput(values);
-  const kind = ACTIVITY_KINDS.find((option) => option.value === input.kind)?.value as ActivityKind | undefined;
-  const direction = (DIRECTIONS.find((option) => option.value === input.direction)?.value ?? "out") as Direction;
+  const kind = ACTIVITY_KINDS.find((option) => option.value === input.kind)
+    ?.value as ActivityKind | undefined;
+  const direction = (DIRECTIONS.find(
+    (option) => option.value === input.direction,
+  )?.value ?? "out") as Direction;
   if (!kind) return { ok: false, message: "Pick what kind of entry it is." };
   const summary = block(input.summary, 5000);
   if (!summary) return { ok: false, message: "Say what happened." };
   const nextStep = oneLine(input.next_step, 200);
-  if (looksLikeSecret(summary) || looksLikeSecret(nextStep)) return { ok: false, message: SECRET_MESSAGE };
+  if (looksLikeSecret(summary) || looksLikeSecret(nextStep))
+    return { ok: false, message: SECRET_MESSAGE };
   const today = todayKey();
-  const day = typeof input.happened_on === "string" && input.happened_on ? input.happened_on : today;
-  if (!isDateKey(day) || day > today) return { ok: false, message: "Pick the day it happened, today or earlier." };
-  const followUp = typeof input.follow_up_on === "string" && input.follow_up_on ? input.follow_up_on : "";
-  if (followUp && !isDateKey(followUp)) return { ok: false, message: "Pick a valid follow-up date." };
+  const day =
+    typeof input.happened_on === "string" && input.happened_on
+      ? input.happened_on
+      : today;
+  if (!isDateKey(day) || day > today)
+    return {
+      ok: false,
+      message: "Pick the day it happened, today or earlier.",
+    };
+  const followUp =
+    typeof input.follow_up_on === "string" && input.follow_up_on
+      ? input.follow_up_on
+      : "";
+  if (followUp && !isDateKey(followUp))
+    return { ok: false, message: "Pick a valid follow-up date." };
 
   const org = await getOrg(orgId);
   if (org === "error") return TRY_AGAIN;
@@ -282,30 +406,52 @@ export async function logActivity(orgId: unknown, values: unknown): Promise<Outr
   if (typeof input.contact_id === "string" && input.contact_id) {
     const contact = await getContact(input.contact_id);
     if (contact === "error") return TRY_AGAIN;
-    if (!contact || contact.org_id !== org.id) return { ok: false, message: "Pick one of this organisation's contacts." };
+    if (!contact || contact.org_id !== org.id)
+      return {
+        ok: false,
+        message: "Pick one of this organisation's contacts.",
+      };
     contactId = contact.id;
   }
 
   const result = await insertRecord(
     TABLES.activity,
     "the log entry",
-    { org_id: org.id, contact_id: contactId, kind, direction, summary, happened_on: day },
+    {
+      org_id: org.id,
+      contact_id: contactId,
+      kind,
+      direction,
+      summary,
+      happened_on: day,
+    },
     staff.email,
   );
   if (!result.ok) return result;
 
   // The entry is saved; what it changes on the organisation comes second.
-  const patch = activityEffect(org, { kind, direction, happened_on: day, follow_up_on: followUp, next_step: nextStep });
+  const patch = activityEffect(org, {
+    kind,
+    direction,
+    happened_on: day,
+    follow_up_on: followUp,
+    next_step: nextStep,
+  });
   let warning: string | undefined;
   if (Object.keys(patch).length) {
     const updated = await updateRecord(
       TABLES.orgs,
       "an organisation",
       org.id,
-      { ...patch, ...(patch.stage ? stageStamps(org.stage, patch.stage, today) : {}) },
+      {
+        ...patch,
+        ...(patch.stage ? stageStamps(org.stage, patch.stage, today) : {}),
+      },
       staff.email,
     );
-    if (!updated.ok) warning = "Logged, but the follow-up and last contact weren't updated. Set them in Edit.";
+    if (!updated.ok)
+      warning =
+        "Logged, but the follow-up and last contact weren't updated. Set them in Edit.";
   }
   refresh();
   return { ok: true, id: result.id, message: "Logged", warning };
@@ -335,14 +481,23 @@ export async function convertToClient(id: unknown): Promise<OutreachResult> {
   // Clients' own save sends anyone who can't manage Clients to their home
   // page without a word, so say it here first.
   if (staff.clients !== "manager") {
-    return { ok: false, message: "Only people who manage Clients can add a client. Ask one of them to do this." };
+    return {
+      ok: false,
+      message:
+        "Only people who manage Clients can add a client. Ask one of them to do this.",
+    };
   }
   if (typeof id !== "string" || !isUuid(id)) return UNKNOWN;
   const org = await getOrg(id);
   if (org === "error") return TRY_AGAIN;
   if (!org) return UNKNOWN;
-  if (org.client_id) return { ok: false, message: "It's already a client. Open it from Clients." };
-  if (org.stage !== "won") return { ok: false, message: "Move it to Won first." };
+  if (org.client_id)
+    return {
+      ok: false,
+      message: "It's already a client. Open it from Clients.",
+    };
+  if (org.stage !== "won")
+    return { ok: false, message: "Move it to Won first." };
   const contacts = await loadContacts(org.id);
   if (!contacts.ok) return TRY_AGAIN;
   const main = contacts.rows[0];
@@ -357,7 +512,17 @@ export async function convertToClient(id: unknown): Promise<OutreachResult> {
   });
   if (!client.ok) return client;
   const linked = client.id
-    ? await updateRecord(TABLES.orgs, "an organisation", org.id, { client_id: client.id }, staff.email)
+    ? await updateRecord(
+        TABLES.orgs,
+        "an organisation",
+        org.id,
+        // A client is no prospect: off the agent's watch list too.
+        {
+          client_id: client.id,
+          ...(org.watch === true ? { watch: false } : {}),
+        },
+        staff.email,
+      )
     : null;
   refresh();
   return {
@@ -365,7 +530,9 @@ export async function convertToClient(id: unknown): Promise<OutreachResult> {
     id: org.id,
     slug: client.slug,
     message: `${org.name} is now a client`,
-    warning: linked?.ok ? undefined : "The client was added, but the link back to it here wasn't saved.",
+    warning: linked?.ok
+      ? undefined
+      : "The client was added, but the link back to it here wasn't saved.",
   };
 }
 
@@ -379,21 +546,45 @@ const IMPORT_LIMIT = 2000;
 export async function importOrgs(csv: unknown): Promise<OutreachResult> {
   const staff = await allowed();
   if (!staff) return DENIED;
-  if (typeof csv !== "string" || !csv.trim()) return { ok: false, message: "Pick a CSV file first." };
-  if (csv.length > 2_000_000) return { ok: false, message: "That file is too big. Split it and import the parts." };
+  if (typeof csv !== "string" || !csv.trim())
+    return { ok: false, message: "Pick a CSV file first." };
+  if (csv.length > 2_000_000)
+    return {
+      ok: false,
+      message: "That file is too big. Split it and import the parts.",
+    };
   if (looksLikeSecret(csv)) return { ok: false, message: SECRET_MESSAGE };
   const parsed = orgsFromCsv(csv, IMPORT_LIMIT);
   if (!parsed.ok) return parsed;
 
-  const domains = parsed.orgs.map((org) => org.domain).filter((domain): domain is string => Boolean(domain));
-  const [existing, owners] = await Promise.all([orgsByDomain(domains), ownerChoices()]);
+  const domains = parsed.orgs
+    .map((org) => org.domain)
+    .filter((domain): domain is string => Boolean(domain));
+  const [existing, owners] = await Promise.all([
+    orgsByDomain(domains),
+    ownerChoices(),
+  ]);
   if (!existing) return TRY_AGAIN;
-  const fresh = parsed.orgs.filter((org) => !org.domain || !existing.has(org.domain));
+  const fresh = parsed.orgs.filter(
+    (org) => !org.domain || !existing.has(org.domain),
+  );
   const skipped = parsed.skipped + (parsed.orgs.length - fresh.length);
+  // Rows that booked a call or emailed us were left out: Inbound's to add.
+  const leftOut = parsed.inbound
+    ? `${parsed.inbound === 1 ? "1 row says" : `${parsed.inbound} rows say`} they booked a call or emailed us: add those in Inbound`
+    : "";
   if (!fresh.length) {
     // Already here, perhaps added since the page loaded: show them.
     refresh();
-    return { ok: true, message: `Nothing new: all ${skipped} rows are already here or repeat.` };
+    return {
+      ok: true,
+      message: [
+        `Nothing new: all ${skipped} rows are already here or repeat`,
+        leftOut,
+      ]
+        .filter(Boolean)
+        .join(". "),
+    };
   }
 
   const today = todayKey();
@@ -441,28 +632,119 @@ export async function importOrgs(csv: unknown): Promise<OutreachResult> {
   }
   const BATCH = 500;
   for (let index = 0; index < orgRows.length; index += BATCH) {
-    const result = await insertRecords(TABLES.orgs, "the import", orgRows.slice(index, index + BATCH), staff.email);
+    const result = await insertRecords(
+      TABLES.orgs,
+      "the import",
+      orgRows.slice(index, index + BATCH),
+      staff.email,
+    );
     if (!result.ok) {
       refresh();
       return index
-        ? { ok: false, message: `Added the first ${index}, then stopped: ${result.message}` }
+        ? {
+            ok: false,
+            message: `Added the first ${index}, then stopped: ${result.message}`,
+          }
         : result;
     }
   }
   let warning: string | undefined;
   for (let index = 0; index < contactRows.length; index += BATCH) {
-    const result = await insertRecords(TABLES.contacts, "the import", contactRows.slice(index, index + BATCH), staff.email);
+    const result = await insertRecords(
+      TABLES.contacts,
+      "the import",
+      contactRows.slice(index, index + BATCH),
+      staff.email,
+    );
     if (!result.ok) {
-      warning = "The organisations were added, but some of their contacts weren't. Add those by hand.";
+      warning =
+        "The organisations were added, but some of their contacts weren't. Add those by hand.";
       break;
     }
   }
-  console.info(`[outreach] ${staff.email} imported ${orgRows.length} organisations (${skipped} skipped)`);
+  console.info(
+    `[outreach] ${staff.email} imported ${orgRows.length} organisations (${skipped} skipped)`,
+  );
   warmLogos(fresh.map((org) => org.website));
   refresh();
   return {
     ok: true,
-    message: `Added ${orgRows.length}${skipped ? `, skipped ${skipped} already here or repeated` : ""}`,
+    message: [
+      `Added ${orgRows.length}${skipped ? `, skipped ${skipped} already here or repeated` : ""}`,
+      leftOut,
+    ]
+      .filter(Boolean)
+      .join(". "),
     warning,
   };
+}
+
+/* ------------------------------------------------------------ the agent */
+
+/*
+ * The agent's GTM work on a prospect (lib/internal/gtm/prospects.ts): the
+ * watch list, a prospect kit, a signal check now, and putting a signal
+ * away. Anyone given Outreach may; each is checked here and audited there.
+ * Who asked for a kit (founder or team) comes from the session, never the
+ * form, and nothing about money goes to the agent.
+ */
+
+/** Puts a prospect on the agent's watch list (`on` true) or takes it off. */
+export async function watchOrg(
+  id: unknown,
+  on: unknown,
+): Promise<OutreachResult> {
+  const staff = await allowed();
+  if (!staff) return DENIED;
+  if (typeof id !== "string" || !isUuid(id) || typeof on !== "boolean")
+    return UNKNOWN;
+  const result = await setWatch(id.toLowerCase(), on, staff);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Asks the agent for a one-pager and a first message. values: { ask? } (what to focus on). */
+export async function makeProspectKit(
+  id: unknown,
+  values: unknown,
+): Promise<OutreachResult> {
+  const staff = await allowed();
+  if (!staff) return DENIED;
+  if (typeof id !== "string" || !isUuid(id)) return UNKNOWN;
+  const input = asInput(values);
+  const result = await queueProspectEvent(
+    id.toLowerCase(),
+    "prospect_kit",
+    { ask: typeof input.ask === "string" ? input.ask : "" },
+    staff,
+    canSeeMoney(staff),
+  );
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Asks the agent to look a watched prospect up for signals now (at most 2 a day). */
+export async function checkSignalsNow(id: unknown): Promise<OutreachResult> {
+  const staff = await allowed();
+  if (!staff) return DENIED;
+  if (typeof id !== "string" || !isUuid(id)) return UNKNOWN;
+  const result = await queueProspectEvent(
+    id.toLowerCase(),
+    "signal_check",
+    {},
+    staff,
+    canSeeMoney(staff),
+  );
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Puts a signal away, for everyone. */
+export async function dismissSignalNow(id: unknown): Promise<OutreachResult> {
+  const staff = await allowed();
+  if (!staff) return DENIED;
+  if (typeof id !== "string" || !isUuid(id)) return UNKNOWN;
+  const result = await dismissSignal(id.toLowerCase(), staff);
+  if (result.ok) refresh();
+  return result;
 }

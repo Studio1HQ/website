@@ -188,3 +188,50 @@ describe("words for follow-ups, lookups and limits", () => {
     expect(providerLabel(" ")).toBe("Unknown");
   });
 });
+
+describe("words for the GTM layer", () => {
+  it("names the prospect kinds, the one-pager and the daily signal check", () => {
+    expect(eventKindLabel("prospect_kit")).toBe("Prospect kit");
+    expect(eventKindLabel("signal_check")).toBe("Checked for signals");
+    expect(fileKindLabel("one_pager")).toBe("One-pager");
+    expect(queuedBy("cron:signals")).toBe("The daily signal check");
+    expect(toAgentFile({ kind: "one_pager" }).kind).toBe("one_pager");
+  });
+
+  it("turns the worker's signal check refusals into plain sentences", () => {
+    for (const error of [
+      "this company was already checked 2 times today",
+      "this company is not on the watch list",
+      "this event is not for this kind of company",
+    ]) {
+      const text = failureText(error);
+      expect(text).toMatch(/^[A-Z].*\.$/);
+      expect(text).not.toBe(error);
+      expect(text).not.toMatch(/[–—→]/);
+    }
+  });
+
+  it("shows the worker's fit before the old why_fit line, and none without either", async () => {
+    const { fitToShow } = await import("@/lib/internal/inbound/wording");
+    expect(
+      fitToShow(
+        {
+          level: "good",
+          reasons: ["Raised a seed.", " No DevRel yet "],
+          checked_at: "",
+        },
+        "Fit: Weak - old",
+      ),
+    ).toEqual({
+      level: "good",
+      label: "Good fit",
+      reasons: "Raised a seed. No DevRel yet",
+    });
+    expect(fitToShow(null, "Fit: Weak - old reasons")).toEqual({
+      level: "weak",
+      label: "Weak fit",
+      reasons: "old reasons",
+    });
+    expect(fitToShow(undefined, "Just notes")).toBeNull();
+  });
+});

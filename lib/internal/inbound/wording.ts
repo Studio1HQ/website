@@ -1,7 +1,9 @@
 import type {
+  CompanyFit,
   EventKind,
   EventStatus,
   FileKind,
+  FitLevel,
   LeadCard,
 } from "@/lib/internal/inbound/schema";
 import { MAIL_LABELS } from "@/lib/internal/inbound/schema";
@@ -19,6 +21,8 @@ const KIND_WORDS: Record<EventKind, string> = {
   ask: "Asked the agent",
   follow_up_due: "Follow-up was due",
   refresh_profile: "Looked the company up again",
+  prospect_kit: "Prospect kit",
+  signal_check: "Checked for signals",
 };
 
 export function eventKindLabel(kind: EventKind) {
@@ -64,6 +68,7 @@ const FILE_WORDS: Record<FileKind, string> = {
   deck_pptx: "Deck (PowerPoint)",
   outline: "Outline",
   proposal: "Proposal",
+  one_pager: "One-pager",
   other: "File",
 };
 
@@ -84,6 +89,7 @@ export function queuedBy(createdBy: string | null) {
   if (createdBy === "webhook:cal") return "Cal.com booking";
   if (createdBy === "sorter") return "Mail sorter";
   if (createdBy === "cron:follow-up") return "The follow-up date";
+  if (createdBy === "cron:signals") return "The daily signal check";
   if (createdBy.startsWith("webhook:")) return "A webhook";
   if (createdBy.startsWith("slack:")) return "A founder, in Slack";
   if (!createdBy.includes("@")) return createdBy;
@@ -134,6 +140,13 @@ const CAP_ERRORS: Record<string, string> = {
     "This lead has reached its spending limit. A founder can raise the limit on the Settings page.",
   "spend cap reached for this month":
     "The agent has reached this month's spending limit. A founder can raise the limit on the Settings page.",
+  // A prospect's signal checks (the site refuses with the same words first).
+  "this company was already checked 2 times today":
+    "This company was already checked 2 times today. Try again tomorrow.",
+  "this company is not on the watch list":
+    "This company is not on the watch list any more, so it wasn't checked.",
+  "this event is not for this kind of company":
+    "The agent doesn't do that for this kind of company.",
 };
 
 /** Why a run failed, in words a person reads: a limit's refusal as a sentence, anything else as written. */
@@ -202,7 +215,7 @@ export function statusLine(latest: LeadCard["latest"], stage: string): string {
   }
 }
 
-export type FitLevel = "strong" | "good" | "weak" | "unclear";
+export type { FitLevel };
 
 const FIT_LEVELS: Record<string, FitLevel> = {
   Strong: "strong",
@@ -230,4 +243,28 @@ export function fitOf(
   const match = /^Fit: (Strong|Good|Weak|Unclear)(?: - (.*))?\s*$/.exec(first);
   if (!match) return null;
   return { level: FIT_LEVELS[match[1]], reasons: (match[2] ?? "").trim() };
+}
+
+/**
+ * The fit to show for a company: its agent_fit row when there is one,
+ * else the `Fit: Strong - reasons` line the enrichment wrote on why_fit
+ * (leads looked up before agent_fit existed). Null when neither says.
+ */
+export function fitToShow(
+  fit: CompanyFit | null | undefined,
+  whyFit: string,
+): { level: FitLevel; label: string; reasons: string } | null {
+  if (fit)
+    return {
+      level: fit.level,
+      label: FIT_LABELS[fit.level],
+      reasons: fit.reasons
+        .map((reason) => reason.trim().replace(/\.+$/, ""))
+        .filter(Boolean)
+        .join(". "),
+    };
+  const old = fitOf(whyFit);
+  return old
+    ? { level: old.level, label: FIT_LABELS[old.level], reasons: old.reasons }
+    : null;
 }

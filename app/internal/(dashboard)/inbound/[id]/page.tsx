@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { DraftsPanel } from "@/components/internal/gtm/drafts-panel";
 import { ArrowLeft, ArrowSquareOut } from "@/components/internal/icons";
 import { SiteLogo } from "@/components/internal/site-logo";
 import { ConvertButton } from "@/components/internal/outreach/convert-button";
@@ -143,7 +145,16 @@ export default async function InboundLeadPage({ params }: Props) {
               : {})}
           />
         </div>
-        <div className="flex min-h-0 min-w-0 flex-col lg:max-h-full">
+        <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:max-h-full">
+          {/* The agent's drafts for this lead: nothing at all when there
+              are none (or before the GTM migration has run). */}
+          <Suspense fallback={null}>
+            <DraftsPanel
+              orgId={org.id}
+              canDecide={isFounder}
+              contactEmail={primary?.email ?? null}
+            />
+          </Suspense>
           <LeadProfile org={org} />
         </div>
       </div>

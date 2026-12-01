@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { NotePencil, Plus, X } from "@/components/internal/icons";
+import {
+  ArrowDown,
+  ArrowUp,
+  NotePencil,
+  Plus,
+  X,
+} from "@/components/internal/icons";
 import { guarded } from "@/components/internal/guarded";
 import { useToast } from "@/components/internal/toast";
 import {
@@ -9,13 +15,32 @@ import {
   CardTitle,
   buttonClass,
   inputClass,
+  textareaClass,
 } from "@/components/internal/ui";
-import { saveSettings as saveSettingsAction } from "@/app/internal/(dashboard)/inbound/actions";
-import { CAP_LIMITS, type AgentSettings } from "@/lib/internal/inbound/schema";
+import {
+  saveProspectSettings as saveProspectSettingsAction,
+  saveSearchSettings as saveSearchSettingsAction,
+  saveSettings as saveSettingsAction,
+} from "@/app/internal/(dashboard)/inbound/actions";
+import {
+  CAP_LIMITS,
+  FIT_PROFILE_MAX,
+  SEARCH_CAP_MAX,
+  SEARCH_PROVIDERS,
+  SEARCH_TOOLS,
+  SEARCH_TOOL_PROVIDERS,
+  WATCH_LIMITS,
+  type AgentSettings,
+  type SearchProvider,
+  type SearchSetting,
+  type SearchTool,
+} from "@/lib/internal/inbound/schema";
 import { providerLabel, usdLabel } from "@/lib/internal/inbound/wording";
 import { cn } from "@/lib/utils";
 
 const saveSettings = guarded(saveSettingsAction);
+const saveProspectSettings = guarded(saveProspectSettingsAction);
+const saveSearchSettings = guarded(saveSearchSettingsAction);
 
 /** The limits validateSetting (lib/internal/inbound/rules.ts) enforces. */
 export const MAX_RULES = 30;
@@ -193,6 +218,61 @@ function Switch({
 }
 
 /**
+ * The bar under a settings form: whether anything is unsaved (or what went
+ * wrong) and the one Save button. Below lg the page scrolls, so the bar
+ * stays in sight at the bottom (fields keep a scroll margin so focus never
+ * lands behind it).
+ */
+function SaveBar({
+  error,
+  dirty,
+  justSaved,
+  saving,
+  onSave,
+}: {
+  error: string | null;
+  dirty: boolean;
+  justSaved: boolean;
+  saving: boolean;
+  onSave: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] px-5 py-3 shadow-[var(--i-shadow-sm)] max-lg:sticky max-lg:bottom-3 max-lg:z-10 max-lg:shadow-[var(--i-shadow-pop)] dark:border-transparent">
+      <p
+        aria-live="polite"
+        className="mr-auto flex min-w-0 items-center gap-2 text-[13px]"
+      >
+        {error ? (
+          <span role="alert" className="text-rose-700 dark:text-rose-300">
+            {error}
+          </span>
+        ) : dirty ? (
+          <>
+            <span
+              aria-hidden
+              className="size-1.5 shrink-0 rounded-full bg-[var(--i-accent)]"
+            />
+            <span className="text-[var(--i-ink-2)]">Unsaved changes</span>
+          </>
+        ) : (
+          <span className="text-[var(--i-muted)]">
+            {justSaved ? "All changes saved" : "No changes yet"}
+          </span>
+        )}
+      </p>
+      <button
+        type="button"
+        onClick={onSave}
+        disabled={!dirty || saving}
+        className={buttonClass("primary")}
+      >
+        {saving ? "Saving…" : "Save changes"}
+      </button>
+    </div>
+  );
+}
+
+/**
  * The agent's switches and house rules, in two titled sections with one
  * Save for both. The bar under them says whether anything is unsaved, and
  * each section marks itself when it has changes. The action writes only
@@ -307,6 +387,7 @@ export function SettingsForm({
         return;
       }
       setSaved({
+        ...saved,
         sorter: { apply },
         auto_start: { booking, mail, outreach_move: move },
         house_rules: { rules: nextRules },
@@ -525,40 +606,561 @@ export function SettingsForm({
         </div>
       </Card>
 
-      {/* Below lg the page scrolls, so the bar stays in sight at the bottom
-          (fields keep a scroll margin so focus never lands behind it). */}
-      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] px-5 py-3 shadow-[var(--i-shadow-sm)] max-lg:sticky max-lg:bottom-3 max-lg:z-10 max-lg:shadow-[var(--i-shadow-pop)] dark:border-transparent">
-        <p
-          aria-live="polite"
-          className="mr-auto flex min-w-0 items-center gap-2 text-[13px]"
-        >
-          {error ? (
-            <span role="alert" className="text-rose-700 dark:text-rose-300">
-              {error}
-            </span>
-          ) : dirty ? (
-            <>
-              <span
-                aria-hidden
-                className="size-1.5 shrink-0 rounded-full bg-[var(--i-accent)]"
-              />
-              <span className="text-[var(--i-ink-2)]">Unsaved changes</span>
-            </>
-          ) : (
-            <span className="text-[var(--i-muted)]">
-              {justSaved ? "All changes saved" : "No changes yet"}
-            </span>
-          )}
-        </p>
-        <button
-          type="button"
-          onClick={save}
-          disabled={!dirty || saving}
-          className={buttonClass("primary")}
-        >
-          {saving ? "Saving…" : "Save changes"}
-        </button>
+      <SaveBar
+        error={error}
+        dirty={dirty}
+        justSaved={justSaved}
+        saving={saving}
+        onSave={save}
+      />
+    </div>
+  );
+}
+
+/* ------------------------------------------------- prospects and search */
+
+/** A whole-number field with its range under it; empty reads as `empty` (a placeholder). */
+function NumberField({
+  label,
+  hint,
+  value,
+  onChange,
+  min,
+  max,
+  empty,
+  required = false,
+}: {
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (next: string) => void;
+  min: number;
+  max: number;
+  /** What an empty field means, shown in it. */
+  empty?: string;
+  required?: boolean;
+}) {
+  return (
+    <label className="block min-w-0 text-[12.5px] text-[var(--i-muted)]">
+      {label}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        step={1}
+        required={required}
+        value={value}
+        placeholder={empty}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(inputClass(), "mt-1 tabular-nums max-lg:scroll-mb-28")}
+      />
+      {hint ? (
+        <span className="mt-1 block text-[11.5px] leading-snug text-[var(--i-faint)]">
+          {hint}
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
+/** A number as typed: the number, or the text when it isn't one (the server refuses it in words). */
+function typedWhole(text: string): number | string {
+  const trimmed = text.trim();
+  const value = Number(trimmed);
+  return trimmed && Number.isFinite(value) ? value : trimmed;
+}
+
+/**
+ * The watch rules and the founders' words for a good fit, with one Save.
+ * `watched` is how many companies are on the watch list now; null when it
+ * can't be counted (the GTM migration not run included).
+ */
+export function ProspectSettingsForm({
+  initial,
+  watched,
+}: {
+  initial: Pick<AgentSettings, "watch" | "fit_profile">;
+  watched: number | null;
+}) {
+  const toast = useToast();
+  const [saved, setSaved] = useState(initial);
+  const [enabled, setEnabled] = useState(initial.watch.enabled);
+  const [perDay, setPerDay] = useState(String(initial.watch.per_day));
+  const [everyDays, setEveryDays] = useState(String(initial.watch.every_days));
+  const [fitText, setFitText] = useState(initial.fit_profile.text);
+  const [error, setError] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const [saving, startSaving] = useTransition();
+
+  const watch = {
+    enabled,
+    per_day: typedWhole(perDay),
+    every_days: typedWhole(everyDays),
+  };
+  const watchChanged =
+    watch.enabled !== saved.watch.enabled ||
+    watch.per_day !== saved.watch.per_day ||
+    watch.every_days !== saved.watch.every_days;
+  // The server keeps it as one paragraph, so compare it that way.
+  const oneParagraph = (text: string) => text.replace(/\s+/g, " ").trim();
+  const fitChanged = oneParagraph(fitText) !== saved.fit_profile.text;
+  const dirty = watchChanged || fitChanged;
+  const edit =
+    <T,>(set: (next: T) => void) =>
+    (next: T) => {
+      setJustSaved(false);
+      set(next);
+    };
+
+  const save = () => {
+    setError(null);
+    startSaving(async () => {
+      const result = await saveProspectSettings({ watch, fitText });
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setSaved({
+        watch: {
+          enabled,
+          per_day: Number(watch.per_day),
+          every_days: Number(watch.every_days),
+        },
+        fit_profile: { text: oneParagraph(fitText) },
+      });
+      setFitText(oneParagraph(fitText));
+      setJustSaved(true);
+      toast("success", result.message ?? "Saved");
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="flex flex-col">
+          <CardTitle action={<Changed show={watchChanged} />}>
+            Watch for signals
+          </CardTitle>
+          <p className="px-5 text-[12.5px] leading-relaxed text-[var(--i-muted)]">
+            People put a prospect on the watch list from its Outreach page. Each
+            day new DevRel roles on the jobs board become signals, and strong
+            signals reach the bell.
+          </p>
+          <div className="px-5">
+            <Switch
+              checked={enabled}
+              onChange={edit(setEnabled)}
+              title="Ask the agent to check watched companies every day"
+              on="Each day the agent looks a few watched companies up again for funding, launches and GitHub stars."
+              off="Nothing is checked by itself. People can still ask for a check from a company's page."
+            />
+          </div>
+          <div className="grid gap-x-6 gap-y-4 px-5 pb-4 pt-2 sm:grid-cols-2">
+            <NumberField
+              label="Companies checked in a day"
+              hint={`${WATCH_LIMITS.perDayMin} to ${WATCH_LIMITS.perDayMax}. The ones checked longest ago go first.`}
+              value={perDay}
+              onChange={edit(setPerDay)}
+              min={WATCH_LIMITS.perDayMin}
+              max={WATCH_LIMITS.perDayMax}
+              required
+            />
+            <NumberField
+              label="Days between checks of one company"
+              hint={`${WATCH_LIMITS.everyDaysMin} to ${WATCH_LIMITS.everyDaysMax}.`}
+              value={everyDays}
+              onChange={edit(setEveryDays)}
+              min={WATCH_LIMITS.everyDaysMin}
+              max={WATCH_LIMITS.everyDaysMax}
+              required
+            />
+          </div>
+          <p className="mt-auto border-t border-[var(--i-line)] px-5 py-3 text-[13px] text-[var(--i-ink-2)]">
+            {watched === null
+              ? "Couldn't count the watch list. If this is new, run supabase/migrations/20261201100000_agent_gtm.sql first."
+              : `${watched} of ${WATCH_LIMITS.watchedMax} companies are watched now.`}
+          </p>
+        </Card>
+
+        <Card className="flex flex-col">
+          <CardTitle
+            action={
+              <span className="flex items-center gap-3">
+                <Changed show={fitChanged} />
+                <span
+                  className={cn(
+                    "text-[12.5px] tabular-nums",
+                    fitText.length > FIT_PROFILE_MAX
+                      ? "text-rose-700 dark:text-rose-300"
+                      : "text-[var(--i-muted)]",
+                  )}
+                >
+                  {fitText.length} of {FIT_PROFILE_MAX}
+                </span>
+              </span>
+            }
+          >
+            What a good fit looks like
+          </CardTitle>
+          <p className="px-5 text-[12.5px] leading-relaxed text-[var(--i-muted)]">
+            In your own words, one paragraph. The agent reads it when it makes a
+            prospect kit. It doesn&rsquo;t change the fit label, which follows a
+            fixed rule.
+          </p>
+          <div className="px-5 pb-4 pt-3">
+            <textarea
+              value={fitText}
+              onChange={(event) => edit(setFitText)(event.target.value)}
+              rows={7}
+              maxLength={FIT_PROFILE_MAX}
+              aria-label="What a good fit looks like"
+              placeholder="DevTools companies with a fresh seed or Series A, an open source project people use, and no DevRel or content team yet."
+              className={cn(textareaClass, "max-lg:scroll-mb-28")}
+            />
+          </div>
+        </Card>
       </div>
+
+      <SaveBar
+        error={error}
+        dirty={dirty}
+        justSaved={justSaved}
+        saving={saving}
+        onSave={save}
+      />
+    </div>
+  );
+}
+
+const TOOL_WORDS: Record<SearchTool, { name: string; what: string }> = {
+  web_search: { name: "Web search", what: "Finding pages about a company" },
+  read_page: { name: "Reading a page", what: "Getting a page's text" },
+  extract_fields: {
+    name: "Pulling facts from a page",
+    what: "Funding, team size and the like",
+  },
+};
+
+/** A tool's order as the form holds it: `custom` false leaves the server's file to decide. */
+type ToolOrder = { custom: boolean; list: SearchProvider[] };
+
+function startingOrders(search: SearchSetting): Record<SearchTool, ToolOrder> {
+  const orders = {} as Record<SearchTool, ToolOrder>;
+  for (const tool of SEARCH_TOOLS) {
+    const set = search.order?.[tool] ?? [];
+    const rest = SEARCH_TOOL_PROVIDERS[tool].filter(
+      (provider) => !set.includes(provider),
+    );
+    orders[tool] = { custom: set.length > 0, list: [...set, ...rest] };
+  }
+  return orders;
+}
+
+/** The setting the form says, the way the server cleans it (so "changed" means changed). */
+function searchValue(
+  orders: Record<SearchTool, ToolOrder>,
+  caps: Record<SearchProvider, string>,
+  off: readonly SearchProvider[],
+) {
+  const value: {
+    order?: Partial<Record<SearchTool, SearchProvider[]>>;
+    monthly_caps?: Partial<Record<SearchProvider, number | string>>;
+    off?: SearchProvider[];
+  } = {};
+  const order: Partial<Record<SearchTool, SearchProvider[]>> = {};
+  for (const tool of SEARCH_TOOLS)
+    if (orders[tool].custom) order[tool] = orders[tool].list;
+  if (Object.keys(order).length) value.order = order;
+  const monthly: Partial<Record<SearchProvider, number | string>> = {};
+  for (const provider of SEARCH_PROVIDERS)
+    if (caps[provider].trim()) monthly[provider] = typedWhole(caps[provider]);
+  if (Object.keys(monthly).length) value.monthly_caps = monthly;
+  const sortedOff = SEARCH_PROVIDERS.filter((provider) =>
+    off.includes(provider),
+  );
+  if (sortedOff.length) value.off = sortedOff;
+  return value;
+}
+
+/**
+ * What the founders may change about the search router without touching
+ * the server: each tool's order, a monthly limit per provider and a switch
+ * per provider. Every part can be left to the server's file. Keys,
+ * addresses and zones are never on this page.
+ */
+export function SearchSettingsForm({
+  initial,
+  spend,
+}: {
+  initial: SearchSetting;
+  spend: SettingsSpend | null;
+}) {
+  const toast = useToast();
+  const [saved, setSaved] = useState(() =>
+    JSON.stringify(
+      searchValue(
+        startingOrders(initial),
+        Object.fromEntries(
+          SEARCH_PROVIDERS.map((provider) => [
+            provider,
+            initial.monthly_caps?.[provider] === undefined
+              ? ""
+              : String(initial.monthly_caps[provider]),
+          ]),
+        ) as Record<SearchProvider, string>,
+        initial.off ?? [],
+      ),
+    ),
+  );
+  const [orders, setOrders] = useState(() => startingOrders(initial));
+  const [caps, setCaps] = useState(
+    () =>
+      Object.fromEntries(
+        SEARCH_PROVIDERS.map((provider) => [
+          provider,
+          initial.monthly_caps?.[provider] === undefined
+            ? ""
+            : String(initial.monthly_caps[provider]),
+        ]),
+      ) as Record<SearchProvider, string>,
+  );
+  const [off, setOff] = useState<SearchProvider[]>(initial.off ?? []);
+  const [error, setError] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const [saving, startSaving] = useTransition();
+
+  const value = searchValue(orders, caps, off);
+  const dirty = JSON.stringify(value) !== saved;
+  const calls = new Map(
+    (spend?.searchCalls ?? []).map((item) => [item.provider, item.calls]),
+  );
+
+  const touch = () => setJustSaved(false);
+  const setCustom = (tool: SearchTool, custom: boolean) => {
+    touch();
+    setOrders((current) => ({
+      ...current,
+      [tool]: { ...current[tool], custom },
+    }));
+  };
+  const move = (tool: SearchTool, index: number, by: -1 | 1) => {
+    touch();
+    setOrders((current) => {
+      const list = [...current[tool].list];
+      const to = index + by;
+      if (to < 0 || to >= list.length) return current;
+      [list[index], list[to]] = [list[to], list[index]];
+      return { ...current, [tool]: { custom: true, list } };
+    });
+  };
+
+  const save = () => {
+    setError(null);
+    startSaving(async () => {
+      const result = await saveSearchSettings(value);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setSaved(JSON.stringify(value));
+      setJustSaved(true);
+      toast("success", result.message ?? "Saved");
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="flex flex-col">
+        <CardTitle action={<Changed show={dirty} />}>
+          Search providers
+        </CardTitle>
+        <p className="px-5 text-[12.5px] leading-relaxed text-[var(--i-muted)]">
+          Keys, addresses and zones stay in the server&rsquo;s own file and
+          never come to this page. Here you can only change the order the agent
+          tries providers in, set a monthly limit and switch a provider off.
+          Anything you leave alone, the server&rsquo;s file decides.
+        </p>
+        <div className="grid gap-x-8 gap-y-5 px-5 pb-5 pt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <section aria-label="The order for each tool" className="min-w-0">
+            <h3 className="text-[13px] font-medium">Order for each tool</h3>
+            <ul className="mt-2 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+              {SEARCH_TOOLS.map((tool) => {
+                const { custom, list } = orders[tool];
+                return (
+                  <li
+                    key={tool}
+                    className="min-w-0 rounded-xl border border-[var(--i-line)] p-3"
+                  >
+                    <p className="text-[13px] font-medium">
+                      {TOOL_WORDS[tool].name}
+                    </p>
+                    <p className="text-[12px] text-[var(--i-muted)]">
+                      {TOOL_WORDS[tool].what}
+                    </p>
+                    <label className="mt-2 flex items-center gap-2 text-[12.5px] text-[var(--i-ink-2)]">
+                      <input
+                        type="checkbox"
+                        checked={!custom}
+                        onChange={(event) =>
+                          setCustom(tool, !event.target.checked)
+                        }
+                        className="size-4 accent-[var(--i-accent)]"
+                      />
+                      Leave it to the server&rsquo;s file
+                    </label>
+                    <ol
+                      className={cn("mt-2 space-y-1", !custom && "opacity-50")}
+                      aria-label={`${TOOL_WORDS[tool].name}, first to last`}
+                    >
+                      {list.map((provider, index) => (
+                        <li
+                          key={provider}
+                          className="flex items-center gap-1.5 rounded-lg bg-[var(--i-sunken)] px-2 py-1 text-[12.5px]"
+                        >
+                          <span className="w-4 text-right tabular-nums text-[var(--i-faint)]">
+                            {index + 1}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate">
+                            {providerLabel(provider)}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            onClick={() => move(tool, index, -1)}
+                            aria-label={`Move ${providerLabel(provider)} up for ${TOOL_WORDS[tool].name.toLowerCase()}`}
+                            className={cn(
+                              buttonClass("ghost", "sm"),
+                              "h-6 w-6 px-0",
+                            )}
+                          >
+                            <ArrowUp size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === list.length - 1}
+                            onClick={() => move(tool, index, 1)}
+                            aria-label={`Move ${providerLabel(provider)} down for ${TOOL_WORDS[tool].name.toLowerCase()}`}
+                            className={cn(
+                              buttonClass("ghost", "sm"),
+                              "h-6 w-6 px-0",
+                            )}
+                          >
+                            <ArrowDown size={12} />
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-2 text-[11.5px] leading-snug text-[var(--i-faint)]">
+              Only providers the server already uses for a tool are put in
+              order; moving one never adds it.
+            </p>
+          </section>
+
+          <section aria-label="Each provider" className="min-w-0">
+            <h3 className="text-[13px] font-medium">Each provider</h3>
+            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-x-3 gap-y-2 text-[12.5px]">
+              <span className="text-[12px] text-[var(--i-muted)]">
+                Provider
+              </span>
+              <span className="text-[12px] text-[var(--i-muted)]">
+                Monthly limit
+              </span>
+              <span className="text-[12px] text-[var(--i-muted)]">In use</span>
+              {SEARCH_PROVIDERS.map((provider) => {
+                const using = !off.includes(provider);
+                const used = calls.get(provider);
+                return (
+                  <div key={provider} className="contents">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">
+                        {providerLabel(provider)}
+                      </span>
+                      <span className="block text-[12px] text-[var(--i-muted)]">
+                        {used === undefined
+                          ? "No calls this month"
+                          : `${used.toLocaleString("en-US")} calls this month`}
+                      </span>
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={SEARCH_CAP_MAX}
+                      step={1}
+                      value={caps[provider]}
+                      placeholder="Server's"
+                      aria-label={`Monthly limit for ${providerLabel(provider)}`}
+                      onChange={(event) => {
+                        touch();
+                        const next = event.target.value;
+                        setCaps((current) => ({
+                          ...current,
+                          [provider]: next,
+                        }));
+                      }}
+                      className={cn(
+                        inputClass("sm"),
+                        "tabular-nums max-lg:scroll-mb-28",
+                      )}
+                    />
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={using}
+                      aria-label={`Use ${providerLabel(provider)}`}
+                      onClick={() => {
+                        touch();
+                        setOff((current) =>
+                          using
+                            ? [...current, provider]
+                            : current.filter((item) => item !== provider),
+                        );
+                      }}
+                      className="inline-flex h-6 shrink-0 items-center rounded-full"
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "relative h-5 w-9 rounded-full transition-colors",
+                          using
+                            ? "bg-[var(--i-accent)]"
+                            : "bg-[var(--i-line-strong)]",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-all",
+                            using ? "left-[18px]" : "left-0.5",
+                          )}
+                        />
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-[11.5px] leading-snug text-[var(--i-faint)]">
+              A limit is calls in a month, 0 to{" "}
+              {SEARCH_CAP_MAX.toLocaleString("en-US")}; 0 stops the provider.
+              Leave it empty for the server&rsquo;s limit. Switched on means the
+              server decides: this can switch a provider off, never on.
+            </p>
+          </section>
+        </div>
+      </Card>
+
+      <SaveBar
+        error={error}
+        dirty={dirty}
+        justSaved={justSaved}
+        saving={saving}
+        onSave={save}
+      />
     </div>
   );
 }

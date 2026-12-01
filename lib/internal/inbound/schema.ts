@@ -40,8 +40,23 @@ export const EVENT_KINDS = [
   "follow_up_due",
   // Look the company up again: About, Funding and Why fit are replaced.
   "refresh_profile",
+  // Outreach prospects only (see PROSPECT_EVENT_KINDS and eventFitsCompany):
+  // a one-pager and a first message, from the company's Outreach page.
+  "prospect_kit",
+  // A watched prospect looked up for signals: queued by the daily job
+  // (app/api/cron/gtm-signals) or "Check for signals now". No full run.
+  "signal_check",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
+
+/** The kinds that are for Outreach prospects; every other kind is for inbound leads. */
+export const PROSPECT_EVENT_KINDS = ["prospect_kit", "signal_check"] as const;
+export type ProspectEventKind = (typeof PROSPECT_EVENT_KINDS)[number];
+
+/** The kinds that are for inbound leads: every kind but the prospects' own. */
+export const LEAD_EVENT_KINDS: readonly EventKind[] = EVENT_KINDS.filter(
+  (kind) => !(PROSPECT_EVENT_KINDS as readonly string[]).includes(kind),
+);
 
 export const EVENT_STATUSES = [
   "queued",
@@ -78,6 +93,8 @@ export const FILE_KINDS = [
   "deck_pptx",
   "outline",
   "proposal",
+  // A prospect's "what we would do for you" page: one-pager*.pdf.
+  "one_pager",
   "other",
 ] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
@@ -154,6 +171,25 @@ export type AgentSettings = {
     /** Dollars for all leads in a calendar month; null for no limit. */
     usd_per_month: number | null;
   };
+  /**
+   * The daily signal check of watched Outreach prospects
+   * (app/api/cron/gtm-signals). enabled false: hiring signals and bell
+   * notices still come, but nothing is queued for the agent.
+   */
+  watch: {
+    enabled: boolean;
+    /** Companies queued for a check in one day, 1 to 25. */
+    per_day: number;
+    /** Days between two checks of one company, 1 to 30. */
+    every_days: number;
+  };
+  /** The founders' own words for a good-fit company, one paragraph, at most 600 characters. */
+  fit_profile: { text: string };
+  /**
+   * What the founders change about the search router without touching the
+   * server: every part optional, {} means the server's file decides.
+   */
+  search: SearchSetting;
 };
 export type SettingKey = keyof AgentSettings;
 export const SETTING_KEYS: readonly SettingKey[] = [
@@ -161,7 +197,63 @@ export const SETTING_KEYS: readonly SettingKey[] = [
   "auto_start",
   "house_rules",
   "caps",
+  "watch",
+  "fit_profile",
+  "search",
 ];
+
+/** The search router's providers the setting may name. */
+export const SEARCH_PROVIDERS = [
+  "olostep",
+  "brightdata",
+  "scrapegraph",
+  "github",
+] as const;
+export type SearchProvider = (typeof SEARCH_PROVIDERS)[number];
+
+/** The router's tools whose providers may be put in another order. */
+export const SEARCH_TOOLS = [
+  "web_search",
+  "read_page",
+  "extract_fields",
+] as const;
+export type SearchTool = (typeof SEARCH_TOOLS)[number];
+
+/**
+ * The providers the router's shipped file lists for each tool, in its
+ * order (config/router.studio1.example.toml). The site can't read the
+ * server's file, so these are the ones the Settings page offers to
+ * reorder; the router ignores any it doesn't list itself.
+ */
+export const SEARCH_TOOL_PROVIDERS: Record<
+  SearchTool,
+  readonly SearchProvider[]
+> = {
+  web_search: ["brightdata", "olostep"],
+  read_page: ["olostep", "brightdata"],
+  extract_fields: ["scrapegraph", "olostep"],
+};
+
+export type SearchSetting = {
+  /** A tool missing here keeps the server's order. */
+  order?: Partial<Record<SearchTool, SearchProvider[]>>;
+  /** Calls a month, 0 to 100,000 (0 stops it); a provider missing here keeps the server's cap. */
+  monthly_caps?: Partial<Record<SearchProvider, number>>;
+  /** Providers switched off. Nothing here can switch one on. */
+  off?: SearchProvider[];
+};
+
+/** The bounds of the watch setting, the fit text and a monthly search cap. */
+export const WATCH_LIMITS = {
+  perDayMin: 1,
+  perDayMax: 25,
+  everyDaysMin: 1,
+  everyDaysMax: 30,
+  /** Companies on the watch list at once. */
+  watchedMax: 100,
+} as const;
+export const FIT_PROFILE_MAX = 600;
+export const SEARCH_CAP_MAX = 100_000;
 
 /** The runs-per-day limit when none is set (the worker uses the same). */
 export const DEFAULT_RUNS_PER_DAY = 6;
@@ -183,6 +275,9 @@ export const DEFAULT_SETTINGS: AgentSettings = {
     usd_per_lead: null,
     usd_per_month: null,
   },
+  watch: { enabled: false, per_day: 5, every_days: 7 },
+  fit_profile: { text: "" },
+  search: {},
 };
 
 /* ------------------------------------------------------------------ rows */
@@ -282,10 +377,27 @@ export type InboundMail = {
   resolved_at: string | null;
 };
 
+/** How well a company fits what Studio1 sells: the worker's fixed rule (agent_fit). */
+export const FIT_LEVELS = ["strong", "good", "weak", "unclear"] as const;
+export type FitLevel = (typeof FIT_LEVELS)[number];
+
+/** A company's row of agent_fit, as the pages show it. */
+export type CompanyFit = {
+  level: FitLevel;
+  /** Short plain reasons, most telling first. */
+  reasons: string[];
+  checked_at: string;
+};
+
 /** One card on the board. */
 export type LeadCard = {
   org: LeadOrg;
   column: BoardColumn;
+  /**
+   * The fit the worker's last lookup gave (agent_fit), else the one on the
+   * first line of why_fit; null when neither says.
+   */
+  fit?: CompanyFit | null;
   primaryContact: { name: string; email: string | null } | null;
   /** The newest event, for a status line; null when none. */
   latest: {
@@ -355,6 +467,111 @@ function list(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
+}
+
+/** A whole number from min to max, else null. */
+function wholeIn(value: unknown, min: number, max: number): number | null {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max
+    ? value
+    : null;
+}
+
+/** Companies queued for a signal check in one day, as stored: 1 to 25, else null. */
+export function watchPerDay(value: unknown) {
+  return wholeIn(value, WATCH_LIMITS.perDayMin, WATCH_LIMITS.perDayMax);
+}
+
+/** Days between two checks of one company, as stored: 1 to 30, else null. */
+export function watchEveryDays(value: unknown) {
+  return wholeIn(value, WATCH_LIMITS.everyDaysMin, WATCH_LIMITS.everyDaysMax);
+}
+
+/** A monthly search cap as stored: a whole number from 0 to 100,000, else null. */
+export function searchCap(value: unknown) {
+  return wholeIn(value, 0, SEARCH_CAP_MAX);
+}
+
+const isSearchProvider = (value: unknown): value is SearchProvider =>
+  (SEARCH_PROVIDERS as readonly unknown[]).includes(value);
+
+/** Known provider names from a list, each once, in the order given; anything else is dropped. */
+function providerList(value: unknown): SearchProvider[] {
+  if (!Array.isArray(value)) return [];
+  const kept: SearchProvider[] = [];
+  for (const item of value) {
+    const name = typeof item === "string" ? item.trim().toLowerCase() : item;
+    if (isSearchProvider(name) && !kept.includes(name)) kept.push(name);
+  }
+  return kept;
+}
+
+/**
+ * The search setting, cleaned: unknown tools and providers are dropped, a
+ * tool's order keeps each known provider once (an empty order is left out,
+ * so the server's stands), a cap is a whole number from 0 to 100,000 (null
+ * or missing leaves the server's cap), and `off` keeps known providers
+ * once. `strict` (a founder's save) refuses a cap that is there but isn't
+ * a whole number in range; otherwise (reading the stored row) it is
+ * dropped. Never adds anything the input didn't say.
+ */
+export function cleanSearchSetting(
+  input: unknown,
+  strict = false,
+): { ok: true; value: SearchSetting } | { ok: false; message: string } {
+  const given =
+    input && typeof input === "object" && !Array.isArray(input)
+      ? (input as Record<string, unknown>)
+      : {};
+  const value: SearchSetting = {};
+
+  const orderIn =
+    given.order &&
+    typeof given.order === "object" &&
+    !Array.isArray(given.order)
+      ? (given.order as Record<string, unknown>)
+      : {};
+  const order: Partial<Record<SearchTool, SearchProvider[]>> = {};
+  for (const tool of SEARCH_TOOLS) {
+    const providers = providerList(orderIn[tool]);
+    if (providers.length) order[tool] = providers;
+  }
+  if (Object.keys(order).length) value.order = order;
+
+  const capsIn =
+    given.monthly_caps &&
+    typeof given.monthly_caps === "object" &&
+    !Array.isArray(given.monthly_caps)
+      ? (given.monthly_caps as Record<string, unknown>)
+      : {};
+  const byName = new Map<string, unknown>();
+  for (const [name, raw] of Object.entries(capsIn))
+    byName.set(name.trim().toLowerCase(), raw);
+  const caps: Partial<Record<SearchProvider, number>> = {};
+  // In the providers' own order, so two equal settings compare equal.
+  for (const provider of SEARCH_PROVIDERS) {
+    const raw = byName.get(provider);
+    if (raw === null || raw === undefined || raw === "") continue;
+    const cap = searchCap(raw);
+    if (cap === null) {
+      if (strict)
+        return {
+          ok: false,
+          message: `A monthly limit must be a whole number from 0 to ${SEARCH_CAP_MAX.toLocaleString("en-US")}, or empty to leave the server's.`,
+        };
+      continue;
+    }
+    caps[provider] = cap;
+  }
+  if (Object.keys(caps).length) value.monthly_caps = caps;
+
+  const off = providerList(given.off).sort(
+    (a, b) => SEARCH_PROVIDERS.indexOf(a) - SEARCH_PROVIDERS.indexOf(b),
+  );
+  if (off.length) value.off = off;
+  return { ok: true, value };
 }
 
 function oneOf<T extends string>(
@@ -534,6 +751,23 @@ export function toAgentSettings(
       settings.caps.usd_per_lead = usdCap(given.usd_per_lead);
       settings.caps.usd_per_month = usdCap(given.usd_per_month);
     }
+    if (row.key === "watch") {
+      // Only a real true turns it on; a missing or odd number reads as its default.
+      settings.watch.enabled = given.enabled === true;
+      settings.watch.per_day =
+        watchPerDay(given.per_day) ?? DEFAULT_SETTINGS.watch.per_day;
+      settings.watch.every_days =
+        watchEveryDays(given.every_days) ?? DEFAULT_SETTINGS.watch.every_days;
+    }
+    if (row.key === "fit_profile")
+      settings.fit_profile.text =
+        typeof given.text === "string"
+          ? given.text.slice(0, FIT_PROFILE_MAX)
+          : "";
+    if (row.key === "search") {
+      const search = cleanSearchSetting(given);
+      settings.search = search.ok ? search.value : {};
+    }
   }
   return settings;
 }
@@ -541,6 +775,10 @@ export function toAgentSettings(
 /** Shown when a page reads a table that isn't there yet. */
 export const INBOUND_MIGRATION_HINT =
   "Inbound needs its tables first: run supabase/migrations/20261127100000_agent_inbound.sql in the Supabase SQL editor, then reload.";
+
+/** Shown where the GTM layer's tables, the watch column or the two new event kinds aren't there yet. */
+export const GTM_MIGRATION_HINT =
+  "This needs one more step: run supabase/migrations/20261201100000_agent_gtm.sql in the Supabase SQL editor, then reload.";
 
 /** What a write answers: the new row's id, or a message safe to show. */
 export type InboundResult =

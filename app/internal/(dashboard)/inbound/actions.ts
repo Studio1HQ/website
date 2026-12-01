@@ -320,3 +320,61 @@ export async function saveSettings(values: unknown): Promise<InboundResult> {
   if (changed) refresh();
   return { ok: true, message: changed ? "Saved" : "Nothing was changed" };
 }
+
+/**
+ * Saves the watch rules and the good-fit words, only what changed, after
+ * checking both. Founders only. values: { watch: { enabled, per_day,
+ * every_days }, fitText }.
+ */
+export async function saveProspectSettings(
+  values: unknown,
+): Promise<InboundResult> {
+  const staff = await allowed();
+  if (!staff) return DENIED;
+  if (!canSeeMoney(staff)) return FOUNDERS_ONLY;
+  const input = asInput(values);
+  const watch = validateSetting("watch", asInput(input.watch));
+  if (!watch.ok) return watch;
+  const fit = validateSetting("fit_profile", {
+    text: typeof input.fitText === "string" ? input.fitText : "",
+  });
+  if (!fit.ok) return fit;
+  const current = await getAgentSettings();
+  let changed = 0;
+  if (JSON.stringify(watch.value) !== JSON.stringify(current.watch)) {
+    const result = await setAgentSetting("watch", watch.value, staff);
+    if (!result.ok) return result;
+    changed += 1;
+  }
+  if (JSON.stringify(fit.value) !== JSON.stringify(current.fit_profile)) {
+    const result = await setAgentSetting("fit_profile", fit.value, staff);
+    if (!result.ok) return result;
+    changed += 1;
+  }
+  if (changed) refresh();
+  return { ok: true, message: changed ? "Saved" : "Nothing was changed" };
+}
+
+/**
+ * Saves what the founders change about the search router: the order of
+ * providers for a tool, a monthly limit per provider, providers switched
+ * off. Cleaned on the server (unknown names dropped, limits checked); the
+ * server's own file decides everything left out. Keys and addresses are
+ * never here. Founders only.
+ */
+export async function saveSearchSettings(
+  values: unknown,
+): Promise<InboundResult> {
+  const staff = await allowed();
+  if (!staff) return DENIED;
+  if (!canSeeMoney(staff)) return FOUNDERS_ONLY;
+  const checked = validateSetting("search", asInput(values));
+  if (!checked.ok) return checked;
+  const current = await getAgentSettings();
+  if (JSON.stringify(checked.value) === JSON.stringify(current.search))
+    return { ok: true, message: "Nothing was changed" };
+  const result = await setAgentSetting("search", checked.value, staff);
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, message: "Saved" };
+}
