@@ -163,6 +163,12 @@ export function cleanField(field: FieldDef, value: unknown): FieldResult {
         ? bad(`${field.label} isn't a valid email address.`)
         : { ok: true, value: email };
     }
+    case "file":
+      // Only ever cleared from a form: a file is set from a checked upload
+      // (bills.ts), never from a path the browser sends.
+      return raw(value).trim() === ""
+        ? { ok: true, value: null }
+        : bad(`Add the ${field.label.toLowerCase()} again.`);
     case "url": {
       const url = cleanUrl(value);
       return url === undefined

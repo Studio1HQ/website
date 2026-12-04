@@ -5,7 +5,7 @@
  * the image URLs are fixed and cache forever.
  */
 
-export type EmailPipeline = "jobs" | "cohort" | "hackathons" | "campus";
+export type EmailPipeline = "jobs" | "cohort" | "hackathons" | "campus" | "waitlist" | "partners";
 
 export type Banner = { kicker: string; title: string; label: string };
 
@@ -14,6 +14,8 @@ export const EMAIL_SECTION_NAMES: Record<EmailPipeline, string> = {
   cohort: "DevRel Cohort",
   hackathons: "Hackathons",
   campus: "Studio1 Across the Campus",
+  waitlist: "Hackathon waitlist",
+  partners: "Hackathon partners",
 };
 
 const NOTE = (section: string): Banner => ({ kicker: section, title: "A note from Studio1.", label: "note.fig" });
@@ -65,6 +67,18 @@ const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
     decline: { kicker: "Studio1 Across the Campus · Update", title: "An update on your application.", label: "update.fig" },
     custom: NOTE("Studio1 Across the Campus"),
   },
+  waitlist: {
+    confirmation: { kicker: "Hackathon waitlist · You're on the list", title: "You're on the waitlist.", label: "waitlist.fig" },
+    "registrations-open": { kicker: "Hackathon waitlist · Registrations open", title: "Registrations are open.", label: "confirmed.fig" },
+    custom: NOTE("Hackathon waitlist"),
+  },
+  partners: {
+    confirmation: { kicker: "Hackathon partners · Note received", title: "Thanks for reaching out.", label: "received.fig" },
+    call: { kicker: "Hackathon partners · Next step", title: "Let's talk.", label: "call.fig" },
+    "more-info": { kicker: "Hackathon partners · Follow-up", title: "A few quick questions.", label: "questions.fig" },
+    decline: { kicker: "Hackathon partners · Update", title: "An update on your note.", label: "update.fig" },
+    custom: NOTE("Hackathon partners"),
+  },
 };
 
 /** Bump to redraw every header (the images cache for a year). */
@@ -86,7 +100,7 @@ export function bannerFor(pipeline: EmailPipeline, template: string): { key: str
 
 /** For the image route: the banner a key names, or null. */
 export function bannerByKey(key: string): Banner | null {
-  const match = /^(jobs|cohort|hackathons|campus)-([a-z-]+)$/.exec(key);
+  const match = /^(jobs|cohort|hackathons|campus|waitlist|partners)-([a-z-]+)$/.exec(key);
   if (!match) return null;
   const banners = BANNERS[match[1] as EmailPipeline];
   return Object.hasOwn(banners, match[2]) ? banners[match[2]] : null;

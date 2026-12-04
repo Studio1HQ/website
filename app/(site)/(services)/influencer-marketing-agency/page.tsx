@@ -56,7 +56,7 @@ const influencerFaqItems: FAQItem[] = [
     question:
       "What does an influencer marketing agency for developer tools do?",
     answer:
-      "It connects your product with the creators developers already follow, and runs the campaign for you. Studio1 handles creator research, outreach, briefs, campaign management, and reporting across X, YouTube, LinkedIn, Instagram, and TikTok, for devtool, AI, and open-source teams reaching developers in the US and Europe.",
+      "It connects your product with the creators developers already follow, and runs the campaign for you. Studio1 handles creator research, outreach, briefs, campaign management, and reporting across X, YouTube, LinkedIn, Instagram, and TikTok, for devtool teams reaching developers in the US and Europe.",
   },
   {
     question: "Does influencer marketing work for developer tools?",

@@ -54,7 +54,7 @@ export function BlogIndexView({ currentPage = 1 }: BlogIndexViewProps) {
     "@id": `${baseUrl}/blog#blog`,
     name: "Studio1 Developer Marketing & Tech Blog",
     description:
-      "Practical articles on developer marketing, technical content, documentation, developer experience, and growth for devtool, AI, and open-source teams.",
+      "Practical articles on developer marketing, technical content, documentation, developer experience, and growth for devtool teams.",
     url: `${baseUrl}/blog`,
     inLanguage: "en",
     publisher: {

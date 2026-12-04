@@ -454,8 +454,10 @@ export default function ResultsPage() {
   }));
   const [lead, ...rest] = headline;
 
+  // The last time any case study on the page changed, not its engagement date
   const updated = studies.reduce(
-    (latest, study) => (study.date > latest ? study.date : latest),
+    (latest, study) =>
+      study.updatedDate > latest ? study.updatedDate : latest,
     "",
   );
 

@@ -43,6 +43,7 @@ import { reportsSince } from "@/lib/internal/tasks/report-status";
 import {
   MAX_RANGE_DAYS,
   MAX_WITH,
+  NEW_TASK_STATUS,
   STUDIO_LINK,
   isOnTask,
   isPeriodStart,
@@ -247,7 +248,7 @@ export async function saveTask(id: unknown, values: unknown): Promise<TaskResult
     if (!canGiveTask(me, email, guarded)) return { ok: false, message: "You can't add tasks to that person's board." };
     const person = await getPerson(email);
     if (!person || !person.active) return email === staff.email ? NOT_ON_LIST : { ok: false, message: "They're not on the active team list." };
-    const status: TaskStatus = isTaskStatus(data.status) ? data.status : "todo";
+    const status: TaskStatus = isTaskStatus(data.status) ? data.status : NEW_TASK_STATUS;
     const shared = await cleanWith(data.with, email);
     if (!shared.ok) return shared;
     const result = await insertTask({
@@ -490,9 +491,8 @@ async function resolveFor(
  * Adds cards on a day (the week calendar's "+ New", My day): one or several
  * (a pasted list). items: [{ title, notes?, link?, priority? }]; extra: { email?, status?, with?, until? }.
  * email: whose week (left out = your own); giving someone else a task goes
- * through canGiveTask, like the board. status: left out = Done on today or
- * a past day for your own, Not started on a day ahead or for someone else;
- * running over days that take in today, In progress.
+ * through canGiveTask, like the board. status: left out = Not started (the
+ * add box sends the one picked in it); Done only for days that aren't ahead.
  * with: people to share every one of them with (on their lists too).
  * until: the last day, for work that runs over several days (`day` is the first).
  */
@@ -526,13 +526,10 @@ export async function addTasks(day: unknown, items: unknown, extra?: unknown): P
     last = options.until;
   }
   const ranged = last > date;
-  const state: TaskStatus = isTaskStatus(options.status)
-    ? options.status
-    : other || date > today
-      ? "todo"
-      : last >= today && ranged
-        ? "doing"
-        : "done";
+  // A new task is Not started unless the box picked another status. Before,
+  // your own on today or a past day saved as Done, which wasn't what people meant.
+  const state: TaskStatus = isTaskStatus(options.status) ? options.status : NEW_TASK_STATUS;
+  if (state === "done" && last > today) return { ok: false, message: "Done work can't be on a day that's still ahead." };
   const list = (Array.isArray(items) ? items : [items]).map(input).slice(0, 30);
   const clean = list
     .map((item) => ({ title: line(item.title, 200), notes: block(item.notes, 4000), link: item.link, priority: item.priority }))

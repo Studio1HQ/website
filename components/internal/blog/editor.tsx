@@ -908,7 +908,7 @@ export function BlogEditor({ post, events, me, reviewers, takenSlugs, liveSlug, 
 
         {/* The side panel: one fixed card beside the writing, its own scroll,
             and four tabs so only one group shows at a time. */}
-        <aside className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] shadow-[var(--i-shadow-sm)] dark:border-transparent xl:sticky xl:top-[4.5rem] xl:h-[calc(100dvh-6rem)]">
+        <aside className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] shadow-[var(--i-shadow-sm)] dark:border-transparent xl:sticky xl:top-[4.5rem] xl:h-[calc(100dvh/var(--s1-zoom,1)-6rem)]">
           <div role="tablist" aria-label="Post panel" className="flex shrink-0 gap-1 border-b border-[var(--i-line)] p-1.5">
             {PANEL_TABS.map((item) => {
               const count =

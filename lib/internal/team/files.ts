@@ -3,9 +3,11 @@ import { authSecret, sha256 } from "@/lib/internal/token";
 
 /**
  * Files for the team pages, in the private `team-files` bucket: profile
- * photos (photos/), emailed invoices (invoices/) and expense receipts
- * (receipts/). They're only ever served through /team-file, which
- * checks who's asking. Server only.
+ * photos (photos/), emailed invoices (invoices/), expense receipts
+ * (receipts/) and community costs' bills (bills/, see
+ * lib/internal/community/bills.ts). They're only ever served through a
+ * dashboard route that checks who's asking (/team-file, and
+ * /community/budget/bill for bills). Server only.
  */
 
 export const TEAM_BUCKET = "team-files";

@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { emailAddress } from "@/lib/internal/token";
 import { canSeeMoney, requireMember } from "@/lib/internal/session";
-import { draftPayslip, getPayslip } from "@/lib/internal/team/payroll";
+import { claimsForPdf, draftPayslip, getPayslip, previewPayslip } from "@/lib/internal/team/payroll";
 import { payslipFileName, payslipPdf } from "@/lib/internal/team/payslip-pdf";
-import { isMonthKey, type Payslip } from "@/lib/internal/team/shared";
+import { cleanLines, isMonthKey, type Payslip } from "@/lib/internal/team/shared";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -14,7 +14,22 @@ const notFound = () => new NextResponse("Not found", { status: 404, headers: { "
  *   /money/payroll/<id>/pdf                         a saved slip: admins, or
  *                                                      its own employee once sent
  *   /money/payroll/draft/pdf?email=…&month=YYYY-MM  an unsaved draft: admins
+ *     …&edit={"earnings":[…],"deductions":[…],"lopDays":n}  with the editor's
+ *     unsaved lines, so the preview matches what's typed before it's saved
  */
+
+/** The editor's unsaved lines from the preview link, or null. */
+function readEdit(value: string | null) {
+  if (!value || value.length > 8000) return null;
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown>;
+    const lopDays = Number(parsed.lopDays);
+    if (!Number.isFinite(lopDays)) return null;
+    return { earnings: cleanLines(parsed.earnings), deductions: cleanLines(parsed.deductions), lopDays };
+  } catch {
+    return null;
+  }
+}
 export async function GET(request: NextRequest, { params }: Props) {
   const staff = await requireMember();
   const { id } = await params;
@@ -24,7 +39,10 @@ export async function GET(request: NextRequest, { params }: Props) {
     if (!canSeeMoney(staff)) return notFound();
     const email = emailAddress(request.nextUrl.searchParams.get("email"));
     const month = request.nextUrl.searchParams.get("month");
-    if (email && isMonthKey(month)) slip = await draftPayslip(email, month);
+    if (email && isMonthKey(month)) {
+      const edit = readEdit(request.nextUrl.searchParams.get("edit"));
+      slip = edit ? await previewPayslip(email, month, edit) : await draftPayslip(email, month);
+    }
   } else {
     slip = await getPayslip(id);
     if (slip && !canSeeMoney(staff) && !(slip.email === staff.email && slip.status === "sent")) slip = null;
@@ -33,7 +51,7 @@ export async function GET(request: NextRequest, { params }: Props) {
 
   let bytes: Uint8Array;
   try {
-    bytes = await payslipPdf({ ...slip, payDate: slip.sent_at });
+    bytes = await payslipPdf({ ...slip, payDate: slip.sent_at, claims: await claimsForPdf(slip.email, slip.month) });
   } catch (error) {
     console.error(`[payroll] making the PDF for ${slip.email} failed`, error);
     return new NextResponse("Couldn't make the PDF.", { status: 500, headers: { "cache-control": "no-store" } });
@@ -42,7 +60,8 @@ export async function GET(request: NextRequest, { params }: Props) {
   return new NextResponse(new Uint8Array(bytes), {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `inline; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      // ?download=1 saves it instead of opening it in the browser.
+      "content-disposition": `${request.nextUrl.searchParams.get("download") ? "attachment" : "inline"}; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },

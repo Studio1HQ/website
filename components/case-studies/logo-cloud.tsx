@@ -175,7 +175,7 @@ export function LogoCloud({ logos }: { logos: CloudLogo[] }) {
               >
                 <Image
                   src={item.logo}
-                  alt=""
+                  alt={item.client}
                   fill
                   sizes="112px"
                   className="object-cover"
@@ -241,7 +241,7 @@ export function LogoCloud({ logos }: { logos: CloudLogo[] }) {
           <span className="font-medium text-[#141414]">
             {spots.length} case studies
           </span>{" "}
-          from the 35+ devtool and AI teams Studio1 has worked with.
+          from the 35+ devtool teams Studio1 has worked with.
         </p>
         <a
           href="https://cal.com/studio1/collab"

@@ -14,6 +14,8 @@ const FORM_TABLES = [
   "hackathon_registrations",
   "devrel_cohort_applications",
   "campus_applications",
+  "hackathon_waitlist",
+  "hackathon_partner_applications",
 ] as const;
 
 const encoder = new TextEncoder();

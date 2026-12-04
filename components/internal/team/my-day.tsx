@@ -8,6 +8,7 @@ import {
   ArrowSquareOut,
   Camera,
   Copy,
+  DownloadSimple,
   FilePdf,
   Paperclip,
   PencilSimple,
@@ -38,6 +39,7 @@ import type { WaitingLeads } from "@/lib/internal/inbound/my-day";
 import { Avatar, Card, CardTitle, buttonClass, inputClass } from "@/components/internal/ui";
 import { ClaimChip, IdChip, dayText, dayTone, type Tone } from "@/components/internal/team/chips";
 import { DayDialog, LeaveDialog } from "@/components/internal/team/day-dialogs";
+import { PayslipRangeDownload } from "@/components/internal/team/payslip-download";
 import { Label, MonthSwitcher, TeamDialog, shrinkImage, useTeamAction } from "@/components/internal/team/kit";
 import {
   CURRENCIES,
@@ -369,7 +371,7 @@ export function MyDay({
         </button>
       </header>
 
-      <div className="grid gap-3 xl:h-[clamp(34rem,calc(100dvh-8.5rem),50rem)] xl:grid-cols-[minmax(0,1fr)_27rem] 2xl:grid-cols-[minmax(0,1fr)_29rem]">
+      <div className="grid gap-3 xl:h-[clamp(34rem,calc(100dvh/var(--s1-zoom,1)-8.5rem),50rem)] xl:grid-cols-[minmax(0,1fr)_27rem] 2xl:grid-cols-[minmax(0,1fr)_29rem]">
         {/* Today: the clock, then today's tasks and calls */}
         <div className="flex min-h-0 flex-col gap-3">
           <Card className="shrink-0 px-5 py-3.5">
@@ -501,7 +503,12 @@ export function MyDay({
                 <div className="flex items-center">
                   <button
                     type="button"
-                    onClick={() => setEditing({ date: month === current ? now.date : `${month}-01`, existing: null })}
+                    onClick={() => {
+                      // A date already logged opens that day to edit, so its
+                      // slots (one running, say) stay and a new one adds to them.
+                      const date = month === current ? now.date : `${month}-01`;
+                      setEditing({ date, existing: days.find((day) => day.day === date) ?? null });
+                    }}
                     className={buttonClass("ghost", "sm")}
                   >
                     <Plus size={13} /> Log a day
@@ -555,23 +562,36 @@ export function MyDay({
               {payslips.length === 0 ? (
                 <p className="px-4 pb-1 text-[12.5px] text-[var(--i-faint)]">They show up here, and in your inbox, once sent.</p>
               ) : (
-                <ul>
-                  {payslips.slice(0, 12).map((slip) => (
-                    <li key={slip.id}>
-                      <a
-                        href={payslipPdfUrl(slip)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-2.5 px-4 py-1.5 hover:bg-[var(--i-hover)]"
-                      >
-                        <FilePdf size={16} className="shrink-0 text-[var(--i-accent)]" />
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{monthLabel(slip.month)}</span>
-                        <span className="text-[13px] tabular-nums">{formatMoney(slip.net)}</span>
-                        <ArrowSquareOut size={13} className="shrink-0 text-[var(--i-faint)]" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul>
+                    {payslips.slice(0, 12).map((slip) => (
+                      <li key={slip.id} className="flex items-center hover:bg-[var(--i-hover)]">
+                        <a
+                          href={payslipPdfUrl(slip)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-4"
+                        >
+                          <FilePdf size={16} className="shrink-0 text-[var(--i-accent)]" />
+                          <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{monthLabel(slip.month)}</span>
+                          <span className="text-[13px] tabular-nums">{formatMoney(slip.net)}</span>
+                          <ArrowSquareOut size={13} className="shrink-0 text-[var(--i-faint)]" />
+                        </a>
+                        <a
+                          href={`${payslipPdfUrl(slip)}?download=1`}
+                          aria-label={`Download the ${monthLabel(slip.month)} payslip`}
+                          title="Download"
+                          className="ml-1 mr-2 flex size-7 shrink-0 items-center justify-center rounded-md text-[var(--i-muted)] hover:bg-[var(--i-sunken)] hover:text-[var(--i-ink)]"
+                        >
+                          <DownloadSimple size={14} />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  {payslips.length > 1 ? (
+                    <PayslipRangeDownload months={payslips.map((slip) => slip.month)} className="px-4 pb-1 pt-1.5" />
+                  ) : null}
+                </>
               )}
               <SubHead>Expenses</SubHead>
               {claims.length === 0 ? (

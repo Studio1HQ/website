@@ -318,6 +318,41 @@ export async function saveTeammate(actor: Actor, input: Record<string, unknown>)
 }
 
 /**
+ * Adds someone who has already left, for the payroll records only: on the
+ * team list as left (so earlier months can have their payslips), never able
+ * to sign in, and sent nothing. The founders only, like the rest of Money.
+ */
+export async function addPastPerson(actor: Actor, input: Record<string, unknown>): Promise<TeamResult> {
+  if (!actor.owner) return { ok: false, message: `Only ${FOUNDERS} can add past employees.` };
+  const clean = cleanPerson(input ?? {});
+  if (!clean.ok) return clean;
+  const { email } = clean.person;
+  if (email === actor.email || isOwner(email)) return { ok: false, message: "The founders are always on the team." };
+  const [access, before] = await Promise.all([accessFor(email), getPerson(email)]);
+  if (access.kind === "error") return COULDNT_CHECK;
+  if (before) {
+    return {
+      ok: false,
+      message: `${displayName({ email, name: before.name })} is already on the team. Click their row to change their details.`,
+    };
+  }
+  const details: PersonInput = {
+    ...clean.person,
+    name: clean.person.name || displayName({ email }),
+    reviewer: "",
+    active: false,
+  };
+  const added = await addPerson(details, actor.email);
+  if (!added.ok) return { ok: false, message: added.message };
+  // Kept out at sign-in too, unless they already have access of their own.
+  if (access.kind !== "member") {
+    const blocked = await addMember(email, { status: "disabled", roles: [] }, actor.email);
+    if (!blocked.ok) return { ok: false, message: `Added to the team list, but couldn't block their sign-in: ${blocked.message}` };
+  }
+  return { ok: true, message: `Added ${details.name} as a past employee. Their payslips can be made on Payroll.` };
+}
+
+/**
  * Turns someone off (they can't sign in, and leave the roster and
  * attendance; their days and payslips stay) or back on with what they had.
  * The founders only, like every other way in or out.

@@ -31,7 +31,7 @@ import { breadcrumbJsonLd, pageMetadata, pageUrl } from "@/lib/seo";
 
 const TITLE = "Developer Marketing Services for Devtools";
 const DESCRIPTION =
-  "Studio1 services for devtool, AI, and open-source teams: content, docs, video, DevRel, GitHub growth, creators, launches, Reddit, distribution, and AEO.";
+  "Studio1 services for devtool teams: content, docs, video, DevRel, GitHub growth, creators, launches, Reddit, distribution, and AEO.";
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({

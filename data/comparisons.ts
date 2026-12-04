@@ -28,8 +28,7 @@ export type Comparison = {
 
 /** Studio1's own column, shared by every comparison. */
 const STUDIO1 = {
-  focus:
-    "DevRel and developer marketing for devtool, AI, and open-source teams",
+  focus: "DevRel and developer marketing for DevTools",
   team: "Studio1's own engineers and writers",
   pricing: "No public price list. Book a call to scope it.",
   // need-review
@@ -177,7 +176,7 @@ export const COMPARISONS: Comparison[] = [
       "devtool marketing agency comparison",
     ],
     shortAnswer:
-      "Infrasity and Studio1 cover similar ground for devtool teams: technical content, docs, video, Reddit, GitHub marketing, AEO, and DevRel. Infrasity positions itself as a technical content marketing agency for B2B SaaS, with packaged monthly plans for early-stage infra, AI, and devtool startups. Studio1 is a DevRel and developer marketing agency for devtool, AI, and open-source teams; GitHub and open-source growth is one of its strengths, alongside product launches and in-person DevRel, with public results such as Memori's 12,000+ GitHub stars.",
+      "Infrasity and Studio1 cover similar ground for devtool teams: technical content, docs, video, Reddit, GitHub marketing, AEO, and DevRel. Infrasity positions itself as a technical content marketing agency for B2B SaaS, with packaged monthly plans for early-stage infra, AI, and devtool startups. Studio1 is a DevRel and developer marketing agency for DevTools; GitHub and open-source growth is one of its strengths, alongside product launches and in-person DevRel, with public results such as Memori's 12,000+ GitHub stars.",
     rows: [
       {
         label: "Focus",
@@ -261,7 +260,7 @@ export const COMPARISONS: Comparison[] = [
       {
         question: "What is the difference between Studio1 and Infrasity?",
         answer:
-          "Their services overlap: both offer technical content, docs, video, Reddit, GitHub marketing, AEO, and DevRel. Infrasity positions itself as a technical content marketing agency for B2B SaaS with packaged monthly plans. Studio1 is a DevRel and developer marketing agency for devtool, AI, and open-source teams, with GitHub and open-source growth as one strength alongside product launches and in-person DevRel.",
+          "Their services overlap: both offer technical content, docs, video, Reddit, GitHub marketing, AEO, and DevRel. Infrasity positions itself as a technical content marketing agency for B2B SaaS with packaged monthly plans. Studio1 is a DevRel and developer marketing agency for DevTools, with GitHub and open-source growth as one strength alongside product launches and in-person DevRel.",
       },
       {
         question: "Is Studio1 an Infrasity alternative?",

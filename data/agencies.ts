@@ -19,7 +19,7 @@ export const STUDIO1_AGENCY: Agency = {
   name: "Studio1",
   url: "https://www.studio1hq.com/",
   focus:
-    "DevRel and developer marketing for devtool, AI, and open-source teams, tying content to adoption: GitHub stars, launches, and community.",
+    "DevRel and developer marketing for devtool teams, tying content to adoption: GitHub stars, launches, and community.",
   services: [
     "GitHub and open-source growth",
     "Technical content marketing",
@@ -30,7 +30,7 @@ export const STUDIO1_AGENCY: Agency = {
     "DevRel programs and events",
   ],
   bestFor:
-    "Devtool, AI, and open-source teams that want content, launches, and community work from one team, with public results.",
+    "Devtool teams that want content, launches, and community work from one team, with public results.",
   // need-review
   // clients: "Nebius, Memori, LiteLLM, Permit.io",
   clients: "Memori, LiteLLM, Permit.io, Jozu",

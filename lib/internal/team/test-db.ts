@@ -198,13 +198,19 @@ export const fakeSupabase = {
   async uploadFile() {
     return { ok: true as const };
   },
-  async downloadFile() {
-    return { ok: false as const, notFound: true, message: "404" };
+  async downloadFile(
+    _bucket: string,
+    _path: string,
+  ): Promise<{ ok: true; body: ArrayBuffer; contentType: string } | { ok: false; notFound: boolean; message: string }> {
+    return { ok: false, notFound: true, message: "404" };
   },
-  async removeFiles() {
+  async removeFiles(_bucket: string, _paths: string[]): Promise<boolean> {
     return true;
   },
   async signedFileUrl() {
     return { ok: false as const, message: "test-db has no files" };
+  },
+  async signedUploadUrl(bucket: string, path: string) {
+    return { ok: true as const, url: `https://storage.test/${bucket}/${path}` };
   },
 };

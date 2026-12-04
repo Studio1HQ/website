@@ -62,9 +62,9 @@ const githubFaqItems: FAQItem[] = [
     question: "Can you get our repo trending on GitHub or Trendshift?",
     // need-review
     // answer:
-    //   "Nobody can promise a trending spot, but the same work that earns stars also earns trending runs. Nebius's open-source library of 130+ agent examples reached 16K+ stars and trended on GitHub twice, and OpenLore reached #3 in Go on Trendshift.",
+    //   "Nobody can promise a trending spot, but the same work that earns stars also earns trending runs. Nebius's open-source library of 130+ agent examples reached 16K+ stars and trended on GitHub twice, and OpenLore reached #2 in Go on Trendshift.",
     answer:
-      "Nobody can promise a trending spot, but the same work that earns stars also earns trending runs. OpenLore reached #3 in Go on Trendshift.",
+      "Nobody can promise a trending spot, but the same work that earns stars also earns trending runs. OpenLore reached #2 in Go on Trendshift.",
   },
   {
     question: "Do you buy stars or use star-for-star schemes?",
@@ -171,7 +171,7 @@ const githubCaseStudyProofs: CaseStudyResultData[] = [
     stats: [
       { value: "12x", label: "star growth" },
       { value: "100K+", label: "impressions in a month" },
-      { value: "#3", label: "trending in Go on Trendshift" },
+      { value: "#2", label: "trending in Go on Trendshift" },
     ],
   },
   {

@@ -16,6 +16,7 @@ import {
   breakMinutes,
   dayLabel,
   formatMinutes,
+  inTimeOrder,
   minutesBetween,
   type AttendanceDay,
   type AttendanceKind,
@@ -107,7 +108,12 @@ function DayDialogBody({
       : null;
   const lessBreaks = activeAfterBreaks(slots, breaks);
   const active = typed ?? hoursText(lessBreaks);
-  const save = () =>
+  const save = () => {
+    // Rows go in time order (as the server keeps them), so a slot added for
+    // earlier in the day sits before a running one, and "Slot 2" in an
+    // error is the second row on screen.
+    const ordered = inTimeOrder(slots);
+    setSlots(ordered);
     run(
       () =>
         onSave({
@@ -116,12 +122,13 @@ function DayDialogBody({
           from: existing?.day,
           kind,
           leave_type: kind === "work" ? null : leaveType,
-          slots: kind === "leave" ? [] : slots.map((slot) => ({ start: slot.start, end: slot.end })),
+          slots: kind === "leave" ? [] : ordered.map((slot) => ({ start: slot.start, end: slot.end })),
           active_hours: kind === "leave" ? "" : active,
           note,
         }),
       () => onOpenChange(false),
     );
+  };
 
   return (
     <TeamDialog

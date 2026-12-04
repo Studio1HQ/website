@@ -32,6 +32,12 @@ const devtoLinks = [
 ];
 const nextConfig: NextConfig = {
   pageExtensions: ["js", "jsx", "mdx", "ts", "tsx"],
+  // CI (.github/workflows/ci.yml) runs `tsc --noEmit` on every pull request
+  // and every push to main. Skipping the same check in `next build` saves
+  // ~40s of single-core time on each Vercel build, which bills every vCPU.
+  typescript: {
+    ignoreBuildErrors: true,
+  },
   // `next dev` serves the dashboard at http://dashboard.localhost:3000.
   allowedDevOrigins: [LOCAL_DASHBOARD_HOST],
   // linkedom (app/ai-md) breaks when bundled: its optional canvas support
@@ -45,6 +51,12 @@ const nextConfig: NextConfig = {
       "./app/fonts/Studio1Sans-Regular.ttf",
       "./app/fonts/Studio1Sans-Medium.ttf",
     ],
+  },
+  // Share cards are drawn at build time (force-static), some from a post's
+  // uploaded banner in public/blog/uploads. The function never reads those
+  // files after the build, so keep 45 MB of images out of it.
+  outputFileTracingExcludes: {
+    "/og/blog/**": ["./public/**"],
   },
   turbopack: {
     root: process.cwd(),

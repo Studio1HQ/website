@@ -6,6 +6,12 @@ import { markHackathonNoShows } from "@/lib/internal/data";
 import { cleanField, isUuid } from "@/lib/internal/community/clean";
 import { phaseOf } from "@/lib/internal/community/stats";
 import {
+  billUpload,
+  startBillUpload,
+  uploadedBill,
+  type BillFile,
+} from "@/lib/internal/community/bills";
+import {
   MAX_CSV_BYTES,
   byteLength,
   guestsFromCsv,
@@ -63,7 +69,23 @@ function asInput(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Adds a record (no id) or changes one. */
+/**
+ * The first step of adding a cost's bill: a one-off link the browser PUTs
+ * the file to (bills.ts). `ext` is pdf, png, jpg or webp.
+ */
+export async function startBill(
+  ext: unknown,
+): Promise<{ ok: true; id: string; url: string } | { ok: false; message: string }> {
+  const staff = await manager();
+  if (!staff) return { ok: false, message: "You can read the community pages but not change them." };
+  return startBillUpload(staff.email, ext);
+}
+
+/**
+ * Adds a record (no id) or changes one. A cost may come with `bill_upload`
+ * ({ id, ext, name } from startBill): the file is checked before the cost
+ * points at it.
+ */
 export async function saveRecord(
   entity: unknown,
   id: unknown,
@@ -73,11 +95,19 @@ export async function saveRecord(
     return { ok: false, message: "Unknown record type." };
   const staff = await manager();
   if (!staff) return DENIED;
-  const input = asInput(values);
+  const { bill_upload: upload, ...input } = asInput(values);
+  let bill: BillFile | undefined;
+  if (entity === "expense" && upload !== undefined && upload !== null) {
+    const given = billUpload(upload);
+    if (!given) return { ok: false, message: "Add the bill again." };
+    const checked = await uploadedBill(staff.email, given);
+    if (!checked.ok) return checked;
+    bill = checked.file;
+  }
   const result =
     typeof id === "string" && id
-      ? await updateRecord(entity, id, input, staff.email)
-      : await createRecord(entity, input, staff.email);
+      ? await updateRecord(entity, id, input, staff.email, bill)
+      : await createRecord(entity, input, staff.email, bill);
   if (result.ok) {
     refresh();
     const noun = ENTITIES[entity].noun;

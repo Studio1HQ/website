@@ -11,12 +11,12 @@
   "Metadata": {
     "home": {
       "title": "Agencia DevRel y marketing para devtools",
-      "description": "Studio1 es una agencia de DevRel y marketing developer para equipos devtool, IA y open source: contenido técnico, docs, video, lanzamientos y GitHub."
+      "description": "Studio1 es una agencia de DevRel y marketing developer para equipos devtool: contenido técnico, docs, video, lanzamientos y GitHub."
     },
     "services": {
       "technicalContent": {
         "title": "Marketing de contenido técnico para devtools",
-        "description": "Marketing de contenido técnico para equipos devtool y de IA: tutoriales escritos por ingenieros, guías de integración y SEO. 400+ tutoriales y guías escritos."
+        "description": "Marketing de contenido técnico para equipos devtool: tutoriales escritos por ingenieros, guías de integración y SEO. 400+ tutoriales y guías escritos."
       },
       "docs": {
         "title": "Auditoría DX y servicios de documentación",
@@ -24,7 +24,7 @@
       },
       "video": {
         "title": "Producción de video y demos para devtools",
-        "description": "Agencia de video y demos para equipos devtool y de IA: demos de producto, tutoriales de código, repos demo, series de YouTube, Shorts, guiones y edición."
+        "description": "Agencia de video y demos para equipos devtool: demos de producto, tutoriales de código, repos demo, series de YouTube, Shorts, guiones y edición."
       },
       "devrel": {
         "title": "DevRel como servicio y campañas de crecimiento",
@@ -34,19 +34,19 @@
     "pages": {
       "about": {
         "title": "Sobre nosotros: la agencia DevRel para devtools",
-        "description": "Studio1 es una agencia de DevRel y marketing developer para equipos devtool, IA y open source. Conoce a los fundadores, ingenieros y redactores."
+        "description": "Studio1 es una agencia de DevRel y marketing developer para equipos devtool. Conoce a los fundadores, ingenieros y redactores."
       },
       "product": {
         "title": "Productos: nuestras herramientas para developers",
-        "description": "Herramientas creadas por Studio1 para developers y equipos devtool: Raah para analítica de ingresos y observabilidad de usuarios reales, y AssetSnip para extracción de assets."
+        "description": "Herramientas de Studio1 para developers y equipos devtool: Raah para analítica de ingresos y observabilidad de usuarios reales, y AssetSnip para extraer assets."
       },
       "careers": {
         "title": "Empleo: únete al equipo",
-        "description": "Únete a Studio1 en roles de growth, contenido, DevRel e ingeniería para ayudar a equipos devtool, IA y open source a llegar a los developers adecuados."
+        "description": "Únete a Studio1 en roles de growth, contenido, DevRel e ingeniería para ayudar a equipos devtool a llegar a los developers adecuados."
       },
       "caseStudies": {
         "title": "Casos de crecimiento developer",
-        "description": "Cómo Studio1 ayudó a equipos devtool, IA y open source a aumentar la adopción developer con contenido técnico, docs, lanzamientos y programas DevRel."
+        "description": "Cómo Studio1 ayudó a equipos devtool a aumentar la adopción developer con contenido técnico, docs, lanzamientos y programas DevRel."
       },
       "devrelJobs": {
         "title": "Bolsa de trabajo DevRel",
@@ -100,20 +100,20 @@
       "badge": "Servicios",
       "titleAccent": "Agencia de video",
       "titleRest": "y demos para devtools",
-      "description": "Demos de producto, tutoriales de código y Shorts para equipos devtool y de IA.",
+      "description": "Demos de producto, tutoriales de código y Shorts para equipos devtool.",
       "primaryCta": "Reservar una llamada estratégica",
       "secondaryCta": "Explorar servicios"
     }
   },
   "Hero": {
     "badgePrefix": "Con la confianza de",
-    "badgeSuffix": "equipos devtool y de IA",
+    "badgeSuffix": "equipos devtool",
     "badgeSuffixShort": "equipos",
     "titleLine1": "Marketing developer y",
     "titleLine2": "Socio para",
-    "description": "Studio1 ayuda a equipos devtool y SaaS a crear contenido técnico y estrategias DevRel que impulsan el crecimiento y la adopción por parte de los desarrolladores.",
-    "descriptionShort": "Studio1 ayuda a equipos devtool y SaaS a crear contenido técnico y estrategias DevRel que impulsan el crecimiento y la adopción por parte de los desarrolladores.",
-    "descriptionRich": "Studio1 ayuda a equipos devtool y SaaS a crear contenido técnico y estrategias DevRel que impulsan el crecimiento y la adopción por parte de los desarrolladores.",
+    "description": "Studio1 ayuda a equipos devtool a crear contenido técnico y estrategias DevRel que impulsan el crecimiento y la adopción por parte de los desarrolladores.",
+    "descriptionShort": "Studio1 ayuda a equipos devtool a crear contenido técnico y estrategias DevRel que impulsan el crecimiento y la adopción por parte de los desarrolladores.",
+    "descriptionRich": "Studio1 ayuda a equipos devtool a crear contenido técnico y estrategias DevRel que impulsan el crecimiento y la adopción por parte de los desarrolladores.",
     "primaryCta": "Reservar una llamada estratégica",
     "secondaryCta": "Ver nuestro trabajo",
     "primaryCtaShort": "Agendar cita",
@@ -173,7 +173,7 @@
     "titleHighlightOne": "DevRel",
     "titleMiddle": "y marketing",
     "titleHighlightTwo": "developer",
-    "titleSuffix": "para equipos devtool y de IA",
+    "titleSuffix": "para equipos devtool",
     "descriptionLineOne": "Somos los ingenieros, redactores y developer advocates detrás del contenido técnico,",
     "descriptionLineTwo": "los docs, los lanzamientos y los programas DevRel que ayudan a equipos devtool a llegar a más desarrolladores.",
     "tags": {
@@ -244,7 +244,7 @@
     "titlePrefix": "Contratamos para roles",
     "titleHighlight": "tech-native",
     "titleSuffix": "",
-    "description": "Studio1 ayuda a equipos devtool, IA y open source a crecer con contenido técnico y DevRel.",
+    "description": "Studio1 ayuda a equipos devtool a crecer con contenido técnico y DevRel.",
     "internship": "Prácticas",
     "openings": "{count, plural, one {# vacante} other {# vacantes}}",
     "posted": "Publicado {date}",
@@ -318,7 +318,7 @@
       },
       {
         "label": "Producción de video para desarrolladores",
-        "description": "Demos de producto, tutoriales y videos de integración para equipos de IA y devtool que necesitan que los desarrolladores entiendan su producto."
+        "description": "Demos de producto, tutoriales y videos de integración para equipos devtool que necesitan que los desarrolladores entiendan su producto."
       },
       {
         "label": "Creación de contenido",
@@ -418,7 +418,7 @@
   },
   "CaseStudiesIndex": {
     "metadataName": "Casos de estudio de Studio1",
-    "metadataDescription": "Cómo Studio1 ayuda a equipos devtool, IA y open source a ganar estrellas en GitHub, posiciones en búsqueda y adopción con contenido y distribución.",
+    "metadataDescription": "Cómo Studio1 ayuda a equipos devtool a ganar estrellas en GitHub, posiciones en búsqueda y adopción con contenido y distribución.",
     "badge": "Casos de estudio",
     "titlePrefix": "Casos de estudio de",
     "titleHighlight": "crecimiento developer",
@@ -444,7 +444,7 @@
     "reference": "Ref."
   },
   "Footer": {
-    "description": "Agencia de DevRel y marketing developer para equipos devtool, IA y open source.",
+    "description": "Agencia de DevRel y marketing developer para equipos devtool.",
     "rights": "Todos los derechos reservados.",
     "links": {
       "growth": "Crecimiento developer",

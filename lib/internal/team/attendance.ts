@@ -8,6 +8,7 @@ import {
   TEAM_MIGRATION_HINT,
   cleanTime,
   dateRange,
+  inTimeOrder,
   isDateKey,
   isMissingTable,
   isWeekend,
@@ -164,12 +165,13 @@ export function cleanDay(email: string, input: Record<string, unknown>): { ok: t
     };
   }
 
-  // Rows left blank in the form don't count.
-  const typedSlots = (
-    Array.isArray(input.slots)
+  // Rows left blank in the form don't count; the rest go in time order.
+  const typedSlots = inTimeOrder(
+    (Array.isArray(input.slots)
       ? input.slots.map((slot) => ({ start: (slot as { start?: unknown } | null)?.start, end: (slot as { end?: unknown } | null)?.end }))
       : [{ start: input.start_time, end: input.end_time }]
-  ).filter((slot) => slot.start || slot.end);
+    ).filter((slot) => slot.start || slot.end),
+  );
   if (typedSlots.length > MAX_SLOTS) return { ok: false, message: `A day takes ${MAX_SLOTS} slots at most.` };
   const several = typedSlots.length > 1;
   const slots: WorkSlot[] = [];

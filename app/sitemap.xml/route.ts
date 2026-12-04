@@ -1,5 +1,6 @@
 import { AGENCIES_CHECKED } from "@/data/agencies";
 import { COMPARISONS } from "@/data/comparisons";
+import { HACKATHONS } from "@/data/hackathons";
 import { OSS_SNAPSHOT_DATE } from "@/data/oss";
 import { AUTHORS, authorPath } from "@/lib/authors";
 import { getAllPosts } from "@/lib/blog";
@@ -46,7 +47,7 @@ const PAGE_LAST_MODIFIED: Record<string, string> = {
   "/events": "2026-11-07",
   "/community": "2026-11-20",
   "/community/campus": "2026-11-27",
-  "/calendar": "2026-11-07",
+  "/hackathons": "2026-12-02",
   "/brand": "2026-11-07",
 };
 const STATIC_LAST_MODIFIED = "2026-11-09";
@@ -184,11 +185,12 @@ export async function GET() {
     { path: "/events", lastModified: lastModified("/events"), priority: 0.7 },
     { path: "/community", lastModified: lastModified("/community"), priority: 0.7 },
     { path: "/community/campus", lastModified: lastModified("/community/campus"), priority: 0.6 },
-    {
-      path: "/calendar",
-      lastModified: lastModified("/calendar"),
-      priority: 0.5,
-    },
+    { path: "/hackathons", lastModified: lastModified("/hackathons"), priority: 0.7 },
+    ...HACKATHONS.filter((hackathon) => !hackathon.placeholder).map((hackathon) => ({
+      path: `/hackathons/${hackathon.slug}`,
+      lastModified: lastModified("/hackathons"),
+      priority: 0.6,
+    })),
     { path: "/terms", lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
     { path: "/privacy", lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
     ...getJobOpenings("en").map((job) => ({

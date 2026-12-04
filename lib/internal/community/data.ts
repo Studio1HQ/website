@@ -17,7 +17,9 @@ import {
 } from "@/lib/internal/community/clean";
 import { mergedStatus, type ImportedGuest } from "@/lib/internal/community/csv";
 import { withBudgetFields } from "@/lib/internal/community/budget";
+import { deleteBills, type BillFile } from "@/lib/internal/community/bills";
 import {
+  BILLS_MIGRATION_HINT,
   COMMUNITY_MIGRATION_HINT,
   ENTITIES,
   EVENT_PARTNERS_MIGRATION_HINT,
@@ -507,6 +509,41 @@ export async function ownerChoices(): Promise<string[]> {
 
 /* ---------------------------------------------------------------- writes */
 
+/**
+ * Expense columns added by later migrations (20261204120000_expense_quantity,
+ * 20261204130000_expense_bills). Until those have run, a cost still saves
+ * without them.
+ */
+const LATER_EXPENSE_COLUMNS = ["quantity", "receipt_path", "receipt_name"];
+
+/** The later column a failed expense write is missing, if that's why it failed. */
+function missingLaterColumn(entity: EntityKey, message: string, row: Record<string, unknown>) {
+  if (entity !== "expense" || !isMissingTable(message)) return null;
+  return LATER_EXPENSE_COLUMNS.find((column) => column in row && message.includes(column)) ?? null;
+}
+
+/**
+ * Runs an insert or update, again without any later column the table
+ * doesn't have yet. A bill is never dropped that way: without its columns
+ * the write fails with the migration to run.
+ */
+async function writeExpense<T extends { ok: true } | { ok: false; message: string }>(
+  entity: EntityKey,
+  row: Record<string, unknown>,
+  write: (row: Record<string, unknown>) => Promise<T>,
+  bill: BillFile | undefined,
+): Promise<T | { ok: false; message: string; hint: string }> {
+  let result = await write(row);
+  for (let tries = 0; !result.ok && tries < LATER_EXPENSE_COLUMNS.length; tries += 1) {
+    const column = missingLaterColumn(entity, result.message, row);
+    if (!column) break;
+    if (bill && column.startsWith("receipt_")) return { ok: false, message: result.message, hint: BILLS_MIGRATION_HINT };
+    delete row[column];
+    result = await write(row);
+  }
+  return result;
+}
+
 function writeError(entity: EntityKey, message: string): ActionResult {
   if (isMissingTable(message))
     return {
@@ -535,18 +572,27 @@ function writeError(entity: EntityKey, message: string): ActionResult {
   return { ok: false, message: "Couldn't save. Try again in a minute." };
 }
 
-/** Adds a record from form input; returns its id. */
+/**
+ * Adds a record from form input; returns its id. `bill` is a cost's
+ * uploaded bill, already checked (bills.ts); it's deleted if the cost
+ * doesn't save.
+ */
 export async function createRecord(
   entity: EntityKey,
   input: Record<string, unknown>,
   by: string,
+  bill?: BillFile,
 ): Promise<ActionResult> {
   const def = ENTITIES[entity];
   const clean = cleanRecord(def, input, "create");
-  if (!clean.ok) return clean;
+  if (!clean.ok) {
+    if (bill) await deleteBills([bill.path]);
+    return clean;
+  }
   const id = crypto.randomUUID();
   const row: Record<string, unknown> = {
     ...clean.row,
+    ...(bill ? { receipt_path: bill.path, receipt_name: bill.name } : {}),
     id,
     created_by: by,
     updated_by: by,
@@ -555,16 +601,35 @@ export async function createRecord(
     row.completed_at = new Date().toISOString();
   if (entity === "guest" && row.status === "attended")
     row.checked_in_at = new Date().toISOString();
-  const result = await insertRow(def.table, row);
-  return result.ok ? { ok: true, id } : writeError(entity, result.message);
+  const result = await writeExpense(entity, row, (values) => insertRow(def.table, values), bill);
+  if (result.ok) return { ok: true, id };
+  if (bill) await deleteBills([bill.path]);
+  return "hint" in result ? { ok: false, message: result.hint } : writeError(entity, result.message);
 }
 
-/** Changes the fields given; the rest stay as they are. */
+/**
+ * Changes the fields given; the rest stay as they are. `bill` replaces a
+ * cost's bill (a checked upload); the file it replaces, or one cleared from
+ * the form, is deleted once the change has saved.
+ */
 export async function updateRecord(
   entity: EntityKey,
   id: string,
   input: Record<string, unknown>,
   by: string,
+  bill?: BillFile,
+): Promise<ActionResult> {
+  const result = await changeRecord(entity, id, input, by, bill);
+  if (!result.ok && bill) await deleteBills([bill.path]);
+  return result;
+}
+
+async function changeRecord(
+  entity: EntityKey,
+  id: string,
+  input: Record<string, unknown>,
+  by: string,
+  bill: BillFile | undefined,
 ): Promise<ActionResult> {
   const gone: ActionResult = {
     ok: false,
@@ -590,6 +655,7 @@ export async function updateRecord(
   const now = new Date().toISOString();
   const patch: Record<string, unknown> = {
     ...clean.row,
+    ...(bill ? { receipt_path: bill.path, receipt_name: bill.name } : {}),
     ...("status" in clean.row
       ? statusStamps(
           entity,
@@ -620,13 +686,21 @@ export async function updateRecord(
       };
     }
   }
-  const result = await updateRows(
-    def.table,
-    new URLSearchParams({ id: `eq.${id}` }),
+  // A bill cleared from the form takes its name with it.
+  if ("receipt_path" in patch && patch.receipt_path === null) patch.receipt_name = null;
+  const result = await writeExpense(
+    entity,
     patch,
+    (values) => updateRows(def.table, new URLSearchParams({ id: `eq.${id}` }), values),
+    bill,
   );
-  if (!result.ok) return writeError(entity, result.message);
-  return result.count ? { ok: true, id } : gone;
+  if (!result.ok) return "hint" in result ? { ok: false, message: result.hint } : writeError(entity, result.message);
+  if (!result.count) return gone;
+  // The file this replaced or cleared.
+  if ("receipt_path" in patch && before.receipt_path !== patch.receipt_path) {
+    await deleteBills([before.receipt_path as string | null]);
+  }
+  return { ok: true, id };
 }
 
 export async function deleteRecord(
@@ -635,11 +709,18 @@ export async function deleteRecord(
 ): Promise<ActionResult> {
   if (!isUuid(id))
     return { ok: false, message: "That record isn't there any more." };
-  const result = await deleteRows(
+  const query = () => new URLSearchParams({ id: `eq.${id}` });
+  // A cost's bill goes with it (the column only exists after the bills migration).
+  let result = await deleteRows<{ receipt_path?: string | null }>(
     ENTITIES[entity].table,
-    new URLSearchParams({ id: `eq.${id}` }),
+    query(),
+    entity === "expense" ? "id,receipt_path" : "id",
   );
+  if (!result.ok && entity === "expense" && isMissingTable(result.message) && result.message.includes("receipt_path")) {
+    result = await deleteRows(ENTITIES[entity].table, query());
+  }
   if (!result.ok) return writeError(entity, result.message);
+  if (entity === "expense") await deleteBills(result.rows.map((row) => row.receipt_path));
   return { ok: true };
 }
 

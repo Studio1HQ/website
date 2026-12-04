@@ -266,7 +266,22 @@ export type FieldType =
   | "tags"
   | "ref"
   | "bool"
-  | "channel";
+  | "channel"
+  /** An uploaded file (a cost's bill): set by upload only, cleared with "". */
+  | "file";
+
+/** What a cost's bill may be, by file extension. */
+export const BILL_TYPES = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  webp: "image/webp",
+} as const;
+export type BillExtension = keyof typeof BILL_TYPES;
+export const BILL_MAX_BYTES = 10 * 1024 * 1024;
+export const BILL_MAX_LABEL = "10 MB";
+export const BILLS_MIGRATION_HINT =
+  "Bills need supabase/migrations/20261204130000_expense_bills.sql run in Supabase first.";
 
 export type FieldDef = {
   key: string;
@@ -690,6 +705,13 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
         placeholder: "Pizza for 80",
       },
       {
+        key: "quantity",
+        label: "Quantity",
+        type: "int",
+        placeholder: "50",
+        help: "How many, for things bought by the piece: 50 stickers, 3 banners. The budget shows what one cost.",
+      },
+      {
         key: "category",
         label: "Category",
         type: "select",
@@ -737,11 +759,11 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
       { key: "due_on", label: "Due on", type: "date" },
       { key: "paid_on", label: "Paid on", type: "date" },
       {
-        key: "receipt_url",
-        label: "Receipt or invoice",
-        type: "url",
+        key: "receipt_path",
+        label: "Bill",
+        type: "file",
         wide: true,
-        placeholder: "Drive link",
+        help: `A PDF or a photo of the bill or invoice, up to ${BILL_MAX_LABEL}.`,
       },
       NOTES,
     ],
@@ -989,6 +1011,8 @@ export type Expense = Stamps & {
   cost_type: string;
   description: string;
   vendor: string;
+  /** How many were bought (50 stickers); null when it isn't counted. */
+  quantity?: number | null;
   /** The estimate while planning. */
   expected_amount: number | null;
   /** The final cost; blank until the bill is known. */
@@ -997,7 +1021,11 @@ export type Expense = Stamps & {
   status: string;
   due_on: string | null;
   paid_on: string | null;
+  /** A Drive link, from before bills were uploaded. */
   receipt_url: string | null;
+  /** The uploaded bill in team-files (bills/…); null or absent when there's none. */
+  receipt_path?: string | null;
+  receipt_name?: string | null;
   notes: string;
 };
 

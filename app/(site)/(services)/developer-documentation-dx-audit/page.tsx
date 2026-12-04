@@ -178,7 +178,7 @@ export default function Page() {
   const serviceSchema = serviceJsonLd({
     name: "Developer Documentation & DX Audit Services",
     description:
-      "Developer documentation and DX audit services for AI and devtool products: onboarding reviews, API clarity, quickstarts, reference docs, and a clearer path to first success.",
+      "Developer documentation and DX audit services for devtool products: onboarding reviews, API clarity, quickstarts, reference docs, and a clearer path to first success.",
     path: "/developer-documentation-dx-audit",
     serviceType: "Developer Documentation, Docs Audit, and DX Improvements",
   });

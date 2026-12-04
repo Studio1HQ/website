@@ -914,7 +914,12 @@ export function PaperServiceProcess({
                 className="pointer-events-none absolute inset-0 -z-10 opacity-[0.14] mix-blend-multiply"
                 style={{ backgroundImage: GRAIN }}
               />
-              <h2 className="max-w-[520px] text-[32px] font-medium leading-[1.15] tracking-[-0.045em] sm:text-[40px] lg:text-[44px]">
+              {/* A role=heading, not an h2: the xl story above holds the page's h2 */}
+              <p
+                role="heading"
+                aria-level={2}
+                className="max-w-[520px] text-[32px] font-medium leading-[1.15] tracking-[-0.045em] sm:text-[40px] lg:text-[44px]"
+              >
                 {title}
                 {accent ? (
                   <>
@@ -922,7 +927,7 @@ export function PaperServiceProcess({
                     <span className="text-[#141414]">{accent}</span>
                   </>
                 ) : null}
-              </h2>
+              </p>
               <div>
                 {description ? (
                   <p className="max-w-[420px] text-[16px] leading-relaxed text-white/90 md:text-[17px]">

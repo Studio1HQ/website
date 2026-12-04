@@ -97,7 +97,7 @@ export function NotificationBell({
           collisionPadding={12}
           className={cn(
             menuContentClass,
-            "flex max-h-[min(32rem,80dvh)] w-[min(24rem,calc(100vw-1.5rem))] flex-col rounded-2xl p-0",
+            "flex max-h-[min(32rem,calc(80dvh/var(--s1-zoom,1)))] w-[min(24rem,calc(100vw-1.5rem))] flex-col rounded-2xl p-0",
           )}
         >
           <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-3.5">

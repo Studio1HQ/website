@@ -7,9 +7,11 @@ import {
   cleanLines,
   cleanTime,
   dateRange,
+  dayTakenProblem,
   daysInMonth,
   displayName,
   formatMinutes,
+  inTimeOrder,
   isDateKey,
   istNow,
   lopFor,
@@ -147,6 +149,33 @@ describe("attendance", () => {
     // The last slot may run past midnight.
     const late = day({ slots: [{ start: "10:00", end: "13:00" }, { start: "22:00", end: "01:00" }] });
     expect(late.ok && late.day.active_minutes).toBe(360);
+  });
+
+  it("adds one slot to a running day without ending it", () => {
+    const day = (slots: unknown[]) => cleanDay("a@studio1hq.com", { day: "2026-11-10", kind: "work", slots });
+    // Started at 14:00 and still going; the morning added below it in the form.
+    const added = day([{ start: "14:00", end: "" }, { start: "09:00", end: "12:00" }]);
+    expect(added.ok && added.day.slots).toEqual([{ start: "09:00", end: "12:00" }, { start: "14:00", end: null }]);
+    expect(added.ok && openSlot(added.day.slots)?.start).toBe("14:00");
+    expect(added.ok && [added.day.start_time, added.day.end_time, added.day.active_minutes]).toEqual(["09:00", null, 180]);
+    // Rows go in time order; ones with no readable start go last, in the order typed.
+    expect(inTimeOrder([{ start: "16:00" }, { start: "" }, { start: "9:30" }, { start: "x" }])).toEqual([
+      { start: "9:30" },
+      { start: "16:00" },
+      { start: "" },
+      { start: "x" },
+    ]);
+  });
+
+  it("only overwrites a logged day from that day's own form", () => {
+    const logged = { day: "2026-11-10" };
+    // "Log a day" on a day already started would have replaced its slots.
+    expect(dayTakenProblem(logged, "2026-11-10", null)).toMatch(/already has a day logged/);
+    // Moved onto a logged date: refused too.
+    expect(dayTakenProblem(logged, "2026-11-10", "2026-11-09")).toMatch(/already has a day logged/);
+    // Editing that day, or logging an empty date, is fine.
+    expect(dayTakenProblem(logged, "2026-11-10", "2026-11-10")).toBeNull();
+    expect(dayTakenProblem(null, "2026-11-10", null)).toBeNull();
   });
 
   it("reads slots, and days saved before there were any", () => {
