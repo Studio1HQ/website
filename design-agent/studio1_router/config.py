@@ -20,13 +20,16 @@ TOOL_CAPABILITY = {
     "lookup_company": "lookup",
     # Called in-process by the worker's enrichment step; the MCP server does not offer it.
     "company_profile": "company",
+    # Competitor candidates for a homepage; offered by `tools.similar_companies`.
+    "similar_companies": "similar",
 }
 DEFAULT_ORDER = {
-    "web_search": ("brightdata", "olostep"),
-    "read_page": ("olostep", "brightdata"),
+    "web_search": ("exa", "scrapegraph", "brightdata", "olostep"),
+    "read_page": ("scrapegraph", "exa", "olostep", "brightdata"),
     "extract_fields": ("scrapegraph", "olostep"),
     "lookup_company": ("github",),
     "company_profile": ("brightdata",),
+    "similar_companies": ("exa",),
 }
 DEFAULT_MAX_CHARS = 20_000
 #: Whatever the config says, a page is never returned longer than this.

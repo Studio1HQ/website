@@ -88,7 +88,13 @@ def test_the_worker_uploads_each_deck_once_with_its_own_title(tmp_path: Path) ->
     base = f"{ORG}/{EVENT}/"
     assert sorted(fake.uploads) == [
         base + name
-        for name in ("deck.pptx", "outline.json", "proposal-deck.pptx", "proposal-outline.json")
+        for name in (
+            "deck.pptx",
+            "outline.json",
+            "proposal-deck.pptx",
+            "proposal-outline.json",
+            "run-notes.md",
+        )
     ]
     assert asked == [
         ("deck.pptx", "Acme Cloud deck"),
@@ -98,15 +104,20 @@ def test_the_worker_uploads_each_deck_once_with_its_own_title(tmp_path: Path) ->
     assert links["deck.pptx"] == SLIDES.format("deck_0000000")
     assert links["proposal-deck.pptx"] == SLIDES.format("proposal_deck_0000000")
 
-    # Nothing changed: the rebuilt decks are the same bytes, so nothing goes up again.
+    # Nothing changed: the rebuilt decks are the same bytes, so only the run's notes go up.
     fake.uploads.clear()
     asked.clear()
     runner.files = {}
     worker.run_next_event()
-    assert fake.uploads == [] and asked == []
+    assert fake.uploads == [base + "run-notes.md"] and asked == []
 
     # The proposal changes: only it and its deck go up, and only that deck goes to Drive.
     runner.files = {"proposal-outline.json": titled("The Second Proposal for Acme Cloud")}
+    fake.uploads.clear()
     worker.run_next_event()
-    assert sorted(fake.uploads) == [base + "proposal-deck.pptx", base + "proposal-outline.json"]
+    assert sorted(fake.uploads) == [
+        base + "proposal-deck.pptx",
+        base + "proposal-outline.json",
+        base + "run-notes.md",
+    ]
     assert [name for name, _ in asked] == ["proposal-deck.pptx"]

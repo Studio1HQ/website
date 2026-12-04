@@ -505,8 +505,10 @@ def test_bright_data_is_off_in_the_shipped_config_and_nothing_is_spent(tmp_path:
     )
     assert not router.available("company_profile")
     found = Enricher(router).run(TARGET)
-    assert found.github == "acme" and not found.funding and not found.failed
-    assert {r["provider"] for r in usage_rows(tmp_path)} == {"github"}
+    # The two news searches may fail here (the handler serves GitHub only); the profile still has
+    # GitHub's facts and no Bright Data company record was fetched.
+    assert found.github == "acme" and not found.funding
+    assert "company_profile" not in {r["tool"] for r in usage_rows(tmp_path)}
     plan = "\n".join(Enricher(router).plan(TARGET))
     assert "off, so nothing is spent" in plan and "skipped: brightdata disabled" in plan
 
@@ -535,11 +537,15 @@ def test_bright_data_on_finds_the_company_page_and_keeps_a_matching_record(
         ("company_profile", "brightdata"),
         ("lookup_company", "github"),
         ("web_search", "brightdata"),
+        ("web_search", "brightdata"),
+        ("web_search", "brightdata"),
     ]
     subjects = {r["tool"]: r["subject"] for r in usage_rows(tmp_path)}
     # The first company page in the results, never the person profile above it.
     assert subjects["company_profile"] == "linkedin.com/company/acme-cloud"
-    assert subjects["web_search"] == '"Acme Cloud" site:linkedin.com/company'
+    assert '"Acme Cloud" site:linkedin.com/company' in {
+        r["subject"] for r in usage_rows(tmp_path) if r["tool"] == "web_search"
+    }
 
 
 @pytest.mark.parametrize("website", ["https://someone-else.example", None])
@@ -585,7 +591,9 @@ class FakeEnricher(Enricher):
         self.calls: list[tuple[Target, str | None]] = []
         self.seconds = 1.0
 
-    def run(self, target: Target, context: str | None = None) -> Profile:
+    def run(
+        self, target: Target, context: str | None = None, logo_dir: Path | None = None
+    ) -> Profile:
         self.calls.append((target, context))
         if isinstance(self.found, Exception):
             raise self.found
@@ -704,9 +712,11 @@ def test_a_field_typed_during_the_lookup_is_kept(tmp_path: Path) -> None:
     fake.orgs = [lead_org()]
 
     class Typist(FakeEnricher):
-        def run(self, target: Target, context: str | None = None) -> Profile:
+        def run(
+            self, target: Target, context: str | None = None, logo_dir: Path | None = None
+        ) -> Profile:
             fake.orgs[0]["about"] = "Typed meanwhile"
-            return super().run(target, context)
+            return super().run(target, context, logo_dir)
 
     fake.events = [event_row()]
     worker = worker_for(fake, tmp_path)

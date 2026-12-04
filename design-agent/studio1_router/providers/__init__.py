@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
-from studio1_router.providers import brightdata, github, olostep, scrapegraph
+from studio1_router.providers import brightdata, exa, github, olostep, scrapegraph
 from studio1_router.providers.base import Provider
 
 ALL: dict[str, Provider] = {
     p.name: p
-    for p in (brightdata.PROVIDER, olostep.PROVIDER, scrapegraph.PROVIDER, github.PROVIDER)
+    for p in (
+        exa.PROVIDER,
+        scrapegraph.PROVIDER,
+        brightdata.PROVIDER,
+        olostep.PROVIDER,
+        github.PROVIDER,
+    )
 }

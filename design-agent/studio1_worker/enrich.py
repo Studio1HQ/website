@@ -4,13 +4,23 @@ No model is involved. Facts come through the search router's own tool functions,
 process (`studio1_router.tools`), so the router's provider order, monthly caps and usage log apply
 exactly as they do to the agent. There is no other way to a provider from here.
 
-Two sources, in this order of trust:
-1. GitHub (free). An org counts as the company only when the website on its GitHub profile is the
-   lead's website, or when a person names the org (`--github`).
+Sources, in this order of trust:
+1. The lead's own homepage through `extract_fields`: tagline, what they sell, who it is for, main
+   products and links to pricing, docs, blog, GitHub, X, LinkedIn, YouTube, Discord and careers.
+   A link counts only when it is the right kind of page (their own site for pricing, docs, blog
+   and careers; the named network for the rest).
 2. A LinkedIn company record through Bright Data (paid). It runs only when the router's
    `company_profile` tool is switched on, which it is not in the shipped config (see
    `studio1_router/providers/brightdata.py` for why). One web search finds the company page, and
    the record counts only when the website it names is the lead's website.
+3. GitHub (free). An org counts as the company only when the website on its GitHub profile is the
+   lead's website, when the lead's homepage links to it, or when a person names the org
+   (`--github`). A rate limit (403 or 429) skips it; it never fails the profile.
+4. Two web searches, for the latest funding and for recent launches. A result counts only when
+   its title or snippet names the company. Results are shown as they are found, with their
+   links: no model reads them here, so a round or an amount is never inferred.
+
+The company's logo is fetched in the same step (`studio1_worker/logo.py`) when a folder is given.
 
 Everything fetched is outside text. It is cleaned to one plain line per fact and capped before it
 is stored or shown to the agent, the prompt puts it inside an outside-text block, and email
@@ -27,7 +37,9 @@ from collections.abc import Coroutine, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
+from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from studio1_router import tools
 from studio1_router.config import ConfigError
@@ -35,6 +47,7 @@ from studio1_router.providers.github import REF as GITHUB_REF
 from studio1_router.providers.github import site_host
 from studio1_router.router import AllProvidersFailed, Router
 from studio1_worker.events import plain_text
+from studio1_worker.logo import fetch_logo
 from studio1_worker.queue import (
     FitRow,
     LeadResearch,
@@ -46,8 +59,10 @@ from studio1_worker.queue import (
 
 _LOGGER = logging.getLogger(__name__)
 
-#: The whole lookup, both sources together, stops after this many seconds.
-ENRICH_SECONDS = 60.0
+#: The whole lookup stops after this many seconds. The homepage extract and the two searches run
+#: first, then GitHub (it may need the org the homepage links to), so it is longer than the
+#: first version's 60 seconds.
+ENRICH_SECONDS = 90.0
 #: A repository this starred is used by developers outside the company.
 STAR_TRACTION = 100
 #: A push or a release this recent means the product is alive.
@@ -117,6 +132,15 @@ class Repo:
 
 
 @dataclass(frozen=True)
+class Item:
+    """One search result: a launch or a funding story, with its link."""
+
+    title: str
+    snippet: str
+    url: str
+
+
+@dataclass(frozen=True)
 class Source:
     label: str
     url: str
@@ -138,6 +162,13 @@ class Profile:
     last_release: str = ""
     last_activity: str = ""  # the newest push or release, YYYY-MM-DD
     top_repos: tuple[Repo, ...] = ()
+    tagline: str = ""
+    audience: str = ""
+    products: str = ""
+    links: tuple[Source, ...] = ()  # the homepage's own links: pricing, docs, blog, X, ...
+    funding_news: tuple[Item, ...] = ()
+    launches: tuple[Item, ...] = ()
+    logo: str = ""  # path of the saved logo.png, or ""
     sources: tuple[Source, ...] = ()
     notes: tuple[str, ...] = ()
     failed: bool = False  # a lookup errored or ran out of time
@@ -145,7 +176,12 @@ class Profile:
     @property
     def found(self) -> bool:
         return bool(
-            self.what_they_do or self.industry or self.team_size or self.funding or self.github
+            self.what_they_do
+            or self.industry
+            or self.team_size
+            or self.funding
+            or self.github
+            or self.tagline
         )
 
 
@@ -245,7 +281,9 @@ def _repo(item: Mapping[str, Any]) -> Repo | None:
     )
 
 
-def github_part(result: Mapping[str, Any], *, given: bool, host: str = "") -> _Part:
+def github_part(
+    result: Mapping[str, Any], *, given: bool, host: str = "", linked: bool = False
+) -> _Part:
     """Facts from `lookup_company`. Candidates are never facts."""
     ref = result.get("github")
     if result.get("kind") != "facts" or not isinstance(ref, str) or not GITHUB_REF.fullmatch(ref):
@@ -262,7 +300,13 @@ def github_part(result: Mapping[str, Any], *, given: bool, host: str = "") -> _P
     release = _day(head_raw.get("latest_release")) if isinstance(head_raw, dict) else ""
     pushes = [head.last_push if head else "", release, *(r.last_push for r in repos)]
     owner = ref.split("/")[0]
-    how = "named by a person" if given else f"its GitHub profile names {host}"
+    how = (
+        "named by a person"
+        if given
+        else "linked from the company's website"
+        if linked
+        else f"its GitHub profile names {host}"
+    )
     return _Part(
         fields={
             "github": ref,
@@ -302,6 +346,125 @@ def linkedin_part(record: Mapping[str, Any], target: Target) -> _Part:
             "stage": stage_of(funding, public_text(record.get("organization_type"), 60)),
         },
         sources=[Source("LinkedIn, through Bright Data", page)] if page else [],
+    )
+
+
+#: Homepage fields to ask for, and the link kinds among them: (field, label, rule). The rule says
+#: where the link may point: "site" is the company's own host or a subdomain, anything else is
+#: the host the network lives on.
+_LINKS: tuple[tuple[str, str, str], ...] = (
+    ("pricing_url", "Pricing", "site"),
+    ("docs_url", "Docs", "site"),
+    ("blog_url", "Blog", "site"),
+    ("careers_url", "Careers", "site"),
+    ("github_url", "GitHub", "github.com"),
+    ("x_url", "X", "x.com twitter.com"),
+    ("linkedin_url", "LinkedIn", "linkedin.com"),
+    ("youtube_url", "YouTube", "youtube.com"),
+    ("discord_url", "Discord", "discord.gg discord.com"),
+)
+HOMEPAGE_FIELDS = {
+    "tagline": "The main headline or tagline on the page, as written",
+    "sells": "One sentence on what the company sells",
+    "audience": "Who the product is for, in a few words",
+    "products": "The main products, comma separated, at most 5",
+    **{
+        field: f"Absolute URL of the {label.lower()} {'page' if rule == 'site' else 'link'} "
+        "linked from the page, null when there is none"
+        for field, label, rule in _LINKS
+    },
+}
+
+
+def _link_ok(url: str, rule: str, host: str) -> bool:
+    parts = urlsplit(url)
+    name = (parts.hostname or "").lower().removeprefix("www.")
+    if parts.scheme not in ("http", "https") or not name or parts.username or parts.password:
+        return False
+    if rule == "site":
+        return bool(host) and (name == host or name.endswith("." + host))
+    return any(name == d or name.endswith("." + d) for d in rule.split())
+
+
+def github_org_of(url: str) -> str | None:
+    """`acme` from https://github.com/acme or https://github.com/acme/repo, else None."""
+    match = re.fullmatch(
+        r"https?://(?:www\.)?github\.com/([^/?#\s]+)(?:/[^?#\s]*)?(?:[?#].*)?", url
+    )
+    return match.group(1) if match and GITHUB_REF.fullmatch(match.group(1)) else None
+
+
+def homepage_part(result: Mapping[str, Any], target: Target) -> _Part:
+    """Facts read from the lead's own homepage. The page is the lead's, so every value is tied to
+    their website; a link is kept only when it points where its kind belongs."""
+    values = result.get("fields")
+    if not isinstance(values, dict):
+        return _Part(notes=["Homepage: nothing read"])
+    sells = public_text(values.get("sells"), 300)
+    fields: dict[str, Any] = {
+        "tagline": public_text(values.get("tagline"), 160),
+        "audience": public_text(values.get("audience"), 160),
+        "products": public_text(_joined(values.get("products")), 200),
+        "what_they_do": _sentences(sells, 300, 1),
+    }
+    links: list[Source] = []
+    for field_name, label, rule in _LINKS:
+        raw = values.get(field_name)
+        url = raw.strip() if isinstance(raw, str) else ""
+        if label == "LinkedIn":
+            url = tools.linkedin_company_url(url) or ""
+        if url and _link_ok(url, rule, target.host):
+            links.append(Source(label, plain_text(url, 300)))
+    fields["links"] = tuple(links)
+    if not any(fields.values()):
+        return _Part(notes=["Homepage: nothing found on the page"])
+    return _Part(fields=fields, sources=[Source("Homepage", plain_text(target.website, 300))])
+
+
+def _names(item: Mapping[str, Any], target: Target) -> bool:
+    text = f"{item.get('title', '')} {item.get('snippet', '')}".lower()
+    stem = target.host.split(".")[0] if target.host else ""
+    return any(w and w in text for w in (target.company.strip().lower(), stem))
+
+
+def _items(hits: Sequence[Mapping[str, Any]], target: Target, count: int) -> tuple[Item, ...]:
+    """The first `count` results that name the company, are not a person's page and have a link."""
+    found: list[Item] = []
+    for hit in hits:
+        url = hit.get("url")
+        if not isinstance(url, str) or urlsplit(url).scheme not in ("http", "https"):
+            continue
+        if "linkedin.com/in/" in url.lower() or not _names(hit, target):
+            continue
+        if url in {i.url for i in found}:
+            continue
+        found.append(
+            Item(
+                public_text(hit.get("title"), 120),
+                public_text(hit.get("snippet"), 240),
+                plain_text(url, 300),
+            )
+        )
+        if len(found) == count:
+            break
+    return tuple(found)
+
+
+def news_part(
+    funding: Sequence[Mapping[str, Any]], launches: Sequence[Mapping[str, Any]], target: Target
+) -> _Part:
+    """Search results about funding and launches, kept as results with their links."""
+    funding_news = _items(funding, target, 2)
+    launch_news = _items(launches, target, 3)
+    notes = []
+    if not funding_news:
+        notes.append("Funding: no search result names the company")
+    if not launch_news:
+        notes.append("Launches: no search result names the company")
+    return _Part(
+        fields={"funding_news": funding_news, "launches": launch_news},
+        sources=[Source("Search result", i.url) for i in (*funding_news, *launch_news)],
+        notes=notes,
     )
 
 
@@ -348,7 +511,13 @@ def fit_of(profile: Profile, today: date) -> Fit:
     Stage and team size are shown as reasons. They never lower the fit.
     """
     words = " ".join(
-        [profile.what_they_do, profile.industry, *(r.description for r in profile.top_repos)]
+        [
+            profile.what_they_do,
+            profile.industry,
+            profile.audience,
+            profile.products,
+            *(r.description for r in profile.top_repos),
+        ]
     )
     terms = list(dict.fromkeys(m.lower() for m in DEV_TERMS.findall(words)))
     stars = profile.stars or 0
@@ -569,7 +738,10 @@ def lead_fields(profile: Profile, fit: Fit, today: date) -> dict[str, str]:
 def profile_text(profile: Profile, fit: Fit) -> str:
     """The profile as plain lines, for the prompt's outside block and for the command line."""
     lines = [
+        f"Tagline: {profile.tagline}" if profile.tagline else "",
         f"What they do: {profile.what_they_do}" if profile.what_they_do else "",
+        f"Who it is for: {profile.audience}" if profile.audience else "",
+        f"Main products: {profile.products}" if profile.products else "",
         f"Industry: {profile.industry}" if profile.industry else "",
         f"Team size: {profile.team_size}" if profile.team_size else "",
         f"Funding: {profile.funding}" if profile.funding else "",
@@ -579,6 +751,18 @@ def profile_text(profile: Profile, fit: Fit) -> str:
     for repo in profile.top_repos[:5]:
         if repo.description:
             lines.append(f"- {repo.name}: {repo.description}")
+    if profile.links:
+        lines.append(
+            "Links on their site: "
+            + ", ".join(f"{link.label} {link.url}" for link in profile.links)
+        )
+    for label, items in (
+        ("Funding news", profile.funding_news),
+        ("Launch or news", profile.launches),
+    ):
+        lines += [f"{label}: {i.title} - {i.snippet} ({i.url})" for i in items]
+    if profile.logo:
+        lines.append(f"Logo: attached as {Path(profile.logo).name}, from their own website.")
     lines.append(fit.line())
     for source in profile.sources:
         lines.append(f"Source: {source.label}, {source.url}")
@@ -607,18 +791,33 @@ class Enricher:
         self.router = router
         self.seconds = seconds
 
-    def run(self, target: Target, context: str | None = None) -> Profile:
-        return asyncio.run(self.lookup(target, context))
+    def run(
+        self, target: Target, context: str | None = None, logo_dir: Path | None = None
+    ) -> Profile:
+        return asyncio.run(self.lookup(target, context, logo_dir))
 
-    async def lookup(self, target: Target, context: str | None = None) -> Profile:
-        """Both sources at once, under one time limit. A source that fails or runs out of time
-        adds a note and marks the profile failed; whatever the other found is kept."""
+    async def lookup(
+        self, target: Target, context: str | None = None, logo_dir: Path | None = None
+    ) -> Profile:
+        """The homepage, LinkedIn, the searches and the logo at once, then GitHub (which may use
+        the org the homepage links to), all under one time limit. A source that fails or runs out
+        of time adds a note and marks the profile failed; whatever the others found is kept.
+        With `logo_dir`, the logo is saved there as logo.png (see `logo.fetch_logo`)."""
         deadline = asyncio.get_running_loop().time() + self.seconds
-        linkedin, github = await asyncio.gather(
+        homepage, linkedin, news, logo = await asyncio.gather(
+            self._bounded("Homepage", self._homepage(target, context), deadline, context),
             self._bounded("LinkedIn", self._linkedin(target, context), deadline, context),
-            self._bounded("GitHub", self._github(target, context), deadline, context),
+            self._bounded("Search", self._news(target, context), deadline, context),
+            self._bounded("Logo", self._logo(target, logo_dir), deadline, context),
         )
-        return merge(target, [linkedin, github])
+        linked = next(
+            (org for link in homepage.fields.get("links", ()) if (org := github_org_of(link.url))),
+            None,
+        )
+        github = await self._bounded(
+            "GitHub", self._github(target, context, linked), deadline, context
+        )
+        return merge(target, [linkedin, homepage, news, logo, github])
 
     async def _bounded(
         self,
@@ -641,19 +840,54 @@ class Enricher:
         _LOGGER.warning("enrichment on %s: %s lookup %s", context or "-", label, problem)
         return _Part(notes=[note], failed=True)
 
-    async def _github(self, target: Target, context: str | None) -> _Part:
+    async def _github(
+        self, target: Target, context: str | None, linked: str | None = None
+    ) -> _Part:
         if not target.github and not target.host:
             return _Part(notes=["GitHub: no website or org to look up"])
         if not self.router.available("lookup_company"):
             return _Part()
-        result = await tools.lookup_company(
-            self.router,
-            target.company,
-            target.github,
-            context,
-            website=None if target.github else target.website,
+        org = target.github or linked
+        try:
+            result = await tools.lookup_company(
+                self.router,
+                target.company,
+                org,
+                context,
+                website=None if org else target.website,
+            )
+        except AllProvidersFailed as error:
+            if "HTTP 403" in str(error) or "HTTP 429" in str(error):
+                # No GITHUB_TOKEN: GitHub's rate limit. Skipped, not a failed profile.
+                return _Part(notes=["GitHub: rate limited, skipped"])
+            raise
+        return github_part(result, given=bool(target.github), host=target.host, linked=bool(linked))
+
+    async def _homepage(self, target: Target, context: str | None) -> _Part:
+        if not target.host:
+            return _Part(notes=["Homepage: no website to read"])
+        if not self.router.available("extract_fields"):
+            return _Part()
+        result = await tools.extract_fields(self.router, target.website, HOMEPAGE_FIELDS, context)
+        return homepage_part(result, target)
+
+    async def _news(self, target: Target, context: str | None) -> _Part:
+        if not self.router.available("web_search"):
+            return _Part()
+        name = plain_text(target.company, 100).replace('"', "")
+        funding, launches = await asyncio.gather(
+            tools.web_search(self.router, f'"{name}" funding round raised investors', 5, context),
+            tools.web_search(self.router, f'"{name}" launches announces new release', 6, context),
         )
-        return github_part(result, given=bool(target.github), host=target.host)
+        return news_part(funding, launches, target)
+
+    async def _logo(self, target: Target, logo_dir: Path | None) -> _Part:
+        if logo_dir is None or not target.host:
+            return _Part()
+        path = await fetch_logo(target.website, logo_dir)
+        if path is None:
+            return _Part(notes=["Logo: none found on the website"])
+        return _Part(fields={"logo": str(path)})
 
     async def _linkedin(self, target: Target, context: str | None) -> _Part:
         if not self.router.available("company_profile"):
@@ -711,6 +945,16 @@ class Enricher:
                 f"({self._describe('company_profile')}); the record counts only if it names "
                 f"{host}. Paid: up to two calls."
             )
+        if host:
+            lines.append(
+                f"3. Homepage {target.website} with extract_fields "
+                f"({self._describe('extract_fields')}); its GitHub link is used for step 1."
+            )
+        lines.append(
+            "4. Two web_search calls, latest funding and recent launches "
+            f"({self._describe('web_search')})."
+        )
+        lines.append("5. The logo from the website's own icons, then /favicon.ico, then Google's.")
         lines.append(f"Time limit: {self.seconds:g} seconds for all of it.")
         return lines
 
@@ -731,7 +975,12 @@ def _search_query(target: Target) -> str:
 
 
 def enrich_lead(
-    db: Supabase, enricher: Enricher, event: QueuedEvent, *, today: date | None = None
+    db: Supabase,
+    enricher: Enricher,
+    event: QueuedEvent,
+    *,
+    today: date | None = None,
+    logo_dir: Path | None = None,
 ) -> str | None:
     """Look the lead's company up, save what is new to the lead, and return the profile text for
     the prompt (None when there is nothing to show).
@@ -740,6 +989,7 @@ def enrich_lead(
     goes to the prompt instead. An empty field is filled; one with text is never overwritten,
     unless the event's payload has `"refresh_profile": true`. Only inbound leads are written.
     A lookup that failed and found nothing writes nothing, so no failure reads as "Unclear".
+    With `logo_dir` the company's logo is saved there as logo.png (and logo.svg when it has one).
     Database errors are raised: the caller logs them and goes on without a profile.
     """
     if not event.org_name.strip():
@@ -754,7 +1004,9 @@ def enrich_lead(
         )
         return on_file_text(research)
     lead = event.to_lead_event()
-    profile = enricher.run(Target(lead.company_name, lead.company_url), context=event.thread)
+    profile = enricher.run(
+        Target(lead.company_name, lead.company_url), context=event.thread, logo_dir=logo_dir
+    )
     day = today or datetime.now(UTC).date()
     fit = fit_of(profile, day)
     saved: list[str] = []

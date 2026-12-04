@@ -153,8 +153,9 @@ def configured(env: Mapping[str, str] | None = None) -> bool:
     return not missing_settings(env)
 
 
-def signed_in(state_dir: Path = DEFAULT_STATE_DIR) -> bool:
+def signed_in(state_dir: Path | None = None) -> bool:
     """True when a saved sign-in with a refresh token exists. Makes no network call."""
+    state_dir = DEFAULT_STATE_DIR if state_dir is None else state_dir
     return _read_json(state_dir / "token.json").get("refresh_token") is not None
 
 
@@ -257,12 +258,14 @@ class DriveClient:
         self,
         settings: DriveSettings,
         *,
-        state_dir: Path = DEFAULT_STATE_DIR,
+        state_dir: Path | None = None,
         transport: httpx.BaseTransport | None = None,
         clock: Callable[[], float] = _now,
     ) -> None:
         self.settings = settings
-        self.state_dir = state_dir
+        # Read at call time, so a test that points DEFAULT_STATE_DIR elsewhere never sees the
+        # real sign-in.
+        self.state_dir = DEFAULT_STATE_DIR if state_dir is None else state_dir
         self._clock = clock
         self._http = httpx.Client(transport=transport, timeout=HTTP_TIMEOUT, follow_redirects=False)
 
@@ -847,7 +850,7 @@ def upload_deck(
     *,
     thread: str | None = None,
     env: Mapping[str, str] | None = None,
-    state_dir: Path = DEFAULT_STATE_DIR,
+    state_dir: Path | None = None,
     transport: httpx.BaseTransport | None = None,
 ) -> dict[str, str]:
     """Upload one deck with settings from the environment. Returns `{"id", "url"}`."""

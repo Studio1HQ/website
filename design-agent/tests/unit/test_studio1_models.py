@@ -17,10 +17,10 @@ from design_agent.tools.mcp import declared_servers
 ROOT = Path(__file__).resolve().parents[2]
 NEBIUS_URL = "https://api.tokenfactory.nebius.com/v1/"
 ROLE_MODELS = {
-    "helper": "moonshotai/Kimi-K3.1-Pro",
+    "helper": "Qwen/Qwen3.8-27B",
     "look": "Qwen/Qwen3.8-27B",
-    "tool_selector": "zai-org/GLM-5.3-Flash",
-    "learning": "zai-org/GLM-5.3-Flash",
+    "tool_selector": "nvidia/Nemotron-3_5-Lightning",
+    "learning": "nvidia/Nemotron-3_5-Lightning",
 }
 
 
@@ -90,7 +90,13 @@ def test_nebius_models_use_the_portable_path_with_no_provider_features(studio1: 
         ("moonshotai/Kimi-K3.1-Pro", {"input_tokens": 1000, "output_tokens": 500}),
         ("Kimi-K3.1-Pro", {"input_tokens": 1000, "output_tokens": 500}),
         ("openai:Qwen/Qwen3.8-27B", {"input_tokens": 1000, "output_tokens": 500}),
+        (
+            "openai:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+            {"input_tokens": 1000, "output_tokens": 500},
+        ),
         ("openai:zai-org/GLM-5.3-Flash", {"input_tokens": 1000, "output_tokens": 500}),
+        ("openai:nvidia/Nemotron-3_5-Lightning", {"input_tokens": 1000, "output_tokens": 500}),
+        ("openai:nvidia/Nemotron-3.5-Super-VL", {"input_tokens": 1000, "output_tokens": 500}),
         (
             "openai:zai-org/GLM-5.3-Flash",
             {
@@ -107,13 +113,16 @@ def test_the_meter_prices_every_model_in_the_setup(model: str, usage: dict[str, 
     assert cost_of(usage, model).usd > 0
 
 
-def test_nebius_cost_is_list_price_with_cache_priced_at_about_input() -> None:
+def test_nebius_cost_is_list_price_with_cached_input_at_nebius_cache_price() -> None:
     usage = {"input_tokens": 1_000_000, "output_tokens": 1_000_000}
     assert cost_of(usage, "openai:moonshotai/Kimi-K3.1-Pro").usd == pytest.approx(12.00)
     assert cost_of(usage, "openai:Qwen/Qwen3.8-27B").usd == pytest.approx(3.45)
     assert cost_of(usage, "openai:zai-org/GLM-5.3-Flash").usd == pytest.approx(0.65)
+    assert cost_of(usage, "openai:deepseek-ai/DeepSeek-V4.1-Flash-1017").usd == pytest.approx(1.50)
     cached = {**usage, "input_token_details": {"cache_read": 1_000_000}}
-    assert cost_of(cached, "openai:zai-org/GLM-5.3-Flash").usd == pytest.approx(0.64)
+    assert cost_of(cached, "openai:zai-org/GLM-5.3-Flash").usd == pytest.approx(0.53)
+    flash = cost_of(cached, "openai:deepseek-ai/DeepSeek-V4.1-Flash-1017").usd
+    assert flash == pytest.approx(1.206)
 
 
 def _copy_to_project(tmp_path: Path, text: str) -> Path:

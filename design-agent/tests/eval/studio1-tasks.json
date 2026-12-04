@@ -28,14 +28,14 @@
       "kind": "deck",
       "brand": "../../workspace/brand",
       "attachments": ["fixtures/studio1/plinthworks-brief.md"],
-      "prompt": "Build the intro pitch deck for Plinthworks Example Inc. (a made-up company). The research brief is attached as /workspace/attachments/plinthworks-brief.md; use it as research/brief.md. A founder approves every item in its At a glance list for slides. Give me the PDF and the outline. Nobody is here to answer questions, so decide and list what is waiting on a founder.",
+      "prompt": "Build the intro pitch deck for Plinthworks Example Inc. (a made-up company). The research brief is attached as /workspace/attachments/plinthworks-brief.md; use it as research/brief.md. A founder approves every item in its At a glance list for slides. Give me the outline. Nobody is here to answer questions, so decide and list what is waiting on a founder.",
       "expect": {
-        "outputs": [{ "glob": "*.pdf" }, { "glob": "*outline.json" }],
+        "outputs": [{ "glob": "*outline.json" }],
         "copy": ["Plinthworks"],
         "copyCase": "any",
         "max_questions": 0
       },
-      "budget": { "minutes": 35, "usd": 8 }
+      "budget": { "minutes": 20, "usd": 4 }
     },
     {
       "id": "s1-proposal-no-price",

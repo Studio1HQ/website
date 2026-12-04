@@ -239,6 +239,36 @@ async def test_the_trace_link_names_the_root_run_on_the_configured_host() -> Non
     assert await TraceLinks("").url(root) == ""
 
 
+async def test_a_run_addressed_to_an_agent_links_through_its_environments_project() -> None:
+    environments: list[tuple[str, str]] = []
+
+    def agent_project(agent_id: str, environment: str) -> str:
+        environments.append((agent_id, environment))
+        return "design-agent-local"
+
+    links = TraceLinks(
+        "https://smith.example.com",
+        project_ids=lambda name: ("0000aaaa", f"id-of-{name}"),
+        agent_project=agent_project,
+    )
+    root = TraceRoot(run_id="r-2", trace_id="r-2", project="", agent=("design-agent", "LOCAL"))
+
+    url = await links.url(root)
+
+    assert url.endswith("/projects/p/id-of-design-agent-local/r/r-2?trace_id=r-2&poll=true")
+    assert environments == [("design-agent", "LOCAL")]
+
+
+async def test_an_agent_that_cannot_be_read_leaves_the_link_out() -> None:
+    def unreadable(_agent_id: str, _environment: str) -> str:
+        raise LookupError("agent design-agent has no LOCAL environment")
+
+    links = TraceLinks("https://smith.example.com", agent_project=unreadable)
+    root = TraceRoot(run_id="r-3", trace_id="r-3", project="", agent=("design-agent", "LOCAL"))
+    assert await links.url(root) == ""
+    assert await links.url(TraceRoot(run_id="r-4", trace_id="r-4", project="")) == ""
+
+
 class _Noted(Footers):
     def __init__(self) -> None:
         super().__init__()

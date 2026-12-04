@@ -14,6 +14,12 @@ BODY_FONT = "Inter"
 HEADLINE_FONT = "Inter Medium"
 FONTS = frozenset({BODY_FONT, HEADLINE_FONT})
 
+FONTS_DIR = Path(__file__).resolve().parent.parent / "fonts"
+FONT_FILES = {
+    BODY_FONT: FONTS_DIR / "Studio1Sans-Regular.ttf",
+    HEADLINE_FONT: FONTS_DIR / "Studio1Sans-Medium.ttf",
+}
+
 ASSETS = Path(__file__).resolve().parent / "assets"
 TOKENS_PATH = Path(__file__).resolve().parent.parent / "workspace" / "brand" / "tokens.json"
 

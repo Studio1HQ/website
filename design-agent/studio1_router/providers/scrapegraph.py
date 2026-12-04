@@ -12,9 +12,10 @@ Base https://v2-api.scrapegraphai.com, header `SGAI-APIKEY`.
 extract: POST /api/extract {url, prompt, schema}; the object is in the response `json` field.
 read: POST /api/scrape {url, formats: [{type: "markdown"}]}; text in results.markdown.data[].
   The docs show no final URL, so the requested URL is returned.
-search: POST /api/search {query, numResults}. The docs show results items read as title and url
-  but no raw JSON response and no snippet field name, so search is unverified and the example
-  config ships it disabled.
+search: POST /api/search {query, numResults}. Checked against the live API, 2026-12-04: the
+  response is {id, results: [{url, title, content, metadata}], metadata}; `content` is the page's
+  text (can be long), so the snippet is cut to SNIPPET_CHARS. It may return fewer results than
+  numResults.
 """
 
 from __future__ import annotations
@@ -35,12 +36,13 @@ from studio1_router.providers.base import (
 )
 
 API = "https://v2-api.scrapegraphai.com/api"
+SNIPPET_CHARS = 400
 
 
 class ScrapeGraph(Provider):
     name = "scrapegraph"
     key_env = "SGAI_API_KEY"
-    VERIFIED = {"search": False, "read": True, "extract": True}
+    VERIFIED = {"search": True, "read": True, "extract": True}
 
     def _headers(self, call: Call) -> dict[str, str]:
         return {"SGAI-APIKEY": call.key, "Content-Type": "application/json"}
@@ -94,7 +96,7 @@ class ScrapeGraph(Provider):
             SearchHit(
                 text_of(r.get("title")),
                 text_of(r.get("url")),
-                text_of(r.get("content") or r.get("snippet")),
+                " ".join(text_of(r.get("content") or r.get("snippet")).split())[:SNIPPET_CHARS],
             )
             for r in rows
             if isinstance(r, dict) and r.get("url")

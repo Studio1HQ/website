@@ -82,11 +82,12 @@ def test_every_headline_and_body_line_is_a_text_frame(built: tuple[Path, Path]) 
     assert OUTLINE["company"] in cover and OUTLINE["deck_title"] in cover
 
 
-def test_proof_cards_hold_claim_and_source(built: tuple[Path, Path]) -> None:
+def test_proof_cards_hold_the_claim_and_no_source(built: tuple[Path, Path]) -> None:
     _, deck = built
     texts = _texts(Presentation(str(deck)).slides[4])
     for item in OUTLINE["slides"][4]["proof"]:
-        assert item["claim"] in texts and item["source"] in texts
+        assert item["claim"] in texts
+        assert item["source"] not in texts
 
 
 def test_speaker_notes_hold_purpose_notes_and_sources(built: tuple[Path, Path]) -> None:
@@ -235,7 +236,11 @@ def _boxes(slide: PptxSlide) -> list[tuple[str, int, int, int, int]]:
 
 @pytest.mark.parametrize("count", [2, 3, 4])
 def test_results_layout_has_no_overlap_at_the_longest_text(tmp_path: Path, count: int) -> None:
-    longest = {"number": "9" * 9, "label": "L" * 40, "note": "n" * 60}
+    longest = {
+        "number": "9" * 9,
+        "label": "Lorem ipsum dolor sit amet, sed do",
+        "note": ("nn " * 20).strip(),
+    }
     data = {
         "company": "Acme",
         "deck_title": "Report",
@@ -243,8 +248,8 @@ def test_results_layout_has_no_overlap_at_the_longest_text(tmp_path: Path, count
             {
                 "n": "01",
                 "kind": "results",
-                "headline": "H" * 80,
-                "body": ["b" * 120],
+                "headline": ("Heading " * 10).strip(),
+                "body": [("body " * 24).strip()],
                 "stats": [longest] * count,
             }
         ],
@@ -300,3 +305,65 @@ def test_results_slide_with_no_room_for_the_numbers_is_refused(tmp_path: Path) -
     path.write_text(json.dumps(outline), encoding="utf-8")
     with pytest.raises(OutlineError):
         build_deck(path, tmp_path / "deck.pptx")
+
+
+def _one(kind: str, **fields: Any) -> dict[str, Any]:
+    slide = {"n": "01", "kind": kind, "headline": "A Headline"} | fields
+    return {"company": "Acme", "deck_title": "How Acme Reaches Devs", "slides": [slide]}
+
+
+def _shape(deck: Path, name: str) -> Any:
+    return next(sh for sh in Presentation(str(deck)).slides[0].shapes if sh.name == name)
+
+
+def test_cover_skips_a_subtitle_that_repeats_the_title(tmp_path: Path) -> None:
+    data = _one("cover", headline="how  Acme reaches devs")
+    deck = build_deck(_write(tmp_path, data), tmp_path / "deck.pptx")
+    names = [sh.name for sh in Presentation(str(deck)).slides[0].shapes]
+    assert "headline" not in names and "deck-title" in names
+    assert check_deck(deck, _write(tmp_path, data)).ok
+
+
+def test_body_steps_down_for_long_bullets_and_fits(tmp_path: Path) -> None:
+    long = "A fairly long bullet that wraps onto a second line and then a third line of copy " * 2
+    big = build_deck(_write(tmp_path, _one("plan", body=["Short"])), tmp_path / "a.pptx")
+    small = build_deck(_write(tmp_path, _one("plan", body=[long] * 3)), tmp_path / "b.pptx")
+    size = lambda d: _shape(d, "body").text_frame.paragraphs[0].runs[0].font.size.pt  # noqa: E731
+    assert size(big) == 20 and size(small) < 20
+    box = _shape(small, "body")
+    assert box.top + box.height <= SLIDE_H and box.width > 8 * 914400
+    assert check_deck(small).ok
+
+
+def test_proof_card_has_no_source_text_and_claim_fits(tmp_path: Path) -> None:
+    claim = "CopilotKit: a long claim about views and citations that wraps over many lines"
+    data = _one("proof", proof=[{"claim": claim, "source": "references/case-studies/x.md"}] * 3)
+    deck = build_deck(_write(tmp_path, data), tmp_path / "deck.pptx")
+    slide = Presentation(str(deck)).slides[0]
+    assert not any(".md" in t for t in _texts(slide))
+    assert not any(sh.name.startswith("proof-source") for sh in slide.shapes)
+    assert check_deck(deck).ok
+
+
+def test_layer_tag_is_wide_enough_for_its_text(tmp_path: Path) -> None:
+    from studio1_pptx.build import text_width_in
+
+    deck = build_deck(_write(tmp_path, _one("how")), tmp_path / "deck.pptx")
+    tag = _shape(deck, "layer-tag")
+    assert tag.width / 914400 > text_width_in("headline-how", 11, HEADLINE_FONT, 0.0) + 0.12
+
+
+def test_check_flags_an_overflowing_box_and_a_path_on_a_slide(
+    built: tuple[Path, Path], tmp_path: Path
+) -> None:
+    _, deck = built
+    prs = Presentation(str(deck))
+    body = next(sh for sh in prs.slides[1].shapes if sh.name == "body")
+    body.height = 914400 // 4
+    path_box = next(sh for sh in prs.slides[2].shapes if sh.name == "body")
+    path_box.text_frame.paragraphs[0].runs[0].text = "see references/case-studies/x.md"
+    bad = tmp_path / "bad.pptx"
+    prs.save(str(bad))
+    failures = check_deck(bad).failures
+    assert any("slide 02 body" in f and "box is" in f for f in failures)
+    assert any("internal reference" in f and "references/" in f for f in failures)

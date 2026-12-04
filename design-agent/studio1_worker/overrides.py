@@ -33,7 +33,7 @@ FILE_NAME = "overrides.json"
 DEFAULT_STATE_DIR = Path("workspace/state/router")
 #: How often the setting is read.
 CHECK_EVERY = timedelta(minutes=1)
-PROVIDERS = ("olostep", "brightdata", "scrapegraph", "github")
+PROVIDERS = ("exa", "olostep", "brightdata", "scrapegraph", "github")
 #: The tools whose provider order the founders may change.
 TOOLS = ("web_search", "read_page", "extract_fields")
 MAX_CAP = 100_000

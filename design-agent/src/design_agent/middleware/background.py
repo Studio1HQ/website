@@ -64,7 +64,7 @@ _LOGGER = logging.getLogger(__name__)
 #: The declared effort workers (`design_agent.subagents`). They run only in the background.
 WORKER_TYPES = frozenset({"low", "xhigh", "max", "learning"})
 #: `start_task`'s effort, as the subagent type that runs it: `high` is general-purpose, on the
-#: lead's model and effort.
+#: helper model when one is set, else on the lead's model and effort.
 EFFORT_TYPES: dict[str, str] = {
     "low": "low",
     "high": "general-purpose",

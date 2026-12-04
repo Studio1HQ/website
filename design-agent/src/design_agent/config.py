@@ -142,6 +142,13 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = Field(
         default=None, validation_alias=_alias("ANTHROPIC_API_KEY")
     )
+    anthropic_workspace_id: str | None = Field(
+        default=None,
+        validation_alias=_alias("ANTHROPIC_WORKSPACE_ID"),
+        pattern=r"^wrkspc_[A-Za-z0-9]+$",
+    )
+    """Sent as `anthropic-workspace-id` on every Claude call. Needed when the key is not scoped to
+    a workspace: Anthropic then refuses any request that does not name one."""
     openai_api_key: SecretStr | None = Field(
         default=None, validation_alias=_alias("OPENAI_API_KEY")
     )
@@ -309,6 +316,7 @@ class Settings(BaseSettings):
         "paper_team_id",
         "job_budget_usd",
         "anthropic_api_key",
+        "anthropic_workspace_id",
         "openai_api_key",
         "google_api_key",
         "langsmith_api_key",

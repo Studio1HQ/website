@@ -99,6 +99,17 @@ The agent sees these tools (the server name is `router`, so each is prefixed):
   with their scores, never a confirmed match, unless `website` is given and one org's GitHub
   profile names that same website: then that org's facts come back.
 
+- `router_content_inventory(url)` counts what a site publishes from its sitemaps, feeds and post
+  pages: posts in the last 30/90/365 days, per month, type tally by title. No provider, no key.
+- `router_distribution(url, name)` finds where a company publishes and distributes, counted in code
+  from public endpoints, no key (a `GITHUB_TOKEN` only lifts GitHub's rate limit): own blog,
+  engineering blog, cookbook, changelog, docs, newsletter, DEV, Hashnode, Medium, Substack, beehiiv,
+  YouTube uploads, GitHub org, Hacker News submissions of the domain, Reddit and Product Hunt (web
+  search results when they refuse, listed and never counted). X, LinkedIn and Discord come back as
+  "linked, not counted". Each channel has `found`, `url`, `how_found`, `last_90`, `last_365`,
+  `latest` and a `note`; a count is null or "at least" when the source cannot say more. It takes up
+  to 30 s, and every outbound call is a usage-log line (provider `http`).
+
 Each tool also takes an optional `context` (a lead slug, for example) that is only written to the
 usage log. The worker's prompt asks the agent to set it to the lead's thread id, so a run's searches
 can be counted for that lead (see "Spend and caps").
@@ -619,17 +630,32 @@ any true lead was skipped outright. Treat that list as the one to read first.
 
 When `serve` claims a `lead_created` event, it looks the company up before the agent starts, so
 the lead page shows who they are within seconds and the agent starts from facts. No model is
-involved. Two sources:
+involved. Sources:
 
-- GitHub, free. An org from GitHub's search counts as the company only when the website on its
-  GitHub profile is the lead's website.
+- The lead's own homepage, through the router's `extract_fields`: tagline, what they sell, who it
+  is for, main products and links to pricing, docs, blog, careers, GitHub, X, LinkedIn, YouTube
+  and Discord. A link is kept only when it points where its kind belongs (their own site, or the
+  named network).
+- Two `web_search` calls: the latest funding and recent launches. A result is kept, with its link,
+  only when its title or snippet names the company. No model reads them, so a round or amount is
+  shown as the result says it, never inferred. They fill the agent's profile, not the lead page.
+- GitHub, free. An org counts as the company only when the website on its GitHub profile is the
+  lead's website, or when the homepage links to it. GitHub's rate limit (HTTP 403 or 429, as
+  happens with no `GITHUB_TOKEN`) skips GitHub and does not fail the profile.
 - LinkedIn through Bright Data, paid. A web search finds the company's LinkedIn page and Bright
   Data returns its record (team size, industry, funding). The record counts only when it names the
   lead's website. This ships switched off, because the shape of the funding data is not in Bright
   Data's docs (the router example config says how to switch it on). While it is off nothing is
   spent.
 
-Both go through the router's own code inside the worker, so the router config, the caps and the
+The company's logo is fetched in the same step (`studio1_worker/logo.py`, the same picking rules as
+the dashboard's `lib/internal/clients/logo.ts`: header logo, declared icons, `/apple-touch-icon.png`,
+`/favicon.ico`, then Google's favicon service; public hosts only, 64 px or more). It is saved as
+`<state_root>/attachments/<thread>/logo.png` (and `logo.svg` beside it when the site has one; no SVG
+renderer is installed, so the PNG is always a raster the site published) and is attached to the
+agent's first run. A site with only a small icon gets no PNG.
+
+All of it goes through the router's own code inside the worker, so the router config, the caps and the
 usage log apply exactly as they do to the agent. Run `serve` from this folder with the same
 `config/router.toml` (or `STUDIO1_ROUTER_CONFIG`) and the same keys as the router. Set
 `GITHUB_TOKEN` too: one lookup makes up to six GitHub requests, and GitHub allows 60 an hour
@@ -666,7 +692,7 @@ addresses and phone numbers removed) and reaches the agent inside the same outsi
 the lead's own message. No person is looked up: a search result that is a person's page is
 skipped.
 
-It never stops an event. Both lookups share a 60 second limit, any error or timeout leaves one
+It never stops an event. The lookups share a 90 second limit, any error or timeout leaves one
 log line with ids, and the event goes on without a profile. It queues no event, so it never counts
 against the daily cap. `serve --no-enrich` switches it off.
 

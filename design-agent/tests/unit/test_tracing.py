@@ -122,3 +122,39 @@ async def test_labeling_never_costs_a_run(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(tracing, "trace_runs", broken)
     assert await RunTagsMiddleware().abefore_agent({"messages": []}, SimpleNamespace()) is None
     assert tracing.current_root() is None
+
+
+def test_a_root_addressed_to_an_agent_names_the_agent_and_no_project(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from langsmith import agent_address
+
+    addressed = RunTree(name="design-agent", address=agent_address("design-agent", "local"))
+    monkeypatch.setattr(tracing, "trace_runs", lambda: (addressed, addressed))
+    root = tracing.current_root()
+    assert root is not None and root.project == "" and root.agent == ("design-agent", "LOCAL")
+
+    named = RunTree(name="design-agent", project_name="studio1")
+    monkeypatch.setattr(tracing, "trace_runs", lambda: (named, named))
+    root = tracing.current_root()
+    assert root is not None and root.project == "studio1" and root.agent is None
+
+
+def test_an_agent_environment_matches_whatever_case_langsmith_returns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    import langsmith
+
+    from design_agent.middleware import tracing
+
+    found = SimpleNamespace(environment="LOCAL", tracer_session_name="design-agent-local")
+    agent = SimpleNamespace(environments=[found])
+    fake = SimpleNamespace(agents=SimpleNamespace(retrieve=lambda _id: agent))
+    monkeypatch.setattr(langsmith, "Client", lambda: fake)
+    tracing.agent_project.cache_clear()
+    try:
+        assert tracing.agent_project("design-agent", "local") == "design-agent-local"
+    finally:
+        tracing.agent_project.cache_clear()

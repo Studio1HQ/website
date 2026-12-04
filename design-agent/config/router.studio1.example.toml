@@ -1,7 +1,7 @@
 # Search router settings. Copy to config/router.toml (Git-ignored). The router re-reads this file
 # when it changes, so reordering or disabling a provider needs no restart.
 # Keys come from the environment of the shell that starts the router, never from this file:
-#   OLOSTEP_API_KEY, BRIGHTDATA_API_TOKEN, SGAI_API_KEY, GITHUB_TOKEN (optional)
+#   EXA_API_KEY, OLOSTEP_API_KEY, BRIGHTDATA_API_TOKEN, SGAI_API_KEY, GITHUB_TOKEN (optional)
 # A provider with no key is skipped, not an error.
 #
 # What the founders can change on the dashboard's agent settings, with no change to this file:
@@ -16,6 +16,10 @@
 # If overrides.json is missing, broken or larger than 16 KB, the router uses this file alone and
 # logs one line.
 
+# content_inventory and distribution need no provider and no key: they read public sitemaps, feeds
+# and APIs over plain HTTP (and distribution falls back to web_search for Reddit and Product Hunt),
+# so there is nothing to configure for them here. Each outbound call is a usage-log line.
+
 # Usage log and caps are counted here (usage.jsonl), and the dashboard's search settings are read
 # from here (overrides.json). Already Git-ignored. The worker must use the same folder.
 state_dir = "workspace/state/router"
@@ -27,10 +31,10 @@ timeout = 30          # seconds per provider call
 # monthly calls, or switched off for that tool in `disabled_tools`. The dashboard can reorder each
 # list below except lookup_company and company_profile, but never add a provider to one.
 [tools.web_search]
-providers = ["brightdata", "olostep"]
+providers = ["exa", "scrapegraph", "brightdata", "olostep"]
 
 [tools.read_page]
-providers = ["olostep", "brightdata"]
+providers = ["scrapegraph", "exa", "olostep", "brightdata"]
 max_chars = 20000     # page text is cut to this many characters (hard ceiling 200000)
 
 [tools.extract_fields]
@@ -52,6 +56,10 @@ providers = ["brightdata"]
 # records each run's search calls per provider on the dashboard's spend log; with a price set it
 # also records calls times price, without one the dollars stay blank (never guessed). Calls that
 # failed count too, as they do for monthly_cap. Example: usd_per_call = 0.0015
+
+[providers.exa]
+enabled = true
+monthly_cap = 1000
 
 [providers.olostep]
 enabled = true
@@ -82,9 +90,7 @@ company_dataset = "gd_l1vikfnt1wgvvqz95w"
 [providers.scrapegraph]
 enabled = true
 monthly_cap = 500
-# Search is shipped off: v2's search response shape is not shown in the docs. The router does
-# not use it for web_search anyway.
-disabled_tools = ["web_search"]
+# Search was checked against the live API (2026-12-04), so it is on, second after Exa.
 
 [providers.github]
 enabled = true

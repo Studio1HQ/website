@@ -8,10 +8,12 @@ One PowerPoint per outline, named after it: `outline.json` gives `deck.pptx`, an
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import re
 import tempfile
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 
 OUTLINE_SUFFIX = "outline.json"
@@ -65,8 +67,20 @@ def deck_name_for(outline_name: str) -> str | None:
     return name if _SAFE_NAME.fullmatch(name) else None
 
 
-def build_editable_decks(out_dir: Path) -> tuple[list[Path], list[str]]:
+def _is_proposal(outline: Path, is_proposal: Callable[[object], bool]) -> bool:
+    """Whether the file says `"format": "proposal"`. A file that is not JSON is left to
+    `build_deck`, which refuses it with its own message."""
+    try:
+        return is_proposal(json.loads(outline.read_text(encoding="utf-8")))
+    except ValueError:
+        return False
+
+
+def build_editable_decks(out_dir: Path, logo: Path | None = None) -> tuple[list[Path], list[str]]:
     """Build one PowerPoint beside each delivered outline (module doc).
+
+    A `"format": "proposal"` outline is built by `build_proposal`, with `logo` (the lead's logo
+    the worker saved) on the cover when there is one.
 
     Returns the decks built and, per outline that gave none, the reason. A deck that cannot be
     built never fails the event and never stops the others: its PDF is still there.
@@ -80,7 +94,7 @@ def build_editable_decks(out_dir: Path) -> tuple[list[Path], list[str]]:
     if not outlines:
         return [], []
     try:
-        from studio1_pptx import OutlineError, build_deck
+        from studio1_pptx import OutlineError, build_deck, build_proposal, is_proposal
     except ImportError:
         return [], ["python-pptx is not installed; run `uv sync --extra studio1`"]
     decks: list[Path] = []
@@ -100,7 +114,10 @@ def build_editable_decks(out_dir: Path) -> tuple[list[Path], list[str]]:
         os.close(handle)
         temp = Path(temp_name)
         try:
-            build_deck(outline, temp)
+            if _is_proposal(outline, is_proposal):
+                build_proposal(outline, temp, logo=logo)
+            else:
+                build_deck(outline, temp)
             _freeze_zip_times(temp)
             if deck.is_symlink() or (deck.exists() and not deck.is_file()):
                 deck.unlink()

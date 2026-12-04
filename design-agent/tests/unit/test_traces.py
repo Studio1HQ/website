@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
+
 from design_agent.config import Settings
 from design_agent.tools.traces import build_trace_tools, parent_id
 from tests.unit.test_host_tools import MemoryBackend
@@ -118,6 +120,46 @@ async def test_untraced_runs_and_provider_errors_say_so_without_details() -> Non
     leaky = FakeClient([], error=RuntimeError("https://internal-host/api?key=lsv2_secret"))
     refused = await tools_for(leaky)["list_traces"](runtime=None)
     assert "RuntimeError" in refused and "internal-host" not in refused and "lsv2" not in refused
+
+
+def test_a_run_addressed_to_an_agent_reads_its_environments_project(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from langsmith import RunTree, agent_address
+    from langsmith.run_helpers import tracing_context
+
+    from design_agent.middleware import tracing
+    from design_agent.tools.traces import traced_project
+
+    looked_up: list[tuple[str, str]] = []
+
+    def agent_project(agent_id: str, environment: str) -> str:
+        looked_up.append((agent_id, environment))
+        return "design-agent-local"
+
+    monkeypatch.setattr(tracing, "agent_project", agent_project)
+    run = RunTree(name="design-agent", address=agent_address("design-agent", "local"))
+    with tracing_context(parent=run):
+        assert traced_project() == "design-agent-local"
+    assert looked_up == [("design-agent", "LOCAL")]
+    with tracing_context(parent=RunTree(name="design-agent", project_name="studio1")):
+        assert traced_project() == "studio1"
+    assert traced_project() is None
+
+
+async def test_an_agent_project_that_cannot_be_read_says_so_without_details() -> None:
+    def unreadable() -> str:
+        raise LookupError("https://internal-host agent design-agent has no LOCAL environment")
+
+    built = build_trace_tools(
+        Settings(_env_file=None),  # type: ignore[call-arg]
+        lambda _rt: BACKEND,  # type: ignore[arg-type,return-value]
+        lambda _rt: "thread-7",
+        client_for=lambda: FakeClient([]),
+        project_for=unreadable,
+    )
+    listed = await {tool.name: tool.coroutine for tool in built}["list_traces"](runtime=None)
+    assert "LookupError" in listed and "internal-host" not in listed
 
 
 async def test_reading_a_trace_writes_its_tree_and_summarizes_it() -> None:

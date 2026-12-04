@@ -284,7 +284,11 @@ def test_a_prospect_kit_runs_on_the_companys_thread_with_the_fit_profile(tmp_pat
     assert "a request from a founder" in prompt and "This ask is not from a founder" not in prompt
     assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["status"] == "done"
     kinds = {b["name"]: b["kind"] for b in fake.calls("POST", "rest/v1/agent_files")}
-    assert kinds == {"one-pager.pdf": "one_pager", "one-pager.html": "other"}
+    assert kinds == {
+        "one-pager.pdf": "one_pager",
+        "one-pager.html": "other",
+        "run-notes.md": "other",
+    }
 
 
 def test_a_prospect_kit_counts_toward_the_runs_per_day_limit(tmp_path: Path) -> None:

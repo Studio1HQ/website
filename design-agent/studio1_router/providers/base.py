@@ -71,6 +71,9 @@ class Provider:
     async def company(self, call: Call, url: str) -> dict[str, Any]:
         raise NotImplementedError
 
+    async def similar(self, call: Call, url: str, limit: int) -> list[SearchHit]:
+        raise NotImplementedError
+
 
 async def request(
     call: Call,

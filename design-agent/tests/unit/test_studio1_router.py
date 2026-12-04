@@ -14,7 +14,7 @@ import pytest
 
 from studio1_router import safety
 from studio1_router.config import TOOL_CAPABILITY, ConfigFile, parse
-from studio1_router.providers import brightdata, github, olostep, scrapegraph
+from studio1_router.providers import brightdata, exa, github, olostep, scrapegraph
 from studio1_router.providers.base import Call, Provider, ProviderError
 from studio1_router.router import AllProvidersFailed, Router
 from studio1_router.usage import UsageLog
@@ -134,6 +134,93 @@ async def test_scrapegraph_v2_extract_read_and_search() -> None:
     assert body["schema"]["properties"]["price"]["description"] == "the price"
     assert _json(seen[1])["formats"] == [{"type": "markdown"}]
     assert _json(seen[2]) == {"query": "q", "numResults": 2}
+
+
+async def test_exa_search_and_read_build_the_documented_requests() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path == "/search":
+            rows = [
+                {
+                    "title": "A",
+                    "url": "https://a.test",
+                    "publishedDate": "2026-05-01T00:00:00.000Z",
+                    "highlights": ["first  bit", "second"],
+                },
+                {"title": "no url"},
+                {"title": "B", "url": "https://b.test", "highlights": ["x" * 900]},
+            ]
+            return httpx.Response(200, json={"results": rows})
+        return httpx.Response(200, json={"results": [{"url": "https://a.test", "text": "# Hi"}]})
+
+    call = _call(handler)
+    hits = await exa.PROVIDER.search(call, "agents", 5)
+    page = await exa.PROVIDER.read(call, "https://a.test/x")
+    assert [h.url for h in hits] == ["https://a.test", "https://b.test"]
+    assert hits[0].snippet == "(2026-05-01) first bit second"
+    assert len(hits[1].snippet) == exa.SNIPPET_CHARS
+    assert (page.url, page.text) == ("https://a.test/x", "# Hi")
+    assert str(seen[0].url) == "https://api.exa.ai/search"
+    assert seen[0].headers["x-api-key"] == SECRET
+    body = _json(seen[0])
+    assert body["query"] == "agents" and body["numResults"] == 5
+    assert "highlights" in body["contents"]
+    assert str(seen[1].url) == "https://api.exa.ai/contents"
+    assert _json(seen[1])["urls"] == ["https://a.test/x"] and "text" in _json(seen[1])
+
+
+async def test_exa_read_reports_the_status_error_tag() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        statuses = [{"id": "u", "status": "error", "error": {"tag": "CRAWL_NOT_FOUND"}}]
+        return httpx.Response(200, json={"results": [], "statuses": statuses})
+
+    with pytest.raises(ProviderError, match="CRAWL_NOT_FOUND"):
+        await exa.PROVIDER.read(_call(handler), "https://a.test")
+
+
+async def test_an_exa_error_falls_through_to_scrapegraph_with_the_reason(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.exa.ai":
+            return httpx.Response(402, json={"error": "out of credits"})
+        rows = [{"title": "S", "url": "https://s.test", "content": "c"}]
+        return httpx.Response(200, json={"results": rows})
+
+    path = tmp_path / "router.toml"
+    path.write_text(
+        f'state_dir = "{tmp_path}/state"\n[tools.web_search]\n'
+        'providers = ["exa", "scrapegraph", "brightdata", "olostep"]\n',
+        encoding="utf-8",
+    )
+    env = {"EXA_API_KEY": "k", "SGAI_API_KEY": "k"}
+    router = Router(path, env=env, transport=httpx.MockTransport(handler))
+    name, hits = await _search(router)
+    assert name == "scrapegraph" and hits[0].url == "https://s.test"
+    assert router.plan("web_search")[0] == ("exa", None)
+
+    failing = Router(path, env={"EXA_API_KEY": "k"}, transport=httpx.MockTransport(handler))
+    with pytest.raises(AllProvidersFailed) as info:
+        await _search(failing)
+    message = str(info.value)
+    assert "exa: failed, HTTP 402" in message
+    assert "scrapegraph: skipped, no key set" in message
+    assert "brightdata: skipped, no key set" in message
+
+
+async def test_a_keyless_exa_is_skipped_without_a_call(tmp_path: Path) -> None:
+    called: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        called.append(request.url.host or "")
+        return httpx.Response(200, json={"results": [{"url": "https://s.test", "title": "S"}]})
+
+    path = tmp_path / "router.toml"
+    path.write_text(f'state_dir = "{tmp_path}/state"\n', encoding="utf-8")
+    router = Router(path, env={"SGAI_API_KEY": "k"}, transport=httpx.MockTransport(handler))
+    assert (await _search(router))[0] == "scrapegraph"
+    assert called == ["v2-api.scrapegraphai.com"]
+    assert router.plan("web_search")[0] == ("exa", "no key set")
 
 
 async def test_olostep_extract_is_unverified_but_parses_json_content() -> None:
@@ -383,12 +470,13 @@ def test_the_shipped_example_config_parses_and_disables_unverified_capabilities(
 
     data = tomllib.loads((ROOT / "config" / "router.studio1.example.toml").read_text())
     config = parse(data)
-    assert config.order["web_search"] == ("brightdata", "olostep")
-    assert config.order["read_page"] == ("olostep", "brightdata")
+    assert config.order["web_search"] == ("exa", "scrapegraph", "brightdata", "olostep")
+    assert config.order["read_page"] == ("scrapegraph", "exa", "olostep", "brightdata")
     assert config.order["extract_fields"] == ("scrapegraph", "olostep")
     assert config.order["company_profile"] == ("brightdata",)
     tool = {capability: name for name, capability in TOOL_CAPABILITY.items()}
     for provider, module in (
+        ("exa", exa),
         ("olostep", olostep),
         ("brightdata", brightdata),
         ("scrapegraph", scrapegraph),
@@ -450,7 +538,15 @@ async def test_the_tools_refuse_private_urls_and_trim_pages(tmp_path: Path) -> N
     router = Router(path, env={"OLOSTEP_API_KEY": SECRET}, transport=httpx.MockTransport(handler))
     async with Client(build_server(router)) as client:
         names = {t.name for t in await client.list_tools()}
-        assert names == {"web_search", "read_page", "extract_fields", "lookup_company"}
+        assert names == {
+            "web_search",
+            "read_page",
+            "extract_fields",
+            "lookup_company",
+            "content_inventory",
+            "distribution",
+            "similar_companies",
+        }
         with pytest.raises(ToolError, match="refused"):
             await client.call_tool("read_page", {"url": "http://169.254.169.254/"})
         ok = await client.call_tool("read_page", {"url": "https://a.test/p", "context": "acme"})
@@ -667,7 +763,15 @@ async def test_the_real_server_needs_the_token(tmp_path: Path) -> None:
                 time.sleep(0.1)
         async with Client(StreamableHttpTransport(url, headers={"Authorization": AUTH})) as ok:
             names = {t.name for t in await ok.list_tools()}
-        assert names == {"web_search", "read_page", "extract_fields", "lookup_company"}
+        assert names == {
+            "web_search",
+            "read_page",
+            "extract_fields",
+            "lookup_company",
+            "content_inventory",
+            "distribution",
+            "similar_companies",
+        }
         with pytest.raises(Exception):  # noqa: B017 - any refusal is the point
             async with Client(StreamableHttpTransport(url)) as bare:
                 await bare.list_tools()
@@ -678,3 +782,384 @@ async def test_the_real_server_needs_the_token(tmp_path: Path) -> None:
     finally:
         proc.terminate()
         proc.wait(timeout=10)
+
+
+# content_inventory and similar_companies --------------------------------------------------
+
+NOW = datetime(2026, 12, 4, tzinfo=UTC)
+
+
+def _site(files: dict[str, str | bytes]) -> httpx.MockTransport:
+    """Serves `host/path` keys; the request's Host header carries the name (the connection is
+    pinned to the checked address)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = files.get(request.headers["host"] + request.url.path)
+        if body is None:
+            return httpx.Response(404)
+        return httpx.Response(200, content=body)
+
+    return httpx.MockTransport(handler)
+
+
+def _urlset(rows: list[tuple[str, str | None]]) -> str:
+    inner = "".join(
+        f"<url><loc>{u}</loc>{f'<lastmod>{m}</lastmod>' if m else ''}</url>" for u, m in rows
+    )
+    return f"<urlset>{inner}</urlset>"
+
+
+def _rss(rows: list[tuple[str, str, str]]) -> str:
+    items = "".join(
+        f"<item><title><![CDATA[{t}]]></title><link>{u}</link><pubDate>{d}</pubDate></item>"
+        for u, t, d in rows
+    )
+    return f"<rss><channel>{items}</channel></rss>"
+
+
+async def test_inventory_reads_an_index_with_a_gz_child_a_feed_and_path_dates() -> None:
+    import gzip
+
+    from studio1_router import inventory
+
+    child = _urlset(
+        [
+            ("https://acme.test/blog/2026/11/20/how-to-build-agents", None),
+            ("https://acme.test/blog/2026/10/02/acme-vs-other", None),
+            ("https://acme.test/blog/page/2", None),
+            ("https://acme.test/blog", None),
+            ("https://acme.test/docs/intro", None),
+            ("https://acme.test/customers/zed", None),
+            ("https://acme.test/compare/acme-vs-zed", None),
+        ]
+    )
+    files: dict[str, str | bytes] = {
+        "acme.test/robots.txt": "User-agent: *\nSitemap: https://acme.test/sitemap.xml\n",
+        "acme.test/": '<link rel="alternate" type="application/rss+xml" href="/feed.xml">',
+        "acme.test/sitemap.xml": (
+            "<sitemapindex><sitemap><loc>https://acme.test/posts.xml.gz</loc></sitemap>"
+            "</sitemapindex>"
+        ),
+        "acme.test/posts.xml.gz": gzip.compress(child.encode()),
+        "acme.test/feed.xml": _rss(
+            [
+                (
+                    "https://acme.test/blog/introducing-acme-2",
+                    "Introducing Acme 2",
+                    "Mon, 01 Dec 2026 10:00:00 GMT",
+                ),
+                (
+                    "https://acme.test/blog/2026/11/20/how-to-build-agents",
+                    "How to build agents",
+                    "Fri, 20 Nov 2026 09:00:00 GMT",
+                ),
+            ]
+        ),
+    }
+    out = await inventory.inventory("https://acme.test/", transport=_site(files), now=NOW)
+    assert out["sections"]["blog"] == 4 and out["sections"]["docs"] == 1
+    assert out["sections"]["customers"] == 1 and out["sections"]["comparisons"] == 1
+    assert out["posts_total"] == 3
+    # the feed's date wins over the path date; the path date dates the one the feed lacks
+    assert out["last_30"] == 2 and out["last_90"] == 3 and out["last_365"] == 3
+    assert out["per_month"]["2026-12"] == 1 and out["per_month"]["2026-11"] == 1
+    assert out["per_month"]["2026-10"] == 1 and len(out["per_month"]) == 12
+    assert out["modified_last_90"] == 0
+    assert out["types_last_90"]["announcement"] == 1 and out["types_last_90"]["tutorial"] == 1
+    assert out["types_last_90"]["comparison"] == 1
+    kinds = {x["url"]: x["date_kind"] for x in out["latest"]}
+    assert kinds["https://acme.test/blog/introducing-acme-2"] == "published"
+    assert kinds["https://acme.test/blog/2026/10/02/acme-vs-other"] == "path"
+    assert out["latest"][0]["title"] == "Introducing Acme 2"
+    assert [s["kind"] for s in out["sources"]] == ["sitemap index", "feed", "sitemap"] or {
+        s["kind"] for s in out["sources"]
+    } == {"sitemap index", "sitemap", "feed"}
+    assert out["site"] == "acme.test" and out["read_at"] == "2026-12-04"
+    assert out["type_basis"] == "by title"
+
+
+async def test_inventory_keeps_lastmod_only_counts_apart_and_says_so() -> None:
+    from studio1_router import inventory
+
+    files: dict[str, str | bytes] = {
+        "acme.test/sitemap.xml": _urlset(
+            [
+                ("https://acme.test/blog/one", "2026-11-30"),
+                ("https://acme.test/blog/two", "2026-06-01T00:00:00Z"),
+            ]
+        ),
+    }
+    out = await inventory.inventory("https://acme.test/blog", transport=_site(files), now=NOW)
+    assert out["last_30"] == 0 and out["last_90"] == 0 and out["last_365"] == 0
+    assert out["modified_last_30"] == 1 and out["modified_last_365"] == 2
+    assert any("lastmod" in n for n in out["notes"])
+    assert out["latest"][0]["title"] == "One" and out["latest"][0]["date_kind"] == "modified"
+
+
+async def test_inventory_with_no_sitemap_or_feed_returns_null_counts() -> None:
+    from studio1_router import inventory
+
+    files: dict[str, str | bytes] = {"acme.test/": '<a href="/blog">Blog</a>'}
+    out = await inventory.inventory("https://acme.test/", transport=_site(files), now=NOW)
+    assert out["last_90"] is None and out["posts_total"] is None and out["sections"] is None
+    assert out["blog_index"] == "https://acme.test/blog"
+    assert any("read_page" in n for n in out["notes"])
+
+
+async def test_inventory_stops_at_the_file_cap() -> None:
+    from studio1_router import inventory
+
+    kids = "".join(f"<sitemap><loc>https://acme.test/s{i}.xml</loc></sitemap>" for i in range(40))
+    files: dict[str, str | bytes] = {
+        "acme.test/sitemap.xml": f"<sitemapindex>{kids}</sitemapindex>"
+    }
+    for i in range(40):
+        files[f"acme.test/s{i}.xml"] = _urlset([(f"https://acme.test/blog/p{i}", "2026-11-01")])
+    served: list[str] = []
+    inner = _site(files)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if not request.url.path.startswith("/blog/p"):  # post pages have their own cap
+            served.append(request.url.path)
+        return inner.handler(request)  # type: ignore[attr-defined,no-any-return]
+
+    out = await inventory.inventory(
+        "https://acme.test/", transport=httpx.MockTransport(handler), now=NOW
+    )
+    assert len(served) <= inventory.MAX_FILES
+    assert any("child sitemaps not read" in n or "file cap" in n for n in out["notes"])
+
+
+@pytest.mark.parametrize(
+    ("title", "kind"),
+    [
+        ("How to build a RAG app", "tutorial"),
+        ("Acme vs Zed", "comparison"),
+        ("Introducing Acme 2", "announcement"),
+        ("Acme raises Series B", "announcement"),
+        ("Case study: Zed", "customer"),
+        ("How Zed uses Acme", "customer"),
+        ("Benchmark: speed of agents", "research"),
+        ("Release notes v2.3.1", "changelog"),
+        ("Our thoughts on pricing", "other"),
+        ("Introducing a guide to agents", "other"),  # announcement and tutorial: ambiguous
+    ],
+)
+def test_the_title_rules(title: str, kind: str) -> None:
+    from studio1_router import inventory
+
+    assert inventory.classify(title) == kind
+
+
+async def test_content_inventory_refuses_private_addresses_and_logs_usage(tmp_path: Path) -> None:
+    from studio1_router import tools
+
+    router = _router(tmp_path, "", {}, {})
+    with pytest.raises(safety.UnsafeUrl):
+        await tools.content_inventory(router, "http://internal.test/")
+    with pytest.raises(safety.UnsafeUrl):
+        await tools.content_inventory(router, "http://127.0.0.1/")
+    files: dict[str, str | bytes] = {"acme.test/sitemap.xml": _urlset([])}
+    router = Router(tmp_path / "router.toml", env={}, transport=_site(files), clock=lambda: NOW)
+    out = await tools.content_inventory(router, "https://acme.test/", "lead-acme")
+    assert out["site"] == "acme.test"
+    row = json.loads((tmp_path / "state" / "usage.jsonl").read_text().splitlines()[-1])
+    assert row["tool"] == "content_inventory" and row["context"] == "lead-acme"
+
+
+def _exa_router(tmp_path: Path, handler: Handler, env: dict[str, str]) -> Router:
+    (tmp_path / "router.toml").write_text(f'state_dir = "{tmp_path}/state"\n', encoding="utf-8")
+    return Router(
+        tmp_path / "router.toml",
+        env=env,
+        transport=httpx.MockTransport(handler),
+        clock=lambda: NOW,
+    )
+
+
+async def test_similar_companies_parses_find_similar_and_drops_non_companies(
+    tmp_path: Path,
+) -> None:
+    from studio1_router import tools
+
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        rows = [
+            {"title": "Zed", "url": "https://www.zed.test/pricing", "highlights": ["editor"]},
+            {"title": "Zed again", "url": "https://zed.test/about"},
+            {"title": "Acme", "url": "https://acme.test/x"},
+            {"title": "G2", "url": "https://www.g2.com/products/zed"},
+            {"title": "Repo", "url": "https://github.com/zed"},
+            {"title": "Ned", "url": "https://ned.test/", "highlights": ["another"]},
+        ]
+        return httpx.Response(200, json={"results": rows})
+
+    router = _exa_router(tmp_path, handler, {"EXA_API_KEY": SECRET})
+    out = await tools.similar_companies(router, "https://www.acme.test/", 5, "lead-acme")
+    assert str(seen[0].url) == "https://api.exa.ai/findSimilar"
+    body = _json(seen[0])
+    assert body["url"] == "https://www.acme.test/" and body["excludeSourceDomain"] is True
+    assert [c["host"] for c in out["candidates"]] == ["zed.test", "ned.test"]
+    assert out["candidates"][0]["snippet"] == "editor"
+    assert {d["host"]: d["reason"] for d in out["dropped"]} == {
+        "acme.test": "the source company",
+        "g2.com": "review site",
+        "github.com": "code host",
+    }
+    assert out["source"] == "exa find-similar" and out["note"] is None
+    counts = router.usage.month_counts(NOW)
+    assert counts[("exa", "similar_companies")] == 1
+
+
+async def test_similar_companies_falls_back_to_web_search(tmp_path: Path) -> None:
+    from studio1_router import tools
+
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        links = [
+            {"url": "https://zed.test", "title": "Zed", "description": "alt"},
+            {"url": "https://www.g2.com/acme", "title": "G2", "description": "reviews"},
+        ]
+        return httpx.Response(200, json={"result": {"links": links}})
+
+    router = _exa_router(tmp_path, handler, {"OLOSTEP_API_KEY": SECRET})  # no Exa key
+    out = await tools.similar_companies(router, "https://acme.test/")
+    assert out["source"] == "web search" and "not vetted" in str(out["note"])
+    assert _json(seen[0])["query"] == "acme alternatives"
+    assert [c["host"] for c in out["candidates"]] == ["zed.test"]
+    assert out["dropped"] == [{"host": "g2.com", "reason": "review site"}]
+
+
+# the page pass ----------------------------------------------------------------------------
+
+
+def _post(head: str = "", body: str = "", title: str = "T") -> str:
+    return f"<html><head><title>{title}</title>{head}</head><body>{body}</body></html>"
+
+
+@pytest.mark.parametrize(
+    ("page", "expected"),
+    [
+        (
+            _post(
+                '<script type="application/ld+json">{"@graph":[{"@type":"WebSite"},'
+                '{"@type":"Article","datePublished":"2026-11-02T08:00:00Z"}]}</script>'
+            ),
+            "2026-11-02",
+        ),
+        (
+            _post('<meta property="article:published_time" content="2026-10-05T00:00:00Z">'),
+            "2026-10-05",
+        ),
+        (_post('<meta name="publish-date" content="2026-09-09">'), "2026-09-09"),
+        (_post(body='<span itemprop="datePublished" content="2026-08-08"></span>'), "2026-08-08"),
+        (
+            _post(
+                body='<time datetime="2026-01-01">x</time><article><time datetime="2026-07-07">x</time></article>'
+            ),
+            "2026-07-07",
+        ),
+        (_post(body="<p>no date</p>"), None),
+    ],
+)
+def test_each_page_date_source(page: str, expected: str | None) -> None:
+    from studio1_router import inventory
+
+    when, _ = inventory.parse_page(page, "acme")
+    assert (when.isoformat() if when else None) == expected
+
+
+def test_page_titles_prefer_og_and_lose_the_site_suffix() -> None:
+    from studio1_router import inventory
+
+    assert (
+        inventory.parse_page(_post(title="How agents work | Acme"), "acme")[1] == "How agents work"
+    )
+    assert inventory.parse_page(_post(title="Ship it - Acme Labs"), "acme")[1] == "Ship it"
+    assert inventory.parse_page(
+        _post(title="Build a bot - a calm guide to the whole thing"), "acme"
+    )[1] == ("Build a bot - a calm guide to the whole thing")
+    og = _post('<meta property="og:title" content="From og">', title="Other | Acme")
+    assert inventory.parse_page(og, "acme")[1] == "From og"
+
+
+def _lastmod_site(n: int, dates: dict[int, str], newest: str = "2026-12-01") -> httpx.MockTransport:
+    from datetime import date
+
+    rows = [
+        (
+            f"https://acme.test/blog/post-{i}",
+            (date.fromisoformat(newest).replace(day=1)).isoformat(),
+        )
+        for i in range(n)
+    ]
+    files: dict[str, str | bytes] = {"acme.test/sitemap.xml": _urlset(rows)}
+    for i in range(n):
+        head = (
+            f'<meta property="article:published_time" content="{dates[i]}">' if i in dates else ""
+        )
+        files[f"acme.test/blog/post-{i}"] = _post(head, title=f"How to build thing {i} | Acme")
+    return _site(files)
+
+
+async def test_the_page_pass_dates_and_titles_the_newest_posts_and_a_full_window() -> None:
+    from studio1_router import inventory
+
+    # 30 posts; pages exist for the first 25 only: 5 within 90 days, then older than 90 days
+    dates = {i: ("2026-11-20" if i < 5 else "2026-05-01") for i in range(25)}
+    out = await inventory.inventory(
+        "https://acme.test/", transport=_lastmod_site(30, dates), now=NOW
+    )
+    assert out["dated_sample"] == 25
+    assert out["last_30"] == 5 and out["last_90"] == 5
+    assert out["window_complete"] is True  # the oldest sampled post is past 90 days
+    assert out["types_last_90"]["tutorial"] == 5
+    assert any(x["title"].startswith("How to build thing") for x in out["latest"])
+
+
+async def test_the_page_pass_says_when_last_90_is_only_a_lower_bound() -> None:
+    from studio1_router import inventory
+
+    dates = {i: "2026-11-20" for i in range(25)}
+    out = await inventory.inventory(
+        "https://acme.test/", transport=_lastmod_site(30, dates), now=NOW
+    )
+    assert out["dated_sample"] == 25 and out["last_90"] == 25
+    assert out["window_complete"] is False
+    assert any("last_90 is at least 25" in n for n in out["notes"])
+
+
+async def test_every_post_dated_means_a_complete_window() -> None:
+    from studio1_router import inventory
+
+    out = await inventory.inventory(
+        "https://acme.test/",
+        transport=_lastmod_site(4, {i: "2026-11-20" for i in range(4)}),
+        now=NOW,
+    )
+    assert out["window_complete"] is True and out["dated_sample"] == 4
+
+
+async def test_the_page_pass_stops_at_the_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    import asyncio
+
+    from studio1_router import inventory
+
+    inner = _lastmod_site(10, {i: "2026-11-20" for i in range(10)})
+
+    async def slow(request: httpx.Request) -> httpx.Response:
+        if request.url.path.startswith("/blog/post-"):
+            await asyncio.sleep(5)
+        return inner.handler(request)  # type: ignore[attr-defined,no-any-return]
+
+    monkeypatch.setattr(inventory, "BUDGET_SECONDS", 4.0)
+    monkeypatch.setattr(inventory, "RESERVE_SECONDS", 2.0)
+    out = await inventory.inventory(
+        "https://acme.test/", transport=httpx.MockTransport(slow), now=NOW
+    )
+    assert any("time budget reached" in n for n in out["notes"])
+    assert out["window_complete"] is False

@@ -364,4 +364,4 @@ def test_a_follow_up_run_leaves_its_draft_for_a_founder(tmp_path: Path) -> None:
     worker_for(fake, tmp_path, runner=runner).run_next_event()
     assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["status"] == "done"
     assert [(d["event_id"], d["kind"]) for d in fake.drafts] == [(EVENT, "follow_up")]
-    assert fake.uploads == []
+    assert [u.rsplit("/", 1)[1] for u in fake.uploads] == ["run-notes.md"]

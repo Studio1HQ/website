@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from studio1_worker.decks import build_editable_decks
+from studio1_worker.logo import LOGO_FILENAME
 from studio1_worker.runners import REPO_ROOT, Runner, TurnResult
 
 OUT_ROOT = REPO_ROOT / "workspace" / "out"
@@ -35,6 +36,7 @@ def run_turn(
     result = runner.run(thread, prompt, attachments)
     if not build_deck:
         return TurnOutcome(result)
-    decks, problems = build_editable_decks(out_root / thread)
+    logo = next((path for path in attachments if path.name == LOGO_FILENAME), None)
+    decks, problems = build_editable_decks(out_root / thread, logo)
     result.files = sorted({*result.files, *(deck.name for deck in decks)})
     return TurnOutcome(result, decks, problems)

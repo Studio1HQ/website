@@ -276,7 +276,9 @@ class LookupEnricher(FakeEnricher):
         self.router = router_at(tmp_path, prices)
         self.log = tmp_path / "router" / "usage.jsonl"
 
-    def run(self, target: Target, context: str | None = None) -> Profile:
+    def run(
+        self, target: Target, context: str | None = None, logo_dir: Path | None = None
+    ) -> Profile:
         self.log.parent.mkdir(parents=True, exist_ok=True)
         with self.log.open("a") as handle:
             handle.write(log_line("github", context, "lookup_company"))

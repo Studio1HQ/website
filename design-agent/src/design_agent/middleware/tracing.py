@@ -24,11 +24,17 @@ cost a run anything: a failure is logged by class name and the run goes on unlab
 `TraceLinks` builds the footer's link to a run's trace from a host the operator configures
 (`DESIGN_AGENT_TRACE_HOST`); with none, there is no link, since a trace URL names the workspace,
 project and run.
+
+A run is traced to a project by name (`LANGSMITH_PROJECT`) or, with agent addressing
+(`LANGSMITH_AGENT_ID` and `LANGSMITH_AGENT_ENVIRONMENT`), to an agent environment, and then it
+carries no project name. `agent_project` reads that environment's project from LangSmith once per
+process, off the event loop, so the trace link and `list_traces` work either way.
 """
 
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 import mimetypes
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
@@ -80,11 +86,31 @@ def template_marker() -> dict[str, str]:
 
 @dataclass(frozen=True)
 class TraceRoot:
-    """The trace a reply came from: its root run and the project it is traced to."""
+    """The trace a reply came from: its root run and where it is traced, a project by name, or
+    an agent environment (`agent`) when the run is addressed to one and `project` is empty."""
 
     run_id: str
     trace_id: str
     project: str
+    agent: tuple[str, str] | None = None
+
+
+def agent_of(run: RunTree) -> tuple[str, str] | None:
+    """(agent id, environment) of a run addressed to an agent environment, else None."""
+    address = getattr(run, "address", None)
+    return (str(address["id"]), str(address["environment"])) if address else None
+
+
+@functools.cache
+def agent_project(agent_id: str, environment: str) -> str:
+    """The project an agent environment's traces land in (its tracer session). Reads LangSmith,
+    so call it off the event loop; a successful read is kept for the process."""
+    from langsmith import Client
+
+    for found in Client().agents.retrieve(agent_id).environments:
+        if found.environment.lower() == environment.lower():
+            return found.tracer_session_name
+    raise LookupError(f"agent {agent_id} has no {environment} environment")
 
 
 def trace_runs() -> tuple[RunTree | None, RunTree | None]:
@@ -112,9 +138,12 @@ def current_root() -> TraceRoot | None:
     except Exception as error:  # noqa: BLE001 - a link is never worth a run
         _LOGGER.warning("[trace] root not read: %s", type(error).__name__)
         return None
-    if root is None or not root.session_name:
+    if root is None:
         return None
-    return TraceRoot(str(root.id), str(root.trace_id), str(root.session_name))
+    if root.session_name:
+        return TraceRoot(str(root.id), str(root.trace_id), str(root.session_name))
+    agent = agent_of(root)
+    return TraceRoot(str(root.id), str(root.trace_id), "", agent) if agent else None
 
 
 def stamp(
@@ -244,10 +273,16 @@ class TraceLinks:
     """The URL of a run's trace on `host`, with its project's ids looked up once per process."""
 
     def __init__(
-        self, host: str, *, project_ids: ProjectIds = _read_project, timeout: float = 10.0
+        self,
+        host: str,
+        *,
+        project_ids: ProjectIds = _read_project,
+        agent_project: Callable[[str, str], str] = agent_project,
+        timeout: float = 10.0,
     ) -> None:
         self._host = host.rstrip("/")
         self._project_ids = project_ids
+        self._agent_project = agent_project
         self._timeout = timeout
         self._known: dict[str, tuple[str, str]] = {}
 
@@ -255,15 +290,21 @@ class TraceLinks:
         """The link, or "" when it cannot be named (the footer goes out without it)."""
         if root is None or not self._host:
             return ""
-        ids = self._known.get(root.project)
-        if ids is None:
-            try:
-                ids = await asyncio.wait_for(
-                    asyncio.to_thread(self._project_ids, root.project), self._timeout
-                )
-            except Exception as error:  # noqa: BLE001 - the footer goes out without the link
-                _LOGGER.warning("[trace] no trace link: %s", type(error).__name__)
+
+        async def read[T](fn: Callable[..., T], *args: str) -> T:
+            return await asyncio.wait_for(asyncio.to_thread(fn, *args), self._timeout)
+
+        try:
+            name = root.project or (
+                await read(self._agent_project, *root.agent) if root.agent else ""
+            )
+            if not name:
                 return ""
-            self._known[root.project] = ids
+            ids = self._known.get(name)
+            if ids is None:
+                ids = self._known[name] = await read(self._project_ids, name)
+        except Exception as error:  # noqa: BLE001 - the footer goes out without the link
+            _LOGGER.warning("[trace] no trace link: %s", type(error).__name__)
+            return ""
         workspace, project = ids
         return f"{self._host}/o/{workspace}/projects/p/{project}/r/{root.run_id}?trace_id={root.trace_id}&poll=true"

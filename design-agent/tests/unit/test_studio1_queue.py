@@ -530,7 +530,9 @@ def test_files_are_uploaded_once_and_again_only_when_changed(tmp_path: Path) -> 
     fake.events = [event_row()]
     worker.run_next_event()
     base = f"{ORG}/{EVENT}/"
-    assert sorted(fake.uploads) == sorted(base + n for n in [*files, "acme-deck.pptx"])
+    assert sorted(fake.uploads) == sorted(
+        base + n for n in [*files, "acme-deck.pptx", "run-notes.md"]
+    )
     recorded = {r["name"]: r["kind"] for r in fake.calls("POST", "rest/v1/agent_files")}
     assert recorded == {
         "acme-intro-deck.pdf": "deck_pdf",
@@ -538,6 +540,7 @@ def test_files_are_uploaded_once_and_again_only_when_changed(tmp_path: Path) -> 
         "acme-outline.json": "outline",
         "notes.txt": "other",
         "acme-deck.pptx": "deck_pptx",
+        "run-notes.md": "other",
     }
     one = fake.calls("POST", "rest/v1/agent_files")[0]
     assert set(one) == {
@@ -549,15 +552,16 @@ def test_files_are_uploaded_once_and_again_only_when_changed(tmp_path: Path) -> 
         "bytes",
         "kind",
     }
-    # The next event on the thread: nothing changed, so nothing is uploaded.
+    # The next event on the thread: nothing changed, so only the run's own notes go up.
     fake.uploads.clear()
     fake.calls("POST", "rest/v1/agent_files").clear()
     worker.run_next_event()
-    assert fake.uploads == []
-    # One file changes: only that one goes up.
+    assert fake.uploads == [base + "run-notes.md"]
+    # One file changes: only that one goes up, with the notes.
+    fake.uploads.clear()
     runner.files = {"acme-brief.md": b"# brief, second version"}
     worker.run_next_event()
-    assert fake.uploads == [base + "acme-brief.md"]
+    assert fake.uploads == [base + "acme-brief.md", base + "run-notes.md"]
 
 
 def test_the_same_outline_builds_the_same_deck_a_second_apart(
@@ -633,7 +637,7 @@ def test_a_failed_upload_is_tried_again_after_the_next_event(tmp_path: Path) -> 
     worker.db = Supabase(URL, KEY, JWT, transport=httpx.MockTransport(flaky))
     worker.run_next_event()
     manifest = tmp_path / "state" / "manifests" / "lead-acme-cloud-11111111.json"
-    assert not manifest.exists()
+    assert "a.txt" not in json.loads(manifest.read_text())
     assert fake.calls("PATCH", "rest/v1/agent_events")[-1]["status"] == "done"
     worker.run_next_event()
     assert "a.txt" in json.loads(manifest.read_text())

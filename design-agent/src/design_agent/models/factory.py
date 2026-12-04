@@ -291,6 +291,8 @@ def _construct(
 #: Server-side tool-result clearing for helpers (platform.claude.com, "Context editing"). A clear
 #: invalidates the cached prefix, so it waits for a large prompt and clears at least 20k tokens.
 CONTEXT_MANAGEMENT_BETA = "context-management-2025-06-27"
+#: Names the workspace a request bills to; required with a key that is not scoped to one.
+WORKSPACE_HEADER = "anthropic-workspace-id"
 HELPER_TOOL_CLEARING: dict[str, Any] = {
     "type": "clear_tool_uses_20250919",
     "trigger": {"type": "input_tokens", "value": 120_000},
@@ -312,6 +314,8 @@ def _anthropic(
         kwargs.setdefault("context_management", {"edits": [HELPER_TOOL_CLEARING]})
     if settings.anthropic_api_key is not None:
         kwargs.setdefault("api_key", settings.anthropic_api_key.get_secret_value())
+    if settings.anthropic_workspace_id is not None:
+        kwargs.setdefault("default_headers", {WORKSPACE_HEADER: settings.anthropic_workspace_id})
     if resolved.effort is not None:
         kwargs.setdefault("effort", resolved.effort)
     if resolved.caps.adaptive_thinking:

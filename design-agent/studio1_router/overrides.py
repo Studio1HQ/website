@@ -42,7 +42,7 @@ MAX_CAP = 100_000
 #: The tools whose provider order the dashboard may change. The lookups keep the file's order.
 REORDERABLE = ("web_search", "read_page", "extract_fields")
 #: The provider names the dashboard knows. Any other name is dropped.
-PROVIDERS = ("olostep", "brightdata", "scrapegraph", "github")
+PROVIDERS = ("exa", "olostep", "brightdata", "scrapegraph", "github")
 
 
 class OverridesError(ValueError):

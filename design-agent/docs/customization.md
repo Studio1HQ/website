@@ -51,6 +51,14 @@ Ask it in the thread ("why did the last render fail?") and it can look. It reads
 its runs are traced to, but every thread in it: turn it off with `DESIGN_AGENT_ENABLE_TRACES=0`
 where people must not see each other's requests ([SECURITY.md](../SECURITY.md#trace-access)).
 
+Outside MDA, which traces by itself, turn tracing on with `LANGSMITH_TRACING=true` and a
+`LANGSMITH_API_KEY`, plus `LANGSMITH_ENDPOINT` when the LangSmith organization is not in the US
+region. Runs go to one destination: a project (`LANGSMITH_PROJECT`), or, in a workspace that
+registers agents, an agent environment (`LANGSMITH_AGENT_ID` with `LANGSMITH_AGENT_ENVIRONMENT`:
+`local`, `development`, `staging` or `production`). Set one or the other: with both, the
+LangSmith SDK traces nothing. With an agent, `list_traces`, `read_trace` and the footer's trace
+link read that environment's project once per process.
+
 ## MCP servers
 
 [Integrations](integrations.md) sets up the hosted ones (Notion, Linear, GitHub, Figma and more) in

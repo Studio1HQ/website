@@ -192,6 +192,17 @@ def test_constructor_arguments_never_choose_an_endpoint_or_a_key(value: str, mat
         build_chat_model(settings(anthropic_api_key="sk", model_kwargs=value), "lead")
 
 
+def test_a_workspace_id_names_the_workspace_on_every_claude_role() -> None:
+    s = settings(anthropic_api_key="sk-ant", anthropic_workspace_id="wrkspc_01AbC")
+    for role in ("lead", "helper"):
+        model = build_chat_model(s, role)
+        assert model.default_headers == {"anthropic-workspace-id": "wrkspc_01AbC"}  # type: ignore[attr-defined]
+    assert build_chat_model(settings(anthropic_api_key="sk-ant"), "lead").default_headers is None  # type: ignore[attr-defined]
+    assert settings(anthropic_workspace_id="  ").anthropic_workspace_id is None
+    with pytest.raises(ValueError, match="wrkspc_"):
+        settings(anthropic_workspace_id="my-workspace")
+
+
 def test_effort_maps_to_each_providers_parameter(caplog: pytest.LogCaptureFixture) -> None:
     google = build_chat_model(
         settings(model="google_genai:gemini-3.6-flash", google_api_key="g", model_effort="low"),

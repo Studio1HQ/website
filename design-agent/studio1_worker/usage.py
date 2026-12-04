@@ -101,38 +101,53 @@ class SearchCalls:
             _LOGGER.warning("search usage: the log could not be read (%s)", type(error).__name__)
             return None
 
-    def counts(self) -> dict[str, int]:
-        """Calls per provider since the start, for this run only. Empty when unknown."""
+    def _new_rows(self) -> list[dict[str, Any]] | None:
+        """Every whole line logged since the start, parsed. None when unknown."""
         if self.path is None or self.start is None or not self.contexts:
-            return {}
+            return None
         try:
             with self.path.open("rb") as handle:
                 end = handle.seek(0, 2)
                 if end < self.start:
                     _LOGGER.warning("search usage: the log got shorter during the run, not counted")
-                    return {}
+                    return None
                 handle.seek(self.start)
                 data = handle.read(min(end - self.start, MAX_LOG_BYTES))
         except FileNotFoundError:
-            return {}
+            return []
         except OSError as error:
             _LOGGER.warning("search usage: the log could not be read (%s)", type(error).__name__)
-            return {}
-        counts: Counter[str] = Counter()
-        unclaimed = 0
+            return None
+        rows: list[dict[str, Any]] = []
         # Only whole lines: one the router is still writing is left for nobody.
         for raw in data.split(b"\n")[:-1]:
             try:
                 row = json.loads(raw)
             except ValueError:
                 continue
-            if not isinstance(row, dict):
-                continue
+            if isinstance(row, dict):
+                rows.append(row)
+        return rows
+
+    def _mine(self, row: Mapping[str, Any]) -> bool:
+        context = row.get("context")
+        return isinstance(context, str) and context.strip().lower() in self.contexts
+
+    def calls(self) -> list[dict[str, Any]] | None:
+        """This run's calls since the start, as the router logged them (tool, provider, subject,
+        ok, error, time), every provider included. None when the log cannot be read."""
+        rows = self._new_rows()
+        return None if rows is None else [row for row in rows if self._mine(row)]
+
+    def counts(self) -> dict[str, int]:
+        """Calls per provider since the start, for this run only. Empty when unknown."""
+        counts: Counter[str] = Counter()
+        unclaimed = 0
+        for row in self._new_rows() or []:
             provider = row.get("provider")
-            context = row.get("context")
             if not isinstance(provider, str) or provider not in PROVIDERS:
                 continue
-            if isinstance(context, str) and context.strip().lower() in self.contexts:
+            if self._mine(row):
                 counts[provider] += 1
             else:
                 unclaimed += 1

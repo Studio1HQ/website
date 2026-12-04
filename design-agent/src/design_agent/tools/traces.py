@@ -190,10 +190,19 @@ def client_from(settings: Settings) -> ClientFor:
 
 
 def traced_project() -> str | None:
+    """The project this run is traced to: its name, or its agent environment's project under
+    agent addressing, which reads LangSmith once, so call it off the event loop."""
     from langsmith.run_helpers import get_current_run_tree
 
+    from design_agent.middleware.tracing import agent_of, agent_project
+
     run = get_current_run_tree()
-    return str(run.session_name) if run is not None and run.session_name else None
+    if run is None:
+        return None
+    if run.session_name:
+        return str(run.session_name)
+    agent = agent_of(run)
+    return agent_project(*agent) if agent else None
 
 
 def clip(value: Any, limit: int) -> Any:
@@ -367,11 +376,11 @@ def build_trace_tools(
         return []
     make_client = client_for or client_from(settings)
 
-    def project() -> str:
-        name = project_for()
+    async def project() -> str:
+        name = await call(project_for)
         if not name:
             raise TracesUnavailable("this run is not traced, so there is no project to read")
-        return name
+        return str(name)
 
     async def call(fn: Callable[[], Any]) -> Any:
         try:
@@ -398,7 +407,7 @@ def build_trace_tools(
         thread id or "this". `started_by`: message, wakeup, check_in, helper, resume, watchdog,
         schedule or all (default: runs that did work or failed). Open one with `read_trace`."""
         try:
-            name = project()
+            name = await project()
             thread_id = thread_id_for(runtime) if thread.strip() == "this" else thread.strip()
             if thread_id and not THREAD_ID.fullmatch(thread_id):
                 return "not listed: that is not a thread id."
@@ -447,7 +456,7 @@ def build_trace_tools(
         except ValueError:
             return "not read: pass a trace id (a UUID) from `list_traces`."
         try:
-            name = project()
+            name = await project()
             path = workspace_path(sandbox_path or f"/workspace/traces/{wanted}.json")
             backend = require_backend(backend_for, runtime)
 

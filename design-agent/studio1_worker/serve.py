@@ -42,6 +42,7 @@ from studio1_worker.events import (
     prompt_for,
 )
 from studio1_worker.handback import DeckEdits, HandBack
+from studio1_worker.logo import LOGO_FILENAME
 from studio1_worker.overrides import OverridesFile, overrides_path
 from studio1_worker.queue import (
     DbDirectory,
@@ -55,6 +56,7 @@ from studio1_worker.queue import (
     fits_company,
     missing_schema,
 )
+from studio1_worker.run_notes import RUN_NOTES_NAME, RunRecord, write_run_notes
 from studio1_worker.runners import REPO_ROOT, Runner, RunnerError
 from studio1_worker.signals import (
     NOT_WATCHED_ERROR,
@@ -226,6 +228,32 @@ def _read_regular(path: Path) -> bytes | None:
         if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_FILE_BYTES:
             return None
         return handle.read()
+
+
+def unsent_files(
+    thread: str, *, out_root: Path = OUT_ROOT, state_root: Path = STATE_ROOT
+) -> list[str]:
+    """Names in `out/<thread>/` that are new or changed since the thread's last upload (the
+    manifest `upload_new_files` keeps): what this run delivered. The run notes are left out."""
+    folder = out_root / thread
+    if folder.is_symlink() or not folder.is_dir():
+        return []
+    try:
+        manifest = json.loads((state_root / "manifests" / f"{thread}.json").read_text())
+    except (OSError, ValueError):
+        manifest = {}
+    names = []
+    for entry in sorted(folder.iterdir(), key=lambda p: p.name):
+        name = entry.name
+        if name == RUN_NOTES_NAME or not _FILE_NAME.fullmatch(name) or entry.is_symlink():
+            continue
+        data = _read_regular(entry)
+        if data is None:
+            continue
+        digest = hashlib.sha256(data).hexdigest()
+        if manifest.get(name) != {"size": len(data), "sha256": digest}:
+            names.append(name)
+    return names
 
 
 def upload_new_files(
@@ -706,6 +734,7 @@ class Worker:
         if event.kind is EventKind.ASK and lead_event.ask is None:
             raise _Refused("the ask is empty")
         thread = event.thread
+        started = datetime.now(UTC)
         attachments: list[Path] = []
         if event.kind is EventKind.CALL_NOTES_ADDED:
             notes = event.text("notes")
@@ -718,6 +747,9 @@ class Worker:
             attachments.append(path)
         used.search = self._search_calls(thread)
         profile = self._profile(event)
+        logo = self._logo_file(thread)
+        if logo is not None:
+            attachments.append(logo)
         handback = self._hand_back(thread)
         prompt = prompt_for(
             lead_event,
@@ -743,8 +775,28 @@ class Worker:
         if self.deck_edits is not None:
             # Only once the run went ahead, so an edit a failed run never saw is handed back again.
             self.deck_edits.remember(handback)
+        lists = parse_report(outcome.result.reply)
         for problem in outcome.deck_problems:
             _LOGGER.info("event %s: deck not built (%s)", event.id, problem)
+            lists["Waiting on a founder"].append(f"The deck was not built: {problem}")
+        self._write_run_notes(
+            RunRecord(
+                event_id=event.id,
+                kind=event.kind.value,
+                org_name=event.org_name or lead_event.company_name,
+                started=started,
+                finished=datetime.now(UTC),
+                lead=lead_event,
+                profile=profile,
+                house_rules=house_rules,
+                given_files=[path.name for path in [*attachments, *handback.files]],
+                calls=used.search.calls() if used.search is not None else None,
+                delivered=unsent_files(thread, out_root=self.out_root, state_root=self.state_root),
+                deck_problems=outcome.deck_problems,
+                report=lists,
+            ),
+            thread,
+        )
         stored = upload_new_files(
             self.db,
             event,
@@ -753,7 +805,6 @@ class Worker:
             state_root=self.state_root,
             deck_link=self.deck_link,
         )
-        lists = parse_report(outcome.result.reply)
         self.db.finish_event(
             event.id,
             outcome.result.reply,
@@ -763,6 +814,14 @@ class Worker:
         )
         _LOGGER.info("event %s: done, %s files stored", event.id, stored)
         return lists
+
+    def _write_run_notes(self, record: RunRecord, thread: str) -> None:
+        """The run's notes beside its files (`run_notes.py`), uploaded with them. Notes are a
+        record for review: failing to write them is a log line, never a failed run."""
+        try:
+            write_run_notes(self.out_root / thread, record)
+        except Exception as error:  # noqa: BLE001 - the notes never block a run's result
+            _LOGGER.warning("event %s: run notes not written (%s)", record.event_id, error)
 
     def _refresh_profile(self, event: QueuedEvent, used: _RunUsage) -> dict[str, list[str]]:
         """Look the company up again and replace About, Funding and Why fit. No model run, so
@@ -937,6 +996,16 @@ class Worker:
             _LOGGER.warning("event %s: org %s not read (%s)", event.id, event.org_id, error)
             return None
 
+    def _logo_dir(self, thread: str) -> Path:
+        """Where a lead's logo lives: the thread's attachments folder, as `logo.png`. The deck
+        build reads it from here too."""
+        return self.state_root / "attachments" / thread
+
+    def _logo_file(self, thread: str) -> Path | None:
+        """The saved logo of a new lead's first run, handed to the agent as an attached file."""
+        path = self._logo_dir(thread) / LOGO_FILENAME
+        return path if path.is_file() else None
+
     def _profile(self, event: QueuedEvent) -> str | None:
         """For a new lead: look the company up and save the profile before the turn. Fails soft:
         any error leaves one line with ids and the event goes on without a profile. It queues no
@@ -944,7 +1013,7 @@ class Worker:
         if self.enricher is None or event.kind is not EventKind.LEAD_CREATED:
             return None
         try:
-            return enrich_lead(self.db, self.enricher, event)
+            return enrich_lead(self.db, self.enricher, event, logo_dir=self._logo_dir(event.thread))
         except Exception as error:  # noqa: BLE001 - the profile is a help, never a blocker
             _LOGGER.warning(
                 "event %s: no profile for org %s (%s)", event.id, event.org_id, type(error).__name__

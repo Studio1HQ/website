@@ -6,7 +6,9 @@ model or effort chosen per call would bypass the middleware compiled into each s
 effort is the type:
 
 - the same worker (the helper model, which defaults to the lead's) at `low`, `xhigh` or `max`;
-- plus `general-purpose`, on the lead's own model and effort (`high` by default).
+- plus `general-purpose` at `high`: on the helper model when one is set, so a deployment that
+  names a cheaper helper model keeps the lead's model for planning and talking only; otherwise on
+  the lead's own model and effort.
 
 Roles (builder, critic, analyst, sound designer) are not types: they are the briefs the lead
 sends (the launch-film skill keeps one per job). Workers stream, so the model call's stall ceiling
@@ -28,6 +30,8 @@ from design_agent.models.factory import build_chat_model, resolve_model
 
 SKILLS = ("/skills/",)
 EFFORT_ORDER = ("low", "medium", "high", "xhigh", "max")
+#: `general-purpose`'s effort when it runs on the helper model (on the lead's, it has the lead's).
+GENERAL_EFFORT = "high"
 #: The post-job review's own helper, present when `DESIGN_AGENT_LEARNING_MODEL` is set.
 LEARNING = "learning"
 
@@ -107,6 +111,13 @@ def build_subagents(
         "skills": list(SKILLS),
         "middleware": list(middleware("general-purpose")),
     }
+    if settings.helper_model:
+        general["model"] = build_model(
+            settings,
+            "helper",
+            effort=capped(GENERAL_EFFORT, settings.helper_effort_cap),
+            streaming=True,
+        )
     helpers: list[SubAgent] = [general]
     for worker in WORKERS:
         effort = capped(worker.effort, settings.helper_effort_cap)
