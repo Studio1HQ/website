@@ -21,6 +21,8 @@ export type JobOpening = {
   openings: number;
   order: number;
   postedDate: string;
+  /** Last day applications are taken (YYYY-MM-DD), when the brief sets `closesOn`. */
+  closesOn?: string;
   requisitionId: string;
 };
 
@@ -48,6 +50,7 @@ type JobFrontmatter = {
   openings?: number;
   order?: number;
   postedDate?: string | Date | number;
+  closesOn?: string | Date | number;
   requisitionId?: string | number;
   questions?: unknown;
   pay?: unknown;
@@ -87,6 +90,7 @@ function toJobOpening(
     postedDate:
       toFrontmatterString(raw.postedDate) ??
       new Date().toISOString().split("T")[0],
+    closesOn: toFrontmatterString(raw.closesOn)?.slice(0, 10),
     requisitionId:
       toFrontmatterString(raw.requisitionId) ??
       id.toUpperCase().replace(/-/g, "_"),
