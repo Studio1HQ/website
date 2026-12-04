@@ -3,12 +3,15 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowSquareOut,
-  CalendarBlank,
   CheckCircle,
   CircleNotch,
   Lightning,
   ListChecks,
+  PaperPlaneTilt,
+  Sparkle,
   Tray,
+  Trophy,
+  UserPlus,
 } from "@/components/internal/icons";
 import {
   Card,
@@ -42,16 +45,17 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * The GTM Overview's blocks: one line per item, like My day, each list
- * scrolling inside its own card. Company names, the agent's questions and
- * signal lines come from outside, so they are plain text, never HTML.
+ * The GTM Overview's blocks: this week as four small tiles, then cards as
+ * tall as what they hold (a long list scrolls inside its card). Company
+ * names, the agent's questions and signal lines come from outside, so they
+ * are plain text, never HTML.
  */
 
 function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** A card with a title and a list that scrolls inside it. */
+/** A card with a title and its list; a long list scrolls inside it. */
 function Block({
   title,
   icon,
@@ -66,31 +70,34 @@ function Block({
   className?: string;
 }) {
   return (
-    <Card
-      className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden", className)}
-    >
+    <Card className={cn("flex min-w-0 flex-col overflow-hidden", className)}>
       <CardTitle action={action}>
         {icon}
         {title}
       </CardTitle>
-      <div className="internal-scroll-fade min-h-0 flex-1 overflow-y-auto pb-3 max-lg:max-h-[22rem]">
+      <div className="internal-scroll-fade max-h-[24rem] overflow-y-auto pb-3">
         {children}
       </div>
     </Card>
   );
 }
 
-/** One line of a block: a link with a quiet detail after it. */
+/**
+ * One item of a block: a link with a quiet detail at the right edge, and
+ * what it is about on a second line when there is one.
+ */
 function Row({
   href,
   children,
   detail,
+  sub,
   mark = false,
   title,
 }: {
   href: string;
   children: ReactNode;
   detail?: ReactNode;
+  sub?: ReactNode;
   /** A small accent dot: needs a founder, or a strong signal. */
   mark?: boolean;
   title?: string;
@@ -100,24 +107,35 @@ function Row({
       <Link
         href={href}
         title={title}
-        className="group mx-2 flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-[7px] transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
+        className="group mx-2 flex min-w-0 items-start gap-2.5 rounded-lg px-3 py-2 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
       >
         <span
           aria-hidden
           className={cn(
-            "size-1.5 shrink-0 rounded-full",
+            "mt-[7px] size-1.5 shrink-0 rounded-full",
             mark ? "bg-[var(--i-accent)]" : "bg-[var(--i-line-strong)]",
           )}
         />
-        <span className="min-w-0 flex-1 truncate text-[13.5px]">
-          {children}
-          {detail ? (
-            <span className="text-[var(--i-muted)]"> · {detail}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-baseline gap-3">
+            <span className="min-w-0 flex-1 truncate text-[13.5px]">
+              {children}
+            </span>
+            {detail ? (
+              <span className="shrink-0 text-[12px] text-[var(--i-muted)]">
+                {detail}
+              </span>
+            ) : null}
+          </span>
+          {sub ? (
+            <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-[var(--i-ink-2)]">
+              {sub}
+            </span>
           ) : null}
         </span>
         <ArrowRight
           size={13}
-          className="shrink-0 text-[var(--i-faint)] transition-colors group-hover:text-[var(--i-ink)]"
+          className="mt-[3px] shrink-0 text-[var(--i-faint)] transition-colors group-hover:text-[var(--i-ink)]"
         />
       </Link>
     </li>
@@ -147,10 +165,6 @@ export function AgentLine({
   href: string;
 }) {
   if (!agent) return <Quiet>Agent status unavailable.</Quiet>;
-  const parts = [
-    agent.queued ? `${agent.queued} queued` : "nothing queued",
-    agent.failed ? `${agent.failed} failed in 7 days` : null,
-  ].filter(Boolean);
   return (
     <ul>
       <li>
@@ -172,15 +186,9 @@ export function AgentLine({
           )}
           <span className="min-w-0 flex-1 truncate">
             {agent.running ? "Agent is working" : "Agent is idle"}
-            <span
-              className={
-                agent.failed
-                  ? "text-rose-700 dark:text-rose-300"
-                  : "text-[var(--i-muted)]"
-              }
-            >
+            <span className="text-[var(--i-muted)]">
               {" "}
-              · {parts.join(" · ")}
+              · <AgentCounts agent={agent} />
             </span>
           </span>
           <ArrowRight
@@ -193,47 +201,137 @@ export function AgentLine({
   );
 }
 
+/**
+ * "1 failed in 7 days · 2 queued": the failures first (in red, and what
+ * stays when a narrow tile cuts the line), then the queue.
+ */
+function AgentCounts({ agent }: { agent: AgentNow }) {
+  return (
+    <>
+      {agent.failed ? (
+        <>
+          <span className="text-rose-700 dark:text-rose-300">
+            {agent.failed} failed in 7 days
+          </span>
+          {" · "}
+        </>
+      ) : null}
+      {agent.queued ? `${agent.queued} queued` : "nothing queued"}
+    </>
+  );
+}
+
 /* ------------------------------------------------------------ this week */
 
-export function ThisWeekBlock({
+/** One number of the week, kept to a glance, like the Overview's tiles. */
+function Tile({
+  href,
+  icon,
+  label,
+  value,
+  unit,
+  note,
+}: {
+  href: string;
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  unit?: string;
+  note?: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex min-w-0 flex-col rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] px-4 py-3 shadow-[var(--i-shadow-sm)] transition-colors hover:bg-[var(--i-hover)] dark:border-transparent dark:shadow-none"
+    >
+      <span className="flex items-center gap-1.5 text-[12.5px] text-[var(--i-muted)] [&>svg]:shrink-0">
+        {icon}
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <ArrowRight
+          size={13}
+          className="text-[var(--i-faint)] opacity-0 transition-opacity group-hover:opacity-100"
+        />
+      </span>
+      <span className="mt-2 flex min-w-0 items-baseline gap-1.5">
+        <span className="shrink-0 text-[22px] font-medium leading-none tracking-[-0.02em] tabular-nums">
+          {value}
+        </span>
+        {unit ? (
+          <span className="min-w-0 truncate text-[12.5px] text-[var(--i-muted)]">
+            {unit}
+          </span>
+        ) : null}
+      </span>
+      <span className="mt-1.5 truncate text-[12px] text-[var(--i-muted)]">
+        {note ?? "\u00a0"}
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * This week since Monday as four tiles: new leads, proposals out, won and
+ * lost, and the agent over the last 7 days.
+ */
+export function WeekTiles({
   week,
   agent,
 }: {
   week: GtmLoad<ThisWeek>;
   agent: AgentNow | null;
 }) {
-  return (
-    <Block title="This week" icon={<CalendarBlank size={15} />}>
-      {!week.ok ? (
+  if (!week.ok)
+    return (
+      <Card className="py-3">
         <Problem load={week} />
-      ) : (
-        <ul>
-          <Row
-            href="/inbound"
-            detail={
-              week.value.newLeads.call + week.value.newLeads.mail
-                ? `${week.value.newLeads.call} by call, ${week.value.newLeads.mail} by mail`
-                : undefined
-            }
-          >
-            {plural(
-              week.value.newLeads.call + week.value.newLeads.mail,
-              "new lead",
-            )}
-          </Row>
-          <Row href="/inbound">
-            {plural(week.value.proposals, "proposal")} out
-          </Row>
-          <Row href="/inbound?lost=1">
-            {week.value.won} won, {week.value.lost} lost
-          </Row>
-        </ul>
-      )}
-      <AgentLine agent={agent} href="/inbound" />
-      <p className="px-5 pt-1 text-[12px] text-[var(--i-faint)]">
-        Since Monday. The agent line covers the last 7 days.
-      </p>
-    </Block>
+      </Card>
+    );
+  const { newLeads, proposals, won, lost } = week.value;
+  const how = [
+    newLeads.mail ? `${newLeads.mail} by mail` : null,
+    newLeads.call ? `${newLeads.call} by call` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Tile
+        href="/inbound"
+        icon={<UserPlus size={14} />}
+        label="New leads"
+        value={newLeads.call + newLeads.mail}
+        unit="since Monday"
+        note={how || "None yet this week"}
+      />
+      <Tile
+        href="/inbound"
+        icon={<PaperPlaneTilt size={14} />}
+        label="Proposals out"
+        value={proposals}
+        unit="since Monday"
+      />
+      <Tile
+        href="/inbound?lost=1"
+        icon={<Trophy size={14} />}
+        label="Won"
+        value={won}
+        unit="since Monday"
+        note={`${lost} lost`}
+      />
+      <Tile
+        href="/inbound"
+        icon={
+          agent?.running ? (
+            <CircleNotch size={14} className="motion-safe:animate-spin" />
+          ) : (
+            <Sparkle size={14} />
+          )
+        }
+        label="Agent"
+        value={agent ? (agent.running ? "Working" : "Idle") : "—"}
+        note={agent ? <AgentCounts agent={agent} /> : "Status unavailable"}
+      />
+    </div>
   );
 }
 
@@ -302,9 +400,19 @@ export function WaitingBlock({
                   ? `waiting ${plural(lead.days, "day")}`
                   : "since today"
               }
+              sub={
+                <>
+                  {lead.first}
+                  {lead.more ? (
+                    <span className="text-[var(--i-muted)]">
+                      {" "}
+                      · and {lead.more} more
+                    </span>
+                  ) : null}
+                </>
+              }
             >
-              <span className="font-medium">{lead.name}</span>: {lead.first}
-              {lead.more ? `, and ${lead.more} more` : ""}
+              <span className="font-medium">{lead.name}</span>
             </Row>
           ))}
           {followUps.map((lead) => (
@@ -312,11 +420,13 @@ export function WaitingBlock({
               key={`follow-${lead.id}`}
               href={`/inbound/${lead.id}`}
               detail={formatDay(lead.day, today)}
+              sub={`Follow-up due ${
+                lead.day <= today
+                  ? "now"
+                  : relativeDay(lead.day, today).toLowerCase()
+              }`}
             >
-              <span className="font-medium">{lead.name}</span>: follow-up due{" "}
-              {lead.day <= today
-                ? "now"
-                : relativeDay(lead.day, today).toLowerCase()}
+              <span className="font-medium">{lead.name}</span>
             </Row>
           ))}
         </ul>
@@ -456,6 +566,16 @@ function postLine(post: LastPost | null): string {
   }
 }
 
+/** A review line as the name, then the rest of it ("At Lead: nothing planned…"). */
+function reviewParts(item: ReviewItem): { name: string; rest: string } {
+  const { name, line } = item;
+  if (name && line.startsWith(name)) {
+    const rest = line.slice(name.length).replace(/^[,:]\s*/, "");
+    if (rest) return { name, rest: rest[0].toUpperCase() + rest.slice(1) };
+  }
+  return { name: line, rest: "" };
+}
+
 function ReviewSection({
   title,
   items,
@@ -472,45 +592,59 @@ function ReviewSection({
   href?: string;
 }) {
   return (
-    <div className="flex min-h-0 min-w-0 flex-col">
-      <h3 className="flex items-center justify-between gap-2 px-3 text-[12.5px] text-[var(--i-muted)]">
-        {title}
+    <div className="flex min-w-0 flex-col">
+      <h3 className="flex items-center gap-2 px-3 text-[12.5px] text-[var(--i-muted)]">
+        <span className="min-w-0 truncate">{title}</span>
         {count ? (
-          <span className="tabular-nums text-[var(--i-faint)]">{count}</span>
+          <span className="rounded-full bg-black/[0.05] px-1.5 text-[11.5px] tabular-nums text-[var(--i-ink-2)] dark:bg-white/[0.08]">
+            {count}
+          </span>
         ) : null}
       </h3>
-      <ul className="mt-1 max-h-[12rem] min-h-0 overflow-y-auto lg:max-h-[6.75rem]">
+      <ul className="mt-1.5 max-h-[13rem] overflow-y-auto">
         {items?.length ? (
-          items.map((item) => (
-            <li key={item.id}>
-              <Link
-                href={`/inbound/${item.id}`}
-                title={item.line}
-                className="block truncate rounded-md px-3 py-1 text-[13px] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
-              >
-                {item.line}
-              </Link>
-            </li>
-          ))
+          items.map((item) => {
+            const { name, rest } = reviewParts(item);
+            return (
+              <li key={item.id}>
+                <Link
+                  href={`/inbound/${item.id}`}
+                  title={item.line}
+                  className="block rounded-md px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
+                >
+                  <span className="block truncate text-[13px] font-medium">
+                    {name}
+                  </span>
+                  {rest ? (
+                    <span className="line-clamp-2 block text-[12.5px] leading-snug text-[var(--i-muted)]">
+                      {rest}
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            );
+          })
         ) : lines?.length ? (
           lines.map((line, index) =>
             href ? (
               <li key={index}>
                 <Link
                   href={href}
-                  className="block truncate rounded-md px-3 py-1 text-[13px] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
+                  className="block truncate rounded-md px-3 py-1.5 text-[13px] font-medium hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
                 >
                   {line}
                 </Link>
               </li>
             ) : (
-              <li key={index} className="truncate px-3 py-1 text-[13px]">
+              <li key={index} className="truncate px-3 py-1.5 text-[13px]">
                 {line}
               </li>
             ),
           )
         ) : (
-          <li className="px-3 py-1 text-[13px] text-[var(--i-faint)]">None</li>
+          <li className="px-3 py-1.5 text-[13px] text-[var(--i-faint)]">
+            None
+          </li>
         )}
       </ul>
     </div>
@@ -533,10 +667,10 @@ export function ReviewCard({
   className?: string;
 }) {
   return (
-    <Card className={cn("flex min-h-0 flex-col", className)}>
+    <Card className={cn("flex min-w-0 flex-col", className)}>
       <CardTitle
         action={
-          <span className="truncate text-[12.5px] text-[var(--i-muted)]">
+          <span className="hidden truncate text-[12.5px] text-[var(--i-muted)] sm:block">
             {postLine(lastPost)}
           </span>
         }
@@ -551,7 +685,7 @@ export function ReviewCard({
       ) : (
         <div
           className={cn(
-            "grid gap-x-4 gap-y-4 px-2 pb-4 sm:grid-cols-2",
+            "grid gap-x-4 gap-y-5 px-2 pb-4 sm:grid-cols-2",
             founder ? "xl:grid-cols-4" : "xl:grid-cols-3",
           )}
         >

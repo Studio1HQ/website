@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import {
   ReviewCard,
   SignalsBlock,
-  ThisWeekBlock,
   WaitingBlock,
+  WeekTiles,
 } from "@/components/internal/gtm/overview-blocks";
 import { PageHeader } from "@/components/internal/ui";
 import { loadGtmOverview, requireGtm } from "@/lib/internal/gtm/overview";
@@ -13,12 +13,11 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = { title: "GTM" };
 
 /**
- * GTM at a glance, on one screen from lg: this week, what waits on you and
- * fresh signals side by side, one line per item, and the pipeline review
- * under them. People with Inbound see the lead blocks, people with
- * Outreach the signals, the founders both and what waits for their
- * approval. Short windows get a floor and the page scrolls instead; on a
- * phone the cards stack.
+ * GTM at a glance: this week as four tiles, then what waits on you beside
+ * fresh signals, then the pipeline review. Each card is as tall as what it
+ * holds, so a quiet week is a short page. People with Inbound see the lead
+ * blocks, people with Outreach the signals, the founders both and what
+ * waits for their approval. On a phone the cards stack.
  */
 export default async function GtmOverviewPage() {
   const staff = await requireGtm();
@@ -26,10 +25,7 @@ export default async function GtmOverviewPage() {
   const data = await loadGtmOverview(staff);
   const { leads, signals } = data;
 
-  const blocks = [
-    leads ? (
-      <ThisWeekBlock key="week" week={leads.week} agent={leads.agent} />
-    ) : null,
+  const cards = [
     leads ? (
       <WaitingBlock
         key="waiting"
@@ -62,25 +58,24 @@ export default async function GtmOverviewPage() {
               : "Prospects at a glance: fresh signals from the companies you watch."
         }
       />
-      <div className="flex min-w-0 flex-col gap-4 lg:h-[clamp(30rem,calc(100dvh-11.5rem),54rem)]">
-        <div
-          className={cn(
-            "grid min-h-0 gap-4 lg:flex-1 lg:grid-rows-[minmax(0,1fr)]",
-            blocks.length === 3
-              ? "md:grid-cols-2 lg:grid-cols-3"
-              : blocks.length === 2
-                ? "md:grid-cols-2"
-                : null,
-          )}
-        >
-          {blocks}
-        </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        {leads ? <WeekTiles week={leads.week} agent={leads.agent} /> : null}
+        {cards.length ? (
+          <div
+            className={cn(
+              "grid gap-4",
+              cards.length === 2 &&
+                "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]",
+            )}
+          >
+            {cards}
+          </div>
+        ) : null}
         {leads ? (
           <ReviewCard
             review={leads.review}
             founder={founder}
             lastPost={leads.lastPost}
-            className="shrink-0"
           />
         ) : null}
       </div>
