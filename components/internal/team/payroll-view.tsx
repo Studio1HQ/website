@@ -19,6 +19,7 @@ import {
   emailSlip as emailSlipAction,
   removeSlip as removeSlipAction,
   saveSlip as saveSlipAction,
+  shareSlip as shareSlipAction,
 } from "@/app/internal/(dashboard)/money/payroll/actions";
 import { formatTotals, summarizeClaims } from "@/lib/internal/team/claims-summary";
 import type { PayrollRow } from "@/lib/internal/team/payroll";
@@ -67,12 +68,14 @@ import {
   relativeDate,
 } from "@/components/internal/ui";
 import { guarded } from "@/components/internal/guarded";
+import { PayslipRangeDownload } from "@/components/internal/team/payslip-download";
 
 // A save that never reached the server answers { ok: false } here, so the open form stays (guarded).
 const decideClaim = guarded(decideClaimAction);
 const emailSlip = guarded(emailSlipAction);
 const saveSlip = guarded(saveSlipAction);
 const removeSlip = guarded(removeSlipAction);
+const shareSlip = guarded(shareSlipAction);
 
 const TONES = {
   emerald: "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/25",
@@ -203,6 +206,34 @@ export function PayrollView({
     else toast("error", "message" in result ? result.message : "Couldn't send it.");
   };
 
+  /** Puts one payslip on the person's My day without emailing it. */
+  const shareOne = async (row: PayrollRow) => {
+    confirm.reset();
+    setResending(row.person.email);
+    const result = await shareSlip(row.person.email, month);
+    setResending(null);
+    if (result.ok && result.status === "sent") toast("success", `${displayName(row.person)} can open and download it on My day.`);
+    else toast("error", "message" in result ? result.message : "Couldn't share it.");
+  };
+
+  /** Shares every payslip ready to go, without emails (past months, say). */
+  const shareAll = async () => {
+    confirm.reset();
+    const list = toSend.map((row) => row.person.email);
+    let ok = 0;
+    const failed: string[] = [];
+    setProgress({ done: 0, total: list.length });
+    for (const [index, email] of list.entries()) {
+      const result = await shareSlip(email, month);
+      if (result.ok && result.status === "sent") ok += 1;
+      else if (!result.ok) failed.push(`${email}: ${result.message}`);
+      setProgress({ done: index + 1, total: list.length });
+    }
+    setProgress(null);
+    if (failed.length === 0) toast("success", `Shared ${ok} ${ok === 1 ? "payslip" : "payslips"} on My day.`);
+    else toast("error", `Shared ${ok}; ${failed.length} failed. ${failed[0]}`);
+  };
+
   const resend = async (row: PayrollRow) => {
     confirm.reset();
     setResending(row.person.email);
@@ -278,11 +309,24 @@ export function PayrollView({
                 <span className="text-[12.5px] text-[var(--i-muted)]">
                   Emailing {progress.done + 1 > progress.total ? progress.total : progress.done + 1} of {progress.total}…
                 </span>
+              ) : confirm.armed === "share-all" ? (
+                <button type="button" onClick={shareAll} className={buttonClass("primary", "sm")}>
+                  Click again to share {toSend.length}
+                </button>
               ) : confirm.armed === "all" ? (
                 <button type="button" onClick={sendAll} className={buttonClass("primary", "sm")}>
                   <PaperPlaneTilt size={13} /> Click again to email {toSend.length}
                 </button>
               ) : (
+                <span className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => confirm.arm("share-all")}
+                  title="On each person's My day to open and download; no emails"
+                  className={buttonClass("secondary", "sm")}
+                >
+                  Share {toSend.length} without email
+                </button>
                 <button
                   type="button"
                   onClick={() => confirm.arm("all")}
@@ -292,6 +336,7 @@ export function PayrollView({
                 >
                   <PaperPlaneTilt size={13} /> Done — email {toSend.length} {toSend.length === 1 ? "payslip" : "payslips"}
                 </button>
+                </span>
               )
             ) : rows.length && sent ? (
               <span className="inline-flex items-center gap-1 text-[12.5px] text-emerald-700 dark:text-emerald-300">
@@ -409,6 +454,28 @@ export function PayrollView({
                               </button>
                             )
                           ) : null}
+                          {row.slip?.status !== "sent" && !row.noSalary && !row.check && row.figures.net > 0 ? (
+                            confirm.armed === `share:${row.person.email}` ? (
+                              <button
+                                type="button"
+                                onClick={() => shareOne(row)}
+                                disabled={resending !== null || progress !== null}
+                                className={buttonClass("primary", "sm")}
+                              >
+                                Confirm
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => confirm.arm(`share:${row.person.email}`)}
+                                disabled={resending !== null || progress !== null}
+                                title={`Put it on ${name}'s My day to open and download, without emailing it`}
+                                className={buttonClass("ghost", "sm")}
+                              >
+                                Share
+                              </button>
+                            )
+                          ) : null}
                           {row.slip?.status !== "sent" && !row.noSalary && !row.check && row.figures.net > 0 && mailer ? (
                             confirm.armed === `send:${row.person.email}` ? (
                               <button
@@ -452,6 +519,15 @@ export function PayrollView({
             </table>
           </div>
         )}
+      </Card>
+
+      <Card className="mb-5">
+        <CardTitle
+          action={<PayslipRangeDownload months={monthChoices} email="all" />}
+        >
+          Download payslips
+          <span className="ml-2 font-normal text-[var(--i-muted)]">Everyone&apos;s saved payslips for a range of months, as one PDF</span>
+        </CardTitle>
       </Card>
 
       <ClaimsCard month={month} waiting={waiting} claims={claims} rows={rows} people={people} />

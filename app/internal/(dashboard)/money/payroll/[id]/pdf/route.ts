@@ -60,7 +60,8 @@ export async function GET(request: NextRequest, { params }: Props) {
   return new NextResponse(new Uint8Array(bytes), {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `inline; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      // ?download=1 saves it instead of opening it in the browser.
+      "content-disposition": `${request.nextUrl.searchParams.get("download") ? "attachment" : "inline"}; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },

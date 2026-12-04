@@ -62,6 +62,20 @@ export async function removeSlip(email: unknown, month: unknown): Promise<TeamRe
   return result;
 }
 
+/**
+ * Makes a payslip visible on the person's My day, to open or download,
+ * without emailing it. Marked the same as an emailed one.
+ */
+export async function shareSlip(email: unknown, month: unknown): Promise<SendResult> {
+  const admin = await requireOwner();
+  const target = emailAddress(email);
+  if (!target || !isMonthKey(month)) return { ok: false, message: "That payslip isn't valid." };
+  if (!monthIsOpen(month)) return { ok: false, message: NOT_YET };
+  const result = await sendPayslip(target, month, admin.email, { email: false });
+  revalidatePath("/internal", "layout");
+  return result;
+}
+
 /** Emails one payslip; the page calls this once per person so it can show progress. */
 export async function emailSlip(email: unknown, month: unknown, resend: unknown): Promise<SendResult> {
   const admin = await requireOwner();
