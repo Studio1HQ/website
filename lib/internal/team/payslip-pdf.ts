@@ -249,62 +249,43 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
 
   top += 20;
 
-  /* Employee summary, and the net pay card beside it. */
+  /* Employee summary: two matching columns of label and value. Net pay is
+     the total at the foot of the slip, so it isn't repeated up here. */
   top += 26;
   c.text("EMPLOYEE SUMMARY", MARGIN, top, { size: 7.5, font: "medium", color: MUTED });
   const lastDay = daysInMonth(slip.month);
-  const rows: [string, string][] = [
-    ["Employee name", person],
-    ["Employee ID", slip.employee_code || "—"],
-    ["Designation", slip.designation || "—"],
-    ["Date of joining", shortDate(slip.joined_on)],
-    ["Pay period", `1–${lastDay} ${monthLabel(slip.month, true)}`],
-    ...(slip.payDate ? ([["Pay date", shortDate(slip.payDate)]] as [string, string][]) : []),
+  const columns: [string, string][][] = [
+    [
+      ["Employee name", person],
+      ["Employee ID", slip.employee_code || "—"],
+      ["Designation", slip.designation || "—"],
+      ["Date of joining", shortDate(slip.joined_on)],
+    ],
+    [
+      ["Pay period", `1–${lastDay} ${monthLabel(slip.month, true)}`],
+      ["Pay date", slip.payDate ? shortDate(slip.payDate) : "—"],
+      ["Paid days", days(slip.paid_days)],
+      ["LOP days", days(slip.lop_days)],
+    ],
   ];
-  const summaryTop = top + 20;
-  const labelWidth = 96;
-  const cardWidth = 196;
-  const summaryWidth = CONTENT - cardWidth - 24;
-  rows.forEach(([label, value], index) => {
-    const rowTop = summaryTop + index * 19;
-    c.text(label, MARGIN, rowTop, { size: 9.5, color: MUTED });
-    c.text(":", MARGIN + labelWidth, rowTop, { size: 9.5, color: FAINT });
-    c.text(value, MARGIN + labelWidth + 10, rowTop, {
-      size: 9.5,
-      font: "medium",
-      maxWidth: summaryWidth - labelWidth - 10,
+  const summaryTop = top + 22;
+  const half = CONTENT / 2;
+  const labelWidth = 92;
+  columns.forEach((rows, column) => {
+    const left = MARGIN + column * half + (column ? 24 : 0);
+    rows.forEach(([label, value], index) => {
+      const rowTop = summaryTop + index * 19;
+      c.text(label, left, rowTop, { size: 9.5, color: MUTED });
+      c.text(":", left + labelWidth, rowTop, { size: 9.5, color: FAINT });
+      c.text(value, left + labelWidth + 10, rowTop, {
+        size: 9.5,
+        font: "medium",
+        maxWidth: half - 24 - labelWidth - 10,
+      });
     });
   });
 
-  // The net pay, boxed like the tables below: a header band, the amount,
-  // then paid and loss-of-pay days as ruled rows.
-  const cardLeft = right - cardWidth;
-  const cardTop = top - 12;
-  const bandHeight = 26;
-  const amountHeight = 48;
-  const dayRow = 26;
-  const cardHeight = bandHeight + amountHeight + dayRow * 2;
-  c.box(cardLeft, cardTop, cardWidth, bandHeight, { fill: SUNKEN });
-  c.text("NET PAY", cardLeft + 14, cardTop + 16.5, { size: 7.5, font: "medium", color: MUTED });
-  c.line(cardLeft, cardTop + bandHeight, right, cardTop + bandHeight);
-  c.text(rupees(slip.net), right - 14, cardTop + bandHeight + 32, {
-    size: 19,
-    font: "medium",
-    align: "right",
-    maxWidth: cardWidth - 28,
-  });
-  [
-    ["Paid days", days(slip.paid_days)],
-    ["LOP days", days(slip.lop_days)],
-  ].forEach(([name, value], index) => {
-    const rowTop = cardTop + bandHeight + amountHeight + index * dayRow;
-    c.line(cardLeft, rowTop, right, rowTop);
-    c.text(name, cardLeft + 14, rowTop + 17, { size: 9.5, color: MUTED });
-    c.text(value, right - 14, rowTop + 17, { size: 9.5, font: "medium", align: "right" });
-  });
-  c.box(cardLeft, cardTop, cardWidth, cardHeight, { border: LINE });
-
-  top = Math.max(summaryTop + (rows.length - 1) * 19, cardTop + cardHeight) + 28;
+  top = summaryTop + 3 * 19 + 30;
 
   /* Earnings and deductions, side by side. One-off reimbursements are listed
      with the claims below, not as salary. */
@@ -319,7 +300,6 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   if (unnamed > 0.005) repaid.push({ note: "Approved expense claims", amount: unnamed });
   const shownRepaid = repaid.slice(0, 6);
   const repaidHeight = repaidTotal > 0 ? 30 + shownRepaid.length * 15 + 12 : 0;
-  const half = CONTENT / 2;
   const headHeight = 26;
   const count = Math.max(earnings.length, slip.deductions.length, 1);
   // Long slips get tighter rows so everything stays above the footer rule:
