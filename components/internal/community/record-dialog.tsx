@@ -13,12 +13,18 @@ import { useRouter } from "next/navigation";
 import { DateField, SuggestInput } from "@/components/internal/pickers";
 import { TimeField } from "@/components/internal/team/time-field";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Trash, X } from "@/components/internal/icons";
+import { FilePdf, Trash, X } from "@/components/internal/icons";
 import {
   removeRecord as removeRecordAction,
   saveRecord as saveRecordAction,
+  startBill as startBillAction,
 } from "@/app/internal/(dashboard)/community/actions";
+import { shrinkImage } from "@/components/internal/team/kit";
 import {
+  BILL_MAX_BYTES,
+  BILL_MAX_LABEL,
+  BILL_TYPES,
+  type BillExtension,
   CHANNELS,
   CURRENCIES,
   DELETE_NOTES,
@@ -41,6 +47,39 @@ import { Select } from "@/components/internal/select";
 
 const removeRecord = guarded(removeRecordAction);
 const saveRecord = guarded(saveRecordAction);
+const startBill = guarded(startBillAction);
+
+/** A bill's extension from its type or name; null when it's no PDF or image we take. */
+function billExtension(file: Blob, name: string): BillExtension | null {
+  const byType = (Object.keys(BILL_TYPES) as BillExtension[]).find((ext) => BILL_TYPES[ext] === file.type);
+  if (byType) return byType;
+  // Some phones and mail apps hand over a file with no type at all.
+  const match = /\.(pdf|png|jpe?g|webp)$/i.exec(name)?.[1]?.toLowerCase();
+  return match === "jpeg" ? "jpg" : ((match as BillExtension | undefined) ?? null);
+}
+
+/**
+ * Puts a bill in storage with a one-off link (bills.ts on the server) and
+ * says how the save should refer to it. Photos are shrunk first.
+ */
+async function uploadBill(
+  file: File,
+): Promise<{ ok: true; upload: { id: string; ext: BillExtension; name: string } } | { ok: false; message: string }> {
+  const pdf = billExtension(file, file.name) === "pdf";
+  const body = pdf ? file : await shrinkImage(file, 2000);
+  const ext = billExtension(body, pdf ? file.name : body === file ? file.name : "bill.jpg");
+  if (!ext) return { ok: false, message: "Add a PDF or a photo (PNG, JPEG or WebP) of the bill." };
+  if (body.size > BILL_MAX_BYTES) return { ok: false, message: `The bill is too big. Keep it under ${BILL_MAX_LABEL}.` };
+  const start = await startBill(ext);
+  if (!start.ok) return start;
+  try {
+    const sent = await fetch(start.url, { method: "PUT", headers: { "content-type": BILL_TYPES[ext] }, body });
+    if (!sent.ok) return { ok: false, message: "The bill didn't upload. Try again." };
+  } catch {
+    return { ok: false, message: "The bill didn't upload. Check your connection and try again." };
+  }
+  return { ok: true, upload: { id: start.id, ext, name: file.name } };
+}
 
 /**
  * The add and edit form for any community record, built from its field
@@ -204,6 +243,9 @@ function RecordForm({
   const [values, setValues] = useState<Values>(start);
   // Fields set by hand, which stop following another field (FieldDef.follows).
   const setByHand = useRef(new Set<string>());
+  // A file picked for a "file" field (a cost's bill), uploaded on save.
+  const [picked, setPicked] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(
     () => () => {
@@ -231,6 +273,12 @@ function RecordForm({
     if (readOnly) return;
     const payload: Record<string, unknown> = {};
     for (const field of fields) {
+      if (field.type === "file") {
+        // Never sent as a path: "" clears a saved file, a new one goes up
+        // first and is sent as bill_upload.
+        if (start[field.key] && !values[field.key]) payload[field.key] = "";
+        continue;
+      }
       if (hidden.includes(field.key)) {
         // Fixed by the page: only sent when adding.
         if (!record && defaults && field.key in defaults)
@@ -246,6 +294,16 @@ function RecordForm({
     }
     setError(null);
     startSaving(async () => {
+      if (picked) {
+        setUploading(true);
+        const sent = await uploadBill(picked);
+        setUploading(false);
+        if (!sent.ok) {
+          setError(sent.message);
+          return;
+        }
+        payload.bill_upload = sent.upload;
+      }
       const result = await saveRecord(entity, record?.id ?? null, payload);
       if (!result.ok) {
         setError(result.message);
@@ -430,6 +488,68 @@ function RecordForm({
                   );
                 case "time":
                   return wrap(<TimeField id={id} value={text} onChange={(next) => set(field.key, next)} />);
+                case "file": {
+                  const link =
+                    typeof record?.receipt_url === "string" && record.receipt_url
+                      ? record.receipt_url
+                      : null;
+                  return wrap(
+                    <div className="grid gap-2">
+                      {text && record && !picked ? (
+                        <div className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--i-line)] px-3 py-2 text-[13px]">
+                          <FilePdf size={15} className="shrink-0 text-[var(--i-muted)]" />
+                          <a
+                            href={`/community/budget/bill/${record.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-w-0 flex-1 truncate font-medium hover:underline"
+                          >
+                            {typeof record.receipt_name === "string" && record.receipt_name
+                              ? record.receipt_name
+                              : "Open the bill"}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => set(field.key, "")}
+                            className={buttonClass("ghost", "sm")}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : null}
+                      {!text && link && !picked ? (
+                        <p className="text-[12.5px] text-[var(--i-muted)]">
+                          Saved as a link:{" "}
+                          <a href={link} target="_blank" rel="noopener noreferrer" className="underline">
+                            open it
+                          </a>
+                          . Add the file to keep it here.
+                        </p>
+                      ) : null}
+                      {picked ? (
+                        <div className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--i-line)] px-3 py-2 text-[13px]">
+                          <FilePdf size={15} className="shrink-0 text-[var(--i-muted)]" />
+                          <span className="min-w-0 flex-1 truncate">{picked.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => setPicked(null)}
+                            className={buttonClass("ghost", "sm")}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <input
+                          id={id}
+                          type="file"
+                          accept="application/pdf,.pdf,image/png,image/jpeg,image/webp"
+                          onChange={(event) => setPicked(event.target.files?.[0] ?? null)}
+                          className="block w-full text-[12.5px] text-[var(--i-muted)] file:mr-3 file:h-8 file:rounded-lg file:border file:border-[var(--i-line)] file:bg-[var(--i-panel)] file:px-3 file:text-[12.5px] file:font-medium file:text-[var(--i-ink)] hover:file:bg-[var(--i-hover)]"
+                        />
+                      )}
+                    </div>,
+                  );
+                }
                 case "owner":
                 case "channel":
                 case "text": {
@@ -547,7 +667,7 @@ function RecordForm({
               disabled={saving}
               className={buttonClass("accent")}
             >
-              {saving ? "Saving…" : record ? "Save" : `Add ${def.noun}`}
+              {uploading ? "Uploading the bill…" : saving ? "Saving…" : record ? "Save" : `Add ${def.noun}`}
             </button>
           )}
         </div>
