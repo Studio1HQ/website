@@ -1,4 +1,4 @@
-import { selectRows, updateRows, upsertRows } from "@/lib/supabase-server";
+import { deleteRows, selectRows, updateRows, upsertRows } from "@/lib/supabase-server";
 import { logEmails, recordAccepted } from "@/lib/email-delivery";
 import { isMailerConfigured, sendMail } from "@/lib/mailer";
 import { listDays } from "@/lib/internal/team/attendance";
@@ -7,6 +7,7 @@ import { getPersonPay, listPeoplePay, savePayDefaults } from "@/lib/internal/tea
 import {
   draftFigures,
   isLopLine,
+  isReimbursementLine,
   joinedPartWay,
   paidDays,
   round2,
@@ -371,7 +372,8 @@ export async function savePayslip(email: string, month: string, edit: PayslipEdi
   if (edit.saveDefaults) {
     const defaults = await savePayDefaults(
       email,
-      { earnings, deductions: deductions.filter((line) => !isLopLine(line)) },
+      // Salary only: loss of pay and one-off reimbursements change every month.
+      { earnings: earnings.filter((line) => !isReimbursementLine(line)), deductions: deductions.filter((line) => !isLopLine(line)) },
       by,
     );
     if (!defaults.ok) return { ok: false, message: `Saved the payslip, but not the salary lines: ${defaults.message}` };
@@ -449,7 +451,7 @@ export async function sendPayslip(email: string, month: string, by: string, opti
 
   let pdf: Uint8Array;
   try {
-    pdf = await payslipPdf({ ...slip, payDate: sentAt });
+    pdf = await payslipPdf({ ...slip, payDate: sentAt, claims: pdfClaims(row.claims) });
   } catch (error) {
     console.error(`[payroll] making the PDF for ${email} failed`, error);
     if (!resending) await releaseHold(slip.id);
@@ -537,4 +539,71 @@ export async function draftPayslip(email: string, month: string): Promise<Paysli
     sent_by: row.slip?.sent_by ?? null,
     updated_at: row.slip?.updated_at ?? "",
   };
+}
+
+/** The claims a payslip PDF lists under Reimbursements: what each was for. */
+export function pdfClaims(claims: readonly Reimbursement[]) {
+  return claims
+    .filter((claim) => (claim.status === "approved" || claim.status === "paid") && claim.currency === "INR")
+    .map((claim) => ({ note: claim.description || "Expense claim", amount: claim.amount ?? 0 }));
+}
+
+/** A slip's month claims, for its PDF; empty when they can't be read. */
+export async function claimsForPdf(email: string, month: string) {
+  const claims = await listReimbursements({ email, status: ["approved", "paid"], month });
+  return claims.ok ? pdfClaims(claims.items) : [];
+}
+
+/**
+ * The payslip as the editor shows it right now, before it's saved, for the
+ * admin's PDF preview: the typed lines and loss-of-pay days over the draft.
+ */
+export async function previewPayslip(
+  email: string,
+  month: string,
+  edit: { earnings: PayLine[]; deductions: PayLine[]; lopDays: number },
+): Promise<Payslip | null> {
+  const draft = await draftPayslip(email, month);
+  if (!draft) return null;
+  const lopDays = Math.min(Math.max(0, Math.round(edit.lopDays * 2) / 2), daysInMonth(month));
+  const earnings = cleanLines(edit.earnings);
+  const deductions = cleanLines(edit.deductions);
+  return {
+    ...draft,
+    earnings,
+    deductions,
+    lop_days: lopDays,
+    paid_days: Math.max(0, daysInMonth(month) - lopDays),
+    net: payslipNet({ earnings, deductions, reimbursement: draft.reimbursement }),
+  };
+}
+
+/**
+ * Deletes a payslip made by mistake. Claims it had paid go back to approved
+ * for that month, so they're paid by whichever payslip is made next.
+ */
+export async function deletePayslip(email: string, month: string, by: string): Promise<TeamResult> {
+  const slip = await getSlipFor(email, month);
+  if (!slip) return { ok: false, message: "There's no saved payslip to delete." };
+  const removed = await deleteRows(TABLE, new URLSearchParams({ id: `eq.${slip.id}` }));
+  if (!removed.ok) {
+    console.error(`[payroll] deleting ${slip.id} failed: ${removed.message}`);
+    return { ok: false, message: "Couldn't delete it. Try again in a minute." };
+  }
+  if (slip.status === "sent") {
+    const reopened = await updateRows(
+      "team_reimbursements",
+      new URLSearchParams({ email: `eq.${email}`, month: `eq.${monthStart(month)}`, status: "eq.paid" }),
+      { status: "approved" },
+    );
+    if (!reopened.ok) console.error(`[payroll] reopening claims for ${email} ${month} failed: ${reopened.message}`);
+  }
+  await audit({
+    actor: by,
+    area: "payroll",
+    action: "payslip-deleted",
+    subject: `${email} ${month}`,
+    detail: { net: slip.net, status: slip.status, reimbursement: slip.reimbursement },
+  });
+  return { ok: true };
 }

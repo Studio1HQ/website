@@ -5,9 +5,11 @@ import { after } from "next/server";
 import { notify } from "@/lib/internal/notifications/data";
 import { requireOwner, staffName } from "@/lib/internal/session";
 import { emailAddress } from "@/lib/internal/token";
-import { getSlipFor, monthIsOpen, savePayslip, sendPayslip, type SendResult } from "@/lib/internal/team/payroll";
+import { deletePayslip, getSlipFor, monthIsOpen, savePayslip, sendPayslip, type SendResult } from "@/lib/internal/team/payroll";
 import { cleanDecisionNote, decideReimbursement, getReimbursement } from "@/lib/internal/team/reimbursements";
-import { cleanLines, isMonthKey, isUuid, monthLabel, type TeamResult } from "@/lib/internal/team/shared";
+import { getPersonPay, savePayDefaults } from "@/lib/internal/team/people";
+import { isLopLine, isReimbursementLine } from "@/lib/internal/team/payroll-math";
+import { cleanLines, isMonthKey, isUuid, monthLabel, type PayLine, type TeamResult } from "@/lib/internal/team/shared";
 
 /*
  * Payroll actions, founders only. Server actions are public endpoints, so each
@@ -44,6 +46,19 @@ export async function saveSlip(input: {
     admin.email,
   );
   if (result.ok) revalidatePath("/internal/money/payroll");
+  return result;
+}
+
+/**
+ * Deletes a payslip saved or sent by mistake. The page's numbers fall back to
+ * a fresh draft from their salary lines; claims it paid can be paid again.
+ */
+export async function removeSlip(email: unknown, month: unknown): Promise<TeamResult> {
+  const admin = await requireOwner();
+  const target = emailAddress(email);
+  if (!target || !isMonthKey(month)) return { ok: false, message: "That payslip isn't valid." };
+  const result = await deletePayslip(target, month, admin.email);
+  if (result.ok) revalidatePath("/internal", "layout");
   return result;
 }
 
@@ -107,5 +122,37 @@ export async function decideClaim(
     );
     revalidatePath("/internal", "layout");
   }
+  return result;
+}
+
+/**
+ * Someone's monthly salary lines, for their People profile. Founders only,
+ * and read on demand, so salaries never ride along with the People page.
+ */
+export async function loadSalary(
+  email: unknown,
+): Promise<{ ok: true; earnings: PayLine[]; deductions: PayLine[] } | { ok: false; message: string }> {
+  await requireOwner();
+  const target = emailAddress(email);
+  const person = target ? await getPersonPay(target) : null;
+  if (!person) return { ok: false, message: "That person isn't on the team list." };
+  return { ok: true, earnings: person.earnings, deductions: person.deductions };
+}
+
+/**
+ * Sets someone's salary lines: every new payslip starts from them. Salary
+ * only: loss of pay and reimbursements are worked out on each payslip.
+ */
+export async function saveSalary(email: unknown, earnings: unknown, deductions: unknown): Promise<TeamResult> {
+  const admin = await requireOwner();
+  const target = emailAddress(email);
+  if (!target) return { ok: false, message: "That person isn't valid." };
+  const lines = {
+    earnings: cleanLines(earnings).filter((line) => !isReimbursementLine(line)),
+    deductions: cleanLines(deductions).filter((line) => !isLopLine(line)),
+  };
+  if (lines.earnings.length === 0) return { ok: false, message: "Add at least one earning, like Basic." };
+  const result = await savePayDefaults(target, lines, admin.email);
+  if (result.ok) revalidatePath("/internal/money/payroll");
   return result;
 }
