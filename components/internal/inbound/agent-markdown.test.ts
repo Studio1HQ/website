@@ -21,6 +21,14 @@ describe("the agent's Markdown on the research page", () => {
     expect(out).not.toContain("(firecrawl.dev)");
   });
 
+  it("shows the real address when the words only mention it", async () => {
+    const out = await html(
+      "[exa.ai/blog?ref=evil.example](https://evil.example/x) and [Exa docs](https://exa.ai/docs)",
+    );
+    expect(out).toContain("(evil.example)");
+    expect(out).toContain("(exa.ai)");
+  });
+
   it("drops raw HTML, never links a script address and never fetches a picture", async () => {
     const out = await html(
       'Hi <script>alert(1)</script> <img src=x onerror="alert(1)">\n\n[click](javascript:alert(1))\n\n![chart](https://evil.example/x.png)\n\n{1+1} and <Thing />',

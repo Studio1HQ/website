@@ -16,9 +16,10 @@ function Link({ href, children }: ComponentPropsWithoutRef<"a">) {
   const url = safeUrl(href);
   if (!url) return <span>{children}</span>;
   const host = url.hostname.replace(/^www\./, "");
-  const text = typeof children === "string" ? children : null;
-  // The address is shown when the words don't already say it.
-  const showHost = !text || !text.includes(host);
+  // The address is shown unless the words are that same address: words that merely contain it
+  // ("exa.ai/blog?ref=evil.io" linking to evil.io) would hide where the link really goes.
+  const said = safeUrl(typeof children === "string" ? children : undefined);
+  const showHost = said?.hostname.replace(/^www\./, "") !== host;
   return (
     <a
       href={url.toString()}
