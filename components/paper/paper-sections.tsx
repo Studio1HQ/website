@@ -63,6 +63,7 @@ import {
 } from "motion/react";
 import AsciiHands from "@/components/home/ascii-hands";
 import { CountryFlag } from "./country-flag";
+import { reveal, useReveal } from "./use-reveal";
 import { preloadLocators } from "./country-locator";
 import {
   Cursor,
@@ -125,7 +126,7 @@ export function PaperSection({
   children: ReactNode;
   className?: string;
 }) {
-  const reduceMotion = useReducedMotion();
+  const { ref, shown } = useReveal<HTMLDivElement>();
   return (
     <section
       id={id}
@@ -146,12 +147,7 @@ export function PaperSection({
         )}
         style={{ backgroundImage: GRAIN }}
       />
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 28 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.9, ease: EASE }}
-      >
+      <motion.div ref={ref} initial={false} animate={reveal(shown)}>
         {children}
       </motion.div>
     </section>

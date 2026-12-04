@@ -18,7 +18,6 @@ import {
   MarkedDescription,
 } from "@/components/about-us/hero-flourishes";
 import { Companies } from "@/components/about-us/companies";
-import { motion, useReducedMotion } from "motion/react";
 import { PaperPageHeader } from "@/components/paper/paper-page-header";
 import { HeroArrows } from "@/components/about-us/hero-arrows";
 import { Accent, PaperCta } from "@/components/paper/paper-sections";
@@ -48,19 +47,6 @@ const tags = [
   },
 ];
 
-// Animation variants that can be reused across components
-const sectionAnimation = {
-  hidden: { opacity: 0, y: 24 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.35,
-      ease: "easeOut" as const,
-    },
-  },
-};
-
 /** The intro video, mounted on a white card like a print pinned to the sheet. */
 function StudioIntroVideo() {
   return (
@@ -85,7 +71,6 @@ function StudioIntroVideo() {
 
 export default function AboutUs() {
   const t = useTranslations("AboutPage");
-  const reduceMotion = useReducedMotion();
 
   return (
     <div
@@ -95,12 +80,9 @@ export default function AboutUs() {
       <PageRibbon />
       <PaperPageHeader className="pb-24 pt-28 md:pb-28 md:pt-36">
         <HeroArrows />
-        <motion.div
-          className="mx-auto flex max-w-[1300px] flex-col items-center px-4 text-center sm:px-6"
-          initial={reduceMotion ? false : "hidden"}
-          animate="visible"
-          variants={sectionAnimation}
-        >
+        {/* No entrance motion: on phones the hero would stay hidden until
+            the JavaScript runs, and it's what Largest Contentful Paint times. */}
+        <div className="mx-auto flex max-w-[1300px] flex-col items-center px-4 text-center sm:px-6">
           {/* Big centred statement first, like a studio intro */}
           <h1 className="max-w-[1240px] text-[34px] leading-[1.1] tracking-[-0.05em] sm:text-[44px] md:text-[50px] xl:text-[58px]">
             {/* Two lines on desktop: the promise, then the logo and the how */}
@@ -117,12 +99,9 @@ export default function AboutUs() {
             />
           </p>
           <div className="mt-8 flex max-w-5xl flex-wrap items-center justify-center gap-2">
-            {tags.map((tag, index) => (
-              <motion.span
+            {tags.map((tag) => (
+              <span
                 key={tag.key}
-                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + 0.05 * index, duration: 0.4 }}
                 className="inline-flex items-center gap-2 rounded-full bg-[#f4efe7] px-4 py-2 text-[13px] font-medium text-[#141414] ring-1 ring-inset ring-[#141414]/[0.08]"
               >
                 <tag.icon
@@ -131,13 +110,13 @@ export default function AboutUs() {
                   style={{ color: PRINT }}
                 />
                 {t(`tags.${tag.key}`)}
-              </motion.span>
+              </span>
             ))}
           </div>
           <div className="relative isolate mt-12 w-full max-w-[1100px]">
             <StudioIntroVideo />
           </div>
-        </motion.div>
+        </div>
       </PaperPageHeader>
 
       <StudioBento />
