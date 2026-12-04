@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Crown, UserPlus } from "@/components/internal/icons";
 import {
+  addPastEmployeeAction as addPastEmployeeActionRaw,
   addTeammateAction as addTeammateActionRaw,
   saveTeammateAction as saveTeammateActionRaw,
   setTeammateAccess as setTeammateAccessAction,
@@ -30,11 +31,13 @@ import { PERSON_KINDS, displayName, photoUrl, type PersonKind } from "@/lib/inte
 import type { Teammate } from "@/lib/internal/team/teammates";
 import { cn } from "@/lib/utils";
 import { guarded } from "@/components/internal/guarded";
+import { SalaryEditor } from "@/components/internal/team/salary-editor";
 
 // A save that never reached the server answers { ok: false } here, so the open form stays (guarded).
 const addTeammateAction = guarded(addTeammateActionRaw);
 const saveTeammateAction = guarded(saveTeammateActionRaw);
 const setTeammateAccess = guarded(setTeammateAccessAction);
+const addPastEmployeeAction = guarded(addPastEmployeeActionRaw);
 
 const FOUNDERS = "Arindam or Amitesh";
 /** "Outreach, Influencers and Social growth": the areas Admin doesn't open. */
@@ -70,6 +73,7 @@ export function TeamList({
   reviewers: string[];
 }) {
   const [open, setOpen] = useState<Teammate | "new" | null>(null);
+  const [addingPast, setAddingPast] = useState(false);
   const waiting = teammates.filter((teammate) => teammate.status === "pending").length;
 
   return (
@@ -80,9 +84,16 @@ export function TeamList({
             Everyone here gets {EVERYONE}. Click someone to change their details or what else they can open.
             {waiting ? ` ${waiting === 1 ? "One person is" : `${waiting} people are`} waiting at the top.` : ""}
           </p>
-          <button type="button" onClick={() => setOpen("new")} className={buttonClass("accent", "sm")}>
-            <UserPlus size={14} /> Add person
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {owner ? (
+              <button type="button" onClick={() => setAddingPast(true)} className={buttonClass("ghost", "sm")}>
+                Add past employee
+              </button>
+            ) : null}
+            <button type="button" onClick={() => setOpen("new")} className={buttonClass("accent", "sm")}>
+              <UserPlus size={14} /> Add person
+            </button>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-[12.5px]">
@@ -148,6 +159,7 @@ export function TeamList({
           stays with the founders.
         </p>
       </Card>
+      {addingPast ? <PastEmployeeDialog onClose={() => setAddingPast(false)} /> : null}
       {/* A fresh dialog per person, so nothing typed for one carries over. */}
       {open ? (
         <TeammateDialog
@@ -450,6 +462,12 @@ function TeammateDialog({
         </fieldset>
       </Section>
 
+      {owner && !isNew && !outside && teammate.person ? (
+        <Section title="Salary" note="Monthly lines every new payslip starts from. Founders only.">
+          <SalaryEditor email={teammate.email} />
+        </Section>
+      ) : null}
+
       <Section title="What they can open" note={outside ? undefined : `Everyone gets ${EVERYONE}.`}>
         {outside ? (
           <p className="rounded-lg bg-[var(--i-sunken)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--i-muted)]">
@@ -703,5 +721,64 @@ function AdminRow({
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * Someone who has already left, added for the payroll records only: they're
+ * on the team list as left, can't sign in and get no email. The founders only.
+ */
+function PastEmployeeDialog({ onClose }: { onClose: () => void }) {
+  const { pending, run } = useTeamAction();
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const [designation, setDesignation] = useState("");
+  const [joined, setJoined] = useState("");
+  const address = email.trim().toLowerCase();
+  const save = () =>
+    run(
+      () =>
+        addPastEmployeeAction({ email: address, name, kind: "employee", employee_code: code, designation, joined_on: joined, reviewer: "" }),
+      onClose,
+    );
+  return (
+    <TeamDialog
+      open
+      onOpenChange={(next) => (next || pending ? null : onClose())}
+      title="Add past employee"
+      description="For their payslips on Payroll. They're added as left: they can't sign in and get no email."
+      footer={
+        <>
+          <button type="button" disabled={pending} onClick={onClose} className={buttonClass("ghost")}>
+            Cancel
+          </button>
+          <button type="button" disabled={pending || !address.includes("@")} onClick={save} className={buttonClass("accent")}>
+            {pending ? "Adding…" : "Add"}
+          </button>
+        </>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Label label="Email">
+          <input type="email" value={email} autoFocus onChange={(event) => setEmail(event.target.value)} placeholder="name@studio1hq.com" className={inputClass()} />
+        </Label>
+        <Label label="Name">
+          <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="Priya Sharma" className={inputClass()} />
+        </Label>
+        <Label label="Designation">
+          <input value={designation} maxLength={80} onChange={(event) => setDesignation(event.target.value)} placeholder="DevRel Engineer" className={inputClass()} />
+        </Label>
+        <Label label="Employee ID" hint="optional">
+          <input value={code} maxLength={24} onChange={(event) => setCode(event.target.value)} placeholder="S1-001" className={inputClass()} />
+        </Label>
+        <Label label="Joined on">
+          <DateField value={joined} onChange={setJoined} />
+        </Label>
+      </div>
+      <p className="text-[12px] text-[var(--i-muted)]">
+        Then open them here to set their salary, and pick the months on Payroll to make their payslips.
+      </p>
+    </TeamDialog>
   );
 }
