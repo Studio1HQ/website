@@ -462,7 +462,12 @@ export function MyDay({
                 <div className="flex items-center">
                   <button
                     type="button"
-                    onClick={() => setEditing({ date: month === current ? now.date : `${month}-01`, existing: null })}
+                    onClick={() => {
+                      // A date already logged opens that day to edit, so its
+                      // slots (one running, say) stay and a new one adds to them.
+                      const date = month === current ? now.date : `${month}-01`;
+                      setEditing({ date, existing: days.find((day) => day.day === date) ?? null });
+                    }}
                     className={buttonClass("ghost", "sm")}
                   >
                     <Plus size={13} /> Log a day
