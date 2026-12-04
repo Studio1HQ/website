@@ -17,11 +17,22 @@ import {
 import {
   decideClaim as decideClaimAction,
   emailSlip as emailSlipAction,
+  removeSlip as removeSlipAction,
   saveSlip as saveSlipAction,
+  shareSlip as shareSlipAction,
 } from "@/app/internal/(dashboard)/money/payroll/actions";
 import { formatTotals, summarizeClaims } from "@/lib/internal/team/claims-summary";
 import type { PayrollRow } from "@/lib/internal/team/payroll";
-import { LOP_PREFIX, isLopLine, lopAmount, lopLabel } from "@/lib/internal/team/payroll-math";
+import {
+  LOP_PREFIX,
+  isLopLine,
+  lopAmount,
+  lopLabel,
+  reimbursedTotal,
+  reimbursementLine,
+  reimbursementLines,
+  salaryLines,
+} from "@/lib/internal/team/payroll-math";
 import {
   REIMBURSEMENT_STATUSES,
   dayLabel,
@@ -57,11 +68,14 @@ import {
   relativeDate,
 } from "@/components/internal/ui";
 import { guarded } from "@/components/internal/guarded";
+import { PayslipRangeDownload } from "@/components/internal/team/payslip-download";
 
 // A save that never reached the server answers { ok: false } here, so the open form stays (guarded).
 const decideClaim = guarded(decideClaimAction);
 const emailSlip = guarded(emailSlipAction);
 const saveSlip = guarded(saveSlipAction);
+const removeSlip = guarded(removeSlipAction);
+const shareSlip = guarded(shareSlipAction);
 
 const TONES = {
   emerald: "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/25",
@@ -182,6 +196,44 @@ export function PayrollView({
     else toast("error", `Emailed ${ok}; ${failed.length} failed. ${failed[0]}`);
   };
 
+  /** Emails one person's payslip on its own: a past month, or one held back. */
+  const sendOne = async (row: PayrollRow) => {
+    confirm.reset();
+    setResending(row.person.email);
+    const result = await emailSlip(row.person.email, month, false);
+    setResending(null);
+    if (result.ok && result.status === "sent") toast("success", `Emailed ${displayName(row.person)}'s payslip.`);
+    else toast("error", "message" in result ? result.message : "Couldn't send it.");
+  };
+
+  /** Puts one payslip on the person's My day without emailing it. */
+  const shareOne = async (row: PayrollRow) => {
+    confirm.reset();
+    setResending(row.person.email);
+    const result = await shareSlip(row.person.email, month);
+    setResending(null);
+    if (result.ok && result.status === "sent") toast("success", `${displayName(row.person)} can open and download it on My day.`);
+    else toast("error", "message" in result ? result.message : "Couldn't share it.");
+  };
+
+  /** Shares every payslip ready to go, without emails (past months, say). */
+  const shareAll = async () => {
+    confirm.reset();
+    const list = toSend.map((row) => row.person.email);
+    let ok = 0;
+    const failed: string[] = [];
+    setProgress({ done: 0, total: list.length });
+    for (const [index, email] of list.entries()) {
+      const result = await shareSlip(email, month);
+      if (result.ok && result.status === "sent") ok += 1;
+      else if (!result.ok) failed.push(`${email}: ${result.message}`);
+      setProgress({ done: index + 1, total: list.length });
+    }
+    setProgress(null);
+    if (failed.length === 0) toast("success", `Shared ${ok} ${ok === 1 ? "payslip" : "payslips"} on My day.`);
+    else toast("error", `Shared ${ok}; ${failed.length} failed. ${failed[0]}`);
+  };
+
   const resend = async (row: PayrollRow) => {
     confirm.reset();
     setResending(row.person.email);
@@ -257,11 +309,24 @@ export function PayrollView({
                 <span className="text-[12.5px] text-[var(--i-muted)]">
                   Emailing {progress.done + 1 > progress.total ? progress.total : progress.done + 1} of {progress.total}…
                 </span>
+              ) : confirm.armed === "share-all" ? (
+                <button type="button" onClick={shareAll} className={buttonClass("primary", "sm")}>
+                  Click again to share {toSend.length}
+                </button>
               ) : confirm.armed === "all" ? (
                 <button type="button" onClick={sendAll} className={buttonClass("primary", "sm")}>
                   <PaperPlaneTilt size={13} /> Click again to email {toSend.length}
                 </button>
               ) : (
+                <span className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => confirm.arm("share-all")}
+                  title="On each person's My day to open and download; no emails"
+                  className={buttonClass("secondary", "sm")}
+                >
+                  Share {toSend.length} without email
+                </button>
                 <button
                   type="button"
                   onClick={() => confirm.arm("all")}
@@ -271,6 +336,7 @@ export function PayrollView({
                 >
                   <PaperPlaneTilt size={13} /> Done — email {toSend.length} {toSend.length === 1 ? "payslip" : "payslips"}
                 </button>
+                </span>
               )
             ) : rows.length && sent ? (
               <span className="inline-flex items-center gap-1 text-[12.5px] text-emerald-700 dark:text-emerald-300">
@@ -352,10 +418,14 @@ export function PayrollView({
                           >
                             {days(row.figures.lop_days)}
                           </td>
-                          <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(sumLines(row.figures.earnings))}</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(sumLines(salaryLines(row.figures.earnings)))}</td>
                           <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(sumLines(row.figures.deductions))}</td>
                           <td className="px-3 py-2.5 text-right tabular-nums">
-                            {row.figures.reimbursement ? formatMoney(row.figures.reimbursement) : <span className="text-[var(--i-faint)]">—</span>}
+                            {reimbursedTotal(row.figures) ? (
+                              formatMoney(reimbursedTotal(row.figures))
+                            ) : (
+                              <span className="text-[var(--i-faint)]">—</span>
+                            )}
                           </td>
                           <td className="px-3 py-2.5 text-right font-medium tabular-nums">{formatMoney(row.figures.net)}</td>
                         </>
@@ -384,6 +454,50 @@ export function PayrollView({
                               </button>
                             )
                           ) : null}
+                          {row.slip?.status !== "sent" && !row.noSalary && !row.check && row.figures.net > 0 ? (
+                            confirm.armed === `share:${row.person.email}` ? (
+                              <button
+                                type="button"
+                                onClick={() => shareOne(row)}
+                                disabled={resending !== null || progress !== null}
+                                className={buttonClass("primary", "sm")}
+                              >
+                                Confirm
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => confirm.arm(`share:${row.person.email}`)}
+                                disabled={resending !== null || progress !== null}
+                                title={`Put it on ${name}'s My day to open and download, without emailing it`}
+                                className={buttonClass("ghost", "sm")}
+                              >
+                                Share
+                              </button>
+                            )
+                          ) : null}
+                          {row.slip?.status !== "sent" && !row.noSalary && !row.check && row.figures.net > 0 && mailer ? (
+                            confirm.armed === `send:${row.person.email}` ? (
+                              <button
+                                type="button"
+                                onClick={() => sendOne(row)}
+                                disabled={resending !== null || progress !== null}
+                                className={buttonClass("primary", "sm")}
+                              >
+                                Confirm
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => confirm.arm(`send:${row.person.email}`)}
+                                disabled={resending !== null || progress !== null}
+                                title={`Email ${name}'s ${monthLabel(month)} payslip`}
+                                className={buttonClass("ghost", "sm")}
+                              >
+                                {resending === row.person.email ? "Sending…" : "Email"}
+                              </button>
+                            )
+                          ) : null}
                           {!row.noSalary ? (
                             <a
                               href={pdfHref(row, month)}
@@ -405,6 +519,15 @@ export function PayrollView({
             </table>
           </div>
         )}
+      </Card>
+
+      <Card className="mb-5">
+        <CardTitle
+          action={<PayslipRangeDownload months={monthChoices} email="all" />}
+        >
+          Download payslips
+          <span className="ml-2 font-normal text-[var(--i-muted)]">Everyone&apos;s saved payslips for a range of months, as one PDF</span>
+        </CardTitle>
       </Card>
 
       <ClaimsCard month={month} waiting={waiting} claims={claims} rows={rows} people={people} />
@@ -451,17 +574,24 @@ function LinesEditor({
   lines,
   onChange,
   placeholder,
+  hint,
+  addLabel = "Add line",
 }: {
   title: string;
   lines: EditLine[];
   onChange: (lines: EditLine[]) => void;
   placeholder: string;
+  /** Under the title: what goes here. */
+  hint?: string;
+  addLabel?: string;
 }) {
   const update = (key: number, patch: Partial<EditLine>) =>
     onChange(lines.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   return (
     <div>
-      <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--i-faint)]">{title}</p>
+      <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--i-faint)]">{title}</p>
+      {hint ? <p className="mt-0.5 text-[12px] text-[var(--i-muted)]">{hint}</p> : null}
+      <div className="mb-2" />
       <div className="space-y-1.5">
         {lines.map((line) => {
           const bad = line.amount.trim() !== "" && Number.isNaN(parseAmount(line.amount) ?? 0);
@@ -501,7 +631,7 @@ function LinesEditor({
         onClick={() => onChange([...lines, { key: ++lineKey, label: "", amount: "" }])}
         className={cn(buttonClass("ghost", "sm"), "mt-1.5 -ml-1")}
       >
-        <Plus size={13} /> Add line
+        <Plus size={13} /> {addLabel}
       </button>
     </div>
   );
@@ -521,9 +651,16 @@ function PayslipEditor({
   const toast = useToast();
   const [saving, startSaving] = useTransition();
   const name = displayName(row.person);
+  const salary = salaryLines(row.figures.earnings);
   const [earnings, setEarnings] = useState<EditLine[]>(() =>
-    row.figures.earnings.length ? toEdit(row.figures.earnings) : [{ key: ++lineKey, label: "Basic", amount: "" }],
+    salary.length ? toEdit(salary) : [{ key: ++lineKey, label: "Basic", amount: "" }],
   );
+  // One-off reimbursements typed in here: paid with this month, never salary.
+  const [extras, setExtras] = useState<EditLine[]>(() =>
+    toEdit(reimbursementLines(row.figures.earnings).map((line) => ({ label: line.note, amount: line.amount }))),
+  );
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, startDeleting] = useTransition();
   const [deductions, setDeductions] = useState<EditLine[]>(() => toEdit(row.figures.deductions));
   const [lop, setLop] = useState(String(row.figures.lop_days));
   const [saveDefaults, setSaveDefaults] = useState(row.person.earnings.length === 0);
@@ -532,7 +669,18 @@ function PayslipEditor({
   const lopValid = lop.trim() !== "" && Number.isFinite(lopDays) && lopDays >= 0 && lopDays <= daysInMonth(month);
   const gross = sumLines(toLines(earnings));
   const deducted = sumLines(toLines(deductions));
-  const net = Math.max(0, Math.round((gross - deducted + row.figures.reimbursement) * 100) / 100);
+  // A reimbursement typed with an amount but no note still counts, as "Expense".
+  const extraLines = extras
+    .map((line) => ({ note: line.label, amount: parseAmount(line.amount) }))
+    .filter((line): line is { note: string; amount: number } => line.amount !== null && !Number.isNaN(line.amount) && line.amount > 0)
+    .map((line) => reimbursementLine(line.note, line.amount));
+  const repaid = Math.round((row.figures.reimbursement + sumLines(extraLines)) * 100) / 100;
+  const net = Math.max(0, Math.round((gross - deducted + repaid) * 100) / 100);
+  const allEarnings = [...toLines(earnings), ...extraLines];
+  // The preview shows what's typed now, not the last saved version.
+  const previewHref = `/money/payroll/draft/pdf?email=${encodeURIComponent(row.person.email)}&month=${month}&edit=${encodeURIComponent(
+    JSON.stringify({ earnings: allEarnings, deductions: toLines(deductions), lopDays: lopValid ? lopDays : row.figures.lop_days }),
+  )}`;
   const otherCurrency = row.claims.filter((claim) => claim.status === "approved" && claim.currency !== "INR");
 
   const changeLop = (value: string) => {
@@ -558,7 +706,7 @@ function PayslipEditor({
       const result = await saveSlip({
         email: row.person.email,
         month,
-        earnings: toLines(earnings),
+        earnings: allEarnings,
         deductions: toLines(deductions),
         lopDays,
         saveDefaults,
@@ -572,11 +720,28 @@ function PayslipEditor({
     });
   };
 
+  const remove = () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    startDeleting(async () => {
+      const result = await removeSlip(row.person.email, month);
+      if (result.ok) {
+        toast("success", `Deleted ${name}'s ${monthLabel(month)} payslip.`);
+        onSaved();
+      } else {
+        setConfirmDelete(false);
+        toast("error", result.message);
+      }
+    });
+  };
+
   return (
     <Dialog.Root open onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
-        <Dialog.Content className="internal-pop internal-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(760px,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] text-[var(--i-ink)] shadow-[var(--i-shadow-pop)]">
+        <Dialog.Content className="internal-pop internal-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[calc(92dvh/var(--s1-zoom,1))] w-[min(760px,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] text-[var(--i-ink)] shadow-[var(--i-shadow-pop)]">
           <div className="flex items-center justify-between gap-3 border-b border-[var(--i-line)] px-5 py-3.5">
             <div className="flex min-w-0 items-center gap-3">
               <Avatar name={name} email={row.person.email} size={32} src={photoUrl(row.person)} />
@@ -612,6 +777,17 @@ function PayslipEditor({
               <LinesEditor title="Deductions" lines={deductions} onChange={setDeductions} placeholder="Professional tax, TDS…" />
             </div>
 
+            <div className="rounded-xl border border-[var(--i-line)] p-4">
+              <LinesEditor
+                title="Reimbursements · this month only"
+                hint="Bills paid back with this salary, with a note on what each was for. Never carried to later months."
+                lines={extras}
+                onChange={setExtras}
+                placeholder="What it was for, e.g. Client travel"
+                addLabel="Add reimbursement"
+              />
+            </div>
+
             <div className="grid gap-4 rounded-xl border border-[var(--i-line)] p-4 sm:grid-cols-2">
               <label className="block space-y-1.5">
                 <span className="text-[12px] text-[var(--i-muted)]">Loss-of-pay days</span>
@@ -639,7 +815,7 @@ function PayslipEditor({
                 </span>
               </label>
               <div className="space-y-1.5">
-                <p className="text-[12px] text-[var(--i-muted)]">Expense claims</p>
+                <p className="text-[12px] text-[var(--i-muted)]">Approved expense claims</p>
                 <p className="text-[13px] font-medium tabular-nums">{formatMoney(row.figures.reimbursement)}</p>
                 {row.claims.length ? (
                   <ul className="space-y-0.5 text-[12px] text-[var(--i-muted)]">
@@ -672,8 +848,8 @@ function PayslipEditor({
                 <dd className="tabular-nums">{formatMoney(deducted)}</dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[var(--i-muted)]">Claims</dt>
-                <dd className="tabular-nums">{formatMoney(row.figures.reimbursement)}</dd>
+                <dt className="text-[12px] text-[var(--i-muted)]">Reimbursements</dt>
+                <dd className="tabular-nums">{formatMoney(repaid)}</dd>
               </div>
               <div>
                 <dt className="text-[12px] text-[var(--i-muted)]">Net pay</dt>
@@ -689,22 +865,38 @@ function PayslipEditor({
                 className="mt-0.5 size-4 accent-[var(--i-accent)]"
               />
               <span>
-                Also use these lines for next months
-                <span className="block text-[12px] text-[var(--i-muted)]">Loss of pay is left out; it&apos;s worked out each month.</span>
+                Also use these salary lines for next months
+                <span className="block text-[12px] text-[var(--i-muted)]">
+                  Only earnings and deductions are kept. Reimbursements, claims and loss of pay are left out; they&apos;re
+                  worked out each month.
+                </span>
               </span>
             </label>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--i-line)] px-5 py-3">
             <a
-              href={pdfHref(row, month)}
+              href={previewHref}
               target="_blank"
               rel="noopener"
-              className={cn(buttonClass("ghost"), "mr-auto")}
-              title="Shows the saved version"
+              className={buttonClass("ghost")}
+              title="Shows the payslip as it is in this form, saved or not"
             >
               <FilePdf size={15} /> Preview PDF
             </a>
+            {row.slip ? (
+              <button
+                type="button"
+                onClick={remove}
+                onBlur={() => setConfirmDelete(false)}
+                disabled={deleting || saving}
+                className={cn(buttonClass("ghost"), "text-rose-700 hover:text-rose-800 dark:text-rose-300")}
+                title={row.slip.status === "sent" ? "Deletes the saved payslip; claims it paid can be paid again" : "Deletes the saved payslip"}
+              >
+                {deleting ? "Deleting…" : confirmDelete ? "Click again to delete" : "Delete payslip"}
+              </button>
+            ) : null}
+            <span className="mr-auto" />
             <Dialog.Close asChild>
               <button type="button" className={buttonClass("ghost")}>
                 Cancel

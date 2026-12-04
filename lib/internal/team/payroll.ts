@@ -1,12 +1,22 @@
-import { selectRows, updateRows, upsertRows } from "@/lib/supabase-server";
+import {
+  deleteRows,
+  selectRows,
+  updateRows,
+  upsertRows,
+} from "@/lib/supabase-server";
 import { logEmails, recordAccepted } from "@/lib/email-delivery";
 import { isMailerConfigured, sendMail } from "@/lib/mailer";
 import { listDays } from "@/lib/internal/team/attendance";
 import { audit } from "@/lib/internal/team/audit";
-import { getPersonPay, listPeoplePay, savePayDefaults } from "@/lib/internal/team/people";
+import {
+  getPersonPay,
+  listPeoplePay,
+  savePayDefaults,
+} from "@/lib/internal/team/people";
 import {
   draftFigures,
   isLopLine,
+  isReimbursementLine,
   joinedPartWay,
   paidDays,
   round2,
@@ -58,13 +68,21 @@ function num(value: unknown): number | null {
 }
 
 function toPayslip(row: Record<string, unknown>): Payslip | null {
-  if (typeof row.id !== "string" || typeof row.email !== "string" || typeof row.month !== "string") return null;
+  if (
+    typeof row.id !== "string" ||
+    typeof row.email !== "string" ||
+    typeof row.month !== "string"
+  )
+    return null;
   return {
     id: row.id,
     email: row.email,
     month: row.month.slice(0, 7),
     name: typeof row.name === "string" ? row.name : "",
-    employee_code: typeof row.employee_code === "string" && row.employee_code ? row.employee_code : null,
+    employee_code:
+      typeof row.employee_code === "string" && row.employee_code
+        ? row.employee_code
+        : null,
     designation: typeof row.designation === "string" ? row.designation : "",
     joined_on: typeof row.joined_on === "string" ? row.joined_on : null,
     paid_days: num(row.paid_days),
@@ -80,36 +98,64 @@ function toPayslip(row: Record<string, unknown>): Payslip | null {
   };
 }
 
-export type PayslipsResult = { ok: true; slips: Payslip[] } | { ok: false; message: string; missing: boolean };
+export type PayslipsResult =
+  | { ok: true; slips: Payslip[] }
+  | { ok: false; message: string; missing: boolean };
 
 /** Saved payslips, newest month first: someone's, a month's, or by status. */
 export async function listPayslips(
   filter: { email?: string; month?: string; status?: PayslipStatus } = {},
 ): Promise<PayslipsResult> {
-  const query = new URLSearchParams({ select: "*", order: "month.desc,name.asc", limit: "500" });
+  const query = new URLSearchParams({
+    select: "*",
+    order: "month.desc,name.asc",
+    limit: "500",
+  });
   if (filter.email) query.set("email", `eq.${filter.email}`);
-  if (filter.month && isMonthKey(filter.month)) query.set("month", `eq.${monthStart(filter.month)}`);
+  if (filter.month && isMonthKey(filter.month))
+    query.set("month", `eq.${monthStart(filter.month)}`);
   if (filter.status) query.set("status", `eq.${filter.status}`);
   const result = await selectRows(TABLE, query);
   if (!result.ok) {
     const missing = isMissingTable(result.message);
-    if (!missing) console.error(`[payroll] reading ${TABLE} failed: ${result.message}`);
-    return { ok: false, missing, message: missing ? TEAM_MIGRATION_HINT : "Couldn't load payslips." };
+    if (!missing)
+      console.error(`[payroll] reading ${TABLE} failed: ${result.message}`);
+    return {
+      ok: false,
+      missing,
+      message: missing ? TEAM_MIGRATION_HINT : "Couldn't load payslips.",
+    };
   }
-  return { ok: true, slips: result.rows.map(toPayslip).filter((slip): slip is Payslip => slip !== null) };
+  return {
+    ok: true,
+    slips: result.rows
+      .map(toPayslip)
+      .filter((slip): slip is Payslip => slip !== null),
+  };
 }
 
 export async function getPayslip(id: string): Promise<Payslip | null> {
   if (!isUuid(id)) return null;
-  const result = await selectRows(TABLE, new URLSearchParams({ select: "*", id: `eq.${id}`, limit: "1" }));
+  const result = await selectRows(
+    TABLE,
+    new URLSearchParams({ select: "*", id: `eq.${id}`, limit: "1" }),
+  );
   return result.ok && result.rows[0] ? toPayslip(result.rows[0]) : null;
 }
 
 /** Someone's saved payslip for a month, if there is one. */
-export async function getSlipFor(email: string, month: string): Promise<Payslip | null> {
+export async function getSlipFor(
+  email: string,
+  month: string,
+): Promise<Payslip | null> {
   const result = await selectRows(
     TABLE,
-    new URLSearchParams({ select: "*", email: `eq.${email}`, month: `eq.${monthStart(month)}`, limit: "1" }),
+    new URLSearchParams({
+      select: "*",
+      email: `eq.${email}`,
+      month: `eq.${monthStart(month)}`,
+      limit: "1",
+    }),
   );
   return result.ok && result.rows[0] ? toPayslip(result.rows[0]) : null;
 }
@@ -126,11 +172,19 @@ export function monthIsOpen(month: string) {
  * attendance couldn't be read: callers must stop rather than treat that as
  * "nobody took unpaid leave".
  */
-async function lopByPerson(month: string, emails: string[]): Promise<Map<string, number> | null> {
-  const days = await listDays({ from: monthStart(month), to: `${month}-${daysInMonth(month)}`, emails });
+async function lopByPerson(
+  month: string,
+  emails: string[],
+): Promise<Map<string, number> | null> {
+  const days = await listDays({
+    from: monthStart(month),
+    to: `${month}-${daysInMonth(month)}`,
+    emails,
+  });
   if (!days.ok) return null;
   const totals = new Map<string, number>();
-  for (const day of days.days) totals.set(day.email, (totals.get(day.email) ?? 0) + lopFor(day));
+  for (const day of days.days)
+    totals.set(day.email, (totals.get(day.email) ?? 0) + lopFor(day));
   return totals;
 }
 
@@ -138,10 +192,16 @@ async function lopByPerson(month: string, emails: string[]): Promise<Map<string,
  * The month's claims that go on the payslip: approved ones, and ones this
  * slip already paid. Only rupees count; others need a manual line.
  */
-export function claimsTotal(claims: readonly Pick<Reimbursement, "status" | "currency" | "amount">[]) {
+export function claimsTotal(
+  claims: readonly Pick<Reimbursement, "status" | "currency" | "amount">[],
+) {
   return round2(
     claims
-      .filter((claim) => (claim.status === "approved" || claim.status === "paid") && claim.currency === "INR")
+      .filter(
+        (claim) =>
+          (claim.status === "approved" || claim.status === "paid") &&
+          claim.currency === "INR",
+      )
       .reduce((sum, claim) => sum + (claim.amount ?? 0), 0),
   );
 }
@@ -170,12 +230,21 @@ export type PayrollMonth =
   | { ok: true; month: string; rows: PayrollRow[]; people: TeamPersonPay[] }
   | { ok: false; message: string; missing: boolean };
 
-const ATTENDANCE_FAILED = "Couldn't read attendance, so loss of pay can't be worked out. Try again in a minute.";
+const ATTENDANCE_FAILED =
+  "Couldn't read attendance, so loss of pay can't be worked out. Try again in a minute.";
 
 /** Figures for a saved slip; while it's a draft, its claims total is brought up to date. */
-function savedFigures(slip: Payslip, claims: readonly Reimbursement[]): PayslipFigures {
-  const reimbursement = slip.status === "sent" ? slip.reimbursement : claimsTotal(claims);
-  const figures = { earnings: slip.earnings, deductions: slip.deductions, reimbursement };
+function savedFigures(
+  slip: Payslip,
+  claims: readonly Reimbursement[],
+): PayslipFigures {
+  const reimbursement =
+    slip.status === "sent" ? slip.reimbursement : claimsTotal(claims);
+  const figures = {
+    earnings: slip.earnings,
+    deductions: slip.deductions,
+    reimbursement,
+  };
   return {
     ...figures,
     lop_days: slip.lop_days,
@@ -184,7 +253,11 @@ function savedFigures(slip: Payslip, claims: readonly Reimbursement[]): PayslipF
   };
 }
 
-function joinCheck(person: TeamPersonPay, month: string, slip: Payslip | null): string | null {
+function joinCheck(
+  person: TeamPersonPay,
+  month: string,
+  slip: Payslip | null,
+): string | null {
   if (slip) return null;
   // Someone who has left shows in earlier months so an old payslip can still
   // be made, but it's never emailed until an admin has saved it.
@@ -198,11 +271,19 @@ function joinCheck(person: TeamPersonPay, month: string, slip: Payslip | null): 
     : `Joined on ${person.joined_on}: pay is due for ${part.days} of ${daysInMonth(month)} days. Put the lines right and save before emailing.`;
 }
 
-function toRow(person: TeamPersonPay, month: string, slip: Payslip | null, claims: Reimbursement[], attendanceLop: number): PayrollRow {
+function toRow(
+  person: TeamPersonPay,
+  month: string,
+  slip: Payslip | null,
+  claims: Reimbursement[],
+  attendanceLop: number,
+): PayrollRow {
   return {
     person,
     slip,
-    figures: slip ? savedFigures(slip, claims) : draftFigures(person, month, attendanceLop, claimsTotal(claims)),
+    figures: slip
+      ? savedFigures(slip, claims)
+      : draftFigures(person, month, attendanceLop, claimsTotal(claims)),
     attendanceLop,
     claims,
     noSalary: !slip && person.earnings.length === 0,
@@ -253,18 +334,29 @@ export async function payrollMonth(month: string): Promise<PayrollMonth> {
 }
 
 /** One person's row for a month (the draft builder for a single person), or why not. */
-async function rowFor(email: string, month: string): Promise<{ ok: true; row: PayrollRow } | { ok: false; message: string }> {
+async function rowFor(
+  email: string,
+  month: string,
+): Promise<{ ok: true; row: PayrollRow } | { ok: false; message: string }> {
   const [person, slip, claims, lop] = await Promise.all([
     getPersonPay(email),
     getSlipFor(email, month),
     listReimbursements({ email, status: ["approved", "paid"], month }),
     lopByPerson(month, [email]),
   ]);
-  if (!person) return { ok: false, message: "That person isn't on the team list." };
+  if (!person)
+    return { ok: false, message: "That person isn't on the team list." };
   // Never guess: a failed read here would quietly drop claims or loss of pay.
-  if (!claims.ok) return { ok: false, message: "Couldn't read the expense claims. Try again in a minute." };
+  if (!claims.ok)
+    return {
+      ok: false,
+      message: "Couldn't read the expense claims. Try again in a minute.",
+    };
   if (!lop) return { ok: false, message: ATTENDANCE_FAILED };
-  return { ok: true, row: toRow(person, month, slip, claims.items, lop.get(email) ?? 0) };
+  return {
+    ok: true,
+    row: toRow(person, month, slip, claims.items, lop.get(email) ?? 0),
+  };
 }
 
 /* --------------------------------------------------------------- saving */
@@ -280,8 +372,10 @@ function snapshot(person: TeamPersonPay) {
 
 function saveError(message: string): { ok: false; message: string } {
   console.error(`[payroll] saving a payslip failed: ${message}`);
-  if (isMissingTable(message)) return { ok: false, message: TEAM_MIGRATION_HINT };
-  if (message.includes("23503")) return { ok: false, message: "That person isn't on the team list." };
+  if (isMissingTable(message))
+    return { ok: false, message: TEAM_MIGRATION_HINT };
+  if (message.includes("23503"))
+    return { ok: false, message: "That person isn't on the team list." };
   return { ok: false, message: "Couldn't save. Try again in a minute." };
 }
 
@@ -327,21 +421,39 @@ export type PayslipEdit = {
  * back to unsent, so it can be emailed again with the new numbers; the
  * claims it paid stay on it.
  */
-export async function savePayslip(email: string, month: string, edit: PayslipEdit, by: string): Promise<TeamResult> {
-  if (!monthIsOpen(month)) return { ok: false, message: "Pick this month or an earlier one." };
+export async function savePayslip(
+  email: string,
+  month: string,
+  edit: PayslipEdit,
+  by: string,
+): Promise<TeamResult> {
+  if (!monthIsOpen(month))
+    return { ok: false, message: "Pick this month or an earlier one." };
   const lopDays = Math.round(edit.lopDays * 2) / 2;
-  if (!Number.isFinite(lopDays) || lopDays < 0 || lopDays > daysInMonth(month)) {
-    return { ok: false, message: "Loss-of-pay days should be between 0 and the days in the month." };
+  if (
+    !Number.isFinite(lopDays) ||
+    lopDays < 0 ||
+    lopDays > daysInMonth(month)
+  ) {
+    return {
+      ok: false,
+      message:
+        "Loss-of-pay days should be between 0 and the days in the month.",
+    };
   }
   const found = await rowFor(email, month);
   if (!found.ok) return found;
   const row = found.row;
   const earnings = cleanLines(edit.earnings);
   const deductions = cleanLines(edit.deductions);
-  if (earnings.length === 0) return { ok: false, message: "Add at least one earning, like Basic." };
+  if (earnings.length === 0)
+    return { ok: false, message: "Add at least one earning, like Basic." };
   const reimbursement = claimsTotal(row.claims);
   if (sumLines(deductions) > sumLines(earnings) + reimbursement) {
-    return { ok: false, message: "Deductions are more than the pay. Check the amounts." };
+    return {
+      ok: false,
+      message: "Deductions are more than the pay. Check the amounts.",
+    };
   }
   const figures: PayslipFigures = {
     earnings,
@@ -364,17 +476,31 @@ export async function savePayslip(email: string, month: string, edit: PayslipEdi
     action: row.slip?.status === "sent" ? "payslip-reopened" : "payslip-saved",
     subject: `${email} ${month}`,
     detail: {
-      before: row.slip ? { net: row.slip.net, reimbursement: row.slip.reimbursement, lop_days: row.slip.lop_days } : null,
+      before: row.slip
+        ? {
+            net: row.slip.net,
+            reimbursement: row.slip.reimbursement,
+            lop_days: row.slip.lop_days,
+          }
+        : null,
       after: { net: figures.net, reimbursement, lop_days: lopDays },
     },
   });
   if (edit.saveDefaults) {
     const defaults = await savePayDefaults(
       email,
-      { earnings, deductions: deductions.filter((line) => !isLopLine(line)) },
+      // Salary only: loss of pay and one-off reimbursements change every month.
+      {
+        earnings: earnings.filter((line) => !isReimbursementLine(line)),
+        deductions: deductions.filter((line) => !isLopLine(line)),
+      },
       by,
     );
-    if (!defaults.ok) return { ok: false, message: `Saved the payslip, but not the salary lines: ${defaults.message}` };
+    if (!defaults.ok)
+      return {
+        ok: false,
+        message: `Saved the payslip, but not the salary lines: ${defaults.message}`,
+      };
   }
   return { ok: true };
 }
@@ -396,16 +522,39 @@ const HOLD_MINUTES = 10;
  */
 async function holdForSending(id: string, at: string, by: string) {
   const hold = { sent_at: at, sent_by: by };
-  const free = await updateRows(TABLE, new URLSearchParams({ id: `eq.${id}`, status: "eq.draft", sent_at: "is.null" }), hold);
+  const free = await updateRows(
+    TABLE,
+    new URLSearchParams({
+      id: `eq.${id}`,
+      status: "eq.draft",
+      sent_at: "is.null",
+    }),
+    hold,
+  );
   if (free.ok && free.count) return true;
   const stale = new Date(Date.parse(at) - HOLD_MINUTES * 60_000).toISOString();
-  const taken = await updateRows(TABLE, new URLSearchParams({ id: `eq.${id}`, status: "eq.draft", sent_at: `lt.${stale}` }), hold);
+  const taken = await updateRows(
+    TABLE,
+    new URLSearchParams({
+      id: `eq.${id}`,
+      status: "eq.draft",
+      sent_at: `lt.${stale}`,
+    }),
+    hold,
+  );
   return taken.ok && taken.count > 0;
 }
 
 async function releaseHold(id: string) {
-  const result = await updateRows(TABLE, new URLSearchParams({ id: `eq.${id}`, status: "eq.draft" }), { sent_at: null, sent_by: null });
-  if (!result.ok) console.error(`[payroll] releasing ${id} after a failed send didn't work: ${result.message}`);
+  const result = await updateRows(
+    TABLE,
+    new URLSearchParams({ id: `eq.${id}`, status: "eq.draft" }),
+    { sent_at: null, sent_by: null },
+  );
+  if (!result.ok)
+    console.error(
+      `[payroll] releasing ${id} after a failed send didn't work: ${result.message}`,
+    );
 }
 
 /**
@@ -414,17 +563,32 @@ async function releaseHold(id: string) {
  * then marks it sent and the month's approved claims paid. An already-sent
  * slip is skipped unless `resend`.
  */
-export async function sendPayslip(email: string, month: string, by: string, options: { resend?: boolean } = {}): Promise<SendResult> {
-  if (!monthIsOpen(month)) return { ok: false, message: "Pick this month or an earlier one." };
-  if (!isMailerConfigured()) return { ok: false, message: "Email isn't set up here (RESEND_API_KEY)." };
+export async function sendPayslip(
+  email: string,
+  month: string,
+  by: string,
+  options: {
+    resend?: boolean;
+    /** False: make it visible on their My day without emailing it. */ email?: boolean;
+  } = {},
+): Promise<SendResult> {
+  const mailing = options.email !== false;
+  if (!monthIsOpen(month))
+    return { ok: false, message: "Pick this month or an earlier one." };
+  if (mailing && !isMailerConfigured())
+    return { ok: false, message: "Email isn't set up here (RESEND_API_KEY)." };
   const found = await rowFor(email, month);
   if (!found.ok) return found;
   const row = found.row;
-  if (row.slip?.status === "sent" && !options.resend) return { ok: true, status: "skipped", message: "Already emailed." };
+  if (row.slip?.status === "sent" && !options.resend)
+    return { ok: true, status: "skipped", message: "Already emailed." };
+  if (!mailing && row.slip?.status === "sent")
+    return { ok: true, status: "skipped", message: "Already shared." };
   if (row.noSalary || row.figures.earnings.length === 0) {
     return { ok: true, status: "skipped", message: "No salary set." };
   }
-  if (row.figures.net <= 0) return { ok: true, status: "skipped", message: "Net pay is zero." };
+  if (row.figures.net <= 0)
+    return { ok: true, status: "skipped", message: "Net pay is zero." };
   if (row.check) return { ok: false, message: row.check };
 
   // A sent slip goes out again exactly as it was; anything else is saved
@@ -436,74 +600,137 @@ export async function sendPayslip(email: string, month: string, by: string, opti
     if (!saved.ok) return saveError(saved.message);
   }
   const slip = await getSlipFor(email, month);
-  if (!slip) return { ok: false, message: "Couldn't save the payslip first. Try again." };
+  if (!slip)
+    return {
+      ok: false,
+      message: "Couldn't save the payslip first. Try again.",
+    };
 
   const now = new Date().toISOString();
   if (!resending) {
-    if (slip.status === "sent") return { ok: true, status: "skipped", message: "Already emailed." };
+    if (slip.status === "sent")
+      return { ok: true, status: "skipped", message: "Already emailed." };
     if (!(await holdForSending(slip.id, now, by))) {
-      return { ok: false, message: "It's being emailed right now by someone else. Reload in a minute." };
+      return {
+        ok: false,
+        message:
+          "It's being emailed right now by someone else. Reload in a minute.",
+      };
     }
   }
   const sentAt = resending && slip.sent_at ? slip.sent_at : now;
 
-  let pdf: Uint8Array;
-  try {
-    pdf = await payslipPdf({ ...slip, payDate: sentAt });
-  } catch (error) {
-    console.error(`[payroll] making the PDF for ${email} failed`, error);
-    if (!resending) await releaseHold(slip.id);
-    return { ok: false, message: "Couldn't make the PDF." };
-  }
-  const message = payslipEmail({ name: slip.name || row.person.name, month, net: slip.net });
+  const message = payslipEmail({
+    name: slip.name || row.person.name,
+    month,
+    net: slip.net,
+  });
   let resendId: string | null = null;
-  try {
-    const sent = await sendMail({
-      to: email,
-      subject: message.subject,
-      html: message.html,
-      text: message.text,
-      replyTo: by.includes("@") ? by : undefined,
-      attachments: [{ filename: payslipFileName(slip), content: pdf, contentType: "application/pdf" }],
-    });
-    resendId = sent.id;
-  } catch (error) {
-    console.error(`[payroll] emailing the payslip to ${email} failed`, error);
-    if (!resending) await releaseHold(slip.id);
-    return { ok: false, message: "Resend didn't take the email. Try again in a minute." };
+  if (mailing) {
+    let pdf: Uint8Array;
+    try {
+      pdf = await payslipPdf({
+        ...slip,
+        payDate: sentAt,
+        claims: pdfClaims(row.claims),
+      });
+    } catch (error) {
+      console.error(`[payroll] making the PDF for ${email} failed`, error);
+      if (!resending) await releaseHold(slip.id);
+      return { ok: false, message: "Couldn't make the PDF." };
+    }
+    try {
+      const sent = await sendMail({
+        to: email,
+        subject: message.subject,
+        html: message.html,
+        text: message.text,
+        replyTo: by.includes("@") ? by : undefined,
+        attachments: [
+          {
+            filename: payslipFileName(slip),
+            content: pdf,
+            contentType: "application/pdf",
+          },
+        ],
+      });
+      resendId = sent.id;
+    } catch (error) {
+      console.error(`[payroll] emailing the payslip to ${email} failed`, error);
+      if (!resending) await releaseHold(slip.id);
+      return {
+        ok: false,
+        message: "Resend didn't take the email. Try again in a minute.",
+      };
+    }
   }
 
   // The email is out. Marking it is tried twice; if it still fails the hold
   // stays (so "email all" doesn't send it again straight away) and the admin
   // is told, instead of the page saying "sent" over a slip that isn't.
-  const mark = { status: "sent", sent_at: sentAt, sent_by: by, resend_id: resendId, updated_at: new Date().toISOString() };
-  let marked = await updateRows(TABLE, new URLSearchParams({ id: `eq.${slip.id}` }), mark);
-  if (!marked.ok || !marked.count) marked = await updateRows(TABLE, new URLSearchParams({ id: `eq.${slip.id}` }), mark);
+  const mark = {
+    status: "sent",
+    sent_at: sentAt,
+    sent_by: by,
+    resend_id: resendId,
+    updated_at: new Date().toISOString(),
+  };
+  let marked = await updateRows(
+    TABLE,
+    new URLSearchParams({ id: `eq.${slip.id}` }),
+    mark,
+  );
+  if (!marked.ok || !marked.count)
+    marked = await updateRows(
+      TABLE,
+      new URLSearchParams({ id: `eq.${slip.id}` }),
+      mark,
+    );
   if (!marked.ok || !marked.count) {
-    console.error(`[payroll] marking ${slip.id} sent failed: ${marked.ok ? "no row changed" : marked.message}`);
+    console.error(
+      `[payroll] marking ${slip.id} sent failed: ${marked.ok ? "no row changed" : marked.message}`,
+    );
     return {
       ok: false,
-      message: "The email went out, but the payslip couldn't be marked as emailed. Don't send it again: reload in a minute and check.",
+      message:
+        "The email went out, but the payslip couldn't be marked as emailed. Don't send it again: reload in a minute and check.",
     };
   }
 
-  const counted = row.claims.filter((claim) => claim.status === "approved" && claim.currency === "INR").map((claim) => claim.id);
+  const counted = row.claims
+    .filter((claim) => claim.status === "approved" && claim.currency === "INR")
+    .map((claim) => claim.id);
   if (!resending && counted.length) {
     const paid = await updateRows(
       "team_reimbursements",
-      new URLSearchParams({ id: `in.(${counted.join(",")})`, status: "eq.approved" }),
+      new URLSearchParams({
+        id: `in.(${counted.join(",")})`,
+        status: "eq.approved",
+      }),
       { status: "paid" },
     );
-    if (!paid.ok) console.error(`[payroll] marking claims paid for ${email} failed: ${paid.message}`);
+    if (!paid.ok)
+      console.error(
+        `[payroll] marking claims paid for ${email} failed: ${paid.message}`,
+      );
   }
 
   await audit({
     actor: by,
     area: "payroll",
-    action: resending ? "payslip-resent" : "payslip-sent",
+    action: resending
+      ? "payslip-resent"
+      : mailing
+        ? "payslip-sent"
+        : "payslip-shared",
     subject: `${email} ${month}`,
-    detail: { net: slip.net, reimbursement: slip.reimbursement, claims: resending ? [] : counted },
+    detail: {
+      net: slip.net,
+      reimbursement: slip.reimbursement,
+      claims: resending ? [] : counted,
+    },
   });
+  if (!mailing) return { ok: true, status: "sent" };
   await recordAccepted([{ resendId, to: email }], "sent");
   const logged = await logEmails([
     {
@@ -516,12 +743,18 @@ export async function sendPayslip(email: string, month: string, by: string, opti
       resend_id: resendId,
     },
   ]);
-  if (!logged.ok) console.error(`[payroll] logging the payslip email failed: ${logged.message}`);
+  if (!logged.ok)
+    console.error(
+      `[payroll] logging the payslip email failed: ${logged.message}`,
+    );
   return { ok: true, status: "sent" };
 }
 
 /** The figures for a person's unsaved draft, for the admin's PDF preview. */
-export async function draftPayslip(email: string, month: string): Promise<Payslip | null> {
+export async function draftPayslip(
+  email: string,
+  month: string,
+): Promise<Payslip | null> {
   if (!isMonthKey(month)) return null;
   const found = await rowFor(email, month);
   if (!found.ok) return null;
@@ -537,4 +770,108 @@ export async function draftPayslip(email: string, month: string): Promise<Paysli
     sent_by: row.slip?.sent_by ?? null,
     updated_at: row.slip?.updated_at ?? "",
   };
+}
+
+/** The claims a payslip PDF lists under Reimbursements: what each was for. */
+export function pdfClaims(claims: readonly Reimbursement[]) {
+  return claims
+    .filter(
+      (claim) =>
+        (claim.status === "approved" || claim.status === "paid") &&
+        claim.currency === "INR",
+    )
+    .map((claim) => ({
+      note: claim.description || "Expense claim",
+      amount: claim.amount ?? 0,
+    }));
+}
+
+/** A slip's month claims, for its PDF; empty when they can't be read. */
+export async function claimsForPdf(email: string, month: string) {
+  const claims = await listReimbursements({
+    email,
+    status: ["approved", "paid"],
+    month,
+  });
+  return claims.ok ? pdfClaims(claims.items) : [];
+}
+
+/**
+ * The payslip as the editor shows it right now, before it's saved, for the
+ * admin's PDF preview: the typed lines and loss-of-pay days over the draft.
+ */
+export async function previewPayslip(
+  email: string,
+  month: string,
+  edit: { earnings: PayLine[]; deductions: PayLine[]; lopDays: number },
+): Promise<Payslip | null> {
+  const draft = await draftPayslip(email, month);
+  if (!draft) return null;
+  const lopDays = Math.min(
+    Math.max(0, Math.round(edit.lopDays * 2) / 2),
+    daysInMonth(month),
+  );
+  const earnings = cleanLines(edit.earnings);
+  const deductions = cleanLines(edit.deductions);
+  return {
+    ...draft,
+    earnings,
+    deductions,
+    lop_days: lopDays,
+    paid_days: Math.max(0, daysInMonth(month) - lopDays),
+    net: payslipNet({
+      earnings,
+      deductions,
+      reimbursement: draft.reimbursement,
+    }),
+  };
+}
+
+/**
+ * Deletes a payslip made by mistake. Claims it had paid go back to approved
+ * for that month, so they're paid by whichever payslip is made next.
+ */
+export async function deletePayslip(
+  email: string,
+  month: string,
+  by: string,
+): Promise<TeamResult> {
+  const slip = await getSlipFor(email, month);
+  if (!slip)
+    return { ok: false, message: "There's no saved payslip to delete." };
+  const removed = await deleteRows(
+    TABLE,
+    new URLSearchParams({ id: `eq.${slip.id}` }),
+  );
+  if (!removed.ok) {
+    console.error(`[payroll] deleting ${slip.id} failed: ${removed.message}`);
+    return { ok: false, message: "Couldn't delete it. Try again in a minute." };
+  }
+  if (slip.status === "sent") {
+    const reopened = await updateRows(
+      "team_reimbursements",
+      new URLSearchParams({
+        email: `eq.${email}`,
+        month: `eq.${monthStart(month)}`,
+        status: "eq.paid",
+      }),
+      { status: "approved" },
+    );
+    if (!reopened.ok)
+      console.error(
+        `[payroll] reopening claims for ${email} ${month} failed: ${reopened.message}`,
+      );
+  }
+  await audit({
+    actor: by,
+    area: "payroll",
+    action: "payslip-deleted",
+    subject: `${email} ${month}`,
+    detail: {
+      net: slip.net,
+      status: slip.status,
+      reimbursement: slip.reimbursement,
+    },
+  });
+  return { ok: true };
 }

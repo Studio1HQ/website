@@ -12,6 +12,7 @@ import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_LABEL,
   dayLabel,
+  dayTakenProblem,
   isDateKey,
   isUuid,
   type TeamResult,
@@ -74,13 +75,15 @@ export async function saveMyDay(input: Record<string, unknown>): Promise<TeamRes
     (from ? cantLog(self.staff, self.person, from, "leave") : null) ??
     (await changeProblem(self.staff, self.person.email, from ? [to, from] : [to]));
   if (blocked) return { ok: false, message: blocked };
-  if (!from) return done(await saveDay(clean.day, self.staff.email), "Saved");
 
+  // A save replaces the day's row whole: only the day the form was opened
+  // on may be overwritten, never one logged since or picked in the date box.
   const taken = await listDays({ from: to, to, emails: [self.person.email] });
   if (!taken.ok) return { ok: false, message: taken.message };
-  if (taken.days.length) {
-    return { ok: false, message: `${dayLabel(to)} already has a day logged. Edit that one, or remove it first.` };
-  }
+  const takenProblem = dayTakenProblem(taken.days[0] ?? null, to, isDateKey(input?.from) ? input.from : null);
+  if (takenProblem) return { ok: false, message: takenProblem };
+  if (!from) return done(await saveDay(clean.day, self.staff.email), "Saved");
+
   const saved = await saveDay(clean.day, self.staff.email);
   if (!saved.ok) return saved;
   const removed = await deleteDay(self.person.email, from, self.staff.email);

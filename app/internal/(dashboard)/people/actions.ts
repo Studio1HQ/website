@@ -8,7 +8,7 @@ import { cantLog } from "@/lib/internal/team/access";
 import { changeProblem, cleanDay, deleteDay, saveDay, saveLeave } from "@/lib/internal/team/attendance";
 import { getPerson } from "@/lib/internal/team/people";
 import { displayName, isDateKey, type TeamResult } from "@/lib/internal/team/shared";
-import { addTeammate, saveTeammate, setTeammateOn, type Actor } from "@/lib/internal/team/teammates";
+import { addPastPerson, addTeammate, saveTeammate, setTeammateOn, type Actor } from "@/lib/internal/team/teammates";
 import { emailAddress } from "@/lib/internal/token";
 import { isMailerConfigured, sendMail } from "@/lib/mailer";
 import { dashboardUrl } from "@/lib/internal/host";
@@ -94,6 +94,13 @@ export async function addTeammateAction(input: Record<string, unknown>): Promise
   if (!added.ok) return added;
   revalidatePath("/internal", "layout");
   return { ok: true, message: await sendInvite(added.email, added.roles, actor.email) };
+}
+
+/** Adds someone who has already left, for payroll history: no access, no email. The founders only. */
+export async function addPastEmployeeAction(input: Record<string, unknown>): Promise<TeamResult> {
+  const actor = await requireAdmin();
+  if (!actor) return ADMINS_ONLY;
+  return teamChanged(await addPastPerson(actor, input));
 }
 
 /** Saves someone's details and access from their row's dialog. */

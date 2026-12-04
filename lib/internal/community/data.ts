@@ -507,6 +507,11 @@ export async function ownerChoices(): Promise<string[]> {
 
 /* ---------------------------------------------------------------- writes */
 
+/** An expense written before its quantity column exists (see the migration). */
+function noQuantityColumn(entity: EntityKey, message: string) {
+  return entity === "expense" && isMissingTable(message) && /quantity/.test(message);
+}
+
 function writeError(entity: EntityKey, message: string): ActionResult {
   if (isMissingTable(message))
     return {
@@ -555,7 +560,13 @@ export async function createRecord(
     row.completed_at = new Date().toISOString();
   if (entity === "guest" && row.status === "attended")
     row.checked_in_at = new Date().toISOString();
-  const result = await insertRow(def.table, row);
+  let result = await insertRow(def.table, row);
+  // Before 20261204120000_expense_quantity.sql there's no quantity column:
+  // the cost still saves, without its count.
+  if (!result.ok && noQuantityColumn(entity, result.message)) {
+    delete row.quantity;
+    result = await insertRow(def.table, row);
+  }
   return result.ok ? { ok: true, id } : writeError(entity, result.message);
 }
 
@@ -620,11 +631,15 @@ export async function updateRecord(
       };
     }
   }
-  const result = await updateRows(
+  let result = await updateRows(
     def.table,
     new URLSearchParams({ id: `eq.${id}` }),
     patch,
   );
+  if (!result.ok && noQuantityColumn(entity, result.message)) {
+    delete patch.quantity;
+    result = await updateRows(def.table, new URLSearchParams({ id: `eq.${id}` }), patch);
+  }
   if (!result.ok) return writeError(entity, result.message);
   return result.count ? { ok: true, id } : gone;
 }

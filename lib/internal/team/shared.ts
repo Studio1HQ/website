@@ -205,6 +205,29 @@ export function breakMinutes(day: Pick<AttendanceDay, "slots" | "active_minutes"
   return Math.max(0, slotMinutes(day.slots) - day.active_minutes);
 }
 
+/**
+ * A day's slots in time order, whatever order they were typed in (rows
+ * without a readable start go last; the order is otherwise kept). A slot
+ * added for the morning while a later one is running goes before it, so the
+ * running one stays last and open instead of needing an end first.
+ */
+export function inTimeOrder<Slot extends { start: unknown }>(slots: Slot[]): Slot[] {
+  const key = (slot: Slot) => cleanTime(slot.start) ?? "99:99";
+  return [...slots].sort((a, b) => key(a).localeCompare(key(b)));
+}
+
+/**
+ * Why the day form can't save to `to`, or null. A save replaces the whole
+ * row, so a day already logged there is only overwritten when it's the one
+ * being edited (`from`, the date the form opened on). Otherwise "Log a day"
+ * on a day already started wiped its slots: one slot added there left the
+ * day looking ended, and the clock offered another slot.
+ */
+export function dayTakenProblem(logged: Pick<AttendanceDay, "day"> | null, to: string, from: string | null) {
+  if (!logged || logged.day !== to || from === to) return null;
+  return `${dayLabel(to)} already has a day logged. Edit that one, or remove it first.`;
+}
+
 /** Active minutes for slots with `breaks` taken off; null when there are no breaks, or they'd leave nothing. */
 export function activeAfterBreaks(slots: WorkSlot[], breaks: number) {
   const ended = slotMinutes(slots);

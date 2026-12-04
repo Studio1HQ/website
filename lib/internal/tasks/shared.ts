@@ -72,6 +72,9 @@ export const TASK_PRIORITIES = [
 export type TaskPriority = (typeof TASK_PRIORITIES)[number]["value"];
 export const DEFAULT_PRIORITY: TaskPriority = "medium";
 
+/** What a new task starts as everywhere it's added (the board, the week, My day): the first open status, Not started. */
+export const NEW_TASK_STATUS: TaskStatus = TASK_STATUSES[0].value;
+
 export function isTaskPriority(value: unknown): value is TaskPriority {
   return TASK_PRIORITIES.some((option) => option.value === value);
 }
