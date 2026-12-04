@@ -276,19 +276,35 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
     });
   });
 
-  // The net pay, like an invoice's amount due: a quiet label, the figure
-  // large and right-aligned, then the days as two plain rows.
+  // The net pay, boxed like the tables below: a header band, the amount,
+  // then paid and loss-of-pay days as ruled rows.
   const cardLeft = right - cardWidth;
-  const cardTop = top;
-  c.text("NET PAY", right, cardTop, { size: 7.5, font: "medium", color: MUTED, align: "right" });
-  c.text(rupees(slip.net), right, cardTop + 30, { size: 22, font: "medium", align: "right", maxWidth: cardWidth });
-  c.text("Paid days", cardLeft, cardTop + 66, { size: 9.5, color: MUTED });
-  c.text(days(slip.paid_days), right, cardTop + 66, { size: 9.5, font: "medium", align: "right" });
-  c.text("LOP days", cardLeft, cardTop + 85, { size: 9.5, color: MUTED });
-  c.text(days(slip.lop_days), right, cardTop + 85, { size: 9.5, font: "medium", align: "right" });
-  const cardHeight = 92;
+  const cardTop = top - 12;
+  const bandHeight = 26;
+  const amountHeight = 48;
+  const dayRow = 26;
+  const cardHeight = bandHeight + amountHeight + dayRow * 2;
+  c.box(cardLeft, cardTop, cardWidth, bandHeight, { fill: SUNKEN });
+  c.text("NET PAY", cardLeft + 14, cardTop + 16.5, { size: 7.5, font: "medium", color: MUTED });
+  c.line(cardLeft, cardTop + bandHeight, right, cardTop + bandHeight);
+  c.text(rupees(slip.net), right - 14, cardTop + bandHeight + 32, {
+    size: 19,
+    font: "medium",
+    align: "right",
+    maxWidth: cardWidth - 28,
+  });
+  [
+    ["Paid days", days(slip.paid_days)],
+    ["LOP days", days(slip.lop_days)],
+  ].forEach(([name, value], index) => {
+    const rowTop = cardTop + bandHeight + amountHeight + index * dayRow;
+    c.line(cardLeft, rowTop, right, rowTop);
+    c.text(name, cardLeft + 14, rowTop + 17, { size: 9.5, color: MUTED });
+    c.text(value, right - 14, rowTop + 17, { size: 9.5, font: "medium", align: "right" });
+  });
+  c.box(cardLeft, cardTop, cardWidth, cardHeight, { border: LINE });
 
-  top = Math.max(summaryTop + (rows.length - 1) * 19, cardTop + cardHeight) + 30;
+  top = Math.max(summaryTop + (rows.length - 1) * 19, cardTop + cardHeight) + 28;
 
   /* Earnings and deductions, side by side. One-off reimbursements are listed
      with the claims below, not as salary. */
