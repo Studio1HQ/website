@@ -29,6 +29,13 @@ describe("the agent's Markdown on the research page", () => {
     expect(out).toContain("(exa.ai)");
   });
 
+  it("shows the real address for a name@ link or look-alike letters", async () => {
+    const at = await html("<https://exa.ai@evil.example/x>");
+    expect(at).toContain("(evil.example)");
+    const lookalike = await html("[https://exа.ai/docs](https://exа.ai/docs)");
+    expect(lookalike).toContain("(xn--");
+  });
+
   it("drops raw HTML, never links a script address and never fetches a picture", async () => {
     const out = await html(
       'Hi <script>alert(1)</script> <img src=x onerror="alert(1)">\n\n[click](javascript:alert(1))\n\n![chart](https://evil.example/x.png)\n\n{1+1} and <Thing />',

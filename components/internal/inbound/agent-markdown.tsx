@@ -16,10 +16,16 @@ function Link({ href, children }: ComponentPropsWithoutRef<"a">) {
   const url = safeUrl(href);
   if (!url) return <span>{children}</span>;
   const host = url.hostname.replace(/^www\./, "");
-  // The address is shown unless the words are that same address: words that merely contain it
-  // ("exa.ai/blog?ref=evil.io" linking to evil.io) would hide where the link really goes.
-  const said = safeUrl(typeof children === "string" ? children : undefined);
-  const showHost = said?.hostname.replace(/^www\./, "") !== host;
+  // The address is shown unless the words are the link itself, as written: plain ASCII and no
+  // "name@" part. Words that only mention a site ("exa.ai/blog?ref=evil.io"), read as another
+  // ("https://exa.ai@evil.io") or use look-alike letters would hide where the link really goes.
+  const bare =
+    typeof children === "string" &&
+    children === href &&
+    /^[\x21-\x7e]+$/.test(children) &&
+    !url.username &&
+    !url.password;
+  const showHost = !bare;
   return (
     <a
       href={url.toString()}
