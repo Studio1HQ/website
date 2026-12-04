@@ -363,7 +363,7 @@ export function MyDay({
         </button>
       </header>
 
-      <div className="grid gap-3 xl:h-[clamp(34rem,calc(100dvh-8.5rem),50rem)] xl:grid-cols-[minmax(0,1fr)_27rem] 2xl:grid-cols-[minmax(0,1fr)_29rem]">
+      <div className="grid gap-3 xl:h-[clamp(34rem,calc(100dvh/var(--s1-zoom,1)-8.5rem),50rem)] xl:grid-cols-[minmax(0,1fr)_27rem] 2xl:grid-cols-[minmax(0,1fr)_29rem]">
         {/* Today: the clock, then today's tasks and calls */}
         <div className="flex min-h-0 flex-col gap-3">
           <Card className="shrink-0 px-5 py-3.5">
