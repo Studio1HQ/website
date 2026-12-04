@@ -256,6 +256,15 @@ def unsent_files(
     return names
 
 
+@dataclass
+class Delivered:
+    """What an upload stored that a person opens: whether a Markdown file (a brief, run notes)
+    went up, which the Research page shows, and each deck's Google Slides link."""
+
+    research: bool = False
+    decks: list[str] = field(default_factory=list)
+
+
 def upload_new_files(
     db: Supabase,
     event: QueuedEvent,
@@ -264,6 +273,7 @@ def upload_new_files(
     out_root: Path = OUT_ROOT,
     state_root: Path = STATE_ROOT,
     deck_link: DeckLink | None = None,
+    delivered: Delivered | None = None,
 ) -> int:
     """Upload what is new or changed in `out/<thread>/` since this thread's last event, and
     turn each new or changed draft file (`draft-<slug>.md`) into a draft for a founder to
@@ -332,6 +342,10 @@ def upload_new_files(
             continue
         remember(name, len(data), digest)
         uploaded += 1
+        if delivered is not None:
+            delivered.research |= name.lower().endswith(".md")
+            if open_url:
+                delivered.decks.append(open_url)
     return uploaded
 
 
@@ -603,6 +617,9 @@ class Worker:
             event.attempts,
         )
         used = _RunUsage()
+        # A new lead's thread opens as its run starts: the run takes minutes.
+        if self.slack is not None and event.kind is EventKind.LEAD_CREATED and event.attempts <= 1:
+            self.slack.started(event)
         try:
             lists = self._run(event, used)
         except Exception as error:  # noqa: BLE001 - one bad event must not stop the loop
@@ -627,7 +644,9 @@ class Worker:
         # A signal check that found nothing new is not posted: the daily checks would fill the
         # channel with "nothing new".
         if self.slack is not None and not used.quiet:
-            self.slack.finished(event, lists)
+            self.slack.finished(
+                event, lists, research=used.delivered.research, decks=used.delivered.decks
+            )
         return True
 
     # -- spend --
@@ -804,6 +823,7 @@ class Worker:
             out_root=self.out_root,
             state_root=self.state_root,
             deck_link=self.deck_link,
+            delivered=used.delivered,
         )
         self.db.finish_event(
             event.id,
@@ -1081,6 +1101,8 @@ class _RunUsage:
     extra: list[UsageRow] = field(default_factory=list)
     #: True for a finished event that is not worth a Slack post (a check with nothing new).
     quiet: bool = False
+    #: What the run's upload produced that a person opens, linked in the Slack post.
+    delivered: Delivered = field(default_factory=Delivered)
 
 
 def make_stop_event(install: Callable[[int, Any], Any]) -> threading.Event:

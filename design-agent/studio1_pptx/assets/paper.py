@@ -333,8 +333,8 @@ class Sheet:
         for image, xy in self._pictures:
             out.alpha_composite(image, xy)
         draw = ImageDraw.Draw(out)
-        for xy, s, size, fill, anchor, medium in self._texts:
-            draw.text(xy, s, font=font(size, medium), fill=fill, anchor=anchor)
+        for at, s, size, fill, anchor, medium in self._texts:
+            draw.text(at, s, font=font(size, medium), fill=fill, anchor=anchor)
         return out
 
 

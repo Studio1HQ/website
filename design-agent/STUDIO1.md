@@ -714,7 +714,10 @@ written for a founder, are in [docs/studio1-slack.md](docs/studio1-slack.md).
 - `serve` posts each lead's progress to its own thread in a private `#leads` channel: once the
   company, how it reached us and a link to the lead page, then after every event its name (such as
   "Follow-up was due" or "Looked the company up again") and the three lists, or the short failure
-  reason. Never the report, and amounts in the lists are hidden. An Outreach prospect's events
+  reason. A new lead's thread opens when its run starts ("Research the lead: started"), and a
+  done post links what the run delivered: the lead's Research page (`/inbound/<id>/research`)
+  when a brief or run notes went up, and each deck in Google Slides when it went to Drive. Never
+  the report, and amounts in the lists are hidden. An Outreach prospect's events
   ("Prospect kit", "Checked for signals") go to its own thread the same way, with links to its
   Outreach page (`/outreach/<id>`) instead of the Inbound one. A signal check that found nothing
   new is not posted, and neither is one that was refused (not watched, checked twice today, the

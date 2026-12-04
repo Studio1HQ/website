@@ -191,6 +191,15 @@ def lead_link(base: str, org_id: str) -> str:
     return f"{base}/inbound/{org_id}"
 
 
+def research_link(base: str, org_id: str) -> str:
+    """The lead's Research page: the newest brief with its sources, and the run's notes."""
+    return f"{lead_link(base, org_id)}/research"
+
+
+#: At most this many deck links in one post; a run makes one deck, rarely two.
+MAX_DECK_LINKS = 3
+
+
 def company_link(base: str, event: QueuedEvent) -> tuple[str, str]:
     """The dashboard page for the event's company and the link's words: the Outreach page for
     a prospect's event, the Inbound page for a lead's."""
@@ -200,6 +209,9 @@ def company_link(base: str, event: QueuedEvent) -> tuple[str, str]:
         return f"{base}/outreach/{event.org_id}", "Open the company page"
     return lead_link(base, event.org_id), "Open the lead page"
 
+
+#: A Google Slides link as Drive gives it; anything else is not posted.
+_SLIDES = re.compile(r"https://docs\.google\.com/presentation/d/[A-Za-z0-9_-]{10,100}/edit")
 
 #: The dashboard page the Monday pipeline review links to.
 GTM_PATH = "/gtm"
@@ -372,10 +384,35 @@ class LeadPoster:
 
     # -- events --
 
-    def finished(self, event: QueuedEvent, lists: Mapping[str, Sequence[str]]) -> None:
+    def started(self, event: QueuedEvent) -> None:
+        """A new lead's first post, as its run starts, so the thread is there while it works."""
+        label = KIND_WORDS.get(event.kind, "Event")
+        words = "The research and the pitch deck link here when they are done."
+        self._post(event, [section(f"*{label}*: started. {words}")], f"{label}: started")
+
+    def finished(
+        self,
+        event: QueuedEvent,
+        lists: Mapping[str, Sequence[str]],
+        *,
+        research: bool = False,
+        decks: Sequence[str] = (),
+    ) -> None:
+        """The event's lists, and links to what it delivered: the Research page when a brief or
+        run notes went up, and each deck in Google Slides. A prospect's research lives on its
+        Outreach page, which the post already links."""
         label = KIND_WORDS.get(event.kind, "Event")
         blocks = [section(f"*{label}*: done")]
         blocks += [section(list_text(title, lists.get(title) or ())) for title in HEADINGS]
+        links = []
+        if research and event.kind not in PROSPECT_KINDS:
+            url = research_link(self.settings.dashboard, event.org_id)
+            links.append(f"*Research:* <{url}|the brief, its sources and the run's notes>")
+        for url in list(decks)[:MAX_DECK_LINKS]:
+            if _SLIDES.fullmatch(url):
+                links.append(f"*Deck:* <{url}|open in Google Slides>")
+        if links:
+            blocks.append(section("\n".join(links)))
         self._post(event, blocks, f"{label}: done")
 
     def failed(self, event: QueuedEvent, reason: str) -> None:

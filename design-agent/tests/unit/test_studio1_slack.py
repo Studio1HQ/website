@@ -471,3 +471,63 @@ def test_an_ask_posts_under_the_dashboards_name_without_its_text(tmp_path: Path)
     reply = fake.posts()[-1]
     assert "*Asked the agent*: done" in texts(reply)
     assert "slide 5" not in json.dumps(fake.calls)
+
+
+# ---------- links to what a run delivered ----------
+
+SLIDES = "https://docs.google.com/presentation/d/1AbCdEfGhIjKlMnOp/edit"
+
+
+def test_a_done_post_links_the_research_page_and_the_deck(tmp_path: Path) -> None:
+    fake = LeadsSlack()
+    poster = poster_for(fake, tmp_path)
+    poster.finished(queued(), LISTS, research=True, decks=[SLIDES])
+    shown = texts(fake.posts()[-1])
+    assert f"<{DASH}/inbound/{ORG}/research|" in shown
+    assert f"*Deck:* <{SLIDES}|open in Google Slides>" in shown
+
+
+@pytest.mark.parametrize(
+    "deck",
+    [
+        "https://evil.example/presentation/d/1AbCdEfGhIjKlMnOp/edit",
+        "https://docs.google.com/presentation/d/1AbCdEfGhIjKlMnOp/edit|click here",
+        "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit",
+    ],
+)
+def test_only_a_google_slides_link_is_posted(tmp_path: Path, deck: str) -> None:
+    fake = LeadsSlack()
+    poster_for(fake, tmp_path).finished(queued(), LISTS, decks=[deck])
+    assert "Deck:" not in texts(fake.posts()[-1])
+
+
+def test_without_research_or_a_deck_nothing_more_is_linked(tmp_path: Path) -> None:
+    fake = LeadsSlack()
+    poster_for(fake, tmp_path).finished(queued(), LISTS)
+    shown = texts(fake.posts()[-1])
+    assert "/research" not in shown and "Deck:" not in shown
+
+
+def test_a_prospect_gets_no_research_link(tmp_path: Path) -> None:
+    fake = LeadsSlack()
+    poster_for(fake, tmp_path).finished(queued("prospect_kit"), LISTS, research=True)
+    assert "/research" not in texts(fake.posts()[-1])
+
+
+def test_a_new_lead_opens_its_thread_when_the_run_starts(tmp_path: Path) -> None:
+    fake = FakeSupabase()
+    fake.events = [event_row(message="hi")]
+    runner = FakeRunner(tmp_path / "out", files={"brief.md": b"# Brief\n", "deck.pptx": b"PK"})
+    worker = worker_for(fake, tmp_path, runner=runner)
+    worker.deck_link = lambda path, title: SLIDES
+    slack = LeadsSlack()
+    worker.slack = poster_for(slack, tmp_path)
+    assert worker.run_next_event()
+    parent, started, done = slack.posts()
+    assert "thread_ts" not in parent
+    assert started["thread_ts"] == done["thread_ts"]
+    assert "*Research the lead*: started" in texts(started)
+    shown = texts(done)
+    assert "*Research the lead*: done" in shown
+    assert f"{DASH}/inbound/{ORG}/research" in shown
+    assert f"<{SLIDES}|open in Google Slides>" in shown

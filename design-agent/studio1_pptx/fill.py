@@ -498,7 +498,9 @@ def _label(slide: PptxSlide, x: float, y: float, w: float, text: str, color: str
 def _pill(slide: PptxSlide, name: str, box: tuple[float, float, float, float], fill: str,
           line: str | None = None) -> None:  # fmt: skip
     shape = _rect(slide, name, box, fill=fill, line=line)
-    shape._element.spPr.prstGeom.set("prst", "roundRect")
+    geometry = shape._element.spPr.prstGeom
+    if geometry is not None:  # a rectangle from _rect always has one
+        geometry.set("prst", "roundRect")
     shape.adjustments[0] = 0.5
 
 
