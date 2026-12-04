@@ -16,6 +16,7 @@ import {
   repliedSince,
   type FollowUpEvent,
 } from "@/lib/internal/inbound/rules";
+import { safeUrl } from "@/components/internal/ui";
 import {
   FIT_LABELS,
   fitOf,
@@ -256,6 +257,91 @@ export function fitParts(whyFit: string): {
   };
 }
 
+export type LeadWhyFit = {
+  fit: { level: FitLevel; label: string; reasons: string } | null;
+  /** The GitHub line without its "GitHub: " prefix; "" when there is none. */
+  github: string;
+  /** Source links that are safe to open, deduped by full URL. */
+  sources: string[];
+  /** The "YYYY-MM-DD" the enrichment step looked the company up; "" if none. */
+  checkedOn: string;
+  /** Every other line, unchanged. */
+  rest: string;
+};
+
+/**
+ * why_fit split the way the worker writes it: the fit line, then optional
+ * `GitHub:` and `Sources:` lines and the "Written by the enrichment step on
+ * YYYY-MM-DD" note. Anything else (a person may type it by hand) stays in
+ * `rest`; a source that is not an http(s) link is dropped.
+ */
+export function leadWhyFit(whyFit: string): LeadWhyFit {
+  const lines = (whyFit ?? "").split(/\r?\n/);
+  const out: LeadWhyFit = {
+    fit: null,
+    github: "",
+    sources: [],
+    checkedOn: "",
+    rest: "",
+  };
+  const rest: string[] = [];
+  const first = lines[0] ?? "";
+  const fit = fitOf(first);
+  if (fit) {
+    const reasons = fit.reasons
+      ? fit.reasons.charAt(0).toUpperCase() + fit.reasons.slice(1)
+      : "";
+    out.fit = { level: fit.level, label: FIT_LABELS[fit.level], reasons };
+  }
+  for (const line of fit ? lines.slice(1) : lines) {
+    const text = line.trim();
+    const written =
+      /^Written by the enrichment step on (\d{4}-\d{2}-\d{2})\b/.exec(text);
+    if (written) out.checkedOn = written[1];
+    else if (/^GitHub:\s*\S/.test(text))
+      out.github = text.replace(/^GitHub:\s*/, "");
+    else if (/^Sources:/.test(text)) {
+      for (const entry of text.replace(/^Sources:\s*/, "").split(/,\s+/)) {
+        const url = safeUrl(entry);
+        if (url && !out.sources.includes(url.toString()))
+          out.sources.push(url.toString());
+      }
+    } else rest.push(line);
+  }
+  out.rest = rest.join("\n").trim();
+  return out;
+}
+
+/** The about text with "Industry: X." and "Team size: Y." pulled out. */
+export function aboutParts(about: string): {
+  text: string;
+  industry: string;
+  teamSize: string;
+} {
+  let text = (about ?? "").trim();
+  const take = (label: string) => {
+    const match = new RegExp(`\\s*${label}:\\s*(.+?)\\.(?=\\s|$)`).exec(text);
+    if (!match) return "";
+    text = text.replace(match[0], "");
+    return match[1].trim();
+  };
+  const industry = take("Industry");
+  const teamSize = take("Team size");
+  return { text: text.trim(), industry, teamSize };
+}
+
+/** "boat-dev/boat, 120 stars" from the worker's longer GitHub line. */
+export function githubShort(github: string): string {
+  const head = github.split(/\.?\s*Top repositories:/)[0];
+  return head.split(", ").slice(0, 2).join(", ").replace(/\.$/, "");
+}
+
+/** A link's host without "www." ("https://www.boat.dev/x" is "boat.dev"). */
+export function hostOf(url: string): string {
+  const parsed = safeUrl(url);
+  return parsed ? parsed.hostname.replace(/^www\./, "") : url;
+}
+
 /* -------------------------------------------------------------- timeline */
 
 export type RunTone =
@@ -286,16 +372,23 @@ export function runState(
 }
 
 /**
- * The one line under a run: its report when that is short, else what it
- * did. A long report goes in a fold under that line.
+ * What shows under a run: its report when that is short, else what it did
+ * (`items`, also joined as one `line` where there is room for one line
+ * only). A long report goes in a fold under them.
  */
 export function runSummary(event: Pick<AgentEvent, "report" | "done_items">): {
   line: string;
+  items: string[];
   fold: string;
 } {
   const report = event.report.trim();
-  if (report && !isLongReport(report)) return { line: report, fold: "" };
-  return { line: event.done_items.join(" · "), fold: report };
+  if (report && !isLongReport(report))
+    return { line: report, items: [], fold: "" };
+  return {
+    line: event.done_items.join(" · "),
+    items: event.done_items,
+    fold: report,
+  };
 }
 
 /* ----------------------------------------------------------------- files */

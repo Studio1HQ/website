@@ -90,15 +90,15 @@ export default async function InboundLeadPage({ params }: Props) {
   const spend = isFounder ? await agentSpend({ orgId: org.id }) : null;
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 lg:h-[clamp(32rem,calc(100dvh-7.5rem),60rem)]">
-      <header className="flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <Link
-            href="/inbound"
-            className="mb-1.5 inline-flex items-center gap-1 text-[13px] text-[var(--i-muted)] hover:text-[var(--i-ink)]"
-          >
-            <ArrowLeft size={13} /> Inbound
-          </Link>
+    <div className="flex min-w-0 flex-col gap-5">
+      <header className="min-w-0">
+        <Link
+          href="/inbound"
+          className="mb-1.5 inline-flex items-center gap-1 text-[13px] text-[var(--i-muted)] hover:text-[var(--i-ink)]"
+        >
+          <ArrowLeft size={13} /> Inbound
+        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <h1 className="flex min-w-0 items-center gap-3 text-[22px] font-medium leading-tight tracking-[-0.02em] md:text-[26px]">
             <SiteLogo
               path={`/inbound/${org.id}/logo`}
@@ -108,40 +108,42 @@ export default async function InboundLeadPage({ params }: Props) {
             />
             <span className="min-w-0 truncate">{org.name}</span>
           </h1>
-          <LeadFacts org={org} column={column} contact={primary} />
+          <div className="flex flex-wrap items-center gap-2">
+            {hasResearch ? (
+              <Link
+                href={`/inbound/${org.id}/research`}
+                className={buttonClass("secondary", "sm")}
+              >
+                <MagnifyingGlass size={14} /> Research
+              </Link>
+            ) : null}
+            {client ? (
+              <Link
+                href={`/clients/${client.slug}`}
+                className={buttonClass("secondary", "sm")}
+              >
+                <ArrowSquareOut size={14} /> Open the client
+              </Link>
+            ) : canConvert ? (
+              <ConvertButton id={org.id} name={org.name} />
+            ) : null}
+            <LeadMoreMenu
+              orgId={org.id}
+              stage={org.stage}
+              isFounder={isFounder}
+              researched={wasResearched(events)}
+              except={step?.type === "ask" ? step.kind : null}
+              followUpOn={followUpOn}
+            />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {hasResearch ? (
-            <Link
-              href={`/inbound/${org.id}/research`}
-              className={buttonClass("secondary", "sm")}
-            >
-              <MagnifyingGlass size={14} /> Research
-            </Link>
-          ) : null}
-          {client ? (
-            <Link
-              href={`/clients/${client.slug}`}
-              className={buttonClass("secondary", "sm")}
-            >
-              <ArrowSquareOut size={14} /> Open the client
-            </Link>
-          ) : canConvert ? (
-            <ConvertButton id={org.id} name={org.name} />
-          ) : null}
-          <LeadMoreMenu
-            orgId={org.id}
-            stage={org.stage}
-            isFounder={isFounder}
-            researched={wasResearched(events)}
-            except={step?.type === "ask" ? step.kind : null}
-            followUpOn={followUpOn}
-          />
-        </div>
+        <LeadFacts org={org} column={column} contact={primary} />
       </header>
 
-      <div className="grid min-h-0 gap-4 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)] lg:items-start">
-        <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:max-h-full">
+      {/* The page grows with what the agent wrote, so nothing is cut off;
+          the company stays in view beside it on wide screens. */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="flex min-w-0 flex-col gap-5">
           <LeadNext
             org={org}
             events={events}
@@ -160,7 +162,7 @@ export default async function InboundLeadPage({ params }: Props) {
               : {})}
           />
         </div>
-        <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:max-h-full">
+        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6">
           {/* The agent's drafts for this lead: nothing at all when there
               are none (or before the GTM migration has run). */}
           <Suspense fallback={null}>

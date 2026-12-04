@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { SiteLogo } from "@/components/internal/site-logo";
+import { Pill } from "@/components/internal/community/ui";
 import { BoardStatus } from "@/components/internal/inbound/board-status";
+import { FIT_TONES } from "@/components/internal/inbound/tones";
 import { ageLabel } from "@/lib/internal/inbound/board";
 import type { LeadCard } from "@/lib/internal/inbound/schema";
 import { fitToShow, sourceLabel } from "@/lib/internal/inbound/wording";
@@ -39,14 +41,13 @@ export function FitTag({
   const fit = fitToShow(card.fit, card.org.why_fit);
   if (!fit) return null;
   return (
-    <span
-      title={fit.reasons || undefined}
-      className={cn(
-        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--i-sunken)] px-2 py-0.5 text-[11.5px] leading-4 text-[var(--i-ink-2)] ring-1 ring-inset ring-[var(--i-line)]",
-        className,
-      )}
-    >
-      {fit.label}
+    <span title={fit.reasons || undefined} className="inline-flex shrink-0">
+      <Pill
+        tone={FIT_TONES[fit.level]}
+        className={cn("text-[11.5px] leading-4", className)}
+      >
+        {fit.label}
+      </Pill>
     </span>
   );
 }

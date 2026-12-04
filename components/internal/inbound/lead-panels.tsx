@@ -21,6 +21,7 @@ import {
   XCircle,
 } from "@/components/internal/icons";
 import { Pill } from "@/components/internal/community/ui";
+import { FIT_TONES, STAGE_TONES } from "@/components/internal/inbound/tones";
 import {
   formatDay,
   relativeDay,
@@ -44,7 +45,11 @@ import {
   cameInBy,
   canRetry,
   columnName,
+  aboutParts,
   fitParts,
+  githubShort,
+  hostOf,
+  leadWhyFit,
   inFlight,
   isMarkdownFile,
   isRunNotes,
@@ -64,6 +69,7 @@ import type {
   AgentFile,
   BoardColumn,
   FileKind,
+  FitLevel,
   LeadContact,
   LeadOrg,
 } from "@/lib/internal/inbound/schema";
@@ -83,10 +89,6 @@ import { cn } from "@/lib/utils";
  * The lead page's panels. Everything here comes from outside (websites, mail,
  * the agent), so it is written as plain text, never as HTML or markdown.
  */
-
-/** A scrolling list inside a card: fades at the edge that has more. */
-const SCROLL =
-  "internal-scroll-fade min-h-0 flex-1 overflow-y-auto px-5 pb-7 pt-0.5";
 
 function Count({ n }: { n: number }) {
   return n ? (
@@ -146,14 +148,19 @@ function Fold({
 
 /* ---------------------------------------------------------------- header */
 
-/** The fit the research gave, as a quiet tag. */
-function FitBadge({ label, title }: { label: string; title?: string }) {
+/** The fit the research gave, coloured by how good it is. */
+function FitBadge({
+  level,
+  label,
+  title,
+}: {
+  level: FitLevel;
+  label: string;
+  title?: string;
+}) {
   return (
-    <span
-      title={title || undefined}
-      className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--i-sunken)] px-2 py-0.5 text-[12px] font-medium text-[var(--i-ink-2)] ring-1 ring-inset ring-[var(--i-line)]"
-    >
-      {label}
+    <span title={title || undefined} className="inline-flex shrink-0">
+      <Pill tone={FIT_TONES[level]}>{label}</Pill>
     </span>
   );
 }
@@ -214,10 +221,10 @@ export function LeadFacts({
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-[var(--i-muted)]">
       <span className="flex items-center gap-1.5">
-        <Pill tone={column === "won" ? "emerald" : "stone"}>
-          {columnName(column)}
-        </Pill>
-        {fit ? <FitBadge label={fit.label} title={fit.reasons} /> : null}
+        <Pill tone={STAGE_TONES[column]}>{columnName(column)}</Pill>
+        {fit ? (
+          <FitBadge level={fit.level} label={fit.label} title={fit.reasons} />
+        ) : null}
       </span>
       {came ? (
         <Fact
@@ -258,27 +265,51 @@ export function LeadFacts({
 
 function ItemList({
   items,
-  strong = false,
+  className,
 }: {
   items: string[];
-  strong?: boolean;
+  className?: string;
 }) {
   return (
     <ul
       className={cn(
-        "list-disc space-y-0.5 pl-5",
-        strong
-          ? "font-medium marker:text-[var(--i-accent)]"
-          : "text-[var(--i-ink-2)] marker:text-[var(--i-faint)]",
+        "list-disc space-y-1 pl-4 text-[var(--i-ink-2)] marker:text-[var(--i-faint)]",
+        className,
       )}
     >
       {items.map((item, index) => (
-        <li key={index} className="whitespace-pre-wrap break-words">
+        <li key={index} className="whitespace-pre-wrap break-words pl-0.5">
           {item}
         </li>
       ))}
     </ul>
   );
+}
+
+/** What waits on a person: numbered, one row each, so long items stay easy to read. */
+function WaitingList({ items }: { items: string[] }) {
+  return (
+    <ol className="divide-y divide-[var(--i-line)]">
+      {items.map((item, index) => (
+        <li key={index} className="flex gap-3 py-2.5 first:pt-1.5 last:pb-0">
+          <span
+            aria-hidden
+            className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--i-accent-soft)] text-[11px] font-medium tabular-nums text-[var(--i-accent-text)]"
+          >
+            {index + 1}
+          </span>
+          <span className="min-w-0 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-[var(--i-ink)]">
+            {item}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A small grey heading over a part of a card. */
+function Label({ children }: { children: ReactNode }) {
+  return <h3 className="text-[12px] text-[var(--i-muted)]">{children}</h3>;
 }
 
 function StatusLine({
@@ -354,9 +385,8 @@ export function LeadNext({
   return (
     <Card
       className={cn(
-        "shrink-0",
         waiting.length
-          ? "border-orange-200 bg-[var(--i-selected)] dark:border-orange-500/25"
+          ? "border-orange-200 dark:border-orange-500/30"
           : failed
             ? "border-rose-200 dark:border-rose-500/30"
             : null,
@@ -371,7 +401,7 @@ export function LeadNext({
         ) : null}
         Next
       </CardTitle>
-      <div className="max-h-[13rem] space-y-3 overflow-y-auto px-5 pb-4 pt-0.5">
+      <div className="space-y-4 px-5 pb-5 pt-0.5">
         {failed ? (
           <StatusLine icon={<XCircle size={15} />} tone="failed">
             <span className="font-medium">{eventKindLabel(failed.kind)}</span>{" "}
@@ -398,25 +428,31 @@ export function LeadNext({
           </StatusLine>
         ) : null}
         {followUpOn ? <FollowUpLine day={followUpOn} /> : null}
-        {waiting.length || then.length ? (
-          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            {waiting.length ? (
-              <Group label="Waiting on you">
-                <ItemList items={waiting} strong />
-                {!isFounder ? (
-                  <p className="mt-1.5 text-[12.5px] text-[var(--i-muted)]">
-                    Only the founders can answer. Ask one of them.
-                  </p>
-                ) : null}
-              </Group>
-            ) : null}
-            {then.length ? (
-              <Group label="Then">
-                <ItemList items={then} />
-              </Group>
+        {waiting.length ? (
+          <div>
+            <Label>Waiting on you · {waiting.length}</Label>
+            <WaitingList items={waiting} />
+            {!isFounder ? (
+              <p className="mt-2.5 text-[12.5px] text-[var(--i-muted)]">
+                Only the founders can answer. Ask one of them.
+              </p>
             ) : null}
           </div>
-        ) : !failed && !busy ? (
+        ) : null}
+        {then.length ? (
+          <div
+            className={cn(
+              waiting.length && "border-t border-[var(--i-line)] pt-3.5",
+            )}
+          >
+            <Label>{waiting.length ? "After that" : "Then"}</Label>
+            <ItemList
+              items={then}
+              className="mt-1.5 text-[13px] leading-relaxed"
+            />
+          </div>
+        ) : null}
+        {waiting.length || then.length ? null : !failed && !busy ? (
           <p className="text-[13px] text-[var(--i-muted)]">{quiet}</p>
         ) : null}
       </div>
@@ -486,7 +522,10 @@ function Approval({
   ) : null;
 }
 
-/** One version: its name (opens it), the tick beside it, then kind, size and age. */
+/**
+ * One version on one row: its name (opens it) over its kind, size and age,
+ * with what can be done with it at the right edge.
+ */
 function FileLine({
   file,
   isFounder,
@@ -497,8 +536,8 @@ function FileLine({
   muted?: boolean;
 }) {
   return (
-    <div className="min-w-0">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+      <div className="min-w-0">
         {/* Markdown opens as a page on the research view; any other file is
             a plain link: the route signs a short-lived address at the click. */}
         <a
@@ -512,30 +551,27 @@ function FileLine({
             : { target: "_blank", rel: "noopener noreferrer" })}
           title={file.name}
           className={cn(
-            "min-w-0 truncate text-[13.5px] font-medium underline decoration-transparent underline-offset-[3px] hover:decoration-[var(--i-accent)]",
+            "block min-w-0 truncate text-[13.5px] font-medium underline decoration-transparent underline-offset-[3px] hover:decoration-[var(--i-accent)]",
             muted ? "text-[var(--i-muted)]" : "text-[var(--i-ink)]",
           )}
         >
           {file.name}
         </a>
-        <Approval file={file} isFounder={isFounder} />
-      </div>
-      <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-[var(--i-muted)]">
-        <span>
+        <p className="mt-0.5 text-[12px] text-[var(--i-muted)]">
           {fileKindLabel(file.kind)} · {fileSize(file.bytes)} ·{" "}
           <span title={formatDate(file.created_at)}>
             {relativeDate(file.created_at)}
           </span>
-        </span>
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-4">
         {file.open_url ? (
-          <>
-            <span aria-hidden>·</span>
-            <ExternalLink href={file.open_url} className="text-[12px]">
-              Open in Google Slides
-            </ExternalLink>
-          </>
+          <ExternalLink href={file.open_url} className="text-[12.5px]">
+            Open in Google Slides
+          </ExternalLink>
         ) : null}
-      </p>
+        <Approval file={file} isFounder={isFounder} />
+      </div>
     </div>
   );
 }
@@ -549,9 +585,9 @@ function FileItem({
 }) {
   const [current, ...older] = group.versions;
   return (
-    <div className="flex min-w-0 gap-3">
+    <div className="flex min-w-0 items-start gap-3">
       <FileIcon kind={current.kind} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 pt-px">
         <FileLine file={current} isFounder={isFounder} />
         {older.length ? (
           <Fold
@@ -560,7 +596,7 @@ function FileItem({
                 ? "1 earlier version"
                 : `${older.length} earlier versions`
             }
-            className="mt-1"
+            className="mt-1.5"
           >
             <div className="mt-2 space-y-2.5 border-l border-[var(--i-line)] pl-3">
               {older.map((file) => (
@@ -576,6 +612,24 @@ function FileItem({
         ) : null}
       </div>
     </div>
+  );
+}
+
+function FileRows({
+  groups,
+  isFounder,
+}: {
+  groups: FileGroup[];
+  isFounder: boolean;
+}) {
+  return (
+    <ul className="divide-y divide-[var(--i-line)]">
+      {groups.map((group) => (
+        <li key={group.name} className="min-w-0 py-3 first:pt-1 last:pb-1">
+          <FileItem group={group} isFounder={isFounder} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -595,27 +649,15 @@ export function LeadFiles({
   const shown = sorted.main.length ? sorted.main : sorted.working;
   const folded = sorted.main.length ? sorted.working : [];
   return (
-    <Card
-      className={cn(
-        "flex min-h-0 flex-col lg:max-h-[16rem]",
-        // Room for one file when the timeline below squeezes it.
-        shown.length && "lg:min-h-[8.5rem]",
-      )}
-    >
+    <Card>
       <CardTitle>
         Files <Count n={shown.length + folded.length} />
       </CardTitle>
-      <div className={SCROLL}>
+      <div className="px-5 pb-4 pt-0.5">
         {shown.length ? (
-          <ul className="grid gap-x-8 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            {shown.map((group) => (
-              <li key={group.name} className="min-w-0">
-                <FileItem group={group} isFounder={isFounder} />
-              </li>
-            ))}
-          </ul>
+          <FileRows groups={shown} isFounder={isFounder} />
         ) : (
-          <p className="text-[13px] text-[var(--i-muted)]">
+          <p className="pb-1 text-[13px] text-[var(--i-muted)]">
             No files yet. The agent adds its brief and decks here when it makes
             them.
           </p>
@@ -623,15 +665,11 @@ export function LeadFiles({
         {folded.length ? (
           <Fold
             label={`Working files · ${folded.length}`}
-            className="mt-3.5 border-t border-[var(--i-line)] pt-3"
+            className="mt-3 border-t border-[var(--i-line)] pt-3"
           >
-            <ul className="mt-3 grid gap-x-8 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              {folded.map((group) => (
-                <li key={group.name} className="min-w-0">
-                  <FileItem group={group} isFounder={isFounder} />
-                </li>
-              ))}
-            </ul>
+            <div className="mt-2">
+              <FileRows groups={folded} isFounder={isFounder} />
+            </div>
           </Fold>
         ) : null}
       </div>
@@ -766,7 +804,7 @@ export function LeadTimeline({
   const came = cameInBy(org.source);
   const today = todayKey();
   return (
-    <Card className="flex min-h-0 flex-col max-lg:max-h-[36rem] lg:min-h-[10rem]">
+    <Card>
       <CardTitle
         action={
           spent === undefined ? null : (
@@ -784,7 +822,7 @@ export function LeadTimeline({
       >
         Timeline <Count n={events.length} />
       </CardTitle>
-      <div className={SCROLL}>
+      <div className="px-5 pb-5 pt-1">
         <ol>
           {events.map((event) => {
             const state = runState(event, waitingId);
@@ -841,7 +879,12 @@ export function LeadTimeline({
                     ) : null}
                   </div>
                 ) : null}
-                {summary.line ? (
+                {summary.items.length ? (
+                  <ItemList
+                    items={summary.items}
+                    className="mt-1.5 text-[13px] leading-relaxed"
+                  />
+                ) : summary.line ? (
                   <Plain
                     value={summary.line}
                     className="mt-1 text-[13px] leading-relaxed text-[var(--i-ink-2)]"
@@ -901,22 +944,51 @@ export function LeadTimeline({
  */
 export function LeadProfile({ org }: { org: LeadOrg }) {
   const asked = askedFor(org.interest, org.source);
-  const why = fitParts(org.why_fit);
-  const about = org.about.trim();
+  const why = leadWhyFit(org.why_fit);
+  const about = aboutParts(org.about);
   const funding = org.funding.trim();
   const conflict = org.conflict.trim();
+  const github = githubShort(why.github);
+  const facts: [string, string][] = [
+    ["Funding", funding],
+    ["Team size", about.teamSize],
+    ["Industry", about.industry],
+    ["GitHub", github],
+  ].filter((fact): fact is [string, string] => Boolean(fact[1]));
+  const checked = why.checkedOn ? formatDay(why.checkedOn) : "—";
   const empty =
     !conflict &&
     !asked.subject &&
     !asked.body &&
     !why.fit &&
     !why.rest &&
-    !about &&
-    !funding;
+    !about.text &&
+    !facts.length &&
+    !why.sources.length;
+  const shownSources = why.sources.slice(0, 6);
+  const moreSources = why.sources.slice(6);
+  const sourceLink = (url: string) => (
+    <a
+      key={url}
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      className="underline-offset-2 hover:underline"
+    >
+      {hostOf(url)}
+    </a>
+  );
+  const joined = (urls: string[]) =>
+    urls.map((url, index) => (
+      <span key={url}>
+        {index ? <span aria-hidden> · </span> : null}
+        {sourceLink(url)}
+      </span>
+    ));
   return (
-    <Card className="flex min-h-0 flex-col">
+    <Card>
       <CardTitle>Company</CardTitle>
-      <div className={cn(SCROLL, "space-y-4")}>
+      <div className="space-y-4 px-5 pb-5 pt-0.5">
         {conflict ? (
           <Notice tone="warning">
             <span className="font-medium">Close to a client.</span>{" "}
@@ -925,29 +997,55 @@ export function LeadProfile({ org }: { org: LeadOrg }) {
         ) : null}
         {asked.subject || asked.body ? (
           <Group label="What they asked for">
-            {asked.subject ? (
-              <Plain value={asked.subject} className="font-medium" />
-            ) : null}
-            {asked.body ? (
-              <Plain
-                value={asked.body}
-                className={cn(
-                  "text-[var(--i-ink-2)]",
-                  asked.subject && "mt-0.5",
-                )}
-              />
-            ) : null}
+            <div className="border-l-2 border-[var(--i-accent)] pl-3">
+              {asked.subject ? (
+                <Plain value={asked.subject} className="font-medium" />
+              ) : null}
+              {asked.body ? (
+                <Plain
+                  value={asked.body}
+                  className={cn(
+                    "text-[var(--i-ink-2)]",
+                    asked.subject && "mt-0.5",
+                  )}
+                />
+              ) : null}
+            </div>
           </Group>
+        ) : null}
+        {about.text ? (
+          <Group label="What they do">
+            <Plain value={about.text} className="text-[var(--i-ink-2)]" />
+          </Group>
+        ) : null}
+        {facts.length ? (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[12.5px]">
+            {facts.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-[var(--i-muted)]">{label}</dt>
+                <dd
+                  className="min-w-0 break-words text-[var(--i-ink)]"
+                  title={label === "GitHub" ? why.github : undefined}
+                >
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         ) : null}
         {why.fit || why.rest ? (
           <Group label="Why they fit">
             {why.fit ? (
-              <p className="break-words">
-                <FitBadge label={why.fit.label} />
+              <div className="flex items-start gap-2">
+                <span className="mt-px">
+                  <FitBadge level={why.fit.level} label={why.fit.label} />
+                </span>
                 {why.fit.reasons ? (
-                  <span className="ml-2">{why.fit.reasons}</span>
+                  <span className="min-w-0 break-words text-[var(--i-ink-2)]">
+                    {why.fit.reasons}
+                  </span>
                 ) : null}
-              </p>
+              </div>
             ) : null}
             {why.rest ? (
               <Plain
@@ -957,15 +1055,23 @@ export function LeadProfile({ org }: { org: LeadOrg }) {
             ) : null}
           </Group>
         ) : null}
-        {about ? (
-          <Group label="About">
-            <Plain value={about} />
-          </Group>
-        ) : null}
-        {funding ? (
-          <Group label="Funding">
-            <Plain value={funding} />
-          </Group>
+        {shownSources.length || checked !== "—" ? (
+          <div className="space-y-1 border-t border-[var(--i-line)] pt-3 text-[12px] text-[var(--i-muted)]">
+            {shownSources.length ? (
+              <p className="break-words">Sources: {joined(shownSources)}</p>
+            ) : null}
+            {moreSources.length ? (
+              <details>
+                <summary className="cursor-pointer">
+                  +{moreSources.length} more
+                </summary>
+                <p className="mt-1 break-words">{joined(moreSources)}</p>
+              </details>
+            ) : null}
+            {checked !== "—" ? (
+              <p>Looked up on {checked} from public sources</p>
+            ) : null}
+          </div>
         ) : null}
         {empty ? (
           <p className="text-[13px] text-[var(--i-muted)]">

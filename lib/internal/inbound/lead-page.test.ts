@@ -6,7 +6,11 @@ import {
   cameInBy,
   canRetry,
   columnName,
+  aboutParts,
   fitParts,
+  githubShort,
+  hostOf,
+  leadWhyFit,
   groupFiles,
   inFlight,
   isLongReport,
@@ -152,11 +156,36 @@ describe("lead page helpers", () => {
 
   it("lists the research page's Markdown: briefs first, run notes apart", () => {
     const files = [
-      file({ id: "a", name: "proposal.md", kind: "proposal", created_at: "2026-12-04T10:00:00Z" }),
-      file({ id: "b", name: "brief.md", kind: "brief", created_at: "2026-12-03T10:00:00Z" }),
-      file({ id: "c", name: "brief.md", kind: "brief", created_at: "2026-12-04T09:00:00Z" }),
-      file({ id: "d", name: "run-notes.md", kind: "other", created_at: "2026-12-03T10:00:00Z" }),
-      file({ id: "e", name: "run-notes.md", kind: "other", created_at: "2026-12-04T09:00:00Z" }),
+      file({
+        id: "a",
+        name: "proposal.md",
+        kind: "proposal",
+        created_at: "2026-12-04T10:00:00Z",
+      }),
+      file({
+        id: "b",
+        name: "brief.md",
+        kind: "brief",
+        created_at: "2026-12-03T10:00:00Z",
+      }),
+      file({
+        id: "c",
+        name: "brief.md",
+        kind: "brief",
+        created_at: "2026-12-04T09:00:00Z",
+      }),
+      file({
+        id: "d",
+        name: "run-notes.md",
+        kind: "other",
+        created_at: "2026-12-03T10:00:00Z",
+      }),
+      file({
+        id: "e",
+        name: "run-notes.md",
+        kind: "other",
+        created_at: "2026-12-04T09:00:00Z",
+      }),
       file({ id: "f", name: "deck.pptx", kind: "deck_pptx" }),
       file({ id: "g", name: "brief.pdf", kind: "brief" }),
     ];
@@ -368,6 +397,69 @@ describe("lead page words", () => {
     });
   });
 
+  it("splits why they fit the way the worker writes it", () => {
+    const parts = leadWhyFit(
+      [
+        "Fit: Good - developer product",
+        "GitHub: boat-dev/boat, 120 stars, last release 2026-11-02. Top repositories: boat (120 stars), x.",
+        "Sources: https://boat.dev, https://www.ycombinator.com/companies/boat, https://boat.dev",
+        "Written by the enrichment step on 2026-12-04 from public sources, without a model.",
+      ].join("\n"),
+    );
+    expect(parts.fit).toEqual({
+      level: "good",
+      label: "Good fit",
+      reasons: "Developer product",
+    });
+    expect(parts.github).toMatch(/^boat-dev\/boat, 120 stars/);
+    expect(parts.sources).toEqual([
+      "https://boat.dev/",
+      "https://www.ycombinator.com/companies/boat",
+    ]);
+    expect(parts.checkedOn).toBe("2026-12-04");
+    expect(parts.rest).toBe("");
+    expect(githubShort(parts.github)).toBe("boat-dev/boat, 120 stars");
+    expect(hostOf("https://www.ycombinator.com/companies/boat")).toBe(
+      "ycombinator.com",
+    );
+  });
+
+  it("copes with no Sources line", () => {
+    const parts = leadWhyFit("Fit: Weak - tiny\nGitHub: a/b, 3 stars.");
+    expect(parts.sources).toEqual([]);
+    expect(parts.checkedOn).toBe("");
+    expect(parts.github).toBe("a/b, 3 stars.");
+  });
+
+  it("keeps a hand-typed why_fit as plain text", () => {
+    const parts = leadWhyFit("They ship SDKs.\nCall them in January.");
+    expect(parts.fit).toBeNull();
+    expect(parts.rest).toBe("They ship SDKs.\nCall them in January.");
+    expect(parts.sources).toEqual([]);
+  });
+
+  it("drops a source that is not a web link", () => {
+    const parts = leadWhyFit(
+      "Fit: Good - x\nSources: javascript:alert(1), not a url, https://ok.dev",
+    );
+    expect(parts.sources).toEqual(["https://ok.dev/"]);
+  });
+
+  it("pulls industry and team size out of about", () => {
+    expect(
+      aboutParts("Boat provides VMs. Industry: Cloud. Team size: 11-50."),
+    ).toEqual({
+      text: "Boat provides VMs.",
+      industry: "Cloud",
+      teamSize: "11-50",
+    });
+    expect(aboutParts("Just text.")).toEqual({
+      text: "Just text.",
+      industry: "",
+      teamSize: "",
+    });
+  });
+
   it("puts each run's state and result in words", () => {
     expect(runState({ id: "a", status: "done" }, "a")).toEqual({
       tone: "waiting",
@@ -380,13 +472,18 @@ describe("lead page words", () => {
     expect(runState({ id: "a", status: "failed" }, null).tone).toBe("failed");
     expect(
       runSummary({ report: "Brief ready.", done_items: ["Brief"] }),
-    ).toEqual({ line: "Brief ready.", fold: "" });
+    ).toEqual({ line: "Brief ready.", items: [], fold: "" });
     const long = "x".repeat(300);
     expect(
       runSummary({ report: long, done_items: ["Summary", "Draft"] }),
-    ).toEqual({ line: "Summary · Draft", fold: long });
+    ).toEqual({
+      line: "Summary · Draft",
+      items: ["Summary", "Draft"],
+      fold: long,
+    });
     expect(runSummary({ report: "", done_items: [] })).toEqual({
       line: "",
+      items: [],
       fold: "",
     });
   });
