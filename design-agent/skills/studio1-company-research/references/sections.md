@@ -1,7 +1,8 @@
 # Questions per section
 
-Give each helper its section and the rules in the skill. Findings go in `research/<section>.md` as
-bullets: the claim, the figure, the link, the year. Say "not found" rather than guess.
+Each helper answers the sections its brief names, by the rules in [helper-rules.md](helper-rules.md).
+Findings go in `research/<section>.md` as bullets: the claim, the figure, the link, the year. Say
+"not found" rather than guess.
 
 ## A. The company, and what they asked
 

@@ -6,15 +6,19 @@ Outermost first (each wraps everything after it):
 2. `ModelFailureBoundary` (the lead's alone): what the retry gave up on ends the turn with a line;
    a helper's failure reaches the lead as news instead.
 3. `StepBudgetMiddleware`: outside the retry, so a wrap-up call that fails transiently is still
-   retried and the step-limit decision is made once per call, not once per attempt.
-4. `TransientModelRetryMiddleware`.
-5. `SkillListMiddleware`: one line per skill in the resident list.
-6. Tool disclosure (only with MCP servers): provider search or a bounded selector.
-7. `ToolHistoryMiddleware`: innermost, so it checks history against the final tool list.
-8. `UsageMeterMiddleware`: records each completed call.
+   retried and the step-limit decision is made once per call, not once per attempt. A helper's
+   also stops at `HELPER_MODEL_CALLS` replies in one task.
+4. `RepeatStop`: the same failure three rounds running, or the same call with the same result four
+   rounds running, ends the turn with a note instead of another model call.
+5. `TransientModelRetryMiddleware`.
+6. `SkillListMiddleware`: one line per skill in the resident list.
+7. Tool disclosure (only with MCP servers): provider search or a bounded selector.
+8. `ToolHistoryMiddleware`: innermost, so it checks history against the final tool list.
+9. `UsageMeterMiddleware`: records each completed call.
 
-Tool-call boundaries (`task`, `upload_files`, MCP tools) wrap tool calls, not model calls, so their
-place in the list does not matter; they come last.
+Tool-call boundaries (a call from a reply cut off at the output limit, `task`, `upload_files`, MCP
+tools) wrap tool calls, not model calls, so their place in the list does not matter; they come
+last.
 """
 
 from __future__ import annotations
@@ -25,11 +29,13 @@ from typing import Any
 from langchain.agents.middleware import AgentMiddleware
 from langchain_core.language_models import BaseChatModel
 
+from design_agent.middleware.cut_off import CutOffCallBoundary
 from design_agent.middleware.image_clamp import ImageClampMiddleware
 from design_agent.middleware.meter import UsageMeterMiddleware
 from design_agent.middleware.model_retry import ModelFailureBoundary, TransientModelRetryMiddleware
+from design_agent.middleware.repeat_stop import RepeatStop
 from design_agent.middleware.skill_list import SkillListMiddleware
-from design_agent.middleware.step_budget import StepBudgetMiddleware
+from design_agent.middleware.step_budget import HELPER_MODEL_CALLS, StepBudgetMiddleware
 from design_agent.middleware.tool_disclosure import McpToolSelectorMiddleware, ToolSearchMiddleware
 from design_agent.middleware.tool_error_boundary import (
     DelegatedTaskErrorBoundary,
@@ -69,13 +75,16 @@ def model_guards(
     if lead:
         guards.append(ModelFailureBoundary())
     guards += [
-        StepBudgetMiddleware(delegated=not lead),
+        StepBudgetMiddleware(
+            delegated=not lead, max_model_calls=None if lead else HELPER_MODEL_CALLS
+        ),
+        RepeatStop(),
         TransientModelRetryMiddleware(),
         SkillListMiddleware(summaries),
     ]
     if disclosure is not None:
         guards.append(disclosure)
-    guards += [ToolHistoryMiddleware(), UsageMeterMiddleware(role)]
+    guards += [ToolHistoryMiddleware(), UsageMeterMiddleware(role), CutOffCallBoundary()]
     if lead:
         guards += [DelegatedTaskErrorBoundary(), FileDeliveryErrorBoundary()]
     if servers:

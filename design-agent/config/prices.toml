@@ -156,6 +156,15 @@ cache_write_5m = 0.30
 cache_write_1h = 0.30
 cache_read = 0.006
 
+[openai.models."DeepSeek-V4.1-Flash-1017-fast"]
+source = "https://tokenfactory.nebius.com/api/public/models_info"
+date = 2026-12-04
+input = 0.60
+output = 2.40
+cache_write_5m = 0.60
+cache_write_1h = 0.60
+cache_read = 0.012
+
 [openai.models."MiniMax-M3"]
 source = "https://tokenfactory.nebius.com/api/public/models_info"
 date = 2026-12-04

@@ -15,7 +15,11 @@ read: POST /api/scrape {url, formats: [{type: "markdown"}]}; text in results.mar
 search: POST /api/search {query, numResults}. Checked against the live API, 2026-12-04: the
   response is {id, results: [{url, title, content, metadata}], metadata}; `content` is the page's
   text (can be long), so the snippet is cut to SNIPPET_CHARS. It may return fewer results than
-  numResults.
+  numResults. Search fetches every result page before it answers, so one slow page holds up the
+  whole call: `fetchConfig` asks for the fast fetch and gives each page SEARCH_PAGE_MS (fields
+  from the scrape docs, which search's docs point to; neither changes the cost). Measured
+  2026-12-04 on six new queries of 8 results: default median 9.9 s, slowest 63 s; fast with
+  5 s a page median 7.3 s, slowest 9.9 s, results 6 to 8.
 """
 
 from __future__ import annotations
@@ -37,6 +41,8 @@ from studio1_router.providers.base import (
 
 API = "https://v2-api.scrapegraphai.com/api"
 SNIPPET_CHARS = 400
+#: How long search waits for one result page, in milliseconds (the API allows 1000 to 60000).
+SEARCH_PAGE_MS = 5000
 
 
 class ScrapeGraph(Provider):
@@ -87,7 +93,11 @@ class ScrapeGraph(Provider):
             "POST",
             f"{API}/search",
             headers=self._headers(call),
-            json_body={"query": query, "numResults": max(1, min(limit, 20))},
+            json_body={
+                "query": query,
+                "numResults": max(1, min(limit, 20)),
+                "fetchConfig": {"mode": "fast", "timeout": SEARCH_PAGE_MS},
+            },
         )
         rows = as_dict(parse_json(body)).get("results")
         if not isinstance(rows, list):

@@ -187,7 +187,7 @@ class WatchToolsMiddleware(AgentMiddleware[Any, Any, Any]):
                     thread_id, WakeTarget(thread_id, channel=value.get("wake"))
                 )
 
-        return await LEDGER.sweep(store, on_found=on_found)
+        return await LEDGER.sweep(store, on_found=on_found, mine=self.services.mine)
 
     def _build_tools(self) -> list[BaseTool]:
         middleware = self

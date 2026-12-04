@@ -69,6 +69,9 @@ person before starting more work; nothing is stopped in code.
 | Retries exhausted | Same: one line, the run continues to exist. |
 | 4xx | Raised: it fails the same way every time, and someone has to fix it. |
 | Graph step limit near | The turn wraps up with tools off: what is finished, with paths, and the next step, marked partial in `response_metadata`. |
+| A helper makes 100 model replies in one task | The same wrap-up, reported to the lead, which can resume the helper or do what is left (`HELPER_MODEL_CALLS` in `step_budget.py`). The longest helper that finished its work in the traced runs made 32. The lead's own turns have no ceiling below the graph's. |
+| A reply stops at the model's output limit while writing a tool call | The call is not run: its arguments are cut off (a missing `content`, or a file that ends mid-sentence). The model gets a tool error to send less in one call, such as a long file in parts (`cut_off.py`). |
+| The same tool call fails the same way three rounds running, or the same call with the same arguments gets the same result four rounds running | The model is not called again: the turn ends with a note naming the tool and what it returned, marked partial (`repeat_stop.py`). Results compare by their text, not their block ids. A helper's note reaches the lead, which can try another way. |
 | A synchronous `task` subagent raises | The lead gets a tool error naming the exception class, and can do the step itself. |
 | `upload_files` raises | A tool error saying the files were not sent; never claimed as sent. |
 | An MCP server fails to load | Left out with a warning; the rest load (`throw_on_load_error=False` on MDA). |
@@ -80,4 +83,4 @@ Helpers have no turn-ending boundary: their failure reaches the lead as news (a 
 notice), and the lead decides.
 
 Order matters and is fixed in `guards.py`: image clamp, failure boundary (lead only), step budget,
-retry, skill list, tool disclosure, history repair, meter.
+repeat stop, retry, skill list, tool disclosure, history repair, meter.

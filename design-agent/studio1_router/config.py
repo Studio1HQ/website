@@ -36,6 +36,10 @@ DEFAULT_MAX_CHARS = 20_000
 HARD_MAX_CHARS = 200_000
 #: A price per call above this is a typo, not a price.
 MAX_USD_PER_CALL = 100.0
+#: Paid provider calls one lead (the call's `context`, its thread) may make in 24 hours. A
+#: research run makes 50 to 150; a helper stuck repeating its searches made 1,492 in 25 minutes
+#: and emptied the month's caps for every lead.
+DEFAULT_LEAD_DAILY_CALLS = 300
 
 
 class ConfigError(ValueError):
@@ -59,6 +63,8 @@ class RouterConfig:
     order: Mapping[str, tuple[str, ...]]
     max_chars: int
     providers: Mapping[str, ProviderConfig]
+    #: Paid provider calls per context (one lead's thread) in 24 hours, errors included.
+    lead_daily_calls: int = DEFAULT_LEAD_DAILY_CALLS
 
     def provider(self, name: str) -> ProviderConfig:
         return self.providers.get(name) or default_provider(name)
@@ -92,6 +98,11 @@ def _price(value: Any, where: str) -> float | None:
 def parse(data: Mapping[str, Any]) -> RouterConfig:
     defaults = _table(data.get("defaults"), "defaults")
     timeout = float(defaults.get("timeout", 30))
+    lead_daily_calls = defaults.get("lead_daily_calls", DEFAULT_LEAD_DAILY_CALLS)
+    if isinstance(lead_daily_calls, bool) or not isinstance(lead_daily_calls, int):
+        raise ConfigError("defaults.lead_daily_calls must be a whole number")
+    if lead_daily_calls < 1:
+        raise ConfigError("defaults.lead_daily_calls must be at least 1")
     order = dict(DEFAULT_ORDER)
     max_chars = DEFAULT_MAX_CHARS
     for tool, raw in _table(data.get("tools"), "tools").items():
@@ -128,6 +139,7 @@ def parse(data: Mapping[str, Any]) -> RouterConfig:
         order=order,
         max_chars=max(1, min(max_chars, HARD_MAX_CHARS)),
         providers=providers,
+        lead_daily_calls=lead_daily_calls,
     )
 
 

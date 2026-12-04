@@ -1313,14 +1313,18 @@ class WatchLedger:
         *,
         on_found: OnFoundWatch | None = None,
         bus: ev.EventBus | None = None,
+        mine: Callable[[str], bool] = lambda _thread: True,
         now: float | None = None,
     ) -> int:
         """Publish what a restart left behind (class doc) and return how many records it found.
-        A reported record is told once, and deleted once it is past `resumable_seconds`."""
+        A reported record is told once, and deleted once it is past `resumable_seconds`. Records
+        of threads that are not `mine` are left for a process serving them."""
         now = self._clock() if now is None else now
         found = 0
         for item in await store.asearch(WATCH_LEDGER, limit=200):
             value = dict(item.value or {})
+            if not mine(str(value.get("thread_id") or "")):
+                continue
             if value.get("reported_at") is not None:
                 if now - float(value["reported_at"]) > self._resumable:
                     await store.adelete(WATCH_LEDGER, item.key)

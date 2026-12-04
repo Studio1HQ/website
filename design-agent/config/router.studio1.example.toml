@@ -25,13 +25,19 @@
 state_dir = "workspace/state/router"
 
 [defaults]
-timeout = 30          # seconds per provider call
+# Seconds per provider call. Served searches took at most 16 s in the usage log (4 Dec 2026);
+# a call that has not answered by 20 s does not answer, and its helper waits the whole time.
+timeout = 20
+# Paid provider calls one lead (its thread) may make in 24 hours, errors included. A research run
+# makes 50 to 150; this stops a stuck helper from spending the month's caps for every lead.
+lead_daily_calls = 300
 
 # Providers are tried in the order listed. A provider is skipped when disabled, keyless, out of
 # monthly calls, or switched off for that tool in `disabled_tools`. The dashboard can reorder each
 # list below except lookup_company and company_profile, but never add a provider to one.
 [tools.web_search]
-providers = ["exa", "scrapegraph", "brightdata", "olostep"]
+# ScrapeGraph first, then Exa; Bright Data and Olostep are tried only when they have keys.
+providers = ["scrapegraph", "exa", "brightdata", "olostep"]
 
 [tools.read_page]
 providers = ["scrapegraph", "exa", "olostep", "brightdata"]
@@ -90,7 +96,7 @@ company_dataset = "gd_l1vikfnt1wgvvqz95w"
 [providers.scrapegraph]
 enabled = true
 monthly_cap = 500
-# Search was checked against the live API (2026-12-04), so it is on, second after Exa.
+# Search was checked against the live API (2026-12-04), so it is on, first for search.
 
 [providers.github]
 enabled = true

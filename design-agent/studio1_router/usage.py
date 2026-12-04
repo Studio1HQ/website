@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Collection
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -56,3 +57,20 @@ class UsageLog:
             except (ValueError, KeyError, TypeError):
                 continue  # a torn or foreign line never blocks the router
         return counts
+
+    def context_calls(self, context: str, since: datetime, providers: Collection[str]) -> int:
+        """Calls by `providers` logged for `context` at or after `since`, errors included."""
+        if not self.path.exists():
+            return 0
+        wanted = context[:120]
+        count = 0
+        for raw in self.path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(raw)
+                if row.get("context") != wanted or row.get("provider") not in providers:
+                    continue
+                if datetime.fromisoformat(row["ts"]) >= since:
+                    count += 1
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue  # a torn or foreign line never blocks the router
+        return count

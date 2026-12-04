@@ -26,7 +26,7 @@ import logging
 import re
 import time
 from collections import OrderedDict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -195,8 +195,14 @@ def register(app: Any, adapter: SlackAdapter) -> None:
         mentioned = f"<@{adapter.bot_user_id}>" in str(event.get("text") or "")
         adapter.dispatch(event, mention=mentioned)
 
+    async def on_link(ack: Callable[[], Awaitable[None]]) -> None:
+        # A link button opens its page in Slack itself; with interactivity on, Slack also sends
+        # the click and shows a warning unless it is acknowledged.
+        await ack()
+
     app.event("app_mention")(on_mention)
     app.event("message")(on_message)
+    app.action(re.compile(r"^open_"))(on_link)
 
 
 async def serve(

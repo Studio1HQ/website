@@ -17,7 +17,7 @@ from design_agent.tools.mcp import declared_servers
 ROOT = Path(__file__).resolve().parents[2]
 NEBIUS_URL = "https://api.tokenfactory.nebius.com/v1/"
 ROLE_MODELS = {
-    "helper": "Qwen/Qwen3.8-27B",
+    "helper": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
     "look": "Qwen/Qwen3.8-27B",
     "tool_selector": "nvidia/Nemotron-3_5-Lightning",
     "learning": "nvidia/Nemotron-3_5-Lightning",

@@ -861,12 +861,14 @@ class WorkflowRunner:
         self,
         *,
         on_found: Callable[[RunRecord], Awaitable[None]] | None = None,
+        mine: Callable[[str], bool] = lambda _thread: True,
         now: float | None = None,
     ) -> list[RunRecord]:
         """Find the runs a restart ended (still `running`, but no process has refreshed them for
         `STALE_SECONDS`), mark each `interrupted` and publish `TASK_INTERRUPTED` for it, once.
         `on_found` runs before each is published, so the host can say where to wake its lead.
-        The lead resumes each with `resume`. Called by the host's sweep, like `harness.ledger`'s."""
+        The lead resumes each with `resume`. Called by the host's sweep, like `harness.ledger`'s;
+        runs on threads that are not `mine` are left for a process serving them."""
         now = time.time() if now is None else now
         items = await self._store.asearch(RUNS, filter={"status": "running"}, limit=200)
         found = []
@@ -874,6 +876,8 @@ class WorkflowRunner:
             record = RunRecord.from_value(item.value or {})
             last_seen = record.alive_at
             if record.id in self._runs or now - last_seen < STALE_SECONDS:
+                continue
+            if not mine(record.thread_id):
                 continue
             record.status = "interrupted"
             await self._save(record)
