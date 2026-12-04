@@ -248,7 +248,6 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   c.text(month, right, MARGIN + 21, { size: 15, font: "medium", align: "right" });
 
   top += 20;
-  c.line(MARGIN, top, right, top);
 
   /* Employee summary, and the net pay card beside it. */
   top += 26;
@@ -278,12 +277,11 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   });
 
   // The net pay, like an invoice's amount due: a quiet label, the figure
-  // large and right-aligned, a hairline, then the days as two plain rows.
+  // large and right-aligned, then the days as two plain rows.
   const cardLeft = right - cardWidth;
   const cardTop = top;
   c.text("NET PAY", right, cardTop, { size: 7.5, font: "medium", color: MUTED, align: "right" });
   c.text(rupees(slip.net), right, cardTop + 30, { size: 22, font: "medium", align: "right", maxWidth: cardWidth });
-  c.line(cardLeft, cardTop + 46, right, cardTop + 46);
   c.text("Paid days", cardLeft, cardTop + 66, { size: 9.5, color: MUTED });
   c.text(days(slip.paid_days), right, cardTop + 66, { size: 9.5, font: "medium", align: "right" });
   c.text("LOP days", cardLeft, cardTop + 85, { size: 9.5, color: MUTED });
@@ -398,7 +396,6 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   }
 
   /* Footer. */
-  c.line(MARGIN, FOOTER_TOP - 18, right, FOOTER_TOP - 18);
   c.text("This is a system-generated payslip and needs no signature.", PAGE.width / 2, FOOTER_TOP, {
     size: 8.5,
     color: FAINT,
