@@ -20,7 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import { RecordDialog } from "@/components/internal/community/record-dialog";
 import { QuickSelect } from "@/components/internal/community/quick-select";
-import { AddButton } from "@/components/internal/community/lists";
+import { AddButton, billHref } from "@/components/internal/community/lists";
 import { Meter, Muted, Table } from "@/components/internal/community/ui";
 
 /**
@@ -275,7 +275,7 @@ export function BudgetBreakdown({
                               {line.description}
                             </span>
                           </button>
-                          {line.vendor || (line.quantity ?? 0) > 0 ? (
+                          {line.vendor || (line.quantity ?? 0) > 0 || billHref(line) ? (
                             <span className="block truncate text-[12px] text-[var(--i-muted)]">
                               {[
                                 (line.quantity ?? 0) > 0
@@ -285,6 +285,19 @@ export function BudgetBreakdown({
                               ]
                                 .filter(Boolean)
                                 .join(" · ")}
+                              {billHref(line) ? (
+                                <>
+                                  {line.vendor || (line.quantity ?? 0) > 0 ? " · " : ""}
+                                  <a
+                                    href={billHref(line)!}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="underline-offset-2 hover:text-[var(--i-ink)] hover:underline"
+                                  >
+                                    Bill
+                                  </a>
+                                </>
+                              ) : null}
                             </span>
                           ) : null}
                         </td>
