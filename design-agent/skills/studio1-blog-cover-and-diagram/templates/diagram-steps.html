@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Blog diagram, numbered steps</title>
+    <!-- Copy to projects/<slug>/diagrams/<name>.html. The canvas is 1200 CSS px wide and is exported at
+         --scale 2 (2400 px). Set --h to the content height (it must equal the --size height), and render with --size 1200x<h>. -->
+    <link rel="stylesheet" href="/workspace/brand/tokens.css" />
+    <style>
+      :root { --w: 1200px; --h: 900px; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: var(--w); height: var(--h); overflow: hidden; }
+      body {
+        position: relative;
+        font-family: var(--brand-font-text);
+        font-weight: var(--brand-weight-regular);
+        letter-spacing: var(--brand-tracking-base);
+        color: var(--brand-color-ink);
+        background: var(--brand-color-paper);
+      }
+      /* Paper: faint grid, then the grain over everything. */
+      body::before {
+        content: ""; position: absolute; inset: 0;
+        background-image:
+          linear-gradient(var(--brand-ink-05) var(--brand-stroke), transparent var(--brand-stroke)),
+          linear-gradient(90deg, var(--brand-ink-05) var(--brand-stroke), transparent var(--brand-stroke));
+        background-size: 50px 50px;
+        -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, var(--brand-color-ink) 30%, transparent 100%);
+        mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, var(--brand-color-ink) 30%, transparent 100%);
+      }
+      body::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+        background: url("/workspace/brand/grain.svg"); mix-blend-mode: multiply; opacity: 0.3;
+      }
+      main { position: relative; z-index: 1; padding: 64px 80px 0; }
+
+      .index { display: flex; align-items: center; gap: 14px; font-size: 20px; font-weight: var(--brand-weight-medium); }
+      .index .n { color: var(--brand-color-print-700); }
+      .index .rule { width: 32px; height: var(--brand-stroke); background: var(--brand-ink-32); }
+      h1 { margin-top: 20px; font-size: 40px; line-height: var(--brand-leading-headline); font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); }
+      .sub { margin-top: 16px; font-size: 22px; line-height: 32px; color: var(--brand-ink-70); }
+
+      .rail { position: relative; margin-top: 56px; display: flex; flex-direction: column; gap: 24px; }
+      .rail::before { content: ""; position: absolute; left: 31px; top: 32px; bottom: 32px; width: var(--brand-stroke); background: var(--brand-ink-32); }
+      .step { position: relative; display: flex; align-items: center; gap: 32px; }
+      .num {
+        position: relative; z-index: 1; flex: none; width: 64px; height: 64px; border-radius: var(--brand-radius-full);
+        display: flex; align-items: center; justify-content: center;
+        background: var(--brand-color-ink); color: var(--brand-color-paper); font-size: 22px; font-weight: var(--brand-weight-medium);
+      }
+      .step.pick .num { background: var(--brand-color-print); color: var(--brand-color-ink); } /* the one orange marker */
+      .card {
+        flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 24px 32px;
+        background: var(--brand-color-white); border-radius: var(--brand-radius-md);
+        box-shadow: 0 0 0 var(--brand-stroke) var(--brand-ink-14), var(--brand-shadow-card);
+      }
+      .when { font-size: 18px; font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-caps); color: var(--brand-ink-60); }
+      .card h2 { margin-top: 4px; font-size: 26px; line-height: 32px; font-weight: var(--brand-weight-medium); }
+      .card p { flex: 0 0 420px; font-size: 20px; line-height: 28px; color: var(--brand-ink-70); }
+      .pick .card { position: relative; }
+      .pick .card::after { content: ""; position: absolute; inset: -8px; border: var(--brand-stroke-frame) solid var(--brand-color-print); pointer-events: none; }
+      .handle { position: absolute; width: 10px; height: 10px; background: var(--brand-color-paper); border: var(--brand-stroke-frame) solid var(--brand-color-print); z-index: 2; }
+      .handle.tl { left: -13px; top: -13px; }
+      .handle.tr { right: -13px; top: -13px; }
+      .handle.bl { left: -13px; bottom: -13px; }
+      .handle.br { right: -13px; bottom: -13px; }
+      .layer-tag {
+        position: absolute; right: -13px; bottom: -52px; padding: 6px 12px; z-index: 2;
+        background: var(--brand-color-print); color: var(--brand-color-white);
+        font-size: 18px; font-weight: var(--brand-weight-medium); letter-spacing: -0.01em; white-space: nowrap;
+      }
+      .cursor { position: absolute; right: 250px; bottom: -58px; width: 32px; height: 32px; z-index: 2; }
+      .step.pick { margin-bottom: 40px; }
+      .foot { position: absolute; z-index: 1; left: 80px; right: 80px; bottom: 44px; font-size: 18px; color: var(--brand-ink-60); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="index"><span class="n">02</span><span class="rule"></span><span>Plan</span></div>
+      <h1>Use numbers only when the order is the point</h1>
+      <p class="sub">Each step names the week and what happens in it.</p>
+      <div class="rail">
+        <div class="step"><span class="num">01</span><div class="card"><div><div class="when" data-brand-case="explicit">WEEKS 1 TO 2</div><h2>Fix the first five minutes</h2></div><p>Run the quickstart on a clean machine.</p></div></div>
+        <div class="step"><span class="num">02</span><div class="card"><div><div class="when" data-brand-case="explicit">WEEKS 3 TO 4</div><h2>Shortlist by fit</h2></div><p>Stack overlap and real builds.</p></div></div>
+        <div class="step pick"><span class="num">03</span><div class="card">
+          <i class="handle tl"></i><i class="handle tr"></i><i class="handle bl"></i><i class="handle br"></i>
+          <div><div class="when" data-brand-case="explicit">WEEKS 3 TO 6</div><h2>Seed with free access</h2></div><p>No ask and no script. Watch who builds.</p>
+          <span class="layer-tag" data-brand-case="explicit">seed-before-you-sponsor</span>
+          <svg class="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 2.5 21 10.2l-7.6 2.3-3.3 7.8z" fill="#141414" /></svg>
+        </div></div>
+        <div class="step last"><span class="num">04</span><div class="card"><div><div class="when" data-brand-case="explicit">WEEKS 7 TO 10</div><h2>Pay for depth</h2></div><p>Tutorials from creators who already used it.</p></div></div>
+      </div>
+    </main>
+    <div class="foot">Source line, with the year, if the figure holds a claim</div>
+  </body>
+</html>

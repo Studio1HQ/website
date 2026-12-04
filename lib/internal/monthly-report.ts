@@ -41,12 +41,27 @@ export type MonthlyReport = {
    * follow up with or watch, and why. Null when it couldn't be read; left
    * out of older callers.
    */
-  review?: { name: string; status: "follow_up" | "watch"; reasons: string }[] | null;
+  review?:
+    { name: string; status: "follow_up" | "watch"; reasons: string }[] | null;
   /** Posts published on the Studio1 blog; null when unread. */
   blogPublished: number | null;
-  applications: { jobs: number | null; cohort: number | null; hackathons: number | null };
+  applications: {
+    jobs: number | null;
+    cohort: number | null;
+    hackathons: number | null;
+  };
   /** Null until the Outreach tables exist. */
   outreach: { added: number; won: number } | null;
+  /**
+   * Inbound leads in the month: new ones, proposals marked sent, won and
+   * lost. Null when they couldn't be read; left out of older callers.
+   */
+  leads?: {
+    added: number;
+    proposals: number;
+    won: number;
+    lost: number;
+  } | null;
 };
 
 function plural(count: number, one: string, many = `${one}s`) {
@@ -62,7 +77,10 @@ function hours(minutes: number) {
 
 /** Bullets never carry link markup: a name can't become a link in the email. */
 function plain(text: string) {
-  return text.replace(/[\[\]()]/g, " ").replace(/\s+/g, " ").trim();
+  return text
+    .replace(/[\[\]()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function monthlySubject(report: Pick<MonthlyReport, "label">) {
@@ -74,16 +92,30 @@ export function deliveryTotals(clients: NonNullable<MonthlyReport["clients"]>) {
   const planned = clients.reduce((sum, row) => sum + row.planned, 0);
   const done = clients.reduce((sum, row) => sum + row.done, 0);
   const late = clients.reduce((sum, row) => sum + row.late, 0);
-  return { planned, done, late, rate: planned ? Math.round((Math.min(done, planned) / planned) * 100) : null };
+  return {
+    planned,
+    done,
+    late,
+    rate: planned
+      ? Math.round((Math.min(done, planned) / planned) * 100)
+      : null,
+  };
 }
 
 /** The email's body, in the plain-text form renderEmail lays out. */
 export function monthlyBody(report: MonthlyReport, firstName: string) {
-  const blocks: string[] = [`Hi${firstName ? ` ${firstName}` : ""},`, `Here's how ${report.label} went at Studio1.`];
+  const blocks: string[] = [
+    `Hi${firstName ? ` ${firstName}` : ""},`,
+    `Here's how ${report.label} went at Studio1.`,
+  ];
 
   blocks.push("## Client work");
-  if (report.clients === null) blocks.push("Client work couldn't be read this time. The Clients page has it.");
-  else if (!report.clients.length) blocks.push("No client months were running.");
+  if (report.clients === null)
+    blocks.push(
+      "Client work couldn't be read this time. The Clients page has it.",
+    );
+  else if (!report.clients.length)
+    blocks.push("No client months were running.");
   else {
     const total = deliveryTotals(report.clients);
     blocks.push(
@@ -99,17 +131,32 @@ export function monthlyBody(report: MonthlyReport, firstName: string) {
     );
   }
 
+  if (report.leads !== undefined) {
+    blocks.push("## Leads");
+    if (report.leads === null)
+      blocks.push("Leads couldn't be read this time. The GTM pages have them.");
+    else {
+      const { added, proposals, won, lost } = report.leads;
+      blocks.push(
+        `${plural(added, "new lead")}, ${plural(proposals, "proposal")} sent, ${won} won and ${lost} lost. The Reports page under GTM has how far they got and why each one closed.`,
+      );
+    }
+  }
+
   blocks.push("## The team");
   // The week-by-week detail is on the Team report page.
   if (report.people === null) blocks.push("Tasks couldn't be read this time.");
-  else if (!report.people.length) blocks.push("Nothing was marked done on Tasks.");
+  else if (!report.people.length)
+    blocks.push("Nothing was marked done on Tasks.");
   else
     blocks.push(
       report.people
         .map(
           (person) =>
             `- ${plain(person.name)}: ${plural(person.tasksDone, "task")} done${person.published ? `, ${plural(person.published, "client piece")} published` : ""}${
-              person.minutes ? `, ${hours(person.minutes)} worked${person.perDay ? ` (${hours(person.perDay)} a day)` : ""}` : ""
+              person.minutes
+                ? `, ${hours(person.minutes)} worked${person.perDay ? ` (${hours(person.perDay)} a day)` : ""}`
+                : ""
             }`,
         )
         .join("\n"),
@@ -117,8 +164,10 @@ export function monthlyBody(report: MonthlyReport, firstName: string) {
 
   if (report.review !== undefined) {
     blocks.push("## Worth a follow-up");
-    if (report.review === null) blocks.push("The monthly review couldn't be read this time.");
-    else if (!report.review.length) blocks.push("Nobody stood out: everyone was on track.");
+    if (report.review === null)
+      blocks.push("The monthly review couldn't be read this time.");
+    else if (!report.review.length)
+      blocks.push("Nobody stood out: everyone was on track.");
     else
       blocks.push(
         report.review
@@ -132,15 +181,22 @@ export function monthlyBody(report: MonthlyReport, firstName: string) {
   }
 
   const rest: string[] = [];
-  if (report.blogPublished !== null) rest.push(`- Blog: ${plural(report.blogPublished, "post")} published`);
+  if (report.blogPublished !== null)
+    rest.push(`- Blog: ${plural(report.blogPublished, "post")} published`);
   const { jobs, cohort, hackathons } = report.applications;
   if (jobs !== null) rest.push(`- Hiring: ${plural(jobs, "job application")}`);
-  if (cohort !== null) rest.push(`- DevRel Cohort: ${plural(cohort, "application")}`);
-  if (hackathons !== null) rest.push(`- Hackathons: ${plural(hackathons, "registration")}`);
+  if (cohort !== null)
+    rest.push(`- DevRel Cohort: ${plural(cohort, "application")}`);
+  if (hackathons !== null)
+    rest.push(`- Hackathons: ${plural(hackathons, "registration")}`);
   if (report.outreach)
-    rest.push(`- Outreach: ${plural(report.outreach.added, "organisation")} added, ${report.outreach.won} won`);
+    rest.push(
+      `- Outreach: ${plural(report.outreach.added, "organisation")} added, ${report.outreach.won} won`,
+    );
   if (rest.length) blocks.push("## Everything else", rest.join("\n"));
 
-  blocks.push("These are the numbers as the dashboard had them this morning. The button below opens it for the detail behind any of them.");
+  blocks.push(
+    "These are the numbers as the dashboard had them this morning. The button below opens it for the detail behind any of them.",
+  );
   return blocks.join("\n\n");
 }

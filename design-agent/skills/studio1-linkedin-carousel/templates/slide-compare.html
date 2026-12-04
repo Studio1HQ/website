@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Carousel compare slide</title>
+    <!-- Copy to projects/<slug>/carousel/slides/NN.html beside carousel.css. -->
+    <link rel="stylesheet" href="/workspace/brand/tokens.css" />
+    <link rel="stylesheet" href="carousel.css" />
+    <style>
+      .pair { display: flex; flex-direction: column; gap: 24px; }
+      .pair .line { margin-top: 16px; font-size: 44px; line-height: 52px; font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); }
+      .pair .quiet .line { color: var(--brand-ink-60); }
+    </style>
+  </head>
+  <body>
+    <section class="slide">
+      <div class="top"><img src="/workspace/brand/logos/studio1-logo-on-light.svg" alt="Studio1" /><span class="count"><b>03</b> / 07</span></div>
+      <div class="visual">
+        <div class="frame frame-top">
+          <i class="handle tl"></i><i class="handle tr"></i><i class="handle bl"></i><i class="handle br"></i>
+          <span class="layer-tag" data-brand-case="explicit">before-after</span>
+          <div class="pair">
+            <div class="card quiet"><p class="eyebrow">BEFORE</p><p class="line">The old way, in one line</p></div>
+            <div class="card"><p class="eyebrow">AFTER</p><p class="line">The new way, in one line</p></div>
+          </div>
+          <svg class="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 2.5 21 10.2l-7.6 2.3-3.3 7.8z" fill="#141414" stroke="#ffffff" stroke-width="1.2" /></svg>
+        </div>
+      </div>
+      <div class="text">
+        <h1><span>Say What Changed</span><span>In <em>One Line</em></span></h1>
+        <p class="sub">The reason it matters, in a sentence.</p>
+      </div>
+    </section>
+  </body>
+</html>

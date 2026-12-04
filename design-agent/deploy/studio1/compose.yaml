@@ -1,0 +1,135 @@
+# Studio1 Design on one Linux server: the worker, the Studio1 Slack app and the search router, with
+# Postgres and the render sandbox image. No port is published: the worker and the Slack app only
+# make outgoing connections, and the router listens on the loopback address inside one shared
+# network (see "net" below).
+#
+#   cp .env.example .env     # fill it in (see docs/studio1-hosting.md); it never goes in git
+#   docker compose -f deploy/studio1/compose.yaml up -d --build      # from design-agent/
+#
+# Never run the template's own "slack" service beside this one: Slack gives each event to only one
+# connection. This file does not use deploy/self-host/compose.yaml at all.
+#
+# The agent runs inside the worker and the Slack app (each starts it as a process), so those two
+# containers start the render sandbox containers through the host's Docker socket. That socket is
+# root-equivalent on the host. docs/studio1-hosting.md says what that means and the safer choices.
+name: studio1-design
+
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: deploy/studio1/Dockerfile
+  image: studio1-design:local
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: true
+  environment: &app-env
+    DATABASE_URL: postgresql://design_agent:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/studio1/.env}@postgres:5432/design_agent
+    DESIGN_AGENT_SANDBOX: docker
+    DESIGN_AGENT_BRAND_PATH: /app/workspace/brand
+    STUDIO1_ROUTER_CONFIG: /app/config/router.toml
+
+x-app-volumes: &app-volumes
+  # The socket's group (Linux: `stat -c %g /var/run/docker.sock`; Docker Desktop: 0).
+  - /var/run/docker.sock:/var/run/docker.sock
+  - ../../workspace/brand:/app/workspace/brand:ro
+  - ../../private-fonts:/app/private-fonts:ro
+  # Leads, sorter log, router usage and the Google Drive sign-in (state/drive/token.json).
+  - state:/app/workspace/state
+  # Everything the agent delivers, one folder per thread.
+  - out:/app/workspace/out
+
+services:
+  # Builds the render sandbox image (design-agent-sandbox:local) once, then exits.
+  sandbox:
+    build: ../../sandbox
+    image: design-agent-sandbox:local
+    entrypoint: ["true"]
+    restart: "no"
+
+  postgres:
+    image: postgres:17.6-alpine@sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: design_agent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/studio1/.env}
+      POSTGRES_DB: design_agent
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U design_agent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Owns the network that the router, the worker and the Slack app share, so they all see the same
+  # 127.0.0.1. The router refuses any address but loopback and has no TLS, so this is how the
+  # agent (inside the worker and the Slack app) reaches it without opening a port. It runs no code
+  # of its own and has nothing to fail. If it is ever recreated, restart the other three too
+  # (`docker compose ... up -d --force-recreate`).
+  net:
+    <<: *app
+    command: ["python", "-c", "import signal; signal.pause()"]
+    environment: {}
+    env_file: []
+    volumes: []
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  router:
+    <<: *app
+    network_mode: "service:net"
+    command: ["python", "-m", "studio1_router", "--host", "127.0.0.1", "--port", "8765"]
+    volumes:
+      - state:/app/workspace/state
+    healthcheck:
+      # Honest and small: the port answers. It cannot say whether a provider key works.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8765), 3).close()"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      net:
+        condition: service_started
+
+  # Reads the dashboard's queue over HTTPS and runs the agent for each event. Outgoing only.
+  # No health check: it has no port, and a check that only says "the process is up" adds nothing
+  # to restart: unless-stopped. Read its log instead (`docker compose logs worker`).
+  worker:
+    <<: *app
+    network_mode: "service:net"
+    command: ["python", "-m", "studio1_worker", "serve"]
+    # On stop the worker finishes the event in hand. A long render can outlast this wait, so stop it
+    # between events when you can (the log shows "done" for the last one).
+    stop_grace_period: 2m
+    group_add: ["${DOCKER_GID:-0}"]
+    volumes: *app-volumes
+    depends_on:
+      sandbox:
+        condition: service_completed_successfully
+      router:
+        condition: service_healthy
+
+  # The Studio1 Slack app (Socket Mode: an outgoing connection, no public address).
+  slack:
+    <<: *app
+    network_mode: "service:net"
+    command: ["python", "-m", "studio1_worker", "slack"]
+    group_add: ["${DOCKER_GID:-0}"]
+    volumes: *app-volumes
+    depends_on:
+      sandbox:
+        condition: service_completed_successfully
+      router:
+        condition: service_healthy
+
+volumes:
+  postgres:
+  state:
+  out:
