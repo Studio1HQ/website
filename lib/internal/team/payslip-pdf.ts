@@ -191,7 +191,7 @@ class Canvas {
     height: number,
     options: { fill?: RGB; border?: RGB; radius?: number; borderWidth?: number },
   ) {
-    const r = Math.min(options.radius ?? 6, width / 2, height / 2);
+    const r = Math.min(options.radius ?? 0, width / 2, height / 2);
     const w = width;
     const h = height;
     const path = `M ${r} 0 H ${w - r} Q ${w} 0 ${w} ${r} V ${h - r} Q ${w} ${h} ${w - r} ${h} H ${r} Q 0 ${h} 0 ${h - r} V ${r} Q 0 0 ${r} 0 Z`;
@@ -317,7 +317,7 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   const rowHeight = Math.max(13, Math.min(22, Math.floor(room / count)));
   const tableHeight = headHeight + count * rowHeight + 12 + 28;
   const tableTop = top;
-  c.box(MARGIN, tableTop, CONTENT, headHeight + 6, { fill: SUNKEN, radius: 8 });
+  c.box(MARGIN, tableTop, CONTENT, headHeight + 6, { fill: SUNKEN, radius: 0 });
   c.rect(MARGIN + 0.5, tableTop + headHeight, CONTENT - 1, 7, hex("#ffffff"));
   c.line(MARGIN, tableTop + headHeight, right, tableTop + headHeight);
 
@@ -348,13 +348,13 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   c.text("Total deductions", MARGIN + half + 14, totalTop + 18, { size: 9.5, font: "medium" });
   c.text(rupees(sumLines(slip.deductions)), right - 14, totalTop + 18, { size: 9.5, font: "medium", align: "right" });
   c.line(MARGIN + half, tableTop, MARGIN + half, tableTop + tableHeight);
-  c.box(MARGIN, tableTop, CONTENT, tableHeight, { border: LINE, radius: 8 });
+  c.box(MARGIN, tableTop, CONTENT, tableHeight, { border: LINE, radius: 0 });
 
   top = tableTop + tableHeight + 16;
 
   /* Reimbursements, when there are any: each one with what it was for. */
   if (repaidHeight) {
-    c.box(MARGIN, top, CONTENT, repaidHeight, { border: LINE, radius: 8 });
+    c.box(MARGIN, top, CONTENT, repaidHeight, { border: LINE, radius: 0 });
     c.text("Reimbursements", MARGIN + 14, top + 18, { size: 9.5, font: "medium" });
     c.text(rupees(repaidTotal), right - 14, top + 18, { size: 9.5, font: "medium", align: "right" });
     shownRepaid.forEach((item, index) => {
@@ -372,7 +372,7 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
 
   /* Total net payable and the amount in words. */
   const netHeight = 52;
-  c.box(MARGIN, top, CONTENT, netHeight, { fill: SUNKEN, border: LINE, radius: 8 });
+  c.box(MARGIN, top, CONTENT, netHeight, { fill: SUNKEN, border: LINE, radius: 0 });
   c.text("TOTAL NET PAYABLE", MARGIN + 16, top + 22, { size: 10, font: "medium" });
   c.text(
     repaidTotal > 0
