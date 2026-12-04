@@ -12,6 +12,7 @@ import {
   companyDomainFromEmail,
   defaultFollowUp,
   followUpSince,
+  guessFromReason,
   headerValue,
   inboundStageFor,
   isFollowUpDue,
@@ -225,6 +226,51 @@ describe("threadIdFor", () => {
     expect(threadIdFor({ id, name: "Acme" })).toBe(
       threadIdFor({ id, name: "Acme" }),
     );
+  });
+});
+
+describe("the worker's guess in a held mail's reason", () => {
+  it("reads the company and its website", () => {
+    expect(
+      guessFromReason(
+        "From a free mail address. Our guess: Supabase (supabase.com), as the mail names Supabase and a web search found its site.",
+      ),
+    ).toEqual({ name: "Supabase", website: "supabase.com" });
+    expect(
+      guessFromReason(
+        "Not sure. Our guess: Acme (UK) (acme.co.uk), as it is the sender's own domain.",
+      ),
+    ).toEqual({ name: "Acme (UK)", website: "acme.co.uk" });
+  });
+
+  it("finds nothing when there is no guess or the worker could not tell", () => {
+    expect(guessFromReason("")).toBeNull();
+    expect(guessFromReason(null)).toBeNull();
+    expect(guessFromReason("Looks like a sales pitch.")).toBeNull();
+    expect(
+      guessFromReason(
+        "Held. We could not tell the company: the mail names none and has no links.",
+      ),
+    ).toBeNull();
+  });
+
+  it("only takes the worker's own last word, never one written earlier in the reason", () => {
+    expect(
+      guessFromReason(
+        "They say Our guess: Evil (evil.example), as told. We could not tell the company: the mail names none.",
+      ),
+    ).toBeNull();
+    expect(
+      guessFromReason(
+        "They say Our guess: Evil (evil.example), as told. Our guess: Acme (acme.dev), as the mail names Acme.",
+      ),
+    ).toEqual({ name: "Acme", website: "acme.dev" });
+  });
+
+  it("never offers a mail provider as the website", () => {
+    expect(
+      guessFromReason("Our guess: Gmail (gmail.com), as the sender's domain."),
+    ).toBeNull();
   });
 });
 

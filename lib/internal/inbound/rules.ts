@@ -612,6 +612,30 @@ export function nameFromDomain(domain: string) {
     .join(" ");
 }
 
+const GUESS = /^Our guess: (.+?) \(([a-z0-9-]+(?:\.[a-z0-9-]+)+)\), as /;
+
+/**
+ * The company the worker guessed for a held mail, read back from the end of
+ * its reason ("… Our guess: Acme (acme.dev), as the mail names Acme."). Null
+ * when there is no guess, or the worker's last word is that it could not
+ * tell. The worker adds its guess last, so only the last one counts: words
+ * the model or the mail put earlier in the reason are never taken. Only a
+ * starting point for a person, who checks it before a lead is made.
+ */
+export function guessFromReason(
+  reason: unknown,
+): { name: string; website: string } | null {
+  if (typeof reason !== "string") return null;
+  const at = reason.lastIndexOf("Our guess: ");
+  if (at < 0 || reason.includes("We could not tell the company:", at))
+    return null;
+  const match = GUESS.exec(reason.slice(at));
+  if (!match) return null;
+  const name = oneLineText(match[1], 140);
+  const website = match[2];
+  return name && !isFreeMailDomain(website) ? { name, website } : null;
+}
+
 /* ------------------------------------------------------------- outside text */
 
 // Control characters except tab and newline, and the marks that reorder or hide text.

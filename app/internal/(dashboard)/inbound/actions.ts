@@ -223,13 +223,27 @@ export async function moveToInbound(orgId: unknown): Promise<InboundResult> {
 export async function resolveMail(
   id: unknown,
   decision: unknown,
+  company?: unknown,
 ): Promise<InboundResult> {
   const staff = await allowed();
   if (!staff) return DENIED;
   if (typeof id !== "string" || !isUuid(id)) return UNKNOWN;
   if (decision !== "lead" && decision !== "not_lead")
     return { ok: false, message: "Choose lead or not a lead." };
-  const result = await resolveHeldMail(id.toLowerCase(), decision, staff);
+  // The company the person named in the Lead form; checked by resolveHeldMail.
+  const named =
+    decision === "lead" && company && typeof company === "object"
+      ? {
+          name: (company as Record<string, unknown>).name,
+          website: (company as Record<string, unknown>).website,
+        }
+      : undefined;
+  const result = await resolveHeldMail(
+    id.toLowerCase(),
+    decision,
+    staff,
+    named,
+  );
   if (result.ok) refresh();
   return result;
 }
