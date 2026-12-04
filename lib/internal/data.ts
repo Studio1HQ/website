@@ -7,6 +7,7 @@ import { todayKey } from "@/lib/internal/community/schema";
 import { PLAN_TEMPLATES, emailPlan, planSendTime, type PlanStep } from "@/lib/internal/hackathon-plan";
 import { blockedAddresses, deliveriesFor, type Delivery } from "@/lib/email-delivery";
 import { programOf } from "@/lib/internal/program";
+import { dropRejectedResumes } from "@/lib/internal/retention";
 import { SECTIONS_KEEP_SECONDS, SECTIONS_TAG, sectionsChanged } from "@/lib/internal/section-cache";
 import { isAdmin, requireMember, requireSection } from "@/lib/internal/session";
 import {
@@ -486,6 +487,12 @@ async function applyToEntries(section: Section, ids: string[], change: EntryChan
           message: `Someone else moved this to ${statusLabel(String(now.row.review_status ?? ""))} while you had it open. Change it again if it should still move.`,
         };
       }
+    }
+    // A rejected applicant's résumé goes at once (lib/internal/retention.ts).
+    // The status stands either way; the daily job retries what's left.
+    if (section.key === "jobs" && change.status === "rejected") {
+      const dropped = await dropRejectedResumes(unique);
+      if (!dropped.ok) console.error(`[internal] dropping rejected résumés failed: ${dropped.message}`);
     }
   }
 

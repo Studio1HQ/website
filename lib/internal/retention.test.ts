@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase-server", async () => (await import("@/lib/internal/team/test-db")).fakeSupabase);
 
 const { db } = await import("@/lib/internal/team/test-db");
-const { purgeRejectedApplications, retentionCutoff } = await import("@/lib/internal/retention");
+const { dropRejectedResumes, purgeRejectedApplications, retentionCutoff } = await import("@/lib/internal/retention");
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
@@ -102,5 +102,48 @@ describe("the rejected-applications clean-up", () => {
     }
     expect(db.rows("job_applications").some((row) => row.id === "old-rejected")).toBe(true);
     expect(db.rows("kept_contacts").map((row) => row.email)).toEqual(["quiet@example.com"]);
+  });
+});
+
+describe("dropping rejected résumés", () => {
+  const resumes = () =>
+    Object.fromEntries(db.rows("job_applications").map((row) => [row.id, row.resume_path ?? null]));
+
+  it("deletes the résumé of every rejected entry and keeps the entries", async () => {
+    const fake = (await import("@/lib/internal/team/test-db")).fakeSupabase;
+    const remove = vi.spyOn(fake, "removeFiles");
+    const result = await dropRejectedResumes();
+    expect(result).toEqual({ ok: true, files: 2 });
+    expect(remove).toHaveBeenCalledWith("job-applications", ["a/cv.pdf", "b/cv.pdf"]);
+    expect(resumes()).toEqual({
+      "old-rejected": "",
+      "old-rejected-2": null,
+      "fresh-rejected": "",
+      "old-shortlisted": "c/cv.pdf",
+      "old-new": null,
+    });
+    remove.mockRestore();
+  });
+
+  it("only touches the entries named", async () => {
+    const result = await dropRejectedResumes(["fresh-rejected", "old-shortlisted"]);
+    expect(result).toEqual({ ok: true, files: 1 });
+    expect(resumes()["fresh-rejected"]).toBe("");
+    expect(resumes()["old-rejected"]).toBe("a/cv.pdf");
+    expect(resumes()["old-shortlisted"]).toBe("c/cv.pdf");
+  });
+
+  it("keeps the links when the files couldn't be deleted", async () => {
+    const fake = (await import("@/lib/internal/team/test-db")).fakeSupabase;
+    const remove = vi.spyOn(fake, "removeFiles").mockResolvedValue(false);
+    const result = await dropRejectedResumes();
+    expect(result.ok).toBe(false);
+    expect(resumes()["old-rejected"]).toBe("a/cv.pdf");
+    remove.mockRestore();
+  });
+
+  it("does nothing for an empty list", async () => {
+    expect(await dropRejectedResumes([])).toEqual({ ok: true, files: 0 });
+    expect(resumes()["old-rejected"]).toBe("a/cv.pdf");
   });
 });

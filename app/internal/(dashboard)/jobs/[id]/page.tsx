@@ -120,6 +120,12 @@ export default async function JobApplicationPage({ params, searchParams }: Props
             If the preview is blank, use Open résumé at the top of the page.
           </p>
         </Answers>
+      ) : record.review_status === "rejected" ? (
+        <Answers title="Résumé">
+          <p className="text-[13px] text-[var(--i-muted)]">
+            Deleted when this application was rejected.
+          </p>
+        </Answers>
       ) : null}
     </RecordView>
   );
