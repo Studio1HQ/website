@@ -220,10 +220,12 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   const month = monthLabel(slip.month);
   const person = slip.name || slip.email;
   pdf.setTitle(`Payslip for ${month} – ${person}`);
+  pdf.setSubject(`Payslip, ${month}`);
   pdf.setAuthor(COMPANY.legalName);
-  pdf.setCreator("Studio1 dashboard");
-  pdf.setProducer("Studio1 dashboard");
+  pdf.setCreator(`${COMPANY.legalName} Payroll`);
+  pdf.setProducer(COMPANY.legalName);
   pdf.setCreationDate(new Date());
+  pdf.setModificationDate(new Date());
 
   const page = pdf.addPage([PAGE.width, PAGE.height]);
   const c = new Canvas(page, fonts);
