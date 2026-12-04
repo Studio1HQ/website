@@ -17,7 +17,7 @@ import { STUDIO1_LOGO } from "@/lib/internal/team/studio1-logo";
  * The payslip PDF, laid out like Zoho's free payslip generator: employer,
  * month, employee summary, net pay, earnings and deductions side by side,
  * reimbursements, total net payable and the amount in words. Studio1 Sans,
- * A4, Studio1 orange as the one accent. No bank details. Server only.
+ * A4, Studio1 orange only in the logo. No bank details. Server only.
  *
  * The fonts are read from app/fonts at request time; next.config.ts traces
  * them into every /internal/** function (outputFileTracingIncludes).
@@ -59,9 +59,6 @@ const MUTED = hex("#78716c");
 const FAINT = hex("#a8a29e");
 const LINE = hex("#e7e5e4");
 const SUNKEN = hex("#faf9f7");
-const ACCENT = hex("#ea580c");
-const ACCENT_SOFT = hex("#fff7ed");
-const ACCENT_LINE = hex("#fed7aa");
 
 let fontFiles: Promise<{ regular: Buffer; medium: Buffer }> | null = null;
 
@@ -278,18 +275,18 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
     });
   });
 
+  // The net pay, like an invoice's amount due: a quiet label, the figure
+  // large and right-aligned, a hairline, then the days as two plain rows.
   const cardLeft = right - cardWidth;
-  const cardTop = top - 8;
-  const cardHeight = 112;
-  c.box(cardLeft, cardTop, cardWidth, cardHeight, { fill: ACCENT_SOFT, border: ACCENT_LINE, radius: 8 });
-  c.rect(cardLeft + 16, cardTop + 22, 3, 30, ACCENT);
-  c.text(rupees(slip.net), cardLeft + 27, cardTop + 40, { size: 19, font: "medium", maxWidth: cardWidth - 40 });
-  c.text("Total net pay", cardLeft + 27, cardTop + 54, { size: 9, color: MUTED });
-  c.line(cardLeft + 16, cardTop + 70, cardLeft + cardWidth - 16, cardTop + 70, ACCENT_LINE);
-  c.text("Paid days", cardLeft + 16, cardTop + 88, { size: 9, color: MUTED });
-  c.text(days(slip.paid_days), cardLeft + cardWidth / 2 - 8, cardTop + 88, { size: 9, font: "medium", align: "right" });
-  c.text("LOP days", cardLeft + cardWidth / 2 + 8, cardTop + 88, { size: 9, color: MUTED });
-  c.text(days(slip.lop_days), cardLeft + cardWidth - 16, cardTop + 88, { size: 9, font: "medium", align: "right" });
+  const cardTop = top;
+  c.text("NET PAY", right, cardTop, { size: 7.5, font: "medium", color: MUTED, align: "right" });
+  c.text(rupees(slip.net), right, cardTop + 30, { size: 22, font: "medium", align: "right", maxWidth: cardWidth });
+  c.line(cardLeft, cardTop + 46, right, cardTop + 46);
+  c.text("Paid days", cardLeft, cardTop + 66, { size: 9.5, color: MUTED });
+  c.text(days(slip.paid_days), right, cardTop + 66, { size: 9.5, font: "medium", align: "right" });
+  c.text("LOP days", cardLeft, cardTop + 85, { size: 9.5, color: MUTED });
+  c.text(days(slip.lop_days), right, cardTop + 85, { size: 9.5, font: "medium", align: "right" });
+  const cardHeight = 92;
 
   top = Math.max(summaryTop + (rows.length - 1) * 19, cardTop + cardHeight) + 30;
 
