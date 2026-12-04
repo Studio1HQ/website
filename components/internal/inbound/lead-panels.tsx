@@ -46,6 +46,8 @@ import {
   columnName,
   fitParts,
   inFlight,
+  isMarkdownFile,
+  isRunNotes,
   latestDone,
   mailtoHref,
   runState,
@@ -497,11 +499,17 @@ function FileLine({
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        {/* A plain link: the route signs a short-lived address at the click. */}
+        {/* Markdown opens as a page on the research view; any other file is
+            a plain link: the route signs a short-lived address at the click. */}
         <a
-          href={`/inbound/files/${file.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={
+            isMarkdownFile(file)
+              ? `/inbound/${file.org_id}/research?${isRunNotes(file) ? "run" : "doc"}=${file.id}`
+              : `/inbound/files/${file.id}`
+          }
+          {...(isMarkdownFile(file)
+            ? {}
+            : { target: "_blank", rel: "noopener noreferrer" })}
           title={file.name}
           className={cn(
             "min-w-0 truncate text-[13.5px] font-medium underline decoration-transparent underline-offset-[3px] hover:decoration-[var(--i-accent)]",

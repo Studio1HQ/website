@@ -75,6 +75,7 @@ import { toCompanyFit } from "@/lib/internal/gtm/fit";
 import { isOwner } from "@/lib/internal/roles";
 import { audit } from "@/lib/internal/team/audit";
 import {
+  downloadFile,
   inList,
   insertRow,
   selectRows,
@@ -494,6 +495,35 @@ export async function signedFileUrl(
     };
   }
   return result;
+}
+
+/** The most of one Markdown file the research page reads. */
+export const MAX_MARKDOWN_BYTES = 512 * 1024;
+
+/**
+ * The text of one of a lead's Markdown files, for the research page. The
+ * caller has checked the person and that the file is this lead's.
+ */
+export async function readAgentMarkdown(
+  file: Pick<AgentFile, "id" | "storage_path" | "bytes">,
+): Promise<{ ok: true; text: string; cut: boolean } | { ok: false; message: string }> {
+  if (!file.storage_path) return { ok: false, message: "That file isn't there." };
+  const result = await downloadFile(FILES_BUCKET, file.storage_path);
+  if (!result.ok) {
+    console.error(`[inbound] reading file ${file.id} failed: ${result.message}`);
+    return {
+      ok: false,
+      message: result.notFound
+        ? "That file isn't there any more."
+        : "Couldn't read that file. Reload in a minute.",
+    };
+  }
+  const bytes = new Uint8Array(result.body);
+  const cut = bytes.byteLength > MAX_MARKDOWN_BYTES;
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(
+    cut ? bytes.subarray(0, MAX_MARKDOWN_BYTES) : bytes,
+  );
+  return { ok: true, text, cut };
 }
 
 /* ---------------------------------------------------------------- writes */

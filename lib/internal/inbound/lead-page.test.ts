@@ -15,6 +15,8 @@ import {
   newestEvent,
   nextStep,
   pendingFollowUp,
+  pickFile,
+  researchFiles,
   runState,
   runSummary,
   sortedFiles,
@@ -137,6 +139,34 @@ describe("lead page helpers", () => {
     expect(main[0].versions.map((v) => v.id)).toEqual(["5", "6"]);
     expect(working.map((g) => g.name)).toEqual(["outline.json"]);
     expect(sortedFiles([])).toEqual({ main: [], working: [] });
+  });
+
+  it("folds the run notes with the working files", () => {
+    const { main, working } = sortedFiles([
+      file({ id: "1", name: "run-notes.md", kind: "other" }),
+      file({ id: "2", name: "brief.md", kind: "brief" }),
+    ]);
+    expect(main.map((g) => g.name)).toEqual(["brief.md"]);
+    expect(working.map((g) => g.name)).toEqual(["run-notes.md"]);
+  });
+
+  it("lists the research page's Markdown: briefs first, run notes apart", () => {
+    const files = [
+      file({ id: "a", name: "proposal.md", kind: "proposal", created_at: "2026-12-04T10:00:00Z" }),
+      file({ id: "b", name: "brief.md", kind: "brief", created_at: "2026-12-03T10:00:00Z" }),
+      file({ id: "c", name: "brief.md", kind: "brief", created_at: "2026-12-04T09:00:00Z" }),
+      file({ id: "d", name: "run-notes.md", kind: "other", created_at: "2026-12-03T10:00:00Z" }),
+      file({ id: "e", name: "run-notes.md", kind: "other", created_at: "2026-12-04T09:00:00Z" }),
+      file({ id: "f", name: "deck.pptx", kind: "deck_pptx" }),
+      file({ id: "g", name: "brief.pdf", kind: "brief" }),
+    ];
+    const { documents, runs } = researchFiles(files);
+    expect(documents.map((f) => f.id)).toEqual(["c", "b", "a"]);
+    expect(runs.map((f) => f.id)).toEqual(["e", "d"]);
+    expect(pickFile(documents, "B")?.id).toBe("b");
+    expect(pickFile(documents, "missing")?.id).toBe("c");
+    expect(pickFile(documents, ["b"])?.id).toBe("c");
+    expect(pickFile([], undefined)).toBeNull();
   });
 });
 

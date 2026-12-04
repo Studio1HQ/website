@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DraftsPanel } from "@/components/internal/gtm/drafts-panel";
-import { ArrowLeft, ArrowSquareOut } from "@/components/internal/icons";
+import {
+  ArrowLeft,
+  ArrowSquareOut,
+  MagnifyingGlass,
+} from "@/components/internal/icons";
 import { SiteLogo } from "@/components/internal/site-logo";
 import { ConvertButton } from "@/components/internal/outreach/convert-button";
 import { LeadMoreMenu } from "@/components/internal/inbound/lead-controls";
@@ -24,6 +28,7 @@ import {
 import {
   nextStep,
   pendingFollowUp,
+  researchFiles,
   wasResearched,
 } from "@/lib/internal/inbound/lead-page";
 import { httpUrl } from "@/lib/internal/inbound/wording";
@@ -79,6 +84,8 @@ export default async function InboundLeadPage({ params }: Props) {
       ? pendingFollowUp(org, [...events, ...facts.replies], facts.setAt)
       : org.follow_up_on;
   }
+  const research = researchFiles(files);
+  const hasResearch = research.documents.length > 0 || research.runs.length > 0;
   // Spend is the founders' only: nobody else's page reads it at all.
   const spend = isFounder ? await agentSpend({ orgId: org.id }) : null;
 
@@ -104,6 +111,14 @@ export default async function InboundLeadPage({ params }: Props) {
           <LeadFacts org={org} column={column} contact={primary} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {hasResearch ? (
+            <Link
+              href={`/inbound/${org.id}/research`}
+              className={buttonClass("secondary", "sm")}
+            >
+              <MagnifyingGlass size={14} /> Research
+            </Link>
+          ) : null}
           {client ? (
             <Link
               href={`/clients/${client.slug}`}

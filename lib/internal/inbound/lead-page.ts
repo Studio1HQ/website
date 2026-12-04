@@ -334,6 +334,50 @@ const FILE_ORDER: Record<FileKind, number> = {
 /** Kinds only the agent works from: listed after the rest, folded. */
 const WORKING_KINDS: readonly FileKind[] = ["outline"];
 
+/** The worker's notes on each run (studio1_worker/run_notes.py): one version per run. */
+export const RUN_NOTES_NAME = "run-notes.md";
+
+export function isRunNotes(file: Pick<AgentFile, "name">): boolean {
+  return file.name === RUN_NOTES_NAME;
+}
+
+/** A file the research page can show as text: Markdown the agent or the worker wrote. */
+export function isMarkdownFile(file: Pick<AgentFile, "name">): boolean {
+  return /\.md$/i.test(file.name);
+}
+
+/**
+ * The research page's two lists, newest first: the agent's Markdown files
+ * (its brief first, then its other documents) and the worker's run notes.
+ */
+export function researchFiles(files: readonly AgentFile[]): {
+  documents: AgentFile[];
+  runs: AgentFile[];
+} {
+  const newest = [...files]
+    .filter(isMarkdownFile)
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const documents = newest.filter((file) => !isRunNotes(file));
+  return {
+    documents: [
+      ...documents.filter((file) => file.kind === "brief"),
+      ...documents.filter((file) => file.kind !== "brief"),
+    ],
+    runs: newest.filter(isRunNotes),
+  };
+}
+
+/** The file a research panel shows: the one asked for by id, else the first. */
+export function pickFile(
+  files: readonly AgentFile[],
+  id: string | string[] | undefined,
+): AgentFile | null {
+  const wanted = typeof id === "string" ? id.toLowerCase() : null;
+  return (
+    (wanted && files.find((file) => file.id === wanted)) || files[0] || null
+  );
+}
+
 /**
  * The lead's files in the order people open or send them, and the agent's
  * working files apart. Newest first within a kind.
@@ -348,7 +392,8 @@ export function sortedFiles(files: readonly AgentFile[]): {
       (FILE_ORDER[b.versions[0].kind] ?? FILE_ORDER.other),
   );
   const working = (group: FileGroup) =>
-    WORKING_KINDS.includes(group.versions[0].kind);
+    WORKING_KINDS.includes(group.versions[0].kind) ||
+    isRunNotes(group.versions[0]);
   return {
     main: groups.filter((group) => !working(group)),
     working: groups.filter(working),
