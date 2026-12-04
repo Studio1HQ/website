@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import {
   budgetBreakdown,
   perPerson,
+  unitCost,
   type BudgetGroup,
   type BudgetSums,
 } from "@/lib/internal/community/budget";
@@ -274,9 +275,16 @@ export function BudgetBreakdown({
                               {line.description}
                             </span>
                           </button>
-                          {line.vendor ? (
+                          {line.vendor || (line.quantity ?? 0) > 0 ? (
                             <span className="block truncate text-[12px] text-[var(--i-muted)]">
-                              {line.vendor}
+                              {[
+                                (line.quantity ?? 0) > 0
+                                  ? `${line.quantity} ×${unitCost(line) !== null ? ` ${money(unitCost(line) ?? 0, currency)} each` : ""}`
+                                  : "",
+                                line.vendor,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
                             </span>
                           ) : null}
                         </td>

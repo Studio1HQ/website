@@ -690,6 +690,13 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
         placeholder: "Pizza for 80",
       },
       {
+        key: "quantity",
+        label: "Quantity",
+        type: "int",
+        placeholder: "50",
+        help: "How many, for things bought by the piece: 50 stickers, 3 banners. The budget shows what one cost.",
+      },
+      {
         key: "category",
         label: "Category",
         type: "select",
@@ -989,6 +996,8 @@ export type Expense = Stamps & {
   cost_type: string;
   description: string;
   vendor: string;
+  /** How many were bought (50 stickers); null when it isn't counted. */
+  quantity?: number | null;
   /** The estimate while planning. */
   expected_amount: number | null;
   /** The final cost; blank until the bill is known. */

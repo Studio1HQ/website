@@ -5,6 +5,7 @@ import {
   lineSums,
   perPerson,
   withBudgetFields,
+  unitCost,
 } from "@/lib/internal/community/budget";
 import { cleanRecord } from "@/lib/internal/community/clean";
 import {
@@ -260,5 +261,18 @@ describe("the cost form", () => {
         "create",
       ),
     ).toEqual({ ok: false, message: "Pick a valid cost type." });
+  });
+});
+
+describe("cost per item", () => {
+  it("divides the final cost, else the estimate, by how many were bought", () => {
+    expect(unitCost({ quantity: 50, amount: 600, expected_amount: 700 })).toBe(12);
+    expect(unitCost({ quantity: 3, amount: null, expected_amount: 1000 })).toBe(333.33);
+  });
+
+  it("is nothing for a single item or no amount", () => {
+    expect(unitCost({ quantity: 1, amount: 600, expected_amount: null })).toBeNull();
+    expect(unitCost({ quantity: null, amount: 600, expected_amount: null })).toBeNull();
+    expect(unitCost({ quantity: 50, amount: null, expected_amount: null })).toBeNull();
   });
 });
