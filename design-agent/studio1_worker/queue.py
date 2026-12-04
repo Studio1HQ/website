@@ -483,6 +483,51 @@ class Supabase:
     def link_mail(self, mail_id: str, org_id: str) -> None:
         self._patch("inbound_mail", {"id": f"eq.{_uuid(mail_id)}"}, {"org_id": _uuid(org_id)})
 
+    def get_mail(self, mail_id: str) -> SortedMail | None:
+        """A sorted mail as a person deciding on it sees it (its body is gone by then)."""
+        rows = self._select(
+            "inbound_mail",
+            {
+                "select": "id,from_address,from_name,subject,excerpt,status,held,org_id,reason",
+                "id": f"eq.{_uuid(mail_id)}",
+                "limit": "1",
+            },
+        )
+        try:
+            return SortedMail.model_validate(rows[0]) if rows else None
+        except ValidationError:
+            return None
+
+    def settle_mail(
+        self, mail_id: str, *, was_held: bool, held: bool, org_id: str | None, reason: str
+    ) -> bool:
+        """A person's decision on a mail the sorter held, written only while the mail is still
+        held as `was_held` says and belongs to no lead, so two answers (Slack and the dashboard,
+        or two founders) cannot both act. True when the mail changed.
+
+        The worker's role cannot write the dashboard's `correction` and `resolved_by` columns:
+        the decision is recorded as `decided_by` "person" and in `reason`, which name who it was.
+        """
+        response = self._send(
+            "PATCH",
+            "rest/v1/inbound_mail",
+            params={
+                "id": f"eq.{_uuid(mail_id)}",
+                "held": "is.true" if was_held else "is.false",
+                "org_id": "is.null",
+                "select": "id",
+            },
+            json={
+                "held": held,
+                "org_id": _uuid(org_id) if org_id else None,
+                "decided_by": "person",
+                "reason": reason[:1000],
+            },
+            headers={"Prefer": "return=representation"},
+        )
+        rows = response.json() if response.content else []
+        return isinstance(rows, list) and bool(rows)
+
     # ---------- settings and leads ----------
 
     def get_settings(self) -> dict[str, Any]:
@@ -794,6 +839,7 @@ class Supabase:
         contact_name: str | None,
         contact_email: str | None,
         interest: str,
+        created_by: str = "sorter",
     ) -> str:
         body: dict[str, Any] = {
             "name": name,
@@ -801,8 +847,8 @@ class Supabase:
             "stage": "lead",
             "source": "inbound_email",
             "interest": interest,
-            "created_by": "sorter",
-            "updated_by": "sorter",
+            "created_by": created_by,
+            "updated_by": created_by,
         }
         # No domain key at all when the mail was not authenticated, so the unique slot stays free.
         if domain:
@@ -817,7 +863,7 @@ class Supabase:
                     "name": contact_name or contact_email.partition("@")[0],
                     "email": contact_email,
                     "is_primary": True,
-                    "created_by": "sorter",
+                    "created_by": created_by,
                 },
                 headers={"Prefer": "return=minimal"},
             )
@@ -1071,6 +1117,27 @@ class QueuedEvent(BaseModel):
             ),
             due_on=self.payload.get("due_on") if self.kind is EventKind.FOLLOW_UP_DUE else None,
         )
+
+
+class SortedMail(BaseModel):
+    """A mail after sorting: what a person deciding on a held one needs."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    from_address: str = ""
+    from_name: str = ""
+    subject: str = ""
+    excerpt: str = ""
+    status: str = ""
+    held: bool = False
+    org_id: str | None = None
+    reason: str = ""
+
+    @field_validator("from_name", "subject", "excerpt", "reason", mode="before")
+    @classmethod
+    def _text(cls, value: object) -> str:
+        return value if isinstance(value, str) else ""
 
 
 class QueuedMail(BaseModel):

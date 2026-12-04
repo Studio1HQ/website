@@ -376,7 +376,7 @@ def test_a_prospects_events_link_to_the_outreach_page(tmp_path: Path) -> None:
     poster.finished(QueuedEvent.from_row(event_row("prospect_kit")), {"Done": ["Kit made"]})
     parent, reply = slack.posts()
     assert f"/outreach/{ORG}|Open the company page>" in texts(parent)
-    assert "An Outreach prospect" in texts(parent)
+    assert "We did: an Outreach prospect" in texts(parent)
     assert "*Prospect kit*: done" in texts(reply)
     assert f"/outreach/{ORG}|Open the company page>" in texts(reply)
     assert "/inbound/" not in texts(parent) + texts(reply)

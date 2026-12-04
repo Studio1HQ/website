@@ -5,6 +5,7 @@ fake Supabase, both behind httpx.MockTransport."""
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,8 @@ from langchain_core.messages import AIMessage, BaseMessage
 import studio1_worker.__main__ as cli_module
 from design_agent.testing.fake_slack import BOT, CHANNEL, PERSON, TEAM, FakeSlack
 from studio1_worker.events import QUEUEABLE, EventKind, can_queue
-from studio1_worker.slack import lead_metadata
+from studio1_worker.mail_review import ALREADY, Guess, review_metadata
+from studio1_worker.slack import REVIEW_ASK_BLOCK, lead_metadata
 from studio1_worker.slack_app import (
     CHECK_FAILED,
     DB_FAILED,
@@ -26,12 +28,13 @@ from studio1_worker.slack_app import (
     NOT_A_LEAD,
     NOT_INBOUND,
     OUTSIDE_THREAD,
+    REVIEW_NO_DB,
     LeadThreads,
     Studio1SlackAdapter,
     parse_handover,
     plain_from_slack,
 )
-from tests.unit.test_studio1_queue import ORG, FakeSupabase, db_for
+from tests.unit.test_studio1_queue import MAIL, ORG, FakeSupabase, db_for
 
 ROOT = Path(__file__).resolve().parents[2]
 WEBSITE_RULES = ROOT.parent / "lib" / "internal" / "inbound" / "rules.ts"
@@ -60,7 +63,12 @@ class LeadsSlack(FakeSlack):
     def _answer(self, method: str, fields: dict[str, Any]) -> dict[str, Any]:
         if method == "auth.test":
             return {"team_id": TEAM, "user_id": BOT, "bot_id": OUR_BOT_ID}
+        if method == "chat.update" and fields["ts"] not in self.posted:
+            return {"ok": True}  # the question's message is in `thread`, not posted here
         return super()._answer(method, fields)
+
+    def updates(self) -> list[dict[str, Any]]:
+        return [fields for method, fields in self.calls if method == "chat.update"]
 
     def replies(self) -> list[tuple[str, str]]:
         return [
@@ -335,7 +343,13 @@ async def test_a_bare_mention_gets_the_three_ways_and_no_turn() -> None:
 async def test_without_a_mention_founders_talk_in_peace() -> None:
     setup = Setup(trigger_mode="all")
     await setup.send("notes: just between us", mention=False)
-    assert setup.slack.calls == [] and setup.queued() == [] and setup.runtime.turns == []
+    # Only a look at whose thread it is (a mail question's would read it as an answer).
+    assert [method for method, _ in setup.slack.calls] == ["conversations.replies", "auth.test"]
+    assert setup.said() == [] and setup.queued() == [] and setup.runtime.turns == []
+    # Nobody else's message is even looked at.
+    other = Setup(trigger_mode="all")
+    await other.send("hello", mention=False, user="U0TESTOTHER")
+    assert other.slack.calls == []
 
 
 @pytest.mark.parametrize(
@@ -525,3 +539,106 @@ def test_the_slack_command_runs_the_templates_app_with_our_adapter(
     monkeypatch.delenv("STUDIO1_SLACK_LEADS_CHANNEL")
     assert ClickRunner().invoke(cli_module.cli, ["slack"]).exit_code == 0
     assert seen["adapter"].leads is None
+
+
+# ---------- a held mail's question ----------
+
+
+def question(guess: Guess | None = None) -> dict[str, Any]:
+    """The question's message as Slack returns it: our blocks and our metadata."""
+    guess = guess or Guess("Acme", "https://acme.dev", "the mail links it")
+    blocks = [
+        {"type": "header", "text": {"type": "plain_text", "text": "New mail: is this a lead?"}},
+        {"type": "section", "block_id": "who", "text": {"type": "mrkdwn", "text": "*From* Sam"}},
+        {"type": "section", "block_id": REVIEW_ASK_BLOCK, "text": {"type": "mrkdwn", "text": "?"}},
+        {"type": "actions", "elements": []},
+    ]
+    return parent(metadata=review_metadata(MAIL, guess), blocks=blocks)
+
+
+def held(**fields: Any) -> dict[str, Any]:
+    base = {
+        "id": MAIL,
+        "from_address": "sam@gmail.com",
+        "from_name": "Sam Rivera",
+        "subject": "Launch help",
+        "excerpt": "We need launch content.",
+        "status": "sorted",
+        "held": True,
+        "org_id": None,
+        "reason": "the sender uses free mail",
+    }
+    return {**base, **fields}
+
+
+def asking(**mail: Any) -> Setup:
+    setup = Setup(thread=[question()], orgs=[])
+    setup.db.sorted = [held(**mail)]
+    return setup
+
+
+async def test_yes_without_a_mention_makes_the_lead_and_the_thread_becomes_its_own() -> None:
+    setup = asking()
+    await setup.send("yes", mention=False)
+    (event,) = setup.queued()
+    assert event["kind"] == "lead_created" and event["payload"]["slack_thread"] == PARENT_TS
+    assert setup.said() == [
+        "Made *Acme* (acme.dev) a lead. Its research is starting and will post in this thread."
+    ]
+    (update,) = setup.slack.updates()
+    assert update["ts"] == PARENT_TS
+    assert json.loads(update["metadata"]) == lead_metadata(ORG)
+    blocks = update["blocks"]
+    assert [b.get("block_id") for b in blocks[:2]] == [None, "who"]
+    assert blocks[2]["text"]["text"] == f"*Decided by <@{FOUNDER}>*: a lead, Acme (acme.dev)."
+    assert blocks[3]["elements"][0]["url"] == f"{DASH}/inbound/{ORG}"
+    assert setup.runtime.turns == []
+
+
+async def test_a_website_answer_works_as_slack_sends_it() -> None:
+    setup = asking()
+    await setup.send("<http://quiver.dev|quiver.dev>", mention=False)
+    (org,) = setup.db.calls("POST", "rest/v1/outreach_orgs")
+    assert (org["name"], org["domain"]) == ("Quiver", "quiver.dev")
+    assert setup.said()[0].startswith("Made *Quiver* (quiver.dev) a lead.")
+
+
+async def test_no_marks_it_not_a_lead_and_the_question_shows_it() -> None:
+    setup = asking()
+    await setup.send("not a lead", mention=False)
+    assert setup.queued() == [] and setup.db.calls("POST", "rest/v1/outreach_orgs") == []
+    assert setup.said()[0].startswith("Marked not a lead.")
+    (update,) = setup.slack.updates()
+    assert json.loads(update["metadata"])["event_type"] == "studio1_mail_review"
+    assert "not a lead." in update["blocks"][2]["text"]["text"]
+
+
+async def test_talk_in_the_question_thread_is_left_alone_unless_it_mentions_the_bot() -> None:
+    setup = asking()
+    await setup.send("hmm, could this be spam?", mention=False)
+    assert setup.said() == [] and setup.slack.updates() == []
+    assert [r for r in setup.db.requests if r[0] != "GET"] == []
+    await setup.send(f"<@{BOT}> what now", ts="1712345800.000300")
+    (help_line,) = setup.said()
+    assert help_line.startswith("Reply here with `yes` to make Acme (acme.dev) a lead")
+
+
+async def test_only_a_founder_decides_a_mail() -> None:
+    setup = asking()
+    await setup.send("yes", mention=False, user="U0TESTOTHER")
+    assert setup.slack.calls == [] and setup.queued() == []
+    await setup.send(f"<@{BOT}> yes", user="U0TESTOTHER", ts="1712345800.000300")
+    assert setup.said() == [NOT_A_FOUNDER] and setup.queued() == []
+
+
+async def test_a_mail_decided_on_the_dashboard_first_is_left_as_it_is() -> None:
+    setup = asking(held=False)
+    await setup.send("yes", mention=False)
+    assert setup.said() == [ALREADY] and setup.slack.updates() == []
+    assert setup.queued() == []
+
+
+async def test_without_the_database_nothing_is_decided() -> None:
+    setup = Setup(thread=[question()], with_db=False)
+    await setup.send("yes", mention=False)
+    assert setup.said() == [REVIEW_NO_DB]

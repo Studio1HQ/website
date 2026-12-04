@@ -367,13 +367,32 @@ def test_sort_correct_refuses_an_existing_lead_without_the_flag(
     [
         {"is_company": False},
         {"wants_services": False},
-        {"company_name": ""},
-        {"company_name": None},
     ],
 )
 def test_lead_missing_a_requirement_is_not_sure(leads: LeadStore, fields: dict[str, Any]) -> None:
     result = run(FakeClient(verdict_json(**fields)), leads)
     assert result.label is Label.NOT_SURE and result.event is None and result.action == "hold"
+
+
+@pytest.mark.parametrize("name", ["", None])
+def test_a_lead_that_names_no_company_is_named_after_its_website(
+    leads: LeadStore, name: str | None
+) -> None:
+    result = run(FakeClient(verdict_json(company_name=name)), leads)
+    assert result.action == "create_lead" and result.event is not None
+    assert (result.event.company_name, result.event.lead_slug) == ("Orbit", "orbit")
+
+
+@pytest.mark.parametrize(
+    ("name", "url"),
+    [("Bigagency", "https://orbit.example"), ("Acme", "https://orbit.example")],
+)
+def test_a_name_that_does_not_fit_the_website_is_held(
+    leads: LeadStore, name: str, url: str
+) -> None:
+    result = run(FakeClient(verdict_json(company_name=name, company_url=url)), leads)
+    assert result.label is Label.NOT_SURE and result.action == "hold" and result.event is None
+    assert f"names {name} but the website is orbit.example" in result.reason
 
 
 def test_lead_from_free_mail_without_a_website_is_not_sure(leads: LeadStore) -> None:

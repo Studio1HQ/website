@@ -123,6 +123,12 @@ provider order per tool, each provider's `enabled`, `monthly_cap` and optional `
 its cap, is skipped, and a failing one hands over to the next. Some capabilities ship switched off
 in the example because their API shape could not be confirmed from the docs; the file says which.
 
+Each lead also has a daily budget, `lead_daily_calls` under `[defaults]` (300 when left out): the
+paid provider calls one lead's thread may make in 24 hours, failed ones included. Past it, the
+router asks no provider and tells the agent to work with what it has found, so one stuck helper
+cannot spend the month's caps for every lead (one did: 1,492 calls in 25 minutes, the same four
+searches over and over). Free page fetches (`distribution`, `content_inventory`) do not count.
+
 Every provider call is appended to `workspace/state/router/usage.jsonl` (time, tool, provider,
 result, duration, context, query or URL host; never page text or keys). To see this month against
 the caps:
@@ -400,8 +406,16 @@ wants Studio1's services becomes a lead and starts the agent. Three passes:
 2. A small model on Nebius reads what is left and answers with one JSON label: `lead`, `not_sure`,
    `selling_to_us`, `job_ask`, `partner_ask` or `noise`.
 3. Code decides. Any model error, bad JSON or low confidence gives `not_sure`, which goes to a
-   person. `lead` needs a company, a request for services and a company name. `not_sure` and
-   `partner_ask` are held for review; the rest are skipped.
+   person. `lead` needs a company, a request for services and a website: the one the mail names,
+   or else the sender's own domain (never free mail). A mail that names no company is named
+   after its website. A name that does not look like the website (an agency writing for a
+   client) gives `not_sure`. `not_sure` and `partner_ask` are held for review; the rest are
+   skipped.
+
+A held mail that could be a lead gets a guess at its company (`studio1_worker/mail_review.py`):
+the website the mail shows, the sender's domain, or one web search for the name it gives. The
+worker posts the guess as a question in `#leads`, and a founder settles it there with `yes`, a
+website or `no` (docs/studio1-slack.md, "Mail the sorter is not sure about").
 
 It is silent by default: it labels and logs, but creates no lead and starts no agent unless you
 pass `--apply`. Run it silently on real mail for a week first.
@@ -711,13 +725,17 @@ skips the search for the LinkedIn page.
 One Slack app, Studio1 Design, made from `config/slack-manifest.studio1.yaml`. The setup steps,
 written for a founder, are in [docs/studio1-slack.md](docs/studio1-slack.md).
 
-- `serve` posts each lead's progress to its own thread in a private `#leads` channel: once the
-  company, how it reached us and a link to the lead page, then after every event its name (such as
-  "Follow-up was due" or "Looked the company up again") and the three lists, or the short failure
-  reason. A new lead's thread opens when its run starts ("Research the lead: started"), and a
-  done post links what the run delivered: the lead's Research page (`/inbound/<id>/research`)
-  when a brief or run notes went up, and each deck in Google Slides when it went to Drive. Never
-  the report, and amounts in the lists are hidden. An Outreach prospect's events
+- `serve` posts each lead's progress to its own thread in a private `#leads` channel. The thread
+  opens with a card: the company's name, its site, how it reached us, who wrote, what they asked
+  for (quoted) and an **Open the lead page** button. A new lead's card goes up as its run starts,
+  saying the research is under way. Once the company lookup is saved, a reply says what the
+  company does, the fit, its funding and GitHub, and which sites that came from. After every event
+  a reply gives its name (such as "Follow-up was due" or "Looked the company up again"), the
+  brief's "At a glance" lines when a brief went up, buttons to what the run delivered (the lead's
+  Research page, `/inbound/<id>/research`, when a brief or run notes went up, and each deck in
+  Google Slides when it went to Drive) and the three lists, or the short failure reason. Never the
+  report; amounts are hidden in everything outside text shows (what the lead asked for, the
+  brief's lines, the lists), except a company's public funding. An Outreach prospect's events
   ("Prospect kit", "Checked for signals") go to its own thread the same way, with links to its
   Outreach page (`/outreach/<id>`) instead of the Inbound one. A signal check that found nothing
   new is not posted, and neither is one that was refused (not watched, checked twice today, the

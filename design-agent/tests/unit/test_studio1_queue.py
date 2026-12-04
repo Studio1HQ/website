@@ -47,6 +47,8 @@ class FakeSupabase:
     def __init__(self) -> None:
         self.events: list[dict[str, Any]] = []
         self.mails: list[dict[str, Any]] = []
+        #: Mail already sorted, for a person's decision (get_mail, settle_mail).
+        self.sorted: list[dict[str, Any]] = []
         self.settings: dict[str, Any] = {}
         self.orgs: list[dict[str, Any]] = []
         self.today = 0
@@ -147,6 +149,21 @@ class FakeSupabase:
             return httpx.Response(200, json=self.events[:1])
         if path == "rest/v1/rpc/agent_claim_mail":
             return httpx.Response(200, json=[self.mails.pop(0)] if self.mails else [])
+        if path == "rest/v1/inbound_mail" and request.method == "GET" and "id" in query:
+            return httpx.Response(
+                200, json=[m for m in self.sorted if query["id"] == f"eq.{m['id']}"]
+            )
+        if path == "rest/v1/inbound_mail" and request.method == "PATCH" and "held" in query:
+            changed = []
+            for mail in self.sorted:
+                held = "is.true" if mail.get("held") else "is.false"
+                if query["id"] != f"eq.{mail['id']}" or query["held"] != held:
+                    continue
+                if query.get("org_id") == "is.null" and mail.get("org_id"):
+                    continue
+                mail.update(body)
+                changed.append({"id": mail["id"]})
+            return httpx.Response(200, json=changed)
         if path == "rest/v1/agent_settings":
             return httpx.Response(
                 200, json=[{"key": k, "value": v} for k, v in self.settings.items()]
@@ -769,7 +786,8 @@ APPLY_ALL = {"sorter": {"apply": True}, "auto_start": {"mail": True}}
 def assert_held_and_nothing_created(fake: FakeSupabase, reason: str) -> None:
     done = finished_sort(fake)  # exactly one PATCH, so the held flag is written with the label
     assert done["held"] is True and done["decided_by"] == "rules"
-    assert done["label"] == "lead" and done["reason"] == reason
+    # The reason, then the guess at the company for the person deciding (mail_review.py).
+    assert done["label"] == "lead" and done["reason"].startswith(f"{reason}. ")
     assert fake.calls("POST", "rest/v1/outreach_orgs") == []
     assert fake.calls("POST", "rest/v1/outreach_contacts") == []
     assert fake.calls("POST", "rest/v1/agent_events") == []
@@ -780,7 +798,8 @@ def test_a_lead_naming_another_domain_is_held_and_creates_nothing(tmp_path: Path
     fake = FakeSupabase()
     fake.mails = [mail_row()]
     fake.settings = APPLY_ALL
-    model = FakeModel(lead_verdict(company_url="https://realcompany.example"))
+    # No name, so the website alone decides (a name that does not fit it is held anyway).
+    model = FakeModel(lead_verdict(company_name="", company_url="https://realcompany.example"))
     worker_for(fake, tmp_path, model=model).sort_waiting_mail(threading.Event())
     assert_held_and_nothing_created(
         fake, "the sender is not at the website the mail names (realcompany.example)"
@@ -792,7 +811,7 @@ def test_a_sender_cannot_claim_a_parent_domain(tmp_path: Path) -> None:
     fake = FakeSupabase()
     fake.mails = [mail_row(from_address="sam@evil.co.example", **VERIFIED)]
     fake.settings = APPLY_ALL
-    model = FakeModel(lead_verdict(company_url="https://co.example"))
+    model = FakeModel(lead_verdict(company_name="", company_url="https://co.example"))
     worker_for(fake, tmp_path, model=model).sort_waiting_mail(threading.Event())
     assert_held_and_nothing_created(
         fake, "the sender is not at the website the mail names (co.example)"
