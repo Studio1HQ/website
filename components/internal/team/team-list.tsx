@@ -735,11 +735,24 @@ function PastEmployeeDialog({ onClose }: { onClose: () => void }) {
   const [code, setCode] = useState("");
   const [designation, setDesignation] = useState("");
   const [joined, setJoined] = useState("");
+  const [left, setLeft] = useState("");
+  const [department, setDepartment] = useState("");
+  const [intern, setIntern] = useState(false);
   const address = email.trim().toLowerCase();
   const save = () =>
     run(
       () =>
-        addPastEmployeeAction({ email: address, name, kind: "employee", employee_code: code, designation, joined_on: joined, reviewer: "" }),
+        addPastEmployeeAction({
+          email: address,
+          name,
+          kind: intern ? "intern" : "employee",
+          employee_code: code,
+          designation,
+          joined_on: joined,
+          left_on: left,
+          department,
+          reviewer: "",
+        }),
       onClose,
     );
   return (
@@ -747,7 +760,7 @@ function PastEmployeeDialog({ onClose }: { onClose: () => void }) {
       open
       onOpenChange={(next) => (next || pending ? null : onClose())}
       title="Add past employee"
-      description="For their payslips on Payroll. They're added as left: they can't sign in and get no email."
+      description="For their payslips and records. Any email works, Gmail too: they're added as left, can't sign in, and get no invite or email."
       footer={
         <>
           <button type="button" disabled={pending} onClick={onClose} className={buttonClass("ghost")}>
@@ -761,7 +774,7 @@ function PastEmployeeDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <Label label="Email">
-          <input type="email" value={email} autoFocus onChange={(event) => setEmail(event.target.value)} placeholder="name@studio1hq.com" className={inputClass()} />
+          <input type="email" value={email} autoFocus onChange={(event) => setEmail(event.target.value)} placeholder="name@gmail.com" className={inputClass()} />
         </Label>
         <Label label="Name">
           <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="Priya Sharma" className={inputClass()} />
@@ -772,10 +785,20 @@ function PastEmployeeDialog({ onClose }: { onClose: () => void }) {
         <Label label="Employee ID" hint="optional">
           <input value={code} maxLength={24} onChange={(event) => setCode(event.target.value)} placeholder="S1-001" className={inputClass()} />
         </Label>
+        <Label label="Department" hint="optional">
+          <input value={department} maxLength={60} onChange={(event) => setDepartment(event.target.value)} placeholder="Engineering" className={inputClass()} />
+        </Label>
         <Label label="Joined on">
           <DateField value={joined} onChange={setJoined} />
         </Label>
+        <Label label="Left on" hint="last working day">
+          <DateField value={left} onChange={setLeft} />
+        </Label>
       </div>
+      <label className="flex cursor-pointer items-center gap-2 text-[13px]">
+        <input type="checkbox" checked={intern} onChange={(event) => setIntern(event.target.checked)} className="size-4 accent-[var(--i-accent)]" />
+        Was an intern (their slips say Internship Stipend)
+      </label>
       <p className="text-[12px] text-[var(--i-muted)]">
         Then open them here to set their salary, and pick the months on Payroll to make their payslips.
       </p>

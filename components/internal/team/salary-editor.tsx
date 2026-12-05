@@ -4,16 +4,33 @@ import { useEffect, useState, useTransition } from "react";
 import { Plus, X } from "@/components/internal/icons";
 import {
   loadSalary as loadSalaryAction,
+  saveDetails as saveDetailsAction,
   saveSalary as saveSalaryAction,
 } from "@/app/internal/(dashboard)/money/payroll/actions";
 import { guarded } from "@/components/internal/guarded";
 import { useToast } from "@/components/internal/toast";
 import { buttonClass, inputClass } from "@/components/internal/ui";
-import { formatMoney, parseAmount, sumLines, type PayLine } from "@/lib/internal/team/shared";
+import {
+  NO_PAY_DETAILS,
+  firstEarningLabel,
+  formatMoney,
+  parseAmount,
+  sumLines,
+  type PayDetails,
+  type PayLine,
+} from "@/lib/internal/team/shared";
 import { cn } from "@/lib/utils";
 
 const loadSalary = guarded(loadSalaryAction);
 const saveSalary = guarded(saveSalaryAction);
+const saveDetails = guarded(saveDetailsAction);
+
+const DETAIL_FIELDS: { key: Exclude<keyof PayDetails, "left_on">; label: string; placeholder: string; max: number }[] = [
+  { key: "department", label: "Department", placeholder: "Engineering", max: 60 },
+  { key: "pay_mode", label: "Pay mode", placeholder: "Bank transfer", max: 40 },
+  { key: "bank_account", label: "Bank A/c No.", placeholder: "Only the last 4 digits are printed", max: 34 },
+  { key: "pan", label: "PAN", placeholder: "ABCDE1234F", max: 10 },
+];
 
 type Row = { key: number; label: string; amount: string };
 let rowKey = 0;
@@ -81,14 +98,21 @@ export function SalaryEditor({ email }: { email: string }) {
   const [earnings, setEarnings] = useState<Row[]>([]);
   const [deductions, setDeductions] = useState<Row[]>([]);
   const [saving, startSaving] = useTransition();
+  const [details, setDetails] = useState<PayDetails>(NO_PAY_DETAILS);
+  const [intern, setIntern] = useState(false);
+  const [savingDetails, startSavingDetails] = useTransition();
 
   useEffect(() => {
     let live = true;
     loadSalary(email).then((result) => {
       if (!live) return;
       if (!result.ok) return setState("error");
-      setEarnings(result.earnings.length ? toRows(result.earnings) : [{ key: ++rowKey, label: "Basic", amount: "" }]);
+      setEarnings(
+        result.earnings.length ? toRows(result.earnings) : [{ key: ++rowKey, label: firstEarningLabel(result.kind), amount: "" }],
+      );
       setDeductions(toRows(result.deductions));
+      setDetails(result.details);
+      setIntern(result.kind === "intern");
       setState("ready");
     });
     return () => {
@@ -107,11 +131,22 @@ export function SalaryEditor({ email }: { email: string }) {
       if (result.ok) toast("success", "Salary saved. New payslips start from it.");
       else toast("error", result.message);
     });
+  const storeDetails = () =>
+    startSavingDetails(async () => {
+      const result = await saveDetails(email, details);
+      if (result.ok) toast("success", "Payslip details saved.");
+      else toast("error", result.message);
+    });
 
   return (
     <div className="space-y-3 rounded-xl border border-[var(--i-line)] p-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Lines title="Earnings" rows={earnings} onChange={setEarnings} placeholder="Basic, HRA…" />
+        <Lines
+          title={intern ? "Stipend" : "Earnings"}
+          rows={earnings}
+          onChange={setEarnings}
+          placeholder={intern ? "Stipend" : "Basic, HRA…"}
+        />
         <Lines title="Deductions" rows={deductions} onChange={setDeductions} placeholder="Professional tax, TDS…" />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--i-line)] pt-3">
@@ -122,6 +157,37 @@ export function SalaryEditor({ email }: { email: string }) {
         <button type="button" onClick={save} disabled={saving} className={buttonClass("secondary", "sm")}>
           {saving ? "Saving…" : "Save salary"}
         </button>
+      </div>
+      <div className="border-t border-[var(--i-line)] pt-3">
+        <p className="mb-2 text-[12px] text-[var(--i-muted)]">On every payslip · set once</p>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {DETAIL_FIELDS.map((field) => (
+            <label key={field.key} className="block space-y-1">
+              <span className="text-[12px] text-[var(--i-muted)]">{field.label}</span>
+              <input
+                value={details[field.key]}
+                onChange={(event) => setDetails({ ...details, [field.key]: event.target.value })}
+                placeholder={field.placeholder}
+                maxLength={field.max}
+                className={cn(inputClass("sm"), "w-full")}
+              />
+            </label>
+          ))}
+          <label className="block space-y-1">
+            <span className="text-[12px] text-[var(--i-muted)]">Left on (last working day)</span>
+            <input
+              type="date"
+              value={details.left_on ?? ""}
+              onChange={(event) => setDetails({ ...details, left_on: event.target.value || null })}
+              className={cn(inputClass("sm"), "w-full")}
+            />
+          </label>
+        </div>
+        <div className="mt-2.5 flex justify-end">
+          <button type="button" onClick={storeDetails} disabled={savingDetails} className={buttonClass("secondary", "sm")}>
+            {savingDetails ? "Saving…" : "Save details"}
+          </button>
+        </div>
       </div>
     </div>
   );

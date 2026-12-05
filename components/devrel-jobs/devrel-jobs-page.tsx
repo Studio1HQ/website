@@ -324,9 +324,11 @@ export function DevRelJobsPage({ jobs }: DevRelJobsPageProps) {
       {/* Hero */}
       <PaperPageHeader className="pb-14 pt-36 md:pb-20 md:pt-44">
         <Container>
+          {/* Starts shown (initial={false}, which the items inherit): on
+              phones a hidden hero would wait for the JavaScript. */}
           <motion.div
             className="mx-auto max-w-3xl text-center"
-            initial="hidden"
+            initial={false}
             animate="visible"
             variants={rise.list}
           >

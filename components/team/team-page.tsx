@@ -238,23 +238,17 @@ export function TeamPage() {
           <h1 className="sr-only">Studio1 Team</h1>
           <DotWord text="Studio1" />
           <div className="mt-6 flex flex-wrap items-end justify-between gap-6 md:mt-8">
-            <motion.p
+            {/* No entrance motion in the header: on phones it would stay
+                hidden until the JavaScript runs (Largest Contentful Paint). */}
+            <p
               aria-hidden
               className="text-[56px] font-medium leading-[0.9] tracking-[-0.06em] sm:text-[96px] lg:text-[128px]"
-              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 0.8 }}
             >
               Team
-            </motion.p>
-            <motion.p
-              className="max-w-[340px] pb-2 text-[17px] leading-[1.55] text-[#141414]/65"
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 1 }}
-            >
+            </p>
+            <p className="max-w-[340px] pb-2 text-[17px] leading-[1.55] text-[#141414]/65">
               The people behind the work.
-            </motion.p>
+            </p>
           </div>
           {/* Who we are, how we work, and the open seats: three paper sheets */}
           <div className="mt-12 grid gap-3 sm:grid-cols-2 md:mt-20 md:gap-4 lg:grid-cols-3">
@@ -297,13 +291,9 @@ export function TeamPage() {
                 ),
               },
             ].map((panel, i) => (
-              <motion.div
+              <div
                 key={i}
                 className={cn("flex", i === 0 && "sm:col-span-2 lg:col-span-1")}
-                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.8, ease: EASE, delay: i * 0.08 }}
               >
                 {/* Sheets cut like the home hero's service cards: a hairline,
                     dots fading in from the right. The outer two are printed in
@@ -326,7 +316,7 @@ export function TeamPage() {
                   />
                   {panel.body}
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </Container>

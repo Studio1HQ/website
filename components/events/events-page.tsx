@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useReducedMotion } from "motion/react";
 import {
   Broadcast,
   CalendarDots,
@@ -13,7 +12,7 @@ import {
   UsersThree,
   type Icon,
 } from "@phosphor-icons/react";
-import { Container, EASE } from "@/components/home/ui";
+import { Container } from "@/components/home/ui";
 import { PaperPageHeader } from "@/components/paper/paper-page-header";
 import { DotWord } from "@/components/team/dot-word";
 import { PaperCta } from "@/components/paper/paper-sections";
@@ -96,17 +95,11 @@ const MOMENTS = [
   { src: "/assets/events/blr-tech-week/01.webp", slug: "blr-tech-week", caption: "Bengaluru Tech Week", span: "" },
 ] as const;
 
-function MomentsCollage({ reduceMotion }: { reduceMotion: boolean }) {
+function MomentsCollage() {
   return (
     <ul className="mt-10 grid auto-rows-[132px] grid-cols-2 gap-2 sm:auto-rows-[180px] md:mt-14 md:grid-cols-6 md:auto-rows-[200px] md:gap-3 lg:auto-rows-[236px]">
       {MOMENTS.map((m, i) => (
-        <motion.li
-          key={m.src}
-          className={m.span}
-          initial={reduceMotion ? false : { opacity: 0, y: 18, filter: "blur(10px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 0.9, ease: EASE, delay: 1.1 + i * 0.08 }}
-        >
+        <li key={m.src} className={m.span}>
           <a
             href={`#${m.slug}`}
             className="group relative block size-full overflow-hidden rounded-[6px] bg-[#e6e1d9] shadow-[0_1px_0_rgba(27,23,20,0.06)] ring-1 ring-inset ring-[#141414]/[0.06]"
@@ -125,7 +118,7 @@ function MomentsCollage({ reduceMotion }: { reduceMotion: boolean }) {
               {m.caption}
             </span>
           </a>
-        </motion.li>
+        </li>
       ))}
     </ul>
   );
@@ -138,7 +131,6 @@ export function EventsPage({
   events: StudioEvent[];
   now: number;
 }) {
-  const reduceMotion = useReducedMotion();
   // The record counts what has happened; upcoming events are listed apart
   const past = events.filter((e) => !isUpcomingEvent(e, now));
   const count = (k: EventKind) => past.filter((e) => e.kind === k).length;
@@ -161,28 +153,22 @@ export function EventsPage({
           <h1 className="sr-only">Studio1 Events</h1>
           <DotWord text="Studio1" />
           <div className="mt-6 flex flex-wrap items-end justify-between gap-6 md:mt-8">
-            <motion.p
+            {/* No entrance motion in the header or the photos: on phones
+                they would stay hidden until the JavaScript runs (LCP). */}
+            <p
               aria-hidden
               className="text-[56px] font-medium leading-[0.9] tracking-[-0.06em] sm:text-[96px] lg:text-[128px]"
-              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 0.8 }}
             >
               Events
-            </motion.p>
-            <motion.p
-              className="max-w-[380px] pb-2 text-[17px] leading-[1.55] text-[#141414]/65"
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 1 }}
-            >
+            </p>
+            <p className="max-w-[380px] pb-2 text-[17px] leading-[1.55] text-[#141414]/65">
               The talks, hackathons and meetups we have been part of, from
               KubeCon to campus hackathons.
-            </motion.p>
+            </p>
           </div>
 
           {/* A few moments first, then the record and the timeline */}
-          <MomentsCollage reduceMotion={!!reduceMotion} />
+          <MomentsCollage />
 
           {/* The record, on a flat card */}
           <dl className="mt-3 grid grid-cols-2 overflow-hidden rounded-[6px] bg-[#fbf9f5] ring-1 ring-inset ring-[#141414]/[0.07] shadow-[0_1px_0_rgba(20,20,20,0.04),0_22px_44px_-32px_rgba(20,20,20,0.35)] md:mt-4 md:grid-cols-4">

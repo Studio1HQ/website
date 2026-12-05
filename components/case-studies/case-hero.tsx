@@ -11,7 +11,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { NumericText } from "@/components/ui/num";
 import { ResultsPanel } from "@/components/case-studies/results-panel";
 import type { CaseStudyMeta } from "@/lib/case-studies";
-import { CaseVisual, Rise } from "@/components/case-studies/case-visual";
+import { CaseVisual } from "@/components/case-studies/case-visual";
 import { PRINT } from "@/lib/paper";
 
 /** Platforms worth showing large behind the outcomes, when named. */
@@ -47,18 +47,17 @@ export function CaseHero({
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-12 xl:grid-rows-[auto_auto]">
       {/* The artwork: drawn, not a screenshot */}
-      <Rise index={0} className="xl:col-span-4 xl:row-span-2">
+      <div className="xl:col-span-4 xl:row-span-2">
         <CaseVisual
           client={study.client}
           industry={study.industry}
           logo={logo}
           services={study.services}
         />
-      </Rise>
+      </div>
 
       {/* The headline */}
-      <Rise
-        index={1}
+      <div
         className={`relative flex flex-col p-6 md:p-8 ${hasSide ? "xl:col-span-5" : "xl:col-span-8"} ${GLASS}`}
       >
         {study.category ? (
@@ -87,11 +86,11 @@ export function CaseHero({
             className="size-4 transition-transform duration-300 group-hover:translate-y-0.5"
           />
         </a>
-      </Rise>
+      </div>
 
       {/* The results, or the client's words */}
       {hasSide ? (
-        <Rise index={2} className="xl:col-span-3">
+        <div className="xl:col-span-3">
           {study.metrics.length ? (
             <ResultsPanel
               client={study.client}
@@ -126,13 +125,12 @@ export function CaseHero({
               </figcaption>
             </figure>
           ) : null}
-        </Rise>
+        </div>
       ) : null}
 
       {/* What changed, as rows */}
       {outcomes.length ? (
-        <Rise
-          index={3}
+        <div
           className={`relative isolate flex flex-col overflow-hidden p-2 xl:col-span-5 ${GLASS}`}
         >
           {/* The platforms the results came from, large and quiet behind */}
@@ -164,12 +162,11 @@ export function CaseHero({
               </li>
             ))}
           </ul>
-        </Rise>
+        </div>
       ) : null}
 
       {/* What we did, and the way back to every study */}
-      <Rise
-        index={4}
+      <div
         className={`flex flex-col justify-between gap-5 p-5 md:col-span-2 xl:col-span-3 ${GLASS}`}
       >
         <div>
@@ -199,7 +196,7 @@ export function CaseHero({
             />
           </span>
         </Link>
-      </Rise>
+      </div>
     </div>
   );
 }

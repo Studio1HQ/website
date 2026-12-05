@@ -5,11 +5,31 @@ import { after } from "next/server";
 import { notify } from "@/lib/internal/notifications/data";
 import { requireOwner, staffName } from "@/lib/internal/session";
 import { emailAddress } from "@/lib/internal/token";
-import { deletePayslip, getSlipFor, monthIsOpen, savePayslip, sendPayslip, type SendResult } from "@/lib/internal/team/payroll";
-import { cleanDecisionNote, decideReimbursement, getReimbursement } from "@/lib/internal/team/reimbursements";
-import { getPersonPay, savePayDefaults } from "@/lib/internal/team/people";
+import {
+  deletePayslip,
+  getSlipFor,
+  monthIsOpen,
+  savePastPayslip,
+  savePayslip,
+  sendPayslip,
+  type PastSlipResult,
+  type SendResult,
+} from "@/lib/internal/team/payroll";
+import { cleanDecisionNote, decideReimbursement, getReimbursement, moveReimbursement } from "@/lib/internal/team/reimbursements";
+import { cleanPayDetails, getPersonPay, savePayDefaults, savePayDetails } from "@/lib/internal/team/people";
 import { isLopLine, isReimbursementLine } from "@/lib/internal/team/payroll-math";
-import { cleanLines, isMonthKey, isUuid, monthLabel, type PayLine, type TeamResult } from "@/lib/internal/team/shared";
+import {
+  cleanLines,
+  isDateKey,
+  isMonthKey,
+  isUuid,
+  monthLabel,
+  parseAmount,
+  type PayDetails,
+  type PayLine,
+  type PersonKind,
+  type TeamResult,
+} from "@/lib/internal/team/shared";
 
 /*
  * Payroll actions, founders only. Server actions are public endpoints, so each
@@ -26,6 +46,7 @@ export async function saveSlip(input: {
   deductions: unknown;
   lopDays: unknown;
   saveDefaults: unknown;
+  payDate?: unknown;
 }): Promise<TeamResult> {
   const admin = await requireOwner();
   const email = emailAddress(input?.email);
@@ -34,6 +55,7 @@ export async function saveSlip(input: {
   if (!monthIsOpen(month)) return { ok: false, message: NOT_YET };
   const lopDays = typeof input.lopDays === "number" ? input.lopDays : Number(input.lopDays);
   if (!Number.isFinite(lopDays)) return { ok: false, message: "Loss-of-pay days should be a number." };
+  if (input.payDate && !isDateKey(input.payDate)) return { ok: false, message: "The pay date isn't a valid date." };
   const result = await savePayslip(
     email,
     month,
@@ -42,6 +64,7 @@ export async function saveSlip(input: {
       deductions: cleanLines(input.deductions),
       lopDays,
       saveDefaults: input.saveDefaults === true,
+      payDate: isDateKey(input.payDate) ? input.payDate : null,
     },
     admin.email,
   );
@@ -140,17 +163,102 @@ export async function decideClaim(
 }
 
 /**
+ * Moves an approved claim to another payslip month, while it isn't paid.
+ * Neither month's payslip may have gone out: a sent one keeps its numbers.
+ */
+export async function moveClaim(id: unknown, month: unknown): Promise<TeamResult> {
+  const admin = await requireOwner();
+  if (!isUuid(id)) return { ok: false, message: "That claim isn't valid." };
+  if (!isMonthKey(month)) return { ok: false, message: "Pick the payslip month it's paid with." };
+  if (!monthIsOpen(month)) return { ok: false, message: NOT_YET };
+  const claim = await getReimbursement(id);
+  if (!claim) return { ok: false, message: "That claim isn't there any more." };
+  if (claim.status !== "approved") return { ok: false, message: "Only approved claims that aren't paid yet can be moved." };
+  if (claim.month === month) return { ok: true };
+  const slip = await getSlipFor(claim.email, month);
+  if (slip?.status === "sent") {
+    return {
+      ok: false,
+      message: `The ${monthLabel(month)} payslip has already gone out. Pick another month, or edit that payslip first.`,
+    };
+  }
+  const result = await moveReimbursement(id, month, admin.email);
+  if (result.ok) revalidatePath("/internal", "layout");
+  return result;
+}
+
+/**
+ * One person's payslip for an earlier month from their pay, TDS and tax, for
+ * moving old payroll in. The page calls it once per person; a month that
+ * already has a payslip is skipped, never overwritten. With `share`, it's
+ * also put on their My day (no email).
+ */
+export async function savePastSlip(input: {
+  email: unknown;
+  month: unknown;
+  pay: unknown;
+  tds: unknown;
+  tax: unknown;
+  payDate?: unknown;
+  share?: unknown;
+}): Promise<PastSlipResult> {
+  const admin = await requireOwner();
+  const email = emailAddress(input?.email);
+  const month = input?.month;
+  if (!email || !isMonthKey(month)) return { ok: false, message: "That payslip isn't valid." };
+  if (!monthIsOpen(month)) return { ok: false, message: NOT_YET };
+  const amount = (value: unknown) => {
+    if (value === "" || value === null || value === undefined) return 0;
+    const parsed = typeof value === "number" ? value : parseAmount(value);
+    return parsed === null || Number.isNaN(parsed) ? NaN : parsed;
+  };
+  if (input.payDate && !isDateKey(input.payDate)) return { ok: false, message: "The pay date isn't a valid date." };
+  const result = await savePastPayslip(
+    email,
+    month,
+    {
+      pay: amount(input.pay),
+      tds: amount(input.tds),
+      tax: amount(input.tax),
+      payDate: isDateKey(input.payDate) ? input.payDate : null,
+    },
+    admin.email,
+  );
+  if (result.ok && result.status === "saved" && input.share === true) {
+    const shared = await sendPayslip(email, month, admin.email, { email: false });
+    if (!shared.ok) return { ok: false, message: `Saved, but not shared: ${shared.message}` };
+  }
+  if (result.ok) revalidatePath("/internal/money/payroll");
+  return result;
+}
+
+/**
  * Someone's monthly salary lines, for their People profile. Founders only,
  * and read on demand, so salaries never ride along with the People page.
  */
 export async function loadSalary(
   email: unknown,
-): Promise<{ ok: true; earnings: PayLine[]; deductions: PayLine[] } | { ok: false; message: string }> {
+): Promise<
+  | { ok: true; earnings: PayLine[]; deductions: PayLine[]; details: PayDetails; kind: PersonKind }
+  | { ok: false; message: string }
+> {
   await requireOwner();
   const target = emailAddress(email);
   const person = target ? await getPersonPay(target) : null;
   if (!person) return { ok: false, message: "That person isn't on the team list." };
-  return { ok: true, earnings: person.earnings, deductions: person.deductions };
+  return { ok: true, earnings: person.earnings, deductions: person.deductions, details: person.details, kind: person.kind };
+}
+
+/** Sets someone's payroll details: department, pay mode, bank account, PAN, leaving date. Founders only. */
+export async function saveDetails(email: unknown, details: unknown): Promise<TeamResult> {
+  const admin = await requireOwner();
+  const target = emailAddress(email);
+  if (!target) return { ok: false, message: "That person isn't valid." };
+  const clean = cleanPayDetails(details && typeof details === "object" ? (details as Record<string, unknown>) : {});
+  if (!clean.ok) return clean;
+  const result = await savePayDetails(target, clean.details, admin.email);
+  if (result.ok) revalidatePath("/internal/money/payroll");
+  return result;
 }
 
 /**
