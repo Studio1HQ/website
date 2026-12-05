@@ -22,14 +22,16 @@ import {
 import {
   addPerson,
   addToTeam,
+  cleanPayDetails,
   cleanPerson,
   getPerson,
   internsOf,
   reviewerProblem,
+  savePayDetails,
   updatePerson,
   type PersonInput,
 } from "@/lib/internal/team/people";
-import { displayName, isUuid, type TeamPerson, type TeamResult } from "@/lib/internal/team/shared";
+import { NO_PAY_DETAILS, displayName, isUuid, type TeamPerson, type TeamResult } from "@/lib/internal/team/shared";
 
 /**
  * The one team list on People: everyone on the roster (team_people) and
@@ -342,12 +344,21 @@ export async function addPastPerson(actor: Actor, input: Record<string, unknown>
     reviewer: "",
     active: false,
   };
+  const pay = cleanPayDetails({ department: input?.department, left_on: input?.left_on });
+  if (!pay.ok) return pay;
+  if (pay.details.left_on && details.joined_on && pay.details.left_on < details.joined_on) {
+    return { ok: false, message: "The leaving date is before the joining date." };
+  }
   const added = await addPerson(details, actor.email);
   if (!added.ok) return { ok: false, message: added.message };
   // Kept out at sign-in too, unless they already have access of their own.
   if (access.kind !== "member") {
     const blocked = await addMember(email, { status: "disabled", roles: [] }, actor.email);
     if (!blocked.ok) return { ok: false, message: `Added to the team list, but couldn't block their sign-in: ${blocked.message}` };
+  }
+  if (pay.details.department || pay.details.left_on) {
+    const saved = await savePayDetails(email, { ...NO_PAY_DETAILS, ...pay.details }, actor.email);
+    if (!saved.ok) return { ok: false, message: `Added ${details.name}, but not the department and leaving date: ${saved.message}` };
   }
   return { ok: true, message: `Added ${details.name} as a past employee. Their payslips can be made on Payroll.` };
 }

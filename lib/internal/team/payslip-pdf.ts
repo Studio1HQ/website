@@ -10,14 +10,26 @@ import {
   round2,
   salaryLines,
 } from "@/lib/internal/team/payroll-math";
-import { daysInMonth, monthLabel, sumLines, type PayLine, type Payslip } from "@/lib/internal/team/shared";
+import {
+  daysInMonth,
+  defaultPayDate,
+  labelWithPercent,
+  monthLabel,
+  sumLines,
+  type PayDetails,
+  type PayLine,
+  type Payslip,
+  type PersonKind,
+} from "@/lib/internal/team/shared";
 import { STUDIO1_LOGO } from "@/lib/internal/team/studio1-logo";
 
 /**
  * The payslip PDF, laid out like Zoho's free payslip generator: employer,
  * month, employee summary, net pay, earnings and deductions side by side,
  * reimbursements, total net payable and the amount in words. Studio1 Sans,
- * A4, Studio1 orange only in the logo. No bank details. Server only.
+ * A4, Studio1 orange only in the logo. Interns get an Internship Stipend
+ * slip: the same layout, worded for a stipend. Of the bank account only
+ * the last 4 digits are printed. Server only.
  *
  * The fonts are read from app/fonts at request time; next.config.ts traces
  * them into every /internal/** function (outputFileTracingIncludes).
@@ -38,8 +50,12 @@ export type PayslipPdfInput = Pick<
   | "reimbursement"
   | "net"
 > & {
-  /** When it was paid out (the day it was emailed); left off drafts. */
+  /** The day it's paid; the 1st of the next month when not set. */
   payDate?: string | null;
+  /** Interns get a stipend slip. */
+  kind?: PersonKind;
+  /** Set once per person on People: department, pay mode, bank account, PAN, leaving date. */
+  details?: Partial<PayDetails> | null;
   /** The approved claims in `reimbursement`, listed with what each was for. */
   claims?: { note: string; amount: number }[];
 };
@@ -102,6 +118,21 @@ function shortDate(value: string | null | undefined) {
 function days(value: number | null | undefined) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+/** "XXXX4321": the last 4 digits of an account number. */
+export function maskedAccount(value: string | null | undefined) {
+  const account = (value ?? "").replace(/\s+/g, "");
+  if (!account) return "";
+  return account.length <= 4 ? account : `XXXX${account.slice(-4)}`;
+}
+
+/** "1–31 Dec 2026", or from the joining day / to the leaving day when either falls in the month. */
+export function payPeriod(month: string, joinedOn?: string | null, leftOn?: string | null) {
+  const inMonth = (date: string | null | undefined) => (date && date.slice(0, 7) === month ? Number(date.slice(8, 10)) : null);
+  const first = inMonth(joinedOn) ?? 1;
+  const last = inMonth(leftOn) ?? daysInMonth(month);
+  return `${first}–${Math.max(first, last)} ${monthLabel(month, true)}`;
 }
 
 /** The name for the download: "Payslip-Priya-Sharma-Nov-2026.pdf". */
@@ -219,8 +250,11 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   };
   const month = monthLabel(slip.month);
   const person = slip.name || slip.email;
-  pdf.setTitle(`Payslip for ${month} – ${person}`);
-  pdf.setSubject(`Payslip, ${month}`);
+  const intern = slip.kind === "intern";
+  const details = slip.details ?? {};
+  const docName = intern ? "Internship stipend" : "Payslip";
+  pdf.setTitle(`${docName} for ${month} – ${person}`);
+  pdf.setSubject(`${docName}, ${month}`);
   pdf.setAuthor(COMPANY.legalName);
   pdf.setCreator(`${COMPANY.legalName} Payroll`);
   pdf.setProducer(COMPANY.legalName);
@@ -244,30 +278,44 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
     top += 12.5;
     c.text(line, MARGIN, top, { size: 9, color: MUTED, maxWidth: CONTENT - 200 });
   }
-  c.text("Payslip for the month of", right, MARGIN + 3, { size: 9, color: MUTED, align: "right" });
-  c.text(month, right, MARGIN + 21, { size: 15, font: "medium", align: "right" });
+  if (intern) {
+    c.text("Internship Stipend", right, MARGIN + 12, { size: 15, font: "medium", align: "right" });
+    c.text(`for the month of ${month}`, right, MARGIN + 28, { size: 9, color: MUTED, align: "right" });
+  } else {
+    c.text("Payslip for the month of", right, MARGIN + 3, { size: 9, color: MUTED, align: "right" });
+    c.text(month, right, MARGIN + 21, { size: 15, font: "medium", align: "right" });
+  }
 
   top += 20;
 
   /* Employee summary: two matching columns of label and value. Net pay is
      the total at the foot of the slip, so it isn't repeated up here. */
   top += 26;
-  c.text("EMPLOYEE SUMMARY", MARGIN, top, { size: 7.5, font: "medium", color: MUTED });
-  const lastDay = daysInMonth(slip.month);
+  c.text(intern ? "INTERN SUMMARY" : "EMPLOYEE SUMMARY", MARGIN, top, { size: 7.5, font: "medium", color: MUTED });
+  const who = intern ? "Intern" : "Employee";
+  // Left before the month was out: their last day ends the pay period.
+  const leftOn = details.left_on && details.left_on.slice(0, 7) <= slip.month ? details.left_on : null;
+  const optional = (label: string, value: string | null | undefined): [string, string][] => (value ? [[label, value]] : []);
   const columns: [string, string][][] = [
     [
-      ["Employee name", person],
-      ["Employee ID", slip.employee_code || "—"],
+      [`${who} name`, person],
+      [`${who} ID`, slip.employee_code || "—"],
       ["Designation", slip.designation || "—"],
+      ["Department", details.department || "—"],
       ["Date of joining", shortDate(slip.joined_on)],
+      ...optional("Date of leaving", leftOn ? shortDate(leftOn) : null),
     ],
     [
-      ["Pay period", `1–${lastDay} ${monthLabel(slip.month, true)}`],
-      ["Pay date", slip.payDate ? shortDate(slip.payDate) : "—"],
+      ["Pay period", payPeriod(slip.month, slip.joined_on, leftOn)],
+      ["Pay date", shortDate(slip.payDate || defaultPayDate(slip.month))],
       ["Paid days", days(slip.paid_days)],
       ["LOP days", days(slip.lop_days)],
+      ...optional("Pay mode", details.pay_mode),
+      ...optional("Bank A/c No.", maskedAccount(details.bank_account)),
+      ...optional("PAN", details.pan),
     ],
   ];
+  const summaryRows = Math.max(...columns.map((rows) => rows.length));
   const summaryTop = top + 22;
   const half = CONTENT / 2;
   const labelWidth = 92;
@@ -285,7 +333,7 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
     });
   });
 
-  top = summaryTop + 3 * 19 + 30;
+  top = summaryTop + (summaryRows - 1) * 19 + 30;
 
   /* Earnings and deductions, side by side. One-off reimbursements are listed
      with the claims below, not as salary. */
@@ -319,15 +367,18 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
 
   const head = (label: string, x: number, align: "left" | "right" = "left") =>
     c.text(label, x, tableTop + 16.5, { size: 7.5, font: "medium", color: MUTED, align });
-  head("EARNINGS", MARGIN + 14);
+  head(intern ? "STIPEND" : "EARNINGS", MARGIN + 14);
   head("AMOUNT", MARGIN + half - 14, "right");
   head("DEDUCTIONS", MARGIN + half + 14);
   head("AMOUNT", right - 14, "right");
 
-  const column = (lines: readonly PayLine[], left: number) => {
+  // TDS and tax show their share of the gross: "TDS (5%)".
+  const gross = sumLines(earnings);
+  const column = (lines: readonly PayLine[], left: number, percent = false) => {
     lines.forEach((line, index) => {
       const rowTop = tableTop + headHeight + 16 + index * rowHeight;
-      c.text(line.label, left + 14, rowTop, { size: 9.5, color: INK_2, maxWidth: half - 120 });
+      const label = percent ? labelWithPercent(line, gross) : line.label;
+      c.text(label, left + 14, rowTop, { size: 9.5, color: INK_2, maxWidth: half - 120 });
       c.text(rupees(line.amount), left + half - 14, rowTop, { size: 9.5, align: "right" });
     });
     if (lines.length === 0) {
@@ -335,12 +386,13 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
     }
   };
   column(earnings, MARGIN);
-  column(slip.deductions, MARGIN + half);
+  column(slip.deductions, MARGIN + half, true);
 
   const totalTop = tableTop + headHeight + count * rowHeight + 12;
   c.line(MARGIN, totalTop, right, totalTop);
-  c.text("Gross earnings", MARGIN + 14, totalTop + 18, { size: 9.5, font: "medium" });
-  c.text(rupees(sumLines(earnings)), MARGIN + half - 14, totalTop + 18, { size: 9.5, font: "medium", align: "right" });
+  const grossLabel = intern ? "Gross stipend" : "Gross earnings";
+  c.text(grossLabel, MARGIN + 14, totalTop + 18, { size: 9.5, font: "medium" });
+  c.text(rupees(gross), MARGIN + half - 14, totalTop + 18, { size: 9.5, font: "medium", align: "right" });
   c.text("Total deductions", MARGIN + half + 14, totalTop + 18, { size: 9.5, font: "medium" });
   c.text(rupees(sumLines(slip.deductions)), right - 14, totalTop + 18, { size: 9.5, font: "medium", align: "right" });
   c.line(MARGIN + half, tableTop, MARGIN + half, tableTop + tableHeight);
@@ -372,8 +424,8 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   c.text("TOTAL NET PAYABLE", MARGIN + 16, top + 22, { size: 10, font: "medium" });
   c.text(
     repaidTotal > 0
-      ? "Gross earnings − Total deductions + Reimbursements"
-      : "Gross earnings − Total deductions",
+      ? `${grossLabel} − Total deductions + Reimbursements`
+      : `${grossLabel} − Total deductions`,
     MARGIN + 16,
     top + 37,
     { size: 8.5, color: MUTED },
@@ -392,7 +444,7 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   }
 
   /* Footer. */
-  c.text("This is a system-generated payslip and needs no signature.", PAGE.width / 2, FOOTER_TOP, {
+  c.text(`This is a system-generated ${intern ? "stipend slip" : "payslip"} and needs no signature.`, PAGE.width / 2, FOOTER_TOP, {
     size: 8.5,
     color: FAINT,
     align: "center",

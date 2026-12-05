@@ -17,6 +17,7 @@ import {
 import {
   decideClaim as decideClaimAction,
   emailSlip as emailSlipAction,
+  moveClaim as moveClaimAction,
   removeSlip as removeSlipAction,
   saveSlip as saveSlipAction,
   shareSlip as shareSlipAction,
@@ -37,8 +38,12 @@ import {
   REIMBURSEMENT_STATUSES,
   dayLabel,
   daysInMonth,
+  defaultPayDate,
   displayName,
+  firstEarningLabel,
   formatMoney,
+  isTaxLine,
+  labelWithPercent,
   monthLabel,
   parseAmount,
   payslipPdfUrl,
@@ -50,6 +55,7 @@ import {
   type Reimbursement,
   type ReimbursementStatus,
   type TeamPerson,
+  type TeamPersonPay,
 } from "@/lib/internal/team/shared";
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/internal/select";
@@ -69,6 +75,7 @@ import {
 } from "@/components/internal/ui";
 import { guarded } from "@/components/internal/guarded";
 import { PayslipRangeDownload } from "@/components/internal/team/payslip-download";
+import { PastPayrollDialog } from "@/components/internal/team/past-payroll";
 
 // A save that never reached the server answers { ok: false } here, so the open form stays (guarded).
 const decideClaim = guarded(decideClaimAction);
@@ -76,6 +83,17 @@ const emailSlip = guarded(emailSlipAction);
 const saveSlip = guarded(saveSlipAction);
 const removeSlip = guarded(removeSlipAction);
 const shareSlip = guarded(shareSlipAction);
+const moveClaim = guarded(moveClaimAction);
+
+/**
+ * Payslip months a claim can go on: the last 12 up to this one, plus the
+ * month it was spent in and the one on screen, newest first.
+ */
+function claimMonths(current: string, ...also: (string | null | undefined)[]) {
+  const months = new Set(Array.from({ length: 12 }, (_, back) => shiftMonth(current, -back)));
+  for (const month of also) if (month && month <= current) months.add(month);
+  return [...months].sort().reverse();
+}
 
 const TONES = {
   emerald: "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/25",
@@ -162,7 +180,8 @@ export function PayrollView({
   waiting: Reimbursement[];
   /** Every claim, whatever its status, for the breakdown. */
   claims: Reimbursement[];
-  people: TeamPerson[];
+  /** The whole roster, left people included. */
+  people: TeamPersonPay[];
   mailer: boolean;
 }) {
   const router = useRouter();
@@ -522,6 +541,15 @@ export function PayrollView({
       </Card>
 
       <Card className="mb-5">
+        <CardTitle action={<PastPayrollDialog people={people} current={current} />}>
+          Old payroll
+          <span className="ml-2 font-normal text-[var(--i-muted)]">
+            Payslips for a past month, everyone at once: pay, TDS and tax
+          </span>
+        </CardTitle>
+      </Card>
+
+      <Card className="mb-5">
         <CardTitle
           action={<PayslipRangeDownload months={monthChoices} email="all" />}
         >
@@ -530,7 +558,7 @@ export function PayrollView({
         </CardTitle>
       </Card>
 
-      <ClaimsCard month={month} waiting={waiting} claims={claims} rows={rows} people={people} />
+      <ClaimsCard month={month} current={current} waiting={waiting} claims={claims} rows={rows} people={people} />
 
       {editing ? (
         <PayslipEditor
@@ -653,8 +681,12 @@ function PayslipEditor({
   const name = displayName(row.person);
   const salary = salaryLines(row.figures.earnings);
   const [earnings, setEarnings] = useState<EditLine[]>(() =>
-    salary.length ? toEdit(salary) : [{ key: ++lineKey, label: "Basic", amount: "" }],
+    salary.length ? toEdit(salary) : [{ key: ++lineKey, label: firstEarningLabel(row.person.kind), amount: "" }],
   );
+  const intern = row.person.kind === "intern";
+  // Days they were on the team this month (joined or left part-way: fewer).
+  const employed = (row.figures.paid_days ?? daysInMonth(month)) + row.figures.lop_days;
+  const [payDate, setPayDate] = useState(row.slip?.pay_date ?? defaultPayDate(month));
   // One-off reimbursements typed in here: paid with this month, never salary.
   const [extras, setExtras] = useState<EditLine[]>(() =>
     toEdit(reimbursementLines(row.figures.earnings).map((line) => ({ label: line.note, amount: line.amount }))),
@@ -679,7 +711,12 @@ function PayslipEditor({
   const allEarnings = [...toLines(earnings), ...extraLines];
   // The preview shows what's typed now, not the last saved version.
   const previewHref = `/money/payroll/draft/pdf?email=${encodeURIComponent(row.person.email)}&month=${month}&edit=${encodeURIComponent(
-    JSON.stringify({ earnings: allEarnings, deductions: toLines(deductions), lopDays: lopValid ? lopDays : row.figures.lop_days }),
+    JSON.stringify({
+      earnings: allEarnings,
+      deductions: toLines(deductions),
+      lopDays: lopValid ? lopDays : row.figures.lop_days,
+      payDate: payDate || null,
+    }),
   )}`;
   const otherCurrency = row.claims.filter((claim) => claim.status === "approved" && claim.currency !== "INR");
 
@@ -710,6 +747,7 @@ function PayslipEditor({
         deductions: toLines(deductions),
         lopDays,
         saveDefaults,
+        payDate: payDate || null,
       });
       if (result.ok) {
         toast("success", `Saved ${name}'s payslip.`);
@@ -748,7 +786,7 @@ function PayslipEditor({
               <div className="min-w-0">
                 <Dialog.Title className="truncate text-[15px] font-medium">{name}</Dialog.Title>
                 <Dialog.Description className="truncate text-[12.5px] text-[var(--i-muted)]">
-                  Payslip for {monthLabel(month)}
+                  {intern ? "Internship stipend" : "Payslip"} for {monthLabel(month)}
                   {row.person.employee_code ? ` · ${row.person.employee_code}` : " · No employee ID yet"}
                 </Dialog.Description>
               </div>
@@ -773,8 +811,26 @@ function PayslipEditor({
             {row.check ? <Notice tone="warning">{row.check}</Notice> : null}
 
             <div className="grid gap-5 sm:grid-cols-2">
-              <LinesEditor title="Earnings" lines={earnings} onChange={changeEarnings} placeholder="Basic, HRA…" />
-              <LinesEditor title="Deductions" lines={deductions} onChange={setDeductions} placeholder="Professional tax, TDS…" />
+              <LinesEditor
+                title={intern ? "Stipend" : "Earnings"}
+                lines={earnings}
+                onChange={changeEarnings}
+                placeholder={intern ? "Stipend" : "Basic, HRA…"}
+              />
+              <LinesEditor
+                title="Deductions"
+                lines={deductions}
+                onChange={setDeductions}
+                placeholder="Professional tax, TDS…"
+                hint={
+                  toLines(deductions).some(isTaxLine) && gross > 0
+                    ? `On the payslip: ${toLines(deductions)
+                        .filter(isTaxLine)
+                        .map((line) => labelWithPercent(line, gross))
+                        .join(", ")} of gross`
+                    : undefined
+                }
+              />
             </div>
 
             <div className="rounded-xl border border-[var(--i-line)] p-4">
@@ -799,7 +855,8 @@ function PayslipEditor({
                   className={cn(inputClass("sm"), "w-28 tabular-nums")}
                 />
                 <span className="block text-[12px] text-[var(--i-faint)]">
-                  Paid days: {lopValid ? days(daysInMonth(month) - lopDays) : "—"} of {daysInMonth(month)}.
+                  Paid days: {lopValid ? days(Math.max(0, employed - lopDays)) : "—"} of {employed}
+                  {employed < daysInMonth(month) ? " days employed" : ""}.
                   {row.attendanceLop !== lopDays ? (
                     <>
                       {" "}Attendance shows {days(row.attendanceLop)} unpaid.{" "}
@@ -814,7 +871,29 @@ function PayslipEditor({
                   ) : null}
                 </span>
               </label>
-              <div className="space-y-1.5">
+              <label className="block space-y-1.5">
+                <span className="text-[12px] text-[var(--i-muted)]">Pay date</span>
+                <input
+                  type="date"
+                  value={payDate}
+                  onChange={(event) => setPayDate(event.target.value)}
+                  className={cn(inputClass("sm"), "w-auto tabular-nums")}
+                />
+                <span className="block text-[12px] text-[var(--i-faint)]">
+                  {payDate === defaultPayDate(month) ? (
+                    "The 1st of the next month, unless you change it."
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setPayDate(defaultPayDate(month))}
+                      className="text-[var(--i-accent-text)] underline underline-offset-2"
+                    >
+                      Back to the 1st of the next month
+                    </button>
+                  )}
+                </span>
+              </label>
+              <div className="space-y-1.5 sm:col-span-2">
                 <p className="text-[12px] text-[var(--i-muted)]">Approved expense claims</p>
                 <p className="text-[13px] font-medium tabular-nums">{formatMoney(row.figures.reimbursement)}</p>
                 {row.claims.length ? (
@@ -918,19 +997,23 @@ function ClaimRow({
   claim,
   person,
   month,
+  current,
 }: {
   claim: Reimbursement;
   person: TeamPerson | undefined;
   month: string;
+  current: string;
 }) {
   const toast = useToast();
   const [pending, startTransition] = useTransition();
   const [amount, setAmount] = useState(claim.amount === null ? "" : String(claim.amount));
-  const [payMonth, setPayMonth] = useState(month);
+  // It goes on the payslip for the month it was spent in, unless that's still to come.
+  const spentMonth = claim.spent_on ? claim.spent_on.slice(0, 7) : null;
+  const [payMonth, setPayMonth] = useState(spentMonth && spentMonth <= current ? spentMonth : month);
   const [note, setNote] = useState("");
   const name = person ? displayName(person) : claim.email;
   const receipt = receiptUrl(claim);
-  const months = [shiftMonth(month, -1), month, shiftMonth(month, 1)];
+  const months = claimMonths(current, month, spentMonth);
 
   const decide = (decision: "approved" | "rejected") =>
     startTransition(async () => {
@@ -1074,14 +1157,54 @@ function ClaimStat({ label, value, sub, wide }: { label: string; value: string; 
 
 type ClaimTab = "waiting" | "people" | "all";
 
+/** An approved claim on the month's payslips, with a picker to move it to another month. */
+function ApprovedClaim({ claim, name, current }: { claim: Reimbursement; name: string; current: string }) {
+  const toast = useToast();
+  const [pending, startTransition] = useTransition();
+  const paid = claim.status === "paid";
+  const move = (target: string) =>
+    startTransition(async () => {
+      const result = await moveClaim(claim.id, target);
+      if (result.ok) toast("success", `Moved to the ${monthLabel(target)} payslip.`);
+      else toast("error", result.message);
+    });
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+      <span className="min-w-0 flex-1 truncate">
+        <span className="font-medium">{name}</span>
+        <span className="text-[var(--i-muted)]"> · {claim.description || "Expense"}</span>
+        {claim.spent_on ? <span className="text-[var(--i-faint)]"> · spent {dayLabel(claim.spent_on)}</span> : null}
+      </span>
+      <span className="tabular-nums">{formatMoney(claim.amount, claim.currency)}</span>
+      {paid || !claim.month ? null : (
+        <Select
+          value={claim.month}
+          onChange={(target) => (target !== claim.month ? move(target) : undefined)}
+          disabled={pending}
+          aria-label={`Payslip month for ${name}'s claim`}
+          size="xs"
+          className="w-auto"
+          options={claimMonths(current, claim.month, claim.spent_on?.slice(0, 7)).map((value) => ({
+            value,
+            label: `${monthLabel(value, true)} payslip`,
+          }))}
+        />
+      )}
+      <Pill tone={paid ? "emerald" : "amber"}>{paid ? "Paid" : "Approved"}</Pill>
+    </li>
+  );
+}
+
 function ClaimsCard({
   month,
+  current,
   waiting,
   claims,
   rows,
   people,
 }: {
   month: string;
+  current: string;
   waiting: Reimbursement[];
   claims: Reimbursement[];
   rows: PayrollRow[];
@@ -1166,7 +1289,7 @@ function ClaimsCard({
           {waiting.length ? (
             <ul>
               {waiting.map((claim) => (
-                <ClaimRow key={claim.id} claim={claim} person={byEmail.get(claim.email)} month={month} />
+                <ClaimRow key={claim.id} claim={claim} person={byEmail.get(claim.email)} month={month} current={current} />
               ))}
             </ul>
           ) : (
@@ -1181,16 +1304,14 @@ function ClaimsCard({
               </p>
               <ul className="space-y-1.5">
                 {approved.map((claim) => (
-                  <li key={claim.id} className="flex items-center gap-3 text-[13px]">
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="font-medium">{nameOf(claim.email)}</span>
-                      <span className="text-[var(--i-muted)]"> · {claim.description || "Expense"}</span>
-                    </span>
-                    <span className="tabular-nums">{formatMoney(claim.amount, claim.currency)}</span>
-                    <Pill tone={claim.status === "paid" ? "emerald" : "amber"}>{claim.status === "paid" ? "Paid" : "Approved"}</Pill>
-                  </li>
+                  <ApprovedClaim key={claim.id} claim={claim} name={nameOf(claim.email)} current={current} />
                 ))}
               </ul>
+              {approved.some((claim) => claim.status === "approved") ? (
+                <p className="mt-2 text-[12px] text-[var(--i-faint)]">
+                  On the wrong month? Pick the payslip month it should be paid with.
+                </p>
+              ) : null}
             </div>
           ) : null}
         </>

@@ -9,12 +9,15 @@ import { isMailerConfigured, sendMail } from "@/lib/mailer";
 import { listDays } from "@/lib/internal/team/attendance";
 import { audit } from "@/lib/internal/team/audit";
 import {
+  PAY_DETAILS_MIGRATION_HINT,
   getPersonPay,
   listPeoplePay,
+  noPayDetailColumns,
   savePayDefaults,
 } from "@/lib/internal/team/people";
 import {
   draftFigures,
+  employedDays,
   isLopLine,
   isReimbursementLine,
   joinedPartWay,
@@ -23,12 +26,19 @@ import {
   type PayslipFigures,
 } from "@/lib/internal/team/payroll-math";
 import { payslipEmail } from "@/lib/internal/team/payroll-email";
-import { payslipFileName, payslipPdf } from "@/lib/internal/team/payslip-pdf";
+import {
+  payslipFileName,
+  payslipPdf,
+  type PayslipPdfInput,
+} from "@/lib/internal/team/payslip-pdf";
 import { listReimbursements } from "@/lib/internal/team/reimbursements";
 import {
   TEAM_MIGRATION_HINT,
   cleanLines,
   daysInMonth,
+  defaultPayDate,
+  firstEarningLabel,
+  isDateKey,
   isMissingTable,
   isMonthKey,
   isUuid,
@@ -94,6 +104,10 @@ function toPayslip(row: Record<string, unknown>): Payslip | null {
     status: row.status === "sent" ? "sent" : "draft",
     sent_at: typeof row.sent_at === "string" ? row.sent_at : null,
     sent_by: typeof row.sent_by === "string" ? row.sent_by : null,
+    pay_date:
+      typeof row.pay_date === "string" && row.pay_date
+        ? row.pay_date.slice(0, 10)
+        : null,
     updated_at: String(row.updated_at ?? ""),
   };
 }
@@ -414,7 +428,16 @@ export type PayslipEdit = {
   lopDays: number;
   /** Also make these lines (less loss of pay) the person's salary for later months. */
   saveDefaults: boolean;
+  /** The day it's paid; empty or the 1st of the next month means the default. */
+  payDate?: string | null;
 };
+
+/** The pay date to store: null for the default (the 1st of the next month). */
+function storedPayDate(month: string, payDate: string | null | undefined) {
+  return payDate && isDateKey(payDate) && payDate !== defaultPayDate(month)
+    ? payDate
+    : null;
+}
 
 /**
  * Saves an admin's edits as a draft. A slip that was already emailed goes
@@ -460,15 +483,32 @@ export async function savePayslip(
     deductions,
     reimbursement,
     lop_days: lopDays,
-    paid_days: Math.max(0, daysInMonth(month) - lopDays),
+    paid_days: paidDays(
+      month,
+      lopDays,
+      employedDays(month, row.person.joined_on, row.person.details.left_on),
+    ),
     net: payslipNet({ earnings, deductions, reimbursement }),
   };
-  const result = await writeSlip(row.person, month, figures, by, {
+  if (edit.payDate && !isDateKey(edit.payDate))
+    return { ok: false, message: "The pay date isn't a valid date." };
+  const payDate = storedPayDate(month, edit.payDate);
+  const fields = {
     status: "draft",
     sent_at: null,
     sent_by: null,
     resend_id: null,
+  };
+  let result = await writeSlip(row.person, month, figures, by, {
+    ...fields,
+    pay_date: payDate,
   });
+  // Before 20261205120000_payroll_details.sql there's no pay_date column:
+  // the default pay date needs none, any other one does.
+  if (!result.ok && noPayDetailColumns(result.message)) {
+    if (payDate) return { ok: false, message: PAY_DETAILS_MIGRATION_HINT };
+    result = await writeSlip(row.person, month, figures, by, fields);
+  }
   if (!result.ok) return saveError(result.message);
   await audit({
     actor: by,
@@ -629,11 +669,7 @@ export async function sendPayslip(
   if (mailing) {
     let pdf: Uint8Array;
     try {
-      pdf = await payslipPdf({
-        ...slip,
-        payDate: sentAt,
-        claims: pdfClaims(row.claims),
-      });
+      pdf = await payslipPdf(pdfInput(slip, row.person, pdfClaims(row.claims)));
     } catch (error) {
       console.error(`[payroll] making the PDF for ${email} failed`, error);
       if (!resending) await releaseHold(slip.id);
@@ -768,8 +804,33 @@ export async function draftPayslip(
     status: row.slip?.status ?? "draft",
     sent_at: row.slip?.sent_at ?? null,
     sent_by: row.slip?.sent_by ?? null,
+    pay_date: row.slip?.pay_date ?? null,
     updated_at: row.slip?.updated_at ?? "",
   };
+}
+
+/** What the PDF needs for a slip: the slip, the person's kind and payroll details, its claims. */
+function pdfInput(
+  slip: Payslip,
+  person: TeamPersonPay | null,
+  claims: { note: string; amount: number }[],
+): PayslipPdfInput {
+  return {
+    ...slip,
+    payDate: slip.pay_date ?? null,
+    kind: person?.kind,
+    details: person?.details ?? null,
+    claims,
+  };
+}
+
+/** A saved slip or draft, ready for payslipPdf: reads the person and the month's claims. */
+export async function payslipPdfInput(slip: Payslip): Promise<PayslipPdfInput> {
+  const [person, claims] = await Promise.all([
+    getPersonPay(slip.email),
+    claimsForPdf(slip.email, slip.month),
+  ]);
+  return pdfInput(slip, person, claims);
 }
 
 /** The claims a payslip PDF lists under Reimbursements: what each was for. */
@@ -803,7 +864,12 @@ export async function claimsForPdf(email: string, month: string) {
 export async function previewPayslip(
   email: string,
   month: string,
-  edit: { earnings: PayLine[]; deductions: PayLine[]; lopDays: number },
+  edit: {
+    earnings: PayLine[];
+    deductions: PayLine[];
+    lopDays: number;
+    payDate?: string | null;
+  },
 ): Promise<Payslip | null> {
   const draft = await draftPayslip(email, month);
   if (!draft) return null;
@@ -815,10 +881,17 @@ export async function previewPayslip(
   const deductions = cleanLines(edit.deductions);
   return {
     ...draft,
+    pay_date:
+      edit.payDate && isDateKey(edit.payDate) ? edit.payDate : draft.pay_date,
     earnings,
     deductions,
     lop_days: lopDays,
-    paid_days: Math.max(0, daysInMonth(month) - lopDays),
+    // The draft's employed days (its paid plus unpaid ones) less the typed unpaid days.
+    paid_days: paidDays(
+      month,
+      lopDays,
+      (draft.paid_days ?? daysInMonth(month)) + draft.lop_days,
+    ),
     net: payslipNet({
       earnings,
       deductions,
@@ -874,4 +947,85 @@ export async function deletePayslip(
     },
   });
   return { ok: true };
+}
+
+/* --------------------------------------------------- old payroll, in bulk */
+
+export type PastSlipInput = {
+  /** Gross pay for the month: one Salary line (Stipend for interns). */
+  pay: number;
+  tds: number;
+  tax: number;
+  payDate?: string | null;
+};
+
+export type PastSlipResult =
+  | { ok: true; status: "saved" }
+  | { ok: true; status: "skipped"; message: string }
+  | { ok: false; message: string };
+
+/**
+ * One person's payslip for an earlier month from just their pay, TDS and
+ * tax: for moving old payroll in, a person at a time so the page can show
+ * progress. Never overwrites a payslip that's already saved for the month.
+ */
+export async function savePastPayslip(
+  email: string,
+  month: string,
+  input: PastSlipInput,
+  by: string,
+): Promise<PastSlipResult> {
+  if (!monthIsOpen(month))
+    return { ok: false, message: "Pick this month or an earlier one." };
+  const amounts = [input.pay, input.tds, input.tax];
+  if (amounts.some((value) => !Number.isFinite(value) || value < 0))
+    return { ok: false, message: "Amounts should be numbers, 0 or more." };
+  if (!(input.pay > 0)) return { ok: false, message: "Add the pay." };
+  const [person, slip] = await Promise.all([
+    getPersonPay(email),
+    getSlipFor(email, month),
+  ]);
+  if (!person)
+    return { ok: false, message: "That person isn't on the team list." };
+  if (slip)
+    return {
+      ok: true,
+      status: "skipped",
+      message: `${monthLabel(month)} already has a payslip.`,
+    };
+  if (joinedPartWay(person.joined_on, month)?.days === 0)
+    return {
+      ok: true,
+      status: "skipped",
+      message: `Joined after ${monthLabel(month)}.`,
+    };
+  if (person.details.left_on && person.details.left_on.slice(0, 7) < month)
+    return {
+      ok: true,
+      status: "skipped",
+      message: `Left before ${monthLabel(month)}.`,
+    };
+  const deductions: PayLine[] = [
+    ...(input.tds > 0 ? [{ label: "TDS", amount: round2(input.tds) }] : []),
+    ...(input.tax > 0 ? [{ label: "Tax", amount: round2(input.tax) }] : []),
+  ];
+  const saved = await savePayslip(
+    email,
+    month,
+    {
+      earnings: [
+        {
+          label:
+            person.kind === "intern" ? firstEarningLabel("intern") : "Salary",
+          amount: round2(input.pay),
+        },
+      ],
+      deductions,
+      lopDays: 0,
+      saveDefaults: false,
+      payDate: input.payDate ?? null,
+    },
+    by,
+  );
+  return saved.ok ? { ok: true, status: "saved" } : saved;
 }

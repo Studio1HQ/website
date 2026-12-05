@@ -43,7 +43,30 @@ export type TeamPerson = {
 export type TeamPersonPay = TeamPerson & {
   earnings: PayLine[];
   deductions: PayLine[];
+  details: PayDetails;
 };
+
+/**
+ * What a payslip prints about someone besides their name and ID, set once on
+ * their People profile (founders only, like the salary lines).
+ */
+export type PayDetails = {
+  department: string;
+  /** "Bank transfer", "UPI", "Cash"… */
+  pay_mode: string;
+  /** The PDF prints only its last 4 digits. */
+  bank_account: string;
+  pan: string;
+  /** Last working day, for someone who has left. */
+  left_on: string | null;
+};
+
+export const NO_PAY_DETAILS: PayDetails = { department: "", pay_mode: "", bank_account: "", pan: "", left_on: null };
+
+/** "Stipend" for interns, "Basic" for employees: the first earning line a new salary gets. */
+export function firstEarningLabel(kind: PersonKind) {
+  return kind === "intern" ? "Stipend" : "Basic";
+}
 
 /** The name to show: their own, else the part of the email before the @. */
 export function displayName(person: { name?: string | null; email: string }) {
@@ -471,8 +494,34 @@ export type Payslip = {
   status: PayslipStatus;
   sent_at: string | null;
   sent_by: string | null;
+  /** The day it's paid; null means the default, the 1st of the next month. */
+  pay_date?: string | null;
   updated_at: string;
 };
+
+/** The pay date a payslip shows unless one is set: the 1st of the month after. */
+export function defaultPayDate(month: string) {
+  return `${shiftMonth(month, 1)}-01`;
+}
+
+/** TDS and tax lines show what share of the gross they are on payslips. */
+export function isTaxLine(line: PayLine) {
+  return /\b(tds|tax|income[- ]tax)\b/i.test(line.label);
+}
+
+/** 1000 of 20000 → "5%"; 1234 of 30000 → "4.11%". Empty when there's no gross. */
+export function percentOf(amount: number, gross: number) {
+  if (!(gross > 0) || !(amount > 0)) return "";
+  const percent = Math.round((amount / gross) * 10000) / 100;
+  return `${percent}%`;
+}
+
+/** "TDS (5%)" for a tax line, the label as it is for anything else or when the label already has a %. */
+export function labelWithPercent(line: PayLine, gross: number) {
+  if (!isTaxLine(line) || line.label.includes("%")) return line.label;
+  const percent = percentOf(line.amount, gross);
+  return percent ? `${line.label} (${percent})` : line.label;
+}
 
 /** Earnings minus deductions plus reimbursements, never below zero. */
 export function payslipNet(slip: Pick<Payslip, "earnings" | "deductions" | "reimbursement">) {

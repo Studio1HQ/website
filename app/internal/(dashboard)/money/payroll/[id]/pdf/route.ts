@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { emailAddress } from "@/lib/internal/token";
 import { canSeeMoney, requireMember } from "@/lib/internal/session";
-import { claimsForPdf, draftPayslip, getPayslip, previewPayslip } from "@/lib/internal/team/payroll";
+import { draftPayslip, getPayslip, payslipPdfInput, previewPayslip } from "@/lib/internal/team/payroll";
 import { payslipFileName, payslipPdf } from "@/lib/internal/team/payslip-pdf";
-import { cleanLines, isMonthKey, type Payslip } from "@/lib/internal/team/shared";
+import { cleanLines, isDateKey, isMonthKey, type Payslip } from "@/lib/internal/team/shared";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -14,7 +14,7 @@ const notFound = () => new NextResponse("Not found", { status: 404, headers: { "
  *   /money/payroll/<id>/pdf                         a saved slip: admins, or
  *                                                      its own employee once sent
  *   /money/payroll/draft/pdf?email=…&month=YYYY-MM  an unsaved draft: admins
- *     …&edit={"earnings":[…],"deductions":[…],"lopDays":n}  with the editor's
+ *     …&edit={"earnings":[…],"deductions":[…],"lopDays":n,"payDate":"YYYY-MM-DD"}  with the editor's
  *     unsaved lines, so the preview matches what's typed before it's saved
  */
 
@@ -25,7 +25,8 @@ function readEdit(value: string | null) {
     const parsed = JSON.parse(value) as Record<string, unknown>;
     const lopDays = Number(parsed.lopDays);
     if (!Number.isFinite(lopDays)) return null;
-    return { earnings: cleanLines(parsed.earnings), deductions: cleanLines(parsed.deductions), lopDays };
+    const payDate = isDateKey(parsed.payDate) ? parsed.payDate : null;
+    return { earnings: cleanLines(parsed.earnings), deductions: cleanLines(parsed.deductions), lopDays, payDate };
   } catch {
     return null;
   }
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest, { params }: Props) {
 
   let bytes: Uint8Array;
   try {
-    bytes = await payslipPdf({ ...slip, payDate: slip.sent_at, claims: await claimsForPdf(slip.email, slip.month) });
+    bytes = await payslipPdf(await payslipPdfInput(slip));
   } catch (error) {
     console.error(`[payroll] making the PDF for ${slip.email} failed`, error);
     return new NextResponse("Couldn't make the PDF.", { status: 500, headers: { "cache-control": "no-store" } });
