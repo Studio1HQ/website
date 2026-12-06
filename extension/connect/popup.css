@@ -1814,3 +1814,28 @@ h1,
   top: auto;
   bottom: calc(100% + 4px);
 }
+
+/* Role and sign-in as two tags that wrap cleanly instead of one squashed pill. */
+.profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 18px;
+}
+.profile-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.profile-tag[hidden] {
+  display: none;
+}
+
