@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/internal/ui";
 import { requireMember, staffName } from "@/lib/internal/session";
 import { COMPANY } from "@/lib/internal/team/company";
 import { isStaffEmail } from "@/lib/internal/roles";
-import { PERSON_KINDS, istNow } from "@/lib/internal/team/shared";
+import { PERSON_KINDS } from "@/lib/internal/team/shared";
 
 export const metadata: Metadata = { title: "ID card" };
 
@@ -18,8 +18,8 @@ const fullDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long
  * employees and interns from their team-list row, and anyone not on the list
  * yet (a writer, someone just approved) from their sign-in.
  */
-export default async function IdCardPage() {
-  const staff = await requireMember();
+export default async function IdCardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [staff, params] = await Promise.all([requireMember(), searchParams]);
   const person = staff.person;
 
   const name = staffName(staff);
@@ -38,13 +38,17 @@ export default async function IdCardPage() {
         description="Your Studio1 ID. Grab it, swing it, show it off."
       />
       <IdCardView
+        download={params.download === "1"}
         card={{
           org: "Studio1",
-          year: joined ? String(joined.getUTCFullYear()) : istNow().date.slice(0, 4),
+          // Top right, in small capitals: what they are at Studio1.
+          year: kind,
           name,
           role,
           member: person?.employee_code || "—",
-          access: joined ? `Since ${monthYear.format(joined)}` : kind,
+          // The corner code opens the company's site.
+          qr: `https://${COMPANY.website}`,
+          access: joined ? `Since ${monthYear.format(joined)}` : COMPANY.website,
         }}
         fields={[
           { label: "Name", value: name },

@@ -116,6 +116,11 @@ export const TEAM: TeamTier[] = [
           website: "https://www.piuli.me/",
         },
       },
+      {
+        name: "Aryan Goel",
+        role: "GTM Engineer",
+        portrait: "/assets/team/aryan-goel.webp?v=1",
+      },
     ],
   },
 ];

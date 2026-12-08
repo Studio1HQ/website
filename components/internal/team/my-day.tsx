@@ -41,7 +41,6 @@ import { Avatar, Card, CardTitle, buttonClass, inputClass } from "@/components/i
 import { ClaimChip, IdChip, dayText, dayTone, type Tone } from "@/components/internal/team/chips";
 import { DayDialog, LeaveDialog } from "@/components/internal/team/day-dialogs";
 import { PayslipRangeDownload } from "@/components/internal/team/payslip-download";
-import { downloadIdCard } from "@/components/internal/team/id-card-download";
 import { Label, MonthSwitcher, TeamDialog, shrinkImage, useTeamAction } from "@/components/internal/team/kit";
 import {
   CURRENCIES,
@@ -741,21 +740,6 @@ function ProfileDialogBody({
     });
   const fileRef = useRef<HTMLInputElement>(null);
   const joined = person.joined_on ? ID_CARD_DATE.format(new Date(`${person.joined_on}T00:00:00Z`)) : "";
-  const [downloading, setDownloading] = useState(false);
-  const downloadCard = async () => {
-    setDownloading(true);
-    const done = await downloadIdCard({
-      name: displayName(person),
-      role: person.designation || PERSON_KINDS[person.kind],
-      code: person.employee_code ?? "",
-      joined,
-      type: PERSON_KINDS[person.kind],
-      email: person.email,
-      photo: photoUrl(person),
-    }).catch(() => false);
-    setDownloading(false);
-    if (!done) toast("error", "Couldn't make the ID card here. Try another browser.");
-  };
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
@@ -861,9 +845,9 @@ function ProfileDialogBody({
           <Link href="/me/id" className={buttonClass("ghost", "sm")}>
             View
           </Link>
-          <button type="button" disabled={downloading} onClick={downloadCard} className={buttonClass("secondary", "sm")}>
-            {downloading ? "Making…" : "Download"}
-          </button>
+          <Link href="/me/id?download=1" className={buttonClass("secondary", "sm")}>
+            Download
+          </Link>
         </div>
       </div>
     </TeamDialog>
