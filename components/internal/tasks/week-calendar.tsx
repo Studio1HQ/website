@@ -105,7 +105,7 @@ const removeTask = guarded(removeTaskAction);
 const setDeliverableDay = guarded(setDeliverableDayAction);
 
 /* The week calendar: a column per day, a card per task, the way the old
-   tracker looked. Your own cards: "+ New" on a day, click the pill to
+   tracker looked. Your own cards: "+ New task" on a day, click the pill to
    change the status, click the card to edit, drag it to another day (it
    lands there at once; the save follows). A task that runs over several
    days is one card across them, in a strip under the dates (above the
@@ -406,10 +406,15 @@ export function WeekCalendar({
               ) : null}
             </button>
             {trayOpen ? (
-              // One row that scrolls sideways, so the week stays near the top.
-              <ul className="flex gap-2 overflow-x-auto px-2 pb-2">
+              // One row that scrolls sideways, so the week stays near the top:
+              // the cards all one height, no bar under them, and the last one
+              // in view fading out to say there are more.
+              <ul className="internal-no-bar flex gap-2 overflow-x-auto px-2 pb-2.5 [mask-image:linear-gradient(to_right,black_calc(100%-56px),transparent)]">
                 {waiting.map((item) => (
-                  <li key={keyOf(item)} className="w-[250px] shrink-0">
+                  <li
+                    key={keyOf(item)}
+                    className="grid w-[250px] shrink-0 last:mr-12"
+                  >
                     {card(item, true)}
                   </li>
                 ))}
@@ -471,23 +476,34 @@ export function WeekCalendar({
                   lifted={lifted}
                   fits={fits(lifted, day)}
                 >
-                  {/* New work goes in at the top of the day, above what's there. */}
-                  {canAdd ? (
-                    <AddCard
-                      day={day}
-                      today={today}
-                      options={options}
-                      person={person}
-                      who={who}
-                      team={team}
-                    />
-                  ) : null}
                   {list.length ? (
                     <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
                       {list.map((item) => (
                         <li key={dragId(item)}>{card(item)}</li>
                       ))}
                     </ul>
+                  ) : null}
+                  {/* The day's cards, then the slot for a new one under them.
+                      With a mouse, on the wide week, the slot shows on today
+                      and on the day being pointed at (or typed in), so seven
+                      of them don't line up across the week. */}
+                  {canAdd ? (
+                    <div
+                      className={cn(
+                        "transition-opacity duration-150",
+                        day !== today &&
+                          "xl:[@media(hover:hover)]:opacity-0 xl:[@media(hover:hover)]:focus-within:opacity-100 xl:[@media(hover:hover)]:has-[textarea]:opacity-100 xl:[@media(hover:hover)]:group-hover/day:opacity-100",
+                      )}
+                    >
+                      <AddCard
+                        day={day}
+                        today={today}
+                        options={options}
+                        person={person}
+                        who={who}
+                        team={team}
+                      />
+                    </div>
                   ) : null}
                   {!list.length &&
                   !canAdd &&
@@ -547,7 +563,7 @@ function DayColumn({
       aria-current={isToday ? "date" : undefined}
       style={{ "--column": index + 1 } as CSSProperties}
       className={cn(
-        "flex min-w-0 flex-col gap-1.5 border-[var(--i-line)] p-2 transition-[background-color,opacity,box-shadow] duration-150 sm:flex-row sm:gap-3",
+        "group/day flex min-w-0 flex-col gap-1.5 border-[var(--i-line)] p-2 transition-[background-color,opacity,box-shadow] duration-150 sm:flex-row sm:gap-3",
         "xl:row-[1/4] xl:grid xl:min-h-[18rem] xl:gap-0 xl:p-0 xl:[grid-column:var(--column)] xl:[grid-template-rows:subgrid]",
         (index > 0 || below) && "border-t xl:border-t-0",
         index > 0 && "xl:border-l",
@@ -589,7 +605,7 @@ function DayColumn({
 }
 
 /**
- * "+ New" at the bottom of a day: the task, an optional note for whoever
+ * "+ New task" at the bottom of a day: the task, an optional note for whoever
  * checks it, anyone it's shared with, more days for work that runs over
  * several (the day is the first), what it's for and its priority, then
  * Save, which closes the box. Enter in the task moves to the
@@ -742,9 +758,9 @@ export function AddCard({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[12.5px] text-[var(--i-faint)] hover:bg-[var(--i-hover)] hover:text-[var(--i-ink)]"
+        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--i-line)] px-2 py-1.5 text-[12.5px] text-[var(--i-faint)] transition-colors hover:border-[var(--i-muted)] hover:bg-[var(--i-hover)] hover:text-[var(--i-ink)]"
       >
-        <Plus size={13} /> New
+        <Plus size={13} /> New task
       </button>
     );
   }
