@@ -496,6 +496,12 @@ function TeammateDialog({
         <Section title="Salary" note="Monthly lines every new payslip starts from. Founders only.">
           <SalaryEditor email={teammate.email} />
         </Section>
+      ) : owner && !isNew && !outside && teammate.status === "off" ? (
+        <Section title="Salary">
+          <p className="rounded-lg bg-[var(--i-sunken)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--i-muted)]">
+            Save their details once to keep their salary and payslips here. Their access stays off.
+          </p>
+        </Section>
       ) : null}
 
       {past ? (

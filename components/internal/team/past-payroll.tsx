@@ -31,7 +31,14 @@ import { cn } from "@/lib/utils";
 
 const savePastSlip = guarded(savePastSlipAction);
 
-type Entry = { pick: boolean; pay: string; tds: string; tax: string };
+/** `date` is this person's own paid date; empty means the one set for everyone. */
+type Entry = {
+  pick: boolean;
+  pay: string;
+  tds: string;
+  tax: string;
+  date: string;
+};
 
 /** On the team in that month: joined by its last day, and not gone before its first. */
 function onTeamIn(person: TeamPersonPay, month: string) {
@@ -55,7 +62,13 @@ function fromSalary(person: TeamPersonPay, month: string): Entry {
     ),
   );
   const text = (value: number) => (value > 0 ? String(value) : "");
-  return { pick: false, pay: text(gross), tds: text(tds), tax: text(tax) };
+  return {
+    pick: false,
+    pay: text(gross),
+    tds: text(tds),
+    tax: text(tax),
+    date: "",
+  };
 }
 
 const amount = (value: string) => {
@@ -66,7 +79,8 @@ const amount = (value: string) => {
 
 /**
  * Old payroll in one go: pick a month, tick everyone who was paid, type
- * each one's pay, TDS and tax, and every payslip is made at once. Months
+ * each one's pay, TDS and tax, and every payslip is made at once. The paid
+ * date is set once for everyone and can differ for any one person. Months
  * that already have someone's payslip are skipped, never overwritten.
  */
 export function PastPayrollDialog({
@@ -107,7 +121,7 @@ export function PastPayrollDialog({
         all[email] ??
         (person
           ? fromSalary(person, month)
-          : { pick: false, pay: "", tds: "", tax: "" });
+          : { pick: false, pay: "", tds: "", tax: "", date: "" });
       return { ...all, [email]: { ...base, ...patch } };
     });
 
@@ -161,13 +175,14 @@ export function PastPayrollDialog({
     setProgress({ done: 0, total: picked.length });
     for (const [index, person] of picked.entries()) {
       const e = entry(person);
+      const paidOn = e.date || payDate;
       const result = await savePastSlip({
         email: person.email,
         month,
         pay: amount(e.pay),
         tds: amount(e.tds),
         tax: amount(e.tax),
-        payDate: payDate === defaultPayDate(month) ? null : payDate,
+        payDate: paidOn === defaultPayDate(month) ? null : paidOn,
         share,
       });
       if (result.ok && result.status === "saved") saved += 1;
@@ -211,9 +226,9 @@ export function PastPayrollDialog({
                 Add old payroll
               </Dialog.Title>
               <Dialog.Description className="text-[12.5px] text-[var(--i-muted)]">
-                Pick a month, tick who was paid, and type their pay, TDS and
-                tax. Every payslip is made at once; anyone who already has one
-                for that month is skipped.
+                Pick a month and the date it was paid, tick who was paid, and
+                type their pay, TDS and tax. Every payslip is made at once;
+                anyone who already has one for that month is skipped.
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -243,7 +258,7 @@ export function PastPayrollDialog({
             </label>
             <label className="space-y-1">
               <span className="block text-[12px] text-[var(--i-muted)]">
-                Pay date
+                Paid on (everyone)
               </span>
               <input
                 type="date"
@@ -273,7 +288,7 @@ export function PastPayrollDialog({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <table className="w-full min-w-[40rem] text-[13px]">
+            <table className="w-full min-w-[49rem] text-[13px]">
               <thead className="sticky top-0 z-[1] bg-[var(--i-panel)]">
                 <tr className="border-b border-[var(--i-line)] text-left text-[12px] text-[var(--i-muted)]">
                   <th className="w-10 px-5 py-2 font-normal">
@@ -291,6 +306,7 @@ export function PastPayrollDialog({
                   </th>
                   <th className="px-2 py-2 text-right font-normal">TDS</th>
                   <th className="px-2 py-2 text-right font-normal">Tax</th>
+                  <th className="px-2 py-2 font-normal">Paid on</th>
                   <th className="px-5 py-2 text-right font-normal">Net</th>
                 </tr>
               </thead>
@@ -369,6 +385,26 @@ export function PastPayrollDialog({
                           />
                         </td>
                       ))}
+                      <td className="px-2 py-1.5">
+                        <input
+                          type="date"
+                          value={e.date || payDate}
+                          onChange={(event) =>
+                            update(person.email, {
+                              date:
+                                event.target.value === payDate
+                                  ? ""
+                                  : event.target.value,
+                              pick: true,
+                            })
+                          }
+                          aria-label={`${name}'s paid date`}
+                          className={cn(
+                            inputClass("xs"),
+                            "w-[8.25rem] tabular-nums",
+                          )}
+                        />
+                      </td>
                       <td className="px-5 py-1.5 text-right tabular-nums">
                         {Number.isFinite(net) && amount(e.pay) > 0
                           ? formatMoney(Math.max(0, net))

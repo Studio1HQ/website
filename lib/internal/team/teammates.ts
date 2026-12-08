@@ -309,9 +309,11 @@ export async function saveTeammate(actor: Actor, input: Record<string, unknown>)
   if (before) {
     const saved = await updatePerson(details, actor.email, before);
     if (!saved.ok) return saved;
-  } else if (staff && !off) {
-    // On the dashboard but not the roster yet: they belong on both.
-    const added = await addPerson(details, actor.email);
+  } else if (staff) {
+    // On the dashboard but not the roster yet: they belong on both. Someone
+    // whose access is off goes on as left, so their salary and payslips can
+    // be kept; turning them back on is still its own button.
+    const added = await addPerson({ ...details, active: !off }, actor.email);
     if (!added.ok) return added;
   } else if (access.kind === "member" && details.name !== access.member.name) {
     const named = await setMemberName(email, details.name);

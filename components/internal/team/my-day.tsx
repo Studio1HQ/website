@@ -41,6 +41,7 @@ import { Avatar, Card, CardTitle, buttonClass, inputClass } from "@/components/i
 import { ClaimChip, IdChip, dayText, dayTone, type Tone } from "@/components/internal/team/chips";
 import { DayDialog, LeaveDialog } from "@/components/internal/team/day-dialogs";
 import { PayslipRangeDownload } from "@/components/internal/team/payslip-download";
+import { downloadIdCard } from "@/components/internal/team/id-card-download";
 import { Label, MonthSwitcher, TeamDialog, shrinkImage, useTeamAction } from "@/components/internal/team/kit";
 import {
   CURRENCIES,
@@ -705,6 +706,8 @@ function EmailHint({ address }: { address: string }) {
   );
 }
 
+const ID_CARD_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
 function ProfileDialog({
   open,
   onOpenChange,
@@ -744,6 +747,22 @@ function ProfileDialogBody({
       return codeChanged ? updateMyEmployeeId(code) : { ok: true };
     });
   const fileRef = useRef<HTMLInputElement>(null);
+  const joined = person.joined_on ? ID_CARD_DATE.format(new Date(`${person.joined_on}T00:00:00Z`)) : "";
+  const [downloading, setDownloading] = useState(false);
+  const downloadCard = async () => {
+    setDownloading(true);
+    const done = await downloadIdCard({
+      name: displayName(person),
+      role: person.designation || PERSON_KINDS[person.kind],
+      code: person.employee_code ?? "",
+      joined,
+      type: PERSON_KINDS[person.kind],
+      email: person.email,
+      photo: photoUrl(person),
+    }).catch(() => false);
+    setDownloading(false);
+    if (!done) toast("error", "Couldn't make the ID card here. Try another browser.");
+  };
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
@@ -832,6 +851,27 @@ function ProfileDialogBody({
         <Label label="Email">
           <input value={person.email} disabled className={inputClass()} />
         </Label>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--i-line)] bg-[var(--i-sunken)] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--i-panel)] text-[var(--i-accent-text)] shadow-[var(--i-shadow-sm)]">
+            <IdentificationCard size={18} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium">Your ID card</p>
+            <p className="truncate text-[12px] text-[var(--i-muted)]">
+              {[person.employee_code || "No employee ID yet", joined ? `Joined ${joined}` : null].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Link href="/me/id" className={buttonClass("ghost", "sm")}>
+            View
+          </Link>
+          <button type="button" disabled={downloading} onClick={downloadCard} className={buttonClass("secondary", "sm")}>
+            {downloading ? "Making…" : "Download"}
+          </button>
+        </div>
       </div>
     </TeamDialog>
   );
