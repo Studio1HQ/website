@@ -1,6 +1,7 @@
 import { serialize } from "next-mdx-remote/serialize";
 import remarkGfm from "remark-gfm";
 import { SAFE_TAGS, roughHtml } from "@/lib/internal/blog/shared";
+import { isBlogFigure } from "@/lib/blog-figures";
 
 /**
  * Posts never carry raw HTML or MDX code: no tags or components (except a
@@ -14,9 +15,9 @@ import { SAFE_TAGS, roughHtml } from "@/lib/internal/blog/shared";
  *   remarkSafeMdx   drops the same things while rendering, for the preview
  *                   and the live blog page, in case an older post has any.
  *
- * The blog writes three components itself (components/blog/mdx.tsx turns a
- * FAQ chapter and YouTube links into them). Those pass when `generated` is
- * on, with only the attributes below.
+ * The blog writes four components itself (components/blog/mdx.tsx turns a
+ * FAQ chapter, YouTube links and `::figure[name]` lines into them). Those
+ * pass when `generated` is on, with only the attributes below.
  */
 
 type Attribute = { type: string; name?: string; value?: unknown };
@@ -32,6 +33,7 @@ const GENERATED: Record<string, Record<string, (value: string) => boolean>> = {
   BlogFaq: {},
   BlogFaqItem: { question: () => true },
   YouTubeEmbed: { url: (value) => YOUTUBE_EMBED.test(value) },
+  BlogFigure: { name: (value) => isBlogFigure(value) },
 };
 
 export type UnsafeMdx = {
