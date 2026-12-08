@@ -78,7 +78,7 @@
         },
         {
           "anchor": "Blog",
-          "href": "https://www.studio1hq.com/blogs",
+          "href": "https://www.studio1hq.com/blog",
           "icon": "newspaper"
         }
       ]
@@ -119,5 +119,107 @@
       "github": "https://github.com/studio1hq",
       "linkedin": "https://www.linkedin.com/company/studio1hq/"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "https://www.studio1hq.com"
+    },
+    {
+      "source": "/about-us",
+      "destination": "https://www.studio1hq.com/about-us"
+    },
+    {
+      "source": "/faq",
+      "destination": "https://www.studio1hq.com/services"
+    },
+    {
+      "source": "/services/technical-content",
+      "destination": "https://www.studio1hq.com/technical-content-marketing"
+    },
+    {
+      "source": "/services/developer-advocacy",
+      "destination": "https://www.studio1hq.com/developer-relations-growth-campaigns"
+    },
+    {
+      "source": "/services/tech-video-production",
+      "destination": "https://www.studio1hq.com/developer-video-production"
+    },
+    {
+      "source": "/services/audit-services",
+      "destination": "https://www.studio1hq.com/developer-documentation-dx-audit"
+    },
+    {
+      "source": "/services/organic-campaign",
+      "destination": "https://www.studio1hq.com/developer-relations-growth-campaigns"
+    },
+    {
+      "source": "/services/product-launch",
+      "destination": "https://www.studio1hq.com/product-launch-service"
+    },
+    {
+      "source": "/services/influencer-management",
+      "destination": "https://www.studio1hq.com/influencer-marketing-agency"
+    },
+    {
+      "source": "/case-studies/overview",
+      "destination": "https://www.studio1hq.com/case-studies"
+    },
+    {
+      "source": "/case-studies/litellm",
+      "destination": "https://www.studio1hq.com/case-studies/litellm"
+    },
+    {
+      "source": "/case-studies/memorilabs",
+      "destination": "https://www.studio1hq.com/case-studies/memori"
+    },
+    {
+      "source": "/case-studies/permit",
+      "destination": "https://www.studio1hq.com/case-studies/permit"
+    },
+    {
+      "source": "/case-studies/scrapegraph",
+      "destination": "https://www.studio1hq.com/case-studies/scrapegraph"
+    },
+    {
+      "source": "/case-studies/webcrumbs",
+      "destination": "https://www.studio1hq.com/case-studies/webcrumbs"
+    },
+    {
+      "source": "/terms-of-use",
+      "destination": "https://www.studio1hq.com/terms"
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "https://www.studio1hq.com/privacy"
+    },
+    {
+      "source": "/case-studies/jozu",
+      "destination": "https://www.studio1hq.com/case-studies/jozu"
+    },
+    {
+      "source": "/case-studies/nebius",
+      "destination": "https://www.studio1hq.com/case-studies"
+    },
+    {
+      "source": "/resources/blogs",
+      "destination": "https://www.studio1hq.com/blog"
+    },
+    {
+      "source": "/resources/insights",
+      "destination": "https://www.studio1hq.com/blog"
+    },
+    {
+      "source": "/services/blog-as-a-service",
+      "destination": "https://www.studio1hq.com/technical-content-marketing"
+    },
+    {
+      "source": "/services/devrel-as-a-service",
+      "destination": "https://www.studio1hq.com/developer-relations-growth-campaigns"
+    },
+    {
+      "source": "/contact",
+      "destination": "https://www.studio1hq.com/about-us"
+    }
+  ]
 }
