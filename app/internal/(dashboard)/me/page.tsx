@@ -67,8 +67,8 @@ function greeting(time: string) {
 
 /**
  * Each person's own page: start and end the day, take leave, see the month,
- * download payslips and claim expenses. Interns see their days, which their
- * reviewer logs.
+ * download payslips and claim expenses. Interns log their own days too; their
+ * reviewer can also log them on People.
  */
 export default async function MyDayPage({
   searchParams,
