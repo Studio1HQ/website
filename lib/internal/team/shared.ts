@@ -44,7 +44,47 @@ export type TeamPersonPay = TeamPerson & {
   earnings: PayLine[];
   deductions: PayLine[];
   details: PayDetails;
+  /** What they were paid in earlier periods, oldest first. */
+  history: SalaryPeriod[];
 };
+
+/**
+ * An earlier salary: "up to and including this month, the salary was this".
+ * Months after the last period use the person's current salary lines.
+ */
+export type SalaryPeriod = {
+  /** "2025-06": the last month this salary applied to. */
+  until: string;
+  earnings: PayLine[];
+  deductions: PayLine[];
+};
+
+/** Checks salary periods from the database or a form: valid months, clean lines, oldest first, one per month. */
+export function cleanSalaryHistory(value: unknown): SalaryPeriod[] {
+  if (!Array.isArray(value)) return [];
+  const byMonth = new Map<string, SalaryPeriod>();
+  for (const item of value.slice(0, 40)) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    if (typeof row.until !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(row.until)) continue;
+    const earnings = cleanLines(row.earnings);
+    if (earnings.length === 0) continue;
+    byMonth.set(row.until, { until: row.until, earnings, deductions: cleanLines(row.deductions) });
+  }
+  return [...byMonth.values()].sort((a, b) => a.until.localeCompare(b.until));
+}
+
+/**
+ * The salary lines someone had in a month: the earliest period that still
+ * covers it, else their current salary.
+ */
+export function salaryFor(
+  person: { earnings: PayLine[]; deductions: PayLine[]; history?: readonly SalaryPeriod[] },
+  month: string,
+): { earnings: PayLine[]; deductions: PayLine[] } {
+  const period = [...(person.history ?? [])].sort((a, b) => a.until.localeCompare(b.until)).find((item) => item.until >= month);
+  return period ? { earnings: period.earnings, deductions: period.deductions } : { earnings: person.earnings, deductions: person.deductions };
+}
 
 /**
  * What a payslip prints about someone besides their name and ID, set once on

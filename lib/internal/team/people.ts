@@ -12,6 +12,7 @@ import {
   TEAM_MIGRATION_HINT,
   cleanLines,
   cleanOwnName,
+  cleanSalaryHistory,
   displayName,
   isDateKey,
   isMissingTable,
@@ -19,6 +20,7 @@ import {
   type PayDetails,
   type PayLine,
   type PersonKind,
+  type SalaryPeriod,
   type TeamPerson,
   type TeamPersonPay,
   type TeamResult,
@@ -70,7 +72,13 @@ function toPayDetails(row: Record<string, unknown>): PayDetails {
 function toPersonPay(row: Record<string, unknown>): TeamPersonPay | null {
   const person = toPerson(row);
   return person
-    ? { ...person, earnings: cleanLines(row.earnings), deductions: cleanLines(row.deductions), details: toPayDetails(row) }
+    ? {
+        ...person,
+        earnings: cleanLines(row.earnings),
+        deductions: cleanLines(row.deductions),
+        details: toPayDetails(row),
+        history: cleanSalaryHistory(row.salary_history),
+      }
     : null;
 }
 
@@ -558,6 +566,35 @@ export async function savePayDetails(email: string, details: PayDetails, by: str
   const changed = (Object.keys(details) as (keyof PayDetails)[]).filter((key) => before.details[key] !== details[key]);
   if (changed.length) {
     await audit({ actor: by, area: "payroll", action: "pay-details", subject: email, detail: { changed } });
+  }
+  return { ok: true };
+}
+
+/** Before 20261208120000_salary_history.sql there's no salary_history column. */
+export const SALARY_HISTORY_MIGRATION_HINT =
+  "Run supabase/migrations/20261208120000_salary_history.sql in Supabase first: it adds earlier salaries.";
+
+/**
+ * Sets what someone was paid in earlier periods. Founders only; the action
+ * checks that. Amounts stay out of the audit log's subject, like salary lines.
+ */
+export async function saveSalaryHistory(email: string, history: SalaryPeriod[], by: string): Promise<TeamResult> {
+  const before = await getPersonPay(email);
+  if (!before) return { ok: false, message: "That person isn't on the team list." };
+  const after = cleanSalaryHistory(history);
+  const result = await updateRows(
+    TABLE,
+    new URLSearchParams({ email: `eq.${email}` }),
+    { salary_history: after, updated_by: by, updated_at: new Date().toISOString() },
+    "email",
+  );
+  if (!result.ok) {
+    if (isMissingTable(result.message) && /salary_history/.test(result.message)) return { ok: false, message: SALARY_HISTORY_MIGRATION_HINT };
+    return saveError(result.message);
+  }
+  if (!result.count) return { ok: false, message: "That person isn't on the team list." };
+  if (JSON.stringify(before.history) !== JSON.stringify(after)) {
+    await audit({ actor: by, area: "payroll", action: "salary-history", subject: email, detail: { before: before.history, after } });
   }
   return { ok: true };
 }

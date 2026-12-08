@@ -23,6 +23,7 @@ import {
   monthLabel,
   parseAmount,
   photoUrl,
+  salaryFor,
   sumLines,
   type TeamPersonPay,
 } from "@/lib/internal/team/shared";
@@ -42,13 +43,14 @@ function onTeamIn(person: TeamPersonPay, month: string) {
 }
 
 /** What their salary lines say, as a starting point: gross, TDS, other tax. */
-function fromSalary(person: TeamPersonPay): Entry {
-  const gross = sumLines(salaryLines(person.earnings));
+function fromSalary(person: TeamPersonPay, month: string): Entry {
+  const salary = salaryFor(person, month);
+  const gross = sumLines(salaryLines(salary.earnings));
   const tds = sumLines(
-    person.deductions.filter((line) => /\btds\b/i.test(line.label)),
+    salary.deductions.filter((line) => /\btds\b/i.test(line.label)),
   );
   const tax = sumLines(
-    person.deductions.filter(
+    salary.deductions.filter(
       (line) => isTaxLine(line) && !/\btds\b/i.test(line.label),
     ),
   );
@@ -97,14 +99,14 @@ export function PastPayrollDialog({
     [people],
   );
   const entry = (person: TeamPersonPay) =>
-    entries[person.email] ?? fromSalary(person);
+    entries[person.email] ?? fromSalary(person, month);
   const update = (email: string, patch: Partial<Entry>) =>
     setEntries((all) => {
       const person = people.find((item) => item.email === email);
       const base =
         all[email] ??
         (person
-          ? fromSalary(person)
+          ? fromSalary(person, month)
           : { pick: false, pay: "", tds: "", tax: "" });
       return { ...all, [email]: { ...base, ...patch } };
     });
@@ -117,7 +119,7 @@ export function PastPayrollDialog({
       for (const person of listed) {
         const pick = on && (!onlyThatMonth || onTeamIn(person, month));
         next[person.email] = {
-          ...(all[person.email] ?? fromSalary(person)),
+          ...(all[person.email] ?? fromSalary(person, month)),
           pick,
         };
       }

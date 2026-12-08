@@ -91,7 +91,10 @@ export function mergeTeam(people: readonly TeamPerson[], members: readonly Membe
     const owner = isOwner(person.email);
     // On the team list under an outside address with nothing to open: a past
     // employee kept for the records, not a blog writer.
-    const past = !isStaffEmail(person.email) && !person.active && (member?.roles.length ?? 0) === 0;
+    // (An outside writer has no team-list row at all; one who still writes
+    // keeps an active login with a role.)
+    const writing = member?.status === "active" && member.roles.length > 0;
+    const past = !isStaffEmail(person.email) && !person.active && !writing;
     rows.push({
       email: person.email,
       name: displayName({ email: person.email, name: person.name || member?.name }),

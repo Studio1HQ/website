@@ -16,10 +16,11 @@ import {
   type SendResult,
 } from "@/lib/internal/team/payroll";
 import { cleanDecisionNote, decideReimbursement, getReimbursement, moveReimbursement } from "@/lib/internal/team/reimbursements";
-import { cleanPayDetails, getPersonPay, savePayDefaults, savePayDetails } from "@/lib/internal/team/people";
+import { cleanPayDetails, getPersonPay, savePayDefaults, savePayDetails, saveSalaryHistory } from "@/lib/internal/team/people";
 import { isLopLine, isReimbursementLine } from "@/lib/internal/team/payroll-math";
 import {
   cleanLines,
+  cleanSalaryHistory,
   isDateKey,
   isMonthKey,
   isUuid,
@@ -28,6 +29,7 @@ import {
   type PayDetails,
   type PayLine,
   type PersonKind,
+  type SalaryPeriod,
   type TeamResult,
 } from "@/lib/internal/team/shared";
 
@@ -239,14 +241,44 @@ export async function savePastSlip(input: {
 export async function loadSalary(
   email: unknown,
 ): Promise<
-  | { ok: true; earnings: PayLine[]; deductions: PayLine[]; details: PayDetails; kind: PersonKind }
+  | { ok: true; earnings: PayLine[]; deductions: PayLine[]; details: PayDetails; kind: PersonKind; history: SalaryPeriod[] }
   | { ok: false; message: string }
 > {
   await requireOwner();
   const target = emailAddress(email);
   const person = target ? await getPersonPay(target) : null;
   if (!person) return { ok: false, message: "That person isn't on the team list." };
-  return { ok: true, earnings: person.earnings, deductions: person.deductions, details: person.details, kind: person.kind };
+  return {
+    ok: true,
+    earnings: person.earnings,
+    deductions: person.deductions,
+    details: person.details,
+    kind: person.kind,
+    history: person.history,
+  };
+}
+
+/**
+ * Sets what someone was paid in earlier periods ("until June 2025: ..."), so
+ * payslips for old months start from the salary they had then. Founders only.
+ */
+export async function saveHistory(email: unknown, history: unknown): Promise<TeamResult> {
+  const admin = await requireOwner();
+  const target = emailAddress(email);
+  if (!target) return { ok: false, message: "That person isn't valid." };
+  if (!Array.isArray(history)) return { ok: false, message: "Those salaries aren't valid." };
+  const clean = cleanSalaryHistory(history).map((period) => ({
+    ...period,
+    earnings: period.earnings.filter((line) => !isReimbursementLine(line)),
+    deductions: period.deductions.filter((line) => !isLopLine(line)),
+  }));
+  // A row dropped by the cleaning (no month, or no earning) shouldn't vanish quietly.
+  if (clean.length !== history.length || clean.some((period) => period.earnings.length === 0)) {
+    return { ok: false, message: "Each earlier salary needs its last month and at least one earning. Two can't end in the same month." };
+  }
+  const result = await saveSalaryHistory(target, clean, admin.email);
+  if (result.ok) revalidatePath("/internal/money/payroll");
+  return result;
 }
 
 /** Sets someone's payroll details: department, pay mode, bank account, PAN, leaving date. Founders only. */

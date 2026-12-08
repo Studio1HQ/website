@@ -5,6 +5,7 @@ import { Plus, X } from "@/components/internal/icons";
 import {
   loadSalary as loadSalaryAction,
   saveDetails as saveDetailsAction,
+  saveHistory as saveHistoryAction,
   saveSalary as saveSalaryAction,
 } from "@/app/internal/(dashboard)/money/payroll/actions";
 import { guarded } from "@/components/internal/guarded";
@@ -14,6 +15,7 @@ import {
   NO_PAY_DETAILS,
   firstEarningLabel,
   formatMoney,
+  monthLabel,
   parseAmount,
   sumLines,
   type PayDetails,
@@ -24,6 +26,10 @@ import { cn } from "@/lib/utils";
 const loadSalary = guarded(loadSalaryAction);
 const saveSalary = guarded(saveSalaryAction);
 const saveDetails = guarded(saveDetailsAction);
+const saveHistory = guarded(saveHistoryAction);
+
+/** An earlier salary being edited: its last month and its lines. */
+type Period = { key: number; until: string; earnings: Row[]; deductions: Row[] };
 
 const DETAIL_FIELDS: { key: Exclude<keyof PayDetails, "left_on">; label: string; placeholder: string; max: number }[] = [
   { key: "department", label: "Department", placeholder: "Engineering", max: 60 },
@@ -101,6 +107,8 @@ export function SalaryEditor({ email }: { email: string }) {
   const [details, setDetails] = useState<PayDetails>(NO_PAY_DETAILS);
   const [intern, setIntern] = useState(false);
   const [savingDetails, startSavingDetails] = useTransition();
+  const [periods, setPeriods] = useState<Period[]>([]);
+  const [savingHistory, startSavingHistory] = useTransition();
 
   useEffect(() => {
     let live = true;
@@ -112,6 +120,14 @@ export function SalaryEditor({ email }: { email: string }) {
       );
       setDeductions(toRows(result.deductions));
       setDetails(result.details);
+      setPeriods(
+        result.history.map((period) => ({
+          key: ++rowKey,
+          until: period.until,
+          earnings: toRows(period.earnings),
+          deductions: toRows(period.deductions),
+        })),
+      );
       setIntern(result.kind === "intern");
       setState("ready");
     });
@@ -131,6 +147,33 @@ export function SalaryEditor({ email }: { email: string }) {
       if (result.ok) toast("success", "Salary saved. New payslips start from it.");
       else toast("error", result.message);
     });
+  const changePeriod = (key: number, patch: Partial<Period>) =>
+    setPeriods((all) => all.map((period) => (period.key === key ? { ...period, ...patch } : period)));
+  // A new earlier salary starts as a copy of the current one, to edit down.
+  const addPeriod = () =>
+    setPeriods((all) => [
+      ...all,
+      {
+        key: ++rowKey,
+        until: "",
+        earnings: earnings.map((row) => ({ ...row, key: ++rowKey })),
+        deductions: deductions.map((row) => ({ ...row, key: ++rowKey })),
+      },
+    ]);
+  const storeHistory = () => {
+    if (periods.some((period) => !period.until)) {
+      toast("error", "Pick the last month for each earlier salary.");
+      return;
+    }
+    startSavingHistory(async () => {
+      const result = await saveHistory(
+        email,
+        periods.map((period) => ({ until: period.until, earnings: toLines(period.earnings), deductions: toLines(period.deductions) })),
+      );
+      if (result.ok) toast("success", "Earlier salaries saved. Payslips for those months start from them.");
+      else toast("error", result.message);
+    });
+  };
   const storeDetails = () =>
     startSavingDetails(async () => {
       const result = await saveDetails(email, details);
@@ -157,6 +200,70 @@ export function SalaryEditor({ email }: { email: string }) {
         <button type="button" onClick={save} disabled={saving} className={buttonClass("secondary", "sm")}>
           {saving ? "Saving…" : "Save salary"}
         </button>
+      </div>
+      <div className="border-t border-[var(--i-line)] pt-3">
+        <p className="text-[12px] text-[var(--i-muted)]">Earlier salaries · when the pay was different</p>
+        <p className="mb-2 mt-0.5 text-[12px] text-[var(--i-faint)]">
+          Add one for each period before a change: &quot;until June 2025 it was this&quot;. A payslip for an older month
+          starts from the salary of that time; later months use the salary above.
+        </p>
+        <div className="space-y-2.5">
+          {[...periods]
+            .sort((a, b) => (a.until || "9999").localeCompare(b.until || "9999"))
+            .map((period) => {
+              const periodGross = sumLines(toLines(period.earnings));
+              const periodNet = Math.max(0, periodGross - sumLines(toLines(period.deductions)));
+              return (
+                <div key={period.key} className="space-y-3 rounded-lg bg-[var(--i-sunken)] p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="flex items-center gap-2 text-[12.5px] text-[var(--i-muted)]">
+                      Until
+                      <input
+                        type="month"
+                        value={period.until}
+                        onChange={(event) => changePeriod(period.key, { until: event.target.value })}
+                        aria-label="Last month of this salary"
+                        className={cn(inputClass("sm"), "w-auto")}
+                      />
+                    </label>
+                    <span className="text-[12px] text-[var(--i-faint)]">
+                      {period.until ? `up to and including ${monthLabel(period.until)} · ` : ""}gross {formatMoney(periodGross)} · net{" "}
+                      {formatMoney(periodNet)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPeriods((all) => all.filter((item) => item.key !== period.key))}
+                      className={cn(buttonClass("ghost", "sm"), "ml-auto")}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Lines
+                      title={intern ? "Stipend" : "Earnings"}
+                      rows={period.earnings}
+                      onChange={(rows) => changePeriod(period.key, { earnings: rows })}
+                      placeholder={intern ? "Stipend" : "Basic, HRA…"}
+                    />
+                    <Lines
+                      title="Deductions"
+                      rows={period.deductions}
+                      onChange={(rows) => changePeriod(period.key, { deductions: rows })}
+                      placeholder="Professional tax, TDS…"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onClick={addPeriod} className={cn(buttonClass("ghost", "sm"), "-ml-1")}>
+            <Plus size={13} /> Add an earlier salary
+          </button>
+          <button type="button" onClick={storeHistory} disabled={savingHistory} className={buttonClass("secondary", "sm")}>
+            {savingHistory ? "Saving…" : "Save earlier salaries"}
+          </button>
+        </div>
       </div>
       <div className="border-t border-[var(--i-line)] pt-3">
         <p className="mb-2 text-[12px] text-[var(--i-muted)]">On every payslip · set once</p>

@@ -102,12 +102,48 @@ describe("payroll details", () => {
 
 describe("employed days", () => {
   it("counts only the days someone was there", async () => {
-    const { employedDays, paidDays } = await import("@/lib/internal/team/payroll-math");
+    const { employedDays, paidDays } =
+      await import("@/lib/internal/team/payroll-math");
     expect(employedDays("2026-02")).toBe(28);
     expect(employedDays("2026-02", "2026-02-10")).toBe(19);
     expect(employedDays("2026-12", "2025-01-01", "2026-12-15")).toBe(15);
     expect(employedDays("2026-12", "2027-01-05")).toBe(0);
     expect(employedDays("2026-12", null, "2026-11-30")).toBe(0);
-    expect(paidDays("2026-02", 2, employedDays("2026-02", "2026-02-10"))).toBe(17);
+    expect(paidDays("2026-02", 2, employedDays("2026-02", "2026-02-10"))).toBe(
+      17,
+    );
+  });
+});
+
+describe("salary over time", () => {
+  it("uses the salary of the period a month falls in, else the current one", async () => {
+    const { salaryFor, cleanSalaryHistory } =
+      await import("@/lib/internal/team/shared");
+    const person = {
+      earnings: [{ label: "Basic", amount: 30000 }],
+      deductions: [],
+      history: cleanSalaryHistory([
+        {
+          until: "2025-12",
+          earnings: [{ label: "Basic", amount: 25000 }],
+          deductions: [],
+        },
+        {
+          until: "2025-06",
+          earnings: [{ label: "Basic", amount: 20000 }],
+          deductions: [{ label: "TDS", amount: 500 }],
+        },
+        { until: "bad", earnings: [{ label: "Basic", amount: 1 }] },
+        { until: "2024-01", earnings: [] },
+      ]),
+    };
+    expect(person.history.map((period) => period.until)).toEqual([
+      "2025-06",
+      "2025-12",
+    ]);
+    expect(salaryFor(person, "2025-03").earnings[0].amount).toBe(20000);
+    expect(salaryFor(person, "2025-06").deductions[0].amount).toBe(500);
+    expect(salaryFor(person, "2025-07").earnings[0].amount).toBe(25000);
+    expect(salaryFor(person, "2026-01").earnings[0].amount).toBe(30000);
   });
 });

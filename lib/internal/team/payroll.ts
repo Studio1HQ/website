@@ -48,6 +48,7 @@ import {
   monthOf,
   monthStart,
   payslipNet,
+  salaryFor,
   sumLines,
   type PayLine,
   type Payslip,
@@ -295,12 +296,18 @@ function toRow(
   return {
     person,
     slip,
+    // A fresh draft starts from the salary they had that month.
     figures: slip
       ? savedFigures(slip, claims)
-      : draftFigures(person, month, attendanceLop, claimsTotal(claims)),
+      : draftFigures(
+          { ...person, ...salaryFor(person, month) },
+          month,
+          attendanceLop,
+          claimsTotal(claims),
+        ),
     attendanceLop,
     claims,
-    noSalary: !slip && person.earnings.length === 0,
+    noSalary: !slip && salaryFor(person, month).earnings.length === 0,
     check: joinCheck(person, month, slip),
   };
 }
