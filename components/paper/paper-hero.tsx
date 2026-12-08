@@ -660,7 +660,8 @@ export default function PaperHero() {
           >
             {[
               <>
-                {t("titleLine1")} <span style={{ color: PRINT }}>DevRel</span>
+                {t("titleLine1")}{" "}
+                <span style={{ color: PRINT }}>DevRel</span>{" "}
               </>,
               <>
                 {t("titleLine2")} <span style={{ color: PRINT }}>DevTools</span>

@@ -234,6 +234,16 @@ export function WaysIn({ data, index }: { data: CommunityData; index: number }) 
             }
           />
         </div>
+        <p className="mt-8 text-[16px] text-[#141414]/60">
+          Want to work in DevRel?{" "}
+          <Link
+            href="/devrel-cohort"
+            className="font-medium text-[#141414] underline decoration-[#f97316] decoration-2 underline-offset-4"
+          >
+            Join the 4-week DevRel Cohort
+          </Link>
+          : ship tutorials, demos, and a launch plan with the Studio1 team.
+        </p>
       </Container>
     </PaperSection>
   );

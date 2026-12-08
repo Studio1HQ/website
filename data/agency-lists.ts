@@ -51,9 +51,9 @@ export type AgencyList = {
 
 const DEVELOPER_MARKETING: AgencyList = {
   slug: "best-developer-marketing-agencies",
-  title: "Best Developer Marketing Agencies 2026, Compared",
+  title: "Best Developer Marketing Agencies 2027, Compared",
   description:
-    "The best developer marketing agencies for devtools in 2026: Studio1, Draft.dev, Hackmamba, Infrasity, and more, with services, clients, and public pricing.",
+    "The best developer marketing agencies for devtools in 2027: Studio1, Draft.dev, Hackmamba, Infrasity, and more, with services, clients, and public pricing.",
   keywords: [
     "best developer marketing agencies",
     "developer marketing agency",

@@ -43,8 +43,9 @@ const AGENCY_LIST_LINES = AGENCY_LISTS.map(
 ).join("\n");
 
 const COMPARISONS = `${AGENCY_LIST_LINES}
-- [Studio1 vs Draft.dev](https://www.studio1hq.com/compare/studio1-vs-draft-dev): Services, GitHub and open-source growth, DevRel, pricing, and clients compared.
-- [Studio1 vs Infrasity](https://www.studio1hq.com/compare/studio1-vs-infrasity): Technical content, GitHub growth, launches, DevRel, and pricing compared.`;
+- [Studio1 vs Draft.dev](https://www.studio1hq.com/compare/studio1-vs-draft-dev): Content, AEO, GitHub growth, launches, DevRel, paid growth, terms, and pricing compared.
+- [Studio1 vs Infrasity](https://www.studio1hq.com/compare/studio1-vs-infrasity): Technical content, GitHub growth, launches, DevRel, and pricing compared.
+- [Studio1 vs Hackmamba](https://www.studio1hq.com/compare/studio1-vs-hackmamba): Content, docs, DevRel, GitHub growth, launches, paid media, pricing, and clients compared.`;
 
 const KEY_PAGES = `- [Homepage](https://www.studio1hq.com/)
 - [Case Studies](https://www.studio1hq.com/case-studies): Outcomes from GitHub growth, technical content, docs, DevRel, and video work.

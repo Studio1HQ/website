@@ -355,7 +355,7 @@ function CareersHero({ jobs }: { jobs: JobOpening[] }) {
           </p>
 
           <h1 className="mt-8 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[80px]">
-            {t("titlePrefix")}
+            {t("titlePrefix")}{" "}
             <br />
             <Underlined>{t("titleHighlight")}</Underlined> {t("titleSuffix")}
             <span style={{ color: PRINT }}>.</span>
@@ -681,6 +681,18 @@ function OpenRoles({
             </ul>
           </motion.div>
         ) : null}
+
+        <p className={cn("mt-10 text-[16px]", MUTED)}>
+          New to DevRel?{" "}
+          <Link
+            href="/devrel-cohort"
+            className="font-medium text-[#141414] underline decoration-[#f97316] decoration-2 underline-offset-4"
+          >
+            Join the 4-week DevRel Cohort
+          </Link>
+          . You ship tutorials, demos, and a launch plan, and top participants
+          get interviews and partner referrals.
+        </p>
       </Container>
     </PaperSection>
   );

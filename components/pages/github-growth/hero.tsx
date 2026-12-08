@@ -8,9 +8,9 @@ export default function Hero() {
     <StoryHero
       eyebrow="Services"
       pill="README · Launches · Demos · Community"
-      titleAccent="GitHub Growth"
+      titleAccent="GitHub Growth Agency"
       titleRest="for Open-Source Devtools"
-      description="READMEs, demos, and community launches for open-source developer tools."
+      description="Studio1 fixes READMEs and onboarding, builds demo projects, and runs launches across developer communities. Memori grew from launch to 12,000+ GitHub stars, OpenLore from about 135 to 1,700+ in one month, and Corsair from about 300 to 2,000 in five weeks."
       primaryCta="Book a Strategy Call"
       secondaryCta="Explore Services"
       stats={[
@@ -20,7 +20,7 @@ export default function Hero() {
         { value: "12x", label: "OpenLore in a month" },
         { value: "+567%", label: "Corsair stars in 5 weeks" },
       ]}
-      highlights={["READMEs, demos, and community launches"]}
+      highlights={["12,000+ GitHub stars"]}
       sides={GITHUB_SIDES}
     />
   );

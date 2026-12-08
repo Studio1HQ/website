@@ -1,5 +1,5 @@
 import { PaperBlogIndex } from "@/components/blog/paper-blog-index";
-import { getListedPosts } from "@/lib/blog";
+import { getListedPosts, getUnlistedPosts } from "@/lib/blog";
 import { baseUrl } from "@/lib/site";
 import {
   absoluteImageUrl,
@@ -131,6 +131,7 @@ export function BlogIndexView({ currentPage = 1 }: BlogIndexViewProps) {
         pageStart={pageStart}
         currentPage={safePage}
         totalPages={totalPages}
+        morePosts={safePage === 1 ? getUnlistedPosts() : []}
       />
     </>
   );

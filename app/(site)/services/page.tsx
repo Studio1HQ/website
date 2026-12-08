@@ -28,6 +28,8 @@ import { Container } from "@/components/home/ui";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 import { INK, PAPER_SCOPE, PRINT } from "@/lib/paper";
 import { breadcrumbJsonLd, pageMetadata, pageUrl } from "@/lib/seo";
+import { COMPARISONS } from "@/data/comparisons";
+import { AGENCY_LISTS, agencyListPath } from "@/data/agency-lists";
 
 const TITLE = "Developer Marketing Services for Devtools";
 const DESCRIPTION =
@@ -213,7 +215,6 @@ const SERVICES_FAQ = [
   },
 ];
 
-
 function ServiceCard({ service }: { service: Service }) {
   const ServiceIcon = service.icon;
   return (
@@ -270,6 +271,38 @@ function ServiceGrid({ services }: { services: Service[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** One card of links to comparison pages. */
+function CompareLinks({
+  title,
+  links,
+}: {
+  title: string;
+  links: { href: string; label: string }[];
+}) {
+  return (
+    <div className={`px-6 pt-5 pb-2 ${CARD}`}>
+      <h3 className="text-[15px] font-medium tracking-[-0.01em]">{title}</h3>
+      <ul role="list" className="mt-2 divide-y divide-[#141414]/10">
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link
+              href={link.href}
+              className="group flex items-center justify-between gap-4 py-3.5 text-[15px] text-[#141414]/75 transition-colors hover:text-[#141414]"
+            >
+              {link.label}
+              <ArrowUpRight
+                weight="bold"
+                className="size-3.5 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                style={{ color: PRINT }}
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -372,10 +405,40 @@ export default function ServicesPage() {
         </Container>
       </PaperSection>
 
+      <PaperSection id="compare" tone="paper" className="!pt-0">
+        <Container>
+          <IndexBar index={4} name="Compare" aside="Agencies, side by side" />
+          <SectionHead
+            title={
+              <>
+                Weighing us against <Accent>other agencies</Accent>
+              </>
+            }
+            description="Side-by-side comparisons and ranked lists. Every other agency's facts come from its own website."
+          />
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <CompareLinks
+              title="Studio1 vs other agencies"
+              links={COMPARISONS.map((comparison) => ({
+                href: `/compare/${comparison.slug}`,
+                label: `Studio1 vs ${comparison.competitor}`,
+              }))}
+            />
+            <CompareLinks
+              title="Agency lists, compared"
+              links={AGENCY_LISTS.map((list) => ({
+                href: agencyListPath(list),
+                label: list.heading.join(" "),
+              }))}
+            />
+          </div>
+        </Container>
+      </PaperSection>
+
       <PaperSection tone="paper">
         <Container>
           <PaperServiceFaq
-            index={4}
+            index={5}
             subtitle="Common questions about Studio1's developer marketing and DevRel services."
             items={SERVICES_FAQ}
           />

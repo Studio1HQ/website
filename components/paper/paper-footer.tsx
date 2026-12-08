@@ -173,6 +173,27 @@ const LINK_GROUPS: { title: string; links: GroupLink[] }[][] = [
         { key: "product", scope: "nav", href: "/product" },
       ],
     },
+    {
+      title: "Compare",
+      links: [
+        {
+          label: "Studio1 vs Draft.dev",
+          href: "/compare/studio1-vs-draft-dev",
+        },
+        {
+          label: "Studio1 vs Infrasity",
+          href: "/compare/studio1-vs-infrasity",
+        },
+        {
+          label: "Studio1 vs Hackmamba",
+          href: "/compare/studio1-vs-hackmamba",
+        },
+        {
+          label: "Best developer marketing agencies",
+          href: "/best-developer-marketing-agencies",
+        },
+      ],
+    },
   ],
   [
     {
@@ -221,6 +242,7 @@ const PHONE_ORDER: Record<string, string> = {
   Resources: "order-4",
   "Open Source": "order-5",
   Careers: "order-6",
+  Compare: "order-7",
 };
 
 /** Card heading: a quiet label in ink above softer grey links. */

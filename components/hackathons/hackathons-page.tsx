@@ -134,15 +134,18 @@ function HackathonsHero() {
             </span>
           </p>
           <h1 className="mt-8 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[76px]">
-            Your next build
-            <br />
+            <span className="mb-5 block text-[16px] tracking-[-0.01em] text-[#141414]/55 sm:text-[18px]">
+              Hackathon agency for DevTools
+            </span>{" "}
+            Your next build <br />
             is <Underlined>boarding</Underlined>
             <span style={{ color: PRINT }}>.</span>
           </h1>
           <p className="mt-8 mx-auto max-w-[520px] text-[16px] leading-[1.7] text-[#141414]/70 sm:text-[17px]">
-            Weekend sprints and month-long challenges with devtool, AI, and
-            open-source teams. Pick an event, register, finish the pre-hack
-            tasks, and you&apos;re ready to ship.
+            Studio1 is a hackathon agency for devtools: weekend sprints and
+            month-long challenges with devtool, AI, and open-source teams. Pick
+            an event, register, finish the pre-hack tasks, and you&apos;re
+            ready to ship.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-5">
             <BrowseButton />
