@@ -128,7 +128,7 @@ export function IdCardView({
         </button>
         {failed ? <p className="mt-2 text-[12px] text-[var(--i-muted)]">Couldn&apos;t save it here. Try another browser.</p> : null}
         <p className="mt-3 text-[12px] leading-relaxed text-[var(--i-faint)]">
-          Your name and photo are yours to change on My day. A founder sets the employee ID, designation and joining date
+          Your name and photo are yours to change on Your profile. A founder sets the employee ID, designation and joining date
           on People.
         </p>
       </div>

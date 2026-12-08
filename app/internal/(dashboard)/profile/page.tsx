@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProfileForm } from "@/components/internal/profile-form";
+import { IdCardView } from "@/components/internal/team/id-card-view";
+import { idCardFor } from "@/lib/internal/team/id-card";
 import { Card, CardTitle, PageHeader } from "@/components/internal/ui";
 import { AREAS, AREA_KEYS, ROLE_INFO, areaAccess, isOwner, levelInfo } from "@/lib/internal/roles";
 import { isAdmin, requireMember, staffName } from "@/lib/internal/session";
@@ -16,6 +18,7 @@ export const metadata: Metadata = { title: "Your profile" };
 export default async function ProfilePage() {
   const staff = await requireMember();
   const owner = isOwner(staff.email);
+  const idCard = idCardFor(staff);
 
   const access: { label: string; description: string }[] = owner
     ? [{ label: "Founder", description: "Everything, including Money (payroll, expense claims and payments) and who gets access." }]
@@ -79,6 +82,15 @@ export default async function ProfilePage() {
           </p>
         </Card>
       </div>
+
+      {/* Their Studio1 ID card, to look at and download */}
+      <section className="mt-5">
+        <h2 className="text-[15px] font-medium">Your ID card</h2>
+        <p className="mb-3 mt-0.5 text-[12.5px] text-[var(--i-muted)]">
+          Your name, photo, employee ID and joining date on a Studio1 card. Download it as an image.
+        </p>
+        <IdCardView card={idCard.card} fields={idCard.fields} />
+      </section>
     </>
   );
 }
