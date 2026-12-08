@@ -252,15 +252,23 @@ export function ColumnChart({
 
 export type Point = { label: string; value: number };
 
-/** A single-series line for one channel, with a hover readout per point. */
+/**
+ * A single-series line for one channel, with a hover readout per point.
+ * With `grow`, `height` is the least it takes and it fills the rest of a
+ * flex column.
+ */
 export function Sparkline({
   points,
   height = 56,
+  grow = false,
 }: {
   points: Point[];
   height?: number;
+  grow?: boolean;
 }) {
-  if (points.length === 0) return <div style={{ height }} />;
+  const size = grow ? { minHeight: height } : { height };
+  if (points.length === 0)
+    return <div className={cn(grow && "flex-1")} style={size} />;
   const values = points.map((point) => point.value);
   const low = Math.min(...values);
   const high = Math.max(...values);
@@ -279,7 +287,7 @@ export function Sparkline({
     .join(" ");
   const last = points[points.length - 1];
   return (
-    <div className="relative" style={{ height }}>
+    <div className={cn("relative", grow && "flex-1")} style={size}>
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"

@@ -10,6 +10,7 @@ import {
   readWebsite,
   siteUrl,
   sitePath,
+  weekWindow,
 } from "./analytics";
 
 describe("channelOf", () => {
@@ -122,19 +123,27 @@ describe("readWebsite", () => {
     report(
       row(["current"], [100, 140, 70, 300, 6000]),
       row(["previous"], [80, 100, 50, 200, 4000]),
+      row(["week"], [30, 40, 20, 90, 1500]),
     ),
     report(row(["20261201"], [12]), row(["20261202"], [9])),
     report(
-      row(["t.co", "Organic Social"], [50, 25, 1]),
-      row(["x.com", "Referral"], [10, 5, 0]),
-      row(["(direct)", "Direct"], [70, 30, 2]),
-      row(["chatgpt.com", "AI Assistant"], [0, 0, 0]),
+      row(["t.co", "Organic Social", "current"], [50, 25, 1]),
+      row(["x.com", "Referral", "current"], [10, 5, 0]),
+      row(["(direct)", "Direct", "current"], [70, 30, 2]),
+      row(["(direct)", "Direct", "previous"], [40, 20, 1]),
+      row(["t.co", "Organic Social", "week"], [20, 10, 0]),
+      row(["t.co", "Organic Social", "weekBefore"], [8, 4, 0]),
+      row(["chatgpt.com", "AI Assistant", "current"], [0, 0, 0]),
+      row(["bing", "Organic Search", "previous"], [9, 9, 0]),
+      row(["google", "Organic Search", "someday"], [99, 99, 9]),
     ),
     report(
-      row(["/careers/devrel-engineer"], [90, 60, 1800]),
-      row(["/fr/careers/devrel-engineer/"], [10, 5, 100]),
-      row(["/"], [80, 50, 1000]),
-      row(["/blog/x"], [20, 10, 400]),
+      row(["/careers/devrel-engineer", "current"], [90, 60, 1800]),
+      row(["/fr/careers/devrel-engineer/", "current"], [10, 5, 100]),
+      row(["/", "current"], [80, 50, 1000]),
+      row(["/blog/x", "current"], [20, 10, 400]),
+      row(["/", "previous"], [60, 40, 800]),
+      row(["/blog/old", "week"], [7, 5, 100]),
     ),
     report(
       row(["form_start", "/careers/devrel-engineer"], [30]),
@@ -152,22 +161,34 @@ describe("readWebsite", () => {
     report(row(["desktop"], [55]), row(["mobile"], [45])),
   ]);
 
-  it("reads the totals of both stretches", () => {
-    expect(read.totals).toEqual({
+  it("reads the totals of every stretch, zero when one is missing", () => {
+    expect(read.totals.current).toEqual({
       visitors: 100,
       visits: 140,
       engagedVisits: 70,
       views: 300,
       engagement: 6000,
     });
-    expect(read.previous.visitors).toBe(80);
+    expect(read.totals.previous.visitors).toBe(80);
+    expect(read.totals.week.visits).toBe(40);
+    expect(read.totals.weekBefore.visitors).toBe(0);
     expect(read.daily).toEqual({ "2026-12-01": 12, "2026-12-02": 9 });
   });
 
-  it("folds sources into channels, biggest first, without empty ones", () => {
+  it("folds sources into channels by stretch, biggest first, without empty ones", () => {
     expect(read.channels).toEqual([
-      { channel: "Direct", visits: 70, engaged: 30, results: 2 },
-      { channel: "X", visits: 60, engaged: 30, results: 1 },
+      {
+        channel: "Direct",
+        visits: { current: 70, previous: 40, week: 0, weekBefore: 0 },
+        engaged: 30,
+        results: 2,
+      },
+      {
+        channel: "X",
+        visits: { current: 60, previous: 0, week: 20, weekBefore: 8 },
+        engaged: 30,
+        results: 1,
+      },
     ]);
   });
 
@@ -178,11 +199,16 @@ describe("readWebsite", () => {
       visitors: 65,
       engagement: 1900,
     });
-    expect(read.areas.map((row) => [row.area, row.views, row.top])).toEqual([
+    expect(read.pages.map((page) => page.path)).not.toContain("/blog/old");
+    expect(
+      read.areas.map((row) => [row.area, row.views.current, row.top]),
+    ).toEqual([
       ["Careers", 100, "/careers/devrel-engineer"],
       ["Home", 80, "/"],
       ["Blog", 20, "/blog/x"],
     ]);
+    expect(read.areas[1].views.previous).toBe(60);
+    expect(read.areas[2].views.week).toBe(7);
   });
 
   it("counts results, form starts on each form's pages, and Book a call from clicks", () => {
@@ -198,7 +224,12 @@ describe("readWebsite", () => {
       count: 2,
       started: null,
     });
-    expect(read.bookCallsBefore).toBe(4);
+    expect(read.bookCalls).toEqual({
+      current: 8,
+      previous: 4,
+      week: 0,
+      weekBefore: 0,
+    });
     expect(read.bookCallChannels).toEqual([
       { name: "X", count: 5 },
       { name: "Direct", count: 3 },
@@ -212,9 +243,20 @@ describe("readWebsite", () => {
 
   it("copes with missing reports", () => {
     const empty = readWebsite([]);
-    expect(empty.totals.visitors).toBe(0);
+    expect(empty.totals.current.visitors).toBe(0);
     expect(empty.channels).toEqual([]);
     expect(empty.results.every((row) => row.count === 0)).toBe(true);
+  });
+});
+
+describe("weekWindow", () => {
+  it("is the last 7 days and the 7 before, across a month end", () => {
+    expect(weekWindow("2026-12-03")).toEqual({
+      weekStart: "2026-11-27",
+      weekEnd: "2026-12-03",
+      beforeStart: "2026-11-20",
+      beforeEnd: "2026-11-26",
+    });
   });
 });
 

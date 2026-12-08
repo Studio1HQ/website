@@ -195,6 +195,39 @@ export function ranked<K extends string>(map: Partial<Record<K, number>>) {
 
 /* ------------------------------------------------ Reading the reports */
 
+/**
+ * The stretches the page compares: the range and the one before it, and
+ * the last 7 days and the 7 before them. Google Analytics only has days
+ * from 18 Nov 2026, so until a range's previous stretch is all after that,
+ * the page compares the weeks instead.
+ */
+export const RANGES = ["current", "previous", "week", "weekBefore"] as const;
+export type RangeName = (typeof RANGES)[number];
+export type ByRange = Record<RangeName, number>;
+
+const noRanges = (): ByRange => ({
+  current: 0,
+  previous: 0,
+  week: 0,
+  weekBefore: 0,
+});
+const rangeName = (value: string) =>
+  (RANGES as readonly string[]).includes(value) ? (value as RangeName) : null;
+
+/** The last 7 days to `end` (YYYY-MM-DD) and the 7 before them. */
+export function weekWindow(end: string) {
+  const day = (back: number) =>
+    new Date(Date.parse(`${end}T00:00:00Z`) - back * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+  return {
+    weekStart: day(6),
+    weekEnd: end,
+    beforeStart: day(13),
+    beforeEnd: day(7),
+  };
+}
+
 export type SiteNumbers = {
   visitors: number;
   visits: number;
@@ -206,11 +239,13 @@ export type SiteNumbers = {
 
 export type ChannelRow = {
   channel: Channel;
-  visits: number;
+  /** Visits in each stretch. */
+  visits: ByRange;
+  /** Engaged visits and key events, this range. */
   engaged: number;
   results: number;
 };
-export type AreaRow = { area: Area; views: number; top: string };
+export type AreaRow = { area: Area; views: ByRange; top: string };
 export type PageRow = {
   path: string;
   views: number;
@@ -233,49 +268,73 @@ const metric = (row: Row, index: number) =>
   Number(row.metricValues?.[index]?.value ?? 0) || 0;
 const rows = (report: GaReport | undefined) => report?.rows ?? [];
 
-function totalsFor(report: GaReport | undefined, range: string): SiteNumbers {
-  const row = rows(report).find((item) => dim(item, 0) === range);
-  return row
-    ? {
-        visitors: metric(row, 0),
-        visits: metric(row, 1),
-        engagedVisits: metric(row, 2),
-        views: metric(row, 3),
-        engagement: metric(row, 4),
-      }
-    : { visitors: 0, visits: 0, engagedVisits: 0, views: 0, engagement: 0 };
-}
-
 /**
  * The Website reports (lib/internal/website/data.ts asks for them, in this
- * order), turned into what the page shows.
+ * order), turned into what the page shows. Reports over several stretches
+ * carry the stretch's name as their last dimension.
  */
 export function readWebsite(reports: readonly (GaReport | undefined)[]) {
-  const [totals, days, sources, pageReport, events, calls, countries, devices] =
-    reports;
+  const [
+    totalReport,
+    days,
+    sources,
+    pageReport,
+    events,
+    calls,
+    countries,
+    devices,
+  ] = reports;
+
+  const totals = Object.fromEntries(
+    RANGES.map((range) => {
+      const row = rows(totalReport).find((item) => dim(item, 0) === range);
+      const numbers: SiteNumbers = row
+        ? {
+            visitors: metric(row, 0),
+            visits: metric(row, 1),
+            engagedVisits: metric(row, 2),
+            views: metric(row, 3),
+            engagement: metric(row, 4),
+          }
+        : { visitors: 0, visits: 0, engagedVisits: 0, views: 0, engagement: 0 };
+      return [range, numbers];
+    }),
+  ) as Record<RangeName, SiteNumbers>;
 
   const daily: Record<string, number> = {};
   for (const row of rows(days)) daily[gaDay(dim(row, 0))] = metric(row, 0);
 
   const channelMap = new Map<Channel, ChannelRow>();
   for (const row of rows(sources)) {
+    const range = rangeName(dim(row, 2));
+    if (!range) continue;
     const channel = channelOf(dim(row, 0), dim(row, 1));
     const item = channelMap.get(channel) ?? {
       channel,
-      visits: 0,
+      visits: noRanges(),
       engaged: 0,
       results: 0,
     };
-    item.visits += metric(row, 0);
-    item.engaged += metric(row, 1);
-    item.results += metric(row, 2);
+    item.visits[range] += metric(row, 0);
+    if (range === "current") {
+      item.engaged += metric(row, 1);
+      item.results += metric(row, 2);
+    }
     channelMap.set(channel, item);
   }
 
   // Pages: locales and trailing slashes folded together, then by area.
   const pageMap = new Map<string, PageRow>();
+  const areaMap = new Map<Area, AreaRow>();
   for (const row of rows(pageReport)) {
+    const range = rangeName(dim(row, 1));
+    if (!range) continue;
     const path = sitePath(dim(row, 0));
+    const area = areaOf(path);
+    const areaItem = areaMap.get(area) ?? { area, views: noRanges(), top: "" };
+    areaItem.views[range] += metric(row, 0);
+    areaMap.set(area, areaItem);
+    if (range !== "current") continue;
     const item = pageMap.get(path) ?? {
       path,
       views: 0,
@@ -287,13 +346,12 @@ export function readWebsite(reports: readonly (GaReport | undefined)[]) {
     item.engagement += metric(row, 2);
     pageMap.set(path, item);
   }
-  const pages = [...pageMap.values()].sort((a, b) => b.views - a.views);
-  const areaMap = new Map<Area, AreaRow>();
+  const pages = [...pageMap.values()]
+    .filter((page) => page.views > 0)
+    .sort((a, b) => b.views - a.views);
   for (const page of pages) {
-    const area = areaOf(page.path);
-    const item = areaMap.get(area) ?? { area, views: 0, top: page.path };
-    item.views += page.views;
-    areaMap.set(area, item);
+    const areaItem = areaMap.get(areaOf(page.path));
+    if (areaItem && !areaItem.top) areaItem.top = page.path;
   }
 
   // Results: the forms' own events, and form starts on each form's pages.
@@ -310,22 +368,23 @@ export function readWebsite(reports: readonly (GaReport | undefined)[]) {
 
   // Book a call: clicks on links to cal.com/studio1 (GA's outbound clicks),
   // counted the same way before and after the site sent book_call itself.
-  let bookCalls = 0;
-  let bookCallsBefore = 0;
+  const bookCalls = noRanges();
   const callChannels: Partial<Record<string, number>> = {};
   for (const row of rows(calls)) {
-    const count = metric(row, 0);
-    if (dim(row, 2) === "previous") bookCallsBefore += count;
-    else {
-      bookCalls += count;
-      addTo(callChannels, channelOf(dim(row, 0), dim(row, 1)), count);
-    }
+    const range = rangeName(dim(row, 2));
+    if (!range) continue;
+    bookCalls[range] += metric(row, 0);
+    if (range === "current")
+      addTo(callChannels, channelOf(dim(row, 0), dim(row, 1)), metric(row, 0));
   }
 
   const results: ResultRow[] = RESULTS.map((result) => ({
     event: result.event,
     label: result.label,
-    count: result.event === "book_call" ? bookCalls : (sent[result.event] ?? 0),
+    count:
+      result.event === "book_call"
+        ? bookCalls.current
+        : (sent[result.event] ?? 0),
     started: result.started ? (started[result.event] ?? 0) : null,
   }));
 
@@ -335,16 +394,17 @@ export function readWebsite(reports: readonly (GaReport | undefined)[]) {
       .filter((row) => row.count > 0);
 
   return {
-    totals: totalsFor(totals, "current"),
-    previous: totalsFor(totals, "previous"),
+    totals,
     daily,
     channels: [...channelMap.values()]
-      .filter((row) => row.visits > 0)
-      .sort((a, b) => b.visits - a.visits),
-    areas: [...areaMap.values()].sort((a, b) => b.views - a.views),
+      .filter((row) => row.visits.current > 0)
+      .sort((a, b) => b.visits.current - a.visits.current),
+    areas: [...areaMap.values()]
+      .filter((row) => row.views.current > 0)
+      .sort((a, b) => b.views.current - a.views.current),
     pages: pages.slice(0, 25),
     results,
-    bookCallsBefore,
+    bookCalls,
     bookCallChannels: ranked(callChannels).map(([name, count]) => ({
       name,
       count,

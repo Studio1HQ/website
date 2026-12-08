@@ -2,7 +2,12 @@ import { Card, CardTitle, Notice, PageHeader } from "@/components/internal/ui";
 import { BarList, compact } from "@/components/internal/community/charts";
 import { Stat } from "@/components/internal/community/ui";
 import { FilterDropdown } from "@/components/internal/influencers/filter-dropdown";
-import { Change, DayChart, shortDay } from "@/components/internal/blog/stats";
+import {
+  Change,
+  DayChart,
+  Trend,
+  shortDay,
+} from "@/components/internal/blog/stats";
 import {
   STATS_RANGES,
   changeShare,
@@ -16,7 +21,12 @@ import {
   searchTotals,
   type SiteSearchReport,
 } from "@/lib/internal/search-console";
-import { siteUrl } from "@/lib/internal/website/analytics";
+import {
+  siteUrl,
+  weekWindow,
+  type ByRange,
+  type RangeName,
+} from "@/lib/internal/website/analytics";
 import type { WebsiteReport } from "@/lib/internal/website/data";
 
 /*
@@ -35,6 +45,23 @@ function Scroll({ children }: { children: React.ReactNode }) {
     <div className="max-h-[19rem] overflow-y-auto px-5 py-4">{children}</div>
   );
 }
+
+/** A row's pill, a little away from the figure before it. */
+function Spaced({ children }: { children: React.ReactNode }) {
+  return children ? <span className="ml-1.5">{children}</span> : null;
+}
+
+/** Which two stretches the page's changes compare, and how to say it. */
+type Compare = {
+  now: RangeName;
+  before: RangeName;
+  /** After a tile's pill: "vs previous 28 days", "week on week". */
+  text: string;
+  /** In a row pill's hover text. */
+  short: string;
+  /** Start and end of each stretch, for Search Console's days. */
+  dates: [string, string, string, string];
+};
 
 function Empty({ children }: { children: React.ReactNode }) {
   return (
@@ -55,7 +82,6 @@ export function WebsiteView({
   report: WebsiteReport | null;
   search: SiteSearchReport | null;
 }) {
-  const against = `previous ${range.days} days`;
   const ga = report?.ok ? report : null;
   const gsc = search?.ok ? search : null;
   const seeAbove = "Couldn't load these; the note at the top says why.";
@@ -63,26 +89,84 @@ export function WebsiteView({
     ? seeAbove
     : "Shows once Google Analytics is connected.";
 
-  // Google Analytics has days from ANALYTICS_SINCE only: no comparison across that line.
-  const gaComplete = window.previousStart >= ANALYTICS_SINCE;
+  // Google Analytics has days from ANALYTICS_SINCE only, so changes never
+  // reach across that line: the range against the one before when that's
+  // all counted, else the last 7 days against the 7 before ("week on week").
+  const week = weekWindow(window.end);
+  const compare: Compare | null =
+    window.previousStart >= ANALYTICS_SINCE
+      ? {
+          now: "current",
+          before: "previous",
+          text: `vs previous ${range.days} days`,
+          short: `previous ${range.days} days`,
+          dates: [
+            window.start,
+            window.end,
+            window.previousStart,
+            window.previousEnd,
+          ],
+        }
+      : week.beforeStart >= ANALYTICS_SINCE
+        ? {
+            now: "week",
+            before: "weekBefore",
+            text: "week on week",
+            short: "last 7 days vs the 7 before",
+            dates: [
+              week.weekStart,
+              week.weekEnd,
+              week.beforeStart,
+              week.beforeEnd,
+            ],
+          }
+        : null;
   const sinceNote = `Counting since ${shortDay(ANALYTICS_SINCE)}`;
+  /** A tile's change, green or red, or null when there's nothing to compare. */
   const change = (now: number, before: number) => {
-    const value = gaComplete ? changeShare(now, before) : null;
-    return value === null ? null : <Change share={value} against={against} />;
+    const value = compare ? changeShare(now, before) : null;
+    return value === null || !compare ? null : (
+      <Change share={value} text={compare.text} />
+    );
   };
+  /** The change over the compared stretches, for a number counted by stretch. */
+  const changeIn = (counts: ByRange) =>
+    compare ? change(counts[compare.now], counts[compare.before]) : null;
+  /** A row's pill. */
+  const trend = (counts: ByRange) =>
+    compare ? (
+      <Trend
+        now={counts[compare.now]}
+        before={counts[compare.before]}
+        against={compare.short}
+      />
+    ) : null;
+  const totalsIn = (key: "visitors" | "engagedVisits") =>
+    ga
+      ? ({
+          current: ga.totals.current[key],
+          previous: ga.totals.previous[key],
+          week: ga.totals.week[key],
+          weekBefore: ga.totals.weekBefore[key],
+        } satisfies ByRange)
+      : null;
+  const visitors = totalsIn("visitors");
+  const engaged = totalsIn("engagedVisits");
+  const totals = ga?.totals.current;
 
+  const clicks =
+    gsc && compare
+      ? {
+          now: searchTotals(gsc.daily, compare.dates[0], compare.dates[1])
+            .clicks,
+          before: searchTotals(gsc.daily, compare.dates[2], compare.dates[3])
+            .clicks,
+        }
+      : null;
   const clicksNow = gsc
     ? searchTotals(gsc.daily, window.start, window.end)
     : null;
-  const clicksBefore = gsc
-    ? searchTotals(gsc.daily, window.previousStart, window.previousEnd)
-    : null;
-  const clicksShare =
-    clicksNow && clicksBefore
-      ? changeShare(clicksNow.clicks, clicksBefore.clicks)
-      : null;
 
-  const bookCalls = ga?.results.find((row) => row.event === "book_call");
   const formsSent = ga
     ? ga.results.some((row) => row.event !== "book_call" && row.count > 0)
     : false;
@@ -132,29 +216,32 @@ export function WebsiteView({
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label="Visitors"
-          value={ga ? compact(ga.totals.visitors) : "–"}
+          value={totals ? compact(totals.visitors) : "–"}
           note={
-            ga
-              ? (change(ga.totals.visitors, ga.previous.visitors) ?? sinceNote)
-              : "Google Analytics"
+            visitors ? (changeIn(visitors) ?? sinceNote) : "Google Analytics"
           }
         />
         <Stat
-          label="Engaged visits"
-          value={ga ? compact(ga.totals.engagedVisits) : "–"}
+          label={
+            totals
+              ? `Engaged visits · ${share(totals.engagedVisits, totals.visits)}`
+              : "Engaged visits"
+          }
+          value={totals ? compact(totals.engagedVisits) : "–"}
           note={
-            ga
-              ? `${share(ga.totals.engagedVisits, ga.totals.visits)} of ${compact(ga.totals.visits)} visits`
+            engaged
+              ? (changeIn(engaged) ??
+                `of ${compact(totals?.visits ?? 0)} visits`)
               : "10s or more, or a second page"
           }
         />
         <Stat
           label="Book a call clicks"
-          value={bookCalls ? compact(bookCalls.count) : "–"}
+          value={ga ? compact(ga.bookCalls.current) : "–"}
           accent
           note={
-            ga && bookCalls
-              ? (change(bookCalls.count, ga.bookCallsBefore) ??
+            ga
+              ? (changeIn(ga.bookCalls) ??
                 (ga.bookCallChannels[0]
                   ? `Most from ${ga.bookCallChannels[0].name}`
                   : "Clicks to cal.com/studio1"))
@@ -165,26 +252,21 @@ export function WebsiteView({
           label="Google clicks"
           value={clicksNow ? compact(clicksNow.clicks) : "–"}
           note={
-            !clicksNow ? (
-              "Search Console"
-            ) : clicksShare !== null ? (
-              <Change share={clicksShare} against={against} />
-            ) : (
-              `${compact(clicksNow.impressions)} impressions`
-            )
+            !clicksNow
+              ? "Search Console"
+              : ((clicks ? change(clicks.now, clicks.before) : null) ??
+                `${compact(clicksNow.impressions)} impressions`)
           }
         />
       </div>
 
       <div className="mb-5 grid gap-5 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+        <Card className="flex flex-col xl:col-span-2">
           <CardTitle
             action={
               ga ? (
                 <span className="text-[12px] text-[var(--i-muted)]">
-                  {gaComplete
-                    ? `${compact(ga.totals.views)} page views`
-                    : sinceNote}
+                  {`${compact(ga.totals.current.views)} page views`}
                 </span>
               ) : null
             }
@@ -195,6 +277,7 @@ export function WebsiteView({
             <DayChart
               points={fillDays({ days: gaDays }, ga.daily)}
               unit="Visitors"
+              grow
             />
           ) : (
             <Empty>{ga ? "The line needs two full days." : waiting}</Empty>
@@ -212,8 +295,8 @@ export function WebsiteView({
                 figure: compact(row.count),
                 note: row.started
                   ? `of ${compact(row.started)} started`
-                  : row.event === "book_call" && ga?.bookCallChannels[0]
-                    ? `${ga.bookCallChannels[0].name} first`
+                  : row.event === "book_call" && ga
+                    ? trend(ga.bookCalls)
                     : undefined,
               }))}
             />
@@ -232,7 +315,7 @@ export function WebsiteView({
           <CardTitle
             action={
               <span className="text-[12px] text-[var(--i-muted)]">
-                Visits · engaged
+                Visits · engaged{compare ? " · change" : ""}
               </span>
             }
           >
@@ -244,9 +327,14 @@ export function WebsiteView({
               rows={(ga?.channels ?? []).map((row) => ({
                 key: row.channel,
                 label: row.channel,
-                value: row.visits,
-                figure: compact(row.visits),
-                note: share(row.engaged, row.visits),
+                value: row.visits.current,
+                figure: compact(row.visits.current),
+                note: (
+                  <>
+                    {share(row.engaged, row.visits.current)}
+                    <Spaced>{trend(row.visits)}</Spaced>
+                  </>
+                ),
               }))}
             />
           </Scroll>
@@ -255,7 +343,7 @@ export function WebsiteView({
           <CardTitle
             action={
               <span className="text-[12px] text-[var(--i-muted)]">
-                Page views
+                Page views{compare ? " · change" : ""}
               </span>
             }
           >
@@ -267,9 +355,14 @@ export function WebsiteView({
               rows={(ga?.areas ?? []).map((row) => ({
                 key: row.area,
                 label: <span title={`Top page: ${row.top}`}>{row.area}</span>,
-                value: row.views,
-                figure: compact(row.views),
-                note: ga ? share(row.views, ga.totals.views) : undefined,
+                value: row.views.current,
+                figure: compact(row.views.current),
+                note: (
+                  <>
+                    {totals ? share(row.views.current, totals.views) : null}
+                    <Spaced>{trend(row.views)}</Spaced>
+                  </>
+                ),
               }))}
             />
           </Scroll>
@@ -406,7 +499,7 @@ export function WebsiteView({
                 label: row.name,
                 value: row.count,
                 figure: compact(row.count),
-                note: ga ? share(row.count, ga.totals.visitors) : undefined,
+                note: totals ? share(row.count, totals.visitors) : undefined,
               }))}
             />
           </Scroll>
@@ -422,6 +515,9 @@ export function WebsiteView({
         and the US that last a few seconds. Book a call counts clicks on links
         to cal.com/studio1; whether a call was booked is in Cal.com. Google
         searches come from Search Console; the last two days are still settling.
+        {compare
+          ? ` Green and red show the change ${compare.now === "week" ? `over the last 7 days against the 7 before, until there's a full ${range.days} days before this range to compare` : `against the ${range.days} days before`}; rows under 5 either side show none.`
+          : null}{" "}
         Numbers refresh every hour.
       </p>
     </>

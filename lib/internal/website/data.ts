@@ -8,6 +8,7 @@ import {
 } from "@/lib/internal/google-analytics";
 import {
   readWebsite,
+  weekWindow,
   type WebsiteNumbers,
 } from "@/lib/internal/website/analytics";
 
@@ -15,7 +16,8 @@ import {
  * Website (app/internal/(dashboard)/website): the whole site's numbers from
  * Google Analytics, read as the dashboard's service account like Blog →
  * Stats (lib/internal/google-analytics.ts). Eight reports in two calls,
- * kept for an hour.
+ * kept for an hour; the totals, channels, pages and Book a call clicks
+ * over four stretches each, for the page's comparisons.
  */
 
 export type WebsiteReport =
@@ -36,9 +38,17 @@ function requests(
   previousEnd: string,
 ) {
   const current = { startDate: start, endDate: end };
+  const week = weekWindow(end);
+  // The four stretches the page compares (RANGES); GA allows four a report.
   const named = [
     { ...current, name: "current" },
     { startDate: previousStart, endDate: previousEnd, name: "previous" },
+    { startDate: week.weekStart, endDate: week.weekEnd, name: "week" },
+    {
+      startDate: week.beforeStart,
+      endDate: week.beforeEnd,
+      name: "weekBefore",
+    },
   ];
   const top = (name: string, limit: number) => ({
     dateRanges: [current],
@@ -57,7 +67,7 @@ function requests(
         limit: 400,
       },
       {
-        dateRanges: [current],
+        dateRanges: named,
         dimensions: [
           { name: "sessionSource" },
           { name: "sessionDefaultChannelGroup" },
@@ -67,10 +77,10 @@ function requests(
           { name: "engagedSessions" },
           { name: "keyEvents" },
         ],
-        limit: 1000,
+        limit: 5000,
       },
       {
-        dateRanges: [current],
+        dateRanges: named,
         dimensions: [{ name: "pagePath" }],
         metrics: [
           { name: "screenPageViews" },
@@ -78,7 +88,7 @@ function requests(
           { name: "userEngagementDuration" },
         ],
         orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
-        limit: 2000,
+        limit: 10000,
       },
       {
         dateRanges: [current],

@@ -44,49 +44,123 @@ export function StatsTabs({
   );
 }
 
-/** Up or down against the stretch before, as a share: "▲ 12% vs previous 28 days". */
-export function Change({ share, against }: { share: number; against: string }) {
-  const rounded = Math.round(share * 100);
-  const Icon = rounded > 0 ? ArrowUp : ArrowDown;
+type Tone = "up" | "down" | "same";
+
+/** A small tinted pill: green going up, red going down, grey for no change. */
+function TrendPill({
+  tone,
+  title,
+  children,
+}: {
+  tone: Tone;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  const Icon = tone === "up" ? ArrowUp : tone === "down" ? ArrowDown : null;
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap">
-      {rounded === 0 ? null : (
-        <Icon
-          size={12}
-          weight="bold"
-          aria-hidden
-          className={
-            rounded > 0
-              ? "text-emerald-600 dark:text-emerald-400"
-              : "text-rose-600 dark:text-rose-400"
-          }
-        />
+    <span
+      title={title}
+      className={cn(
+        "inline-flex items-center gap-0.5 rounded-full px-1.5 text-[11.5px] font-medium leading-[18px] tabular-nums",
+        tone === "up"
+          ? "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
+          : tone === "down"
+            ? "bg-rose-500/10 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300"
+            : "bg-[var(--i-track)] text-[var(--i-muted)]",
       )}
-      <span className="font-medium tabular-nums text-[var(--i-ink-2)]">
-        {rounded === 0 ? "Same" : `${Math.abs(rounded)}%`}
-      </span>
-      <span>{rounded === 0 ? `as ${against}` : `vs ${against}`}</span>
+    >
+      {Icon ? (
+        <>
+          <Icon size={11} weight="bold" aria-hidden />
+          <span className="sr-only">{tone === "up" ? "Up " : "Down "}</span>
+        </>
+      ) : null}
+      {children}
     </span>
   );
 }
 
-/** One number a day as a line, with the first and last day under it and a table view. */
+const percent = (share: number) => Math.round(share * 100);
+const toneOf = (rounded: number): Tone =>
+  rounded > 0 ? "up" : rounded < 0 ? "down" : "same";
+
+/**
+ * Up or down against the stretch before, as a share: a green "↑ 12%" or a
+ * red "↓ 5%" pill, then "vs previous 28 days" (or `text`, said instead).
+ */
+export function Change({
+  share,
+  against,
+  text,
+}: {
+  share: number;
+  against?: string;
+  text?: string;
+}) {
+  const rounded = percent(share);
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <TrendPill tone={toneOf(rounded)}>
+        {rounded === 0 ? "Same" : `${Math.abs(rounded)}%`}
+      </TrendPill>
+      <span>{text ?? (rounded === 0 ? `as ${against}` : `vs ${against}`)}</span>
+    </span>
+  );
+}
+
+/**
+ * The pill alone, for a row in a list: from `before` to `now`. Nothing when
+ * both are under 5, where a share says little; "New" when there was none.
+ */
+export function Trend({
+  now,
+  before,
+  against,
+}: {
+  now: number;
+  before: number;
+  against: string;
+}) {
+  if (Math.max(now, before) < 5) return null;
+  const counts = `${now.toLocaleString("en-IN")} vs ${before.toLocaleString("en-IN")}, ${against}`;
+  if (before === 0)
+    return (
+      <TrendPill tone="up" title={counts}>
+        New
+      </TrendPill>
+    );
+  const rounded = percent((now - before) / before);
+  return (
+    <TrendPill tone={toneOf(rounded)} title={counts}>
+      {rounded === 0 ? "Same" : `${Math.abs(rounded)}%`}
+    </TrendPill>
+  );
+}
+
+/**
+ * One number a day as a line, with the first and last day under it and a
+ * table view. With `grow`, the line fills the rest of a flex-column card,
+ * so it keeps up with a taller card beside it.
+ */
 export function DayChart({
   points,
   unit,
+  grow = false,
 }: {
   points: { day: string; value: number }[];
   unit: string;
+  grow?: boolean;
 }) {
   const middle = points[Math.floor((points.length - 1) / 2)];
   return (
-    <div className="px-5 pb-4 pt-5">
+    <div className={cn("px-5 pb-4 pt-5", grow && "flex flex-1 flex-col")}>
       <Sparkline
         points={points.map((point) => ({
           label: shortDay(point.day),
           value: point.value,
         }))}
         height={132}
+        grow={grow}
       />
       <div className="mt-2 flex justify-between text-[11px] text-[var(--i-faint)]">
         <span>{points[0] ? shortDay(points[0].day) : ""}</span>
