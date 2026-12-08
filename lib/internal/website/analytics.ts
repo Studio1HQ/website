@@ -78,7 +78,6 @@ const SERVICE_PAGES = new Set([
   "/product-launch-service",
   "/reddit-marketing-agency",
   "/technical-content-marketing",
-  "/best-developer-marketing-agencies",
 ]);
 
 /** "/fr/careers/x/" → "/careers/x": no locale prefix, no trailing slash, no query. */
@@ -113,7 +112,12 @@ const under = (path: string, root: string) =>
 export function areaOf(rawPath: string): Area {
   const path = sitePath(rawPath);
   if (path === "/") return "Home";
-  if (SERVICE_PAGES.has(path) || under(path, "/compare")) return "Services";
+  if (
+    SERVICE_PAGES.has(path) ||
+    under(path, "/compare") ||
+    /^\/best-[a-z0-9-]+-agencies$/.test(path)
+  )
+    return "Services";
   if (
     under(path, "/case-studies") ||
     path === "/results" ||

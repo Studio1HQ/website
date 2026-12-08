@@ -1,3 +1,4 @@
+import { AGENCY_LISTS, agencyListPath } from "@/data/agency-lists";
 import { getListedPosts, type BlogPostMeta } from "@/lib/blog";
 import { getAllCaseStudies } from "@/lib/case-studies";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
@@ -29,7 +30,19 @@ const SERVICES = `- [All Services](https://www.studio1hq.com/services): Every St
 - [Influencer Marketing Agency](https://www.studio1hq.com/influencer-marketing-agency): Influencer management for developer tools and AI: creator campaigns on X, YouTube, LinkedIn, Instagram, and TikTok, UGC programs, launch amplification, and campaign reporting.
 - [Developer Relations & Growth Campaigns](https://www.studio1hq.com/developer-relations-growth-campaigns): DevRel as a service: developer advocacy, community programs, product launches, organic growth campaigns, and creator programs.`;
 
-const COMPARISONS = `- [Best Developer Marketing Agencies in 2026](https://www.studio1hq.com/best-developer-marketing-agencies): Studio1, Draft.dev, Hackmamba, Infrasity, Catchy, EveryDeveloper, Literally.dev, and Argot, with services, clients, and public pricing from each agency's own site.
+/** "A, B, and C". */
+const andList = (items: string[]) =>
+  items.length < 3
+    ? items.join(" and ")
+    : `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+
+/** One line per "best X agencies" list (data/agency-lists.ts). */
+const AGENCY_LIST_LINES = AGENCY_LISTS.map(
+  (list) =>
+    `- [${list.title}](${baseUrl}${agencyListPath(list)}): ${andList([list.studio1, ...list.agencies].map((agency) => agency.name))}, with services, clients, and public pricing from each agency's own site.`,
+).join("\n");
+
+const COMPARISONS = `${AGENCY_LIST_LINES}
 - [Studio1 vs Draft.dev](https://www.studio1hq.com/compare/studio1-vs-draft-dev): Services, GitHub and open-source growth, DevRel, pricing, and clients compared.
 - [Studio1 vs Infrasity](https://www.studio1hq.com/compare/studio1-vs-infrasity): Technical content, GitHub growth, launches, DevRel, and pricing compared.`;
 

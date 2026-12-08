@@ -9,6 +9,8 @@ export type Agency = {
   pricing: string;
   /** Page the facts come from. */
   source: string;
+  /** Studio1's own results for this kind of work, from its case studies. */
+  proof?: string[];
   /**
    * The agency's own mark, from its site, as a square under
    * public/assets/compare; shown in place of the ink monogram.
@@ -17,7 +19,7 @@ export type Agency = {
 };
 
 /** When the agencies' own sites were last checked (YYYY-MM-DD). */
-export const AGENCIES_CHECKED = "2026-10-30";
+export const AGENCIES_CHECKED = "2026-12-08";
 
 /** Studio1, listed first (it's our list), from our own pages. */
 export const STUDIO1_AGENCY: Agency = {
@@ -98,7 +100,7 @@ export const AGENCIES: Agency[] = [
       "AI search (GEO)",
     ],
     bestFor: "Early-stage devtool, AI, and infrastructure startups.",
-    clients: "Qodo, OX Security, Brevo",
+    clients: "Qodo, env0, Brevo",
     pricing: "Not public; Starter and Scale plans by volume",
     source: "https://www.infrasity.com/pricing",
   },
@@ -140,16 +142,16 @@ export const AGENCIES: Agency[] = [
     name: "Literally.dev",
     url: "https://literally.dev/",
     logo: "/assets/compare/literally-dev.webp",
-    focus: "AEO and technical content marketing for tech companies.",
+    focus: "AEO, technical content, and launch services for tech companies.",
     services: [
       "Answer engine optimization",
       "Technical content",
-      "Technical documentation",
+      "Launch services",
       "90-day AI recommendation sprint",
     ],
     bestFor: "Tech companies that want to be recommended in AI answers.",
     clients: "QA.tech, AppSignal, Kapa.ai, GlassFlow, Aviator",
-    pricing: "$4,990 a month for the sprint, 3-month minimum",
+    pricing: "$5,990 a month for the sprint, 3-month minimum",
     source: "https://literally.dev/",
   },
   {
@@ -160,7 +162,7 @@ export const AGENCIES: Agency[] = [
     services: ["Writing", "Editing", "Strategy"],
     bestFor: "Teams that want developer-focused writing and editing.",
     clients: "Clerk, Deno, Modal, Neon, Retool",
-    pricing: "Not public; scoped to budget",
+    pricing: "Not public",
     source: "https://argot.dev/",
   },
 ];

@@ -1,8 +1,14 @@
 "use client";
 
-import { ArrowUpRight, CaretDown, ListNumbers } from "@phosphor-icons/react";
-import type { FAQItem } from "@/components/landing/faq";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CaretDown,
+  ListNumbers,
+} from "@phosphor-icons/react";
+import Link from "next/link";
 import type { Agency } from "@/data/agencies";
+import type { AgencyList } from "@/data/agency-lists";
 import { cn } from "@/lib/utils";
 import { Container } from "@/components/home/ui";
 import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
@@ -25,12 +31,9 @@ import { PRINT } from "@/components/paper/paper-hero";
 import { BrandMark, brandId } from "./brand-mark";
 
 type AgencyListPageProps = {
-  studio1: Agency;
-  agencies: Agency[];
-  generalists: Agency[];
-  listSources: string[];
-  checked: string;
-  faqs: FAQItem[];
+  list: AgencyList;
+  /** Other lists and the service page, linked near the end. */
+  related: { href: string; label: string }[];
 };
 
 function formatChecked(value: string) {
@@ -130,6 +133,25 @@ function AgencyCard({
         ))}
       </ul>
 
+      {agency.proof?.length ? (
+        <ul
+          role="list"
+          aria-label="Results"
+          className="-mt-1 mb-6 grid gap-2 text-[14px] leading-[1.5]"
+        >
+          {agency.proof.map((line) => (
+            <li key={line} className="flex gap-2.5">
+              <span
+                aria-hidden
+                className="mt-[7px] size-1.5 shrink-0 rounded-full"
+                style={{ background: PRINT }}
+              />
+              <span className="text-[#141414]/75">{line}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       {/* Pinned to the bottom so the facts line up across a row of cards */}
       <dl
         className={cn(
@@ -186,16 +208,17 @@ function AgencyCard({
 const STACK_CELL =
   "max-md:block max-md:px-0 max-md:py-1.5 max-md:before:mb-1 max-md:before:block max-md:before:text-[11.5px] max-md:before:font-medium max-md:before:uppercase max-md:before:tracking-[0.1em] max-md:before:text-[#141414]/45 max-md:before:content-[attr(data-label)]";
 
-export function AgencyListPage({
-  studio1,
-  agencies,
-  generalists,
-  listSources,
-  checked,
-  faqs,
-}: AgencyListPageProps) {
-  const checkedLabel = formatChecked(checked);
+export function AgencyListPage({ list, related }: AgencyListPageProps) {
+  const { studio1, agencies, alsoNamed, criteria, listSources } = list;
+  const checkedLabel = formatChecked(list.checked);
   const ranked = [studio1, ...agencies];
+  const lede = list.lede
+    .replace("{count}", String(ranked.length))
+    .replace("{checked}", checkedLabel);
+  const picked = list.picked.replace("{lists}", String(listSources.length));
+  // Sections are numbered in order, and some lists skip one.
+  let section = 2;
+  const next = () => ++section;
 
   return (
     <div className="overflow-x-clip">
@@ -207,12 +230,12 @@ export function AgencyListPage({
             Guide, updated {checkedLabel}
           </PaperEyebrow>
           <h1 className="mt-7 max-w-[980px] text-[40px] font-medium leading-[1.06] tracking-[-0.05em] sm:text-[60px] lg:text-[72px]">
-            Best developer marketing <Accent>agencies</Accent>
+            {list.heading[0]} <Accent>{list.heading[1]}</Accent>
           </h1>
           <p className="mt-6 max-w-[700px] text-[16px] leading-[1.6] text-[#141414]/60 sm:text-[18px]">
             {/* One string: as JSX text the space after the count was lost
                 in compilation ("8agencies") */}
-            {`${ranked.length} agencies that market developer tools: what each one does, who it fits, named clients, and public pricing. We're Studio1, so we list ourselves first. Every other entry comes from the agency's own website, checked ${checkedLabel}.`}
+            {lede}
           </p>
 
           {/* Jump straight to any agency */}
@@ -254,7 +277,7 @@ export function AgencyListPage({
           <div
             className={cn("mt-8 overflow-x-auto rounded-[6px]", CELL)}
             role="region"
-            aria-label="Developer marketing agencies at a glance"
+            aria-label={`${list.name} at a glance`}
             tabIndex={0}
           >
             <table
@@ -368,25 +391,32 @@ export function AgencyListPage({
             ))}
           </div>
 
-          <div className="mt-16 flex flex-col gap-2 border-t border-dashed border-[#141414]/15 pt-10 md:flex-row md:items-end md:justify-between">
-            <h3 className="text-[26px] font-medium tracking-[-0.035em]">
-              Also on many <Accent>lists</Accent>
-            </h3>
-            <p className={cn("max-w-[560px] text-[15px] leading-[1.6]", MUTED)}>
-              These two appear often, but describe themselves as content and SEO
-              agencies for B2B SaaS in general rather than developer
-              specialists.
-            </p>
-          </div>
-          <div className={cn("mt-8 lg:grid-cols-2", GRID)}>
-            {generalists.map((agency, index) => (
-              <AgencyCard
-                key={agency.name}
-                agency={agency}
-                number={ranked.length + index + 1}
-              />
-            ))}
-          </div>
+          {alsoNamed ? (
+            <>
+              <div className="mt-16 flex flex-col gap-2 border-t border-dashed border-[#141414]/15 pt-10 md:flex-row md:items-end md:justify-between">
+                <h3 className="text-[26px] font-medium tracking-[-0.035em]">
+                  {alsoNamed.title[0]} <Accent>{alsoNamed.title[1]}</Accent>
+                </h3>
+                <p
+                  className={cn(
+                    "max-w-[560px] text-[15px] leading-[1.6]",
+                    MUTED,
+                  )}
+                >
+                  {alsoNamed.note}
+                </p>
+              </div>
+              <div className={cn("mt-8 lg:grid-cols-2", GRID)}>
+                {alsoNamed.agencies.map((agency, index) => (
+                  <AgencyCard
+                    key={agency.name}
+                    agency={agency}
+                    number={ranked.length + index + 1}
+                  />
+                ))}
+              </div>
+            </>
+          ) : null}
 
           <div className={cn("mt-10 p-6 md:p-8", CELL)}>
             <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-10">
@@ -394,12 +424,7 @@ export function AgencyListPage({
                 How we picked
               </p>
               <p className={cn("text-[14.5px] leading-[1.65]", MUTED)}>
-                We counted how often each agency is named across{" "}
-                {listSources.length} published lists of developer marketing and
-                technical content agencies, and kept the developer-focused ones
-                named most often. Most of those lists are written by an agency
-                that ranks itself first, and so is this one. If a detail is out
-                of date, email{" "}
+                {picked} If a detail is out of date, email{" "}
                 <a
                   href="mailto:contact@studio1hq.com"
                   className="font-medium text-[#141414] underline decoration-[#141414]/25 underline-offset-4 hover:decoration-[#f97316]"
@@ -440,18 +465,87 @@ export function AgencyListPage({
         </Container>
       </PaperSection>
 
+      {criteria?.length ? (
+        <PaperSection tone="paper">
+          <Container>
+            <IndexBar index={next()} name="How to choose" />
+            <SectionHead
+              title={
+                <>
+                  What to look <Accent>for</Accent>
+                </>
+              }
+              description={`What separates ${list.name.toLowerCase()} that fit a devtool from the ones that don't.`}
+            />
+            <ol
+              role="list"
+              className={cn("mt-10 md:grid-cols-2 lg:grid-cols-3", GRID)}
+            >
+              {criteria.map((item, index) => (
+                <li key={item.title} className={cn("p-6 md:p-8", CELL)}>
+                  <span
+                    className="text-[12px] font-medium tabular-nums"
+                    style={{ color: PRINT }}
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="mt-3 text-[20px] font-medium leading-snug tracking-[-0.03em]">
+                    {item.title}
+                  </h3>
+                  <p className={cn("mt-3 text-[15px] leading-[1.6]", MUTED)}>
+                    {item.body}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </Container>
+        </PaperSection>
+      ) : null}
+
       <PaperSection tone="paper">
         <Container>
           <PaperServiceFaq
-            index={3}
-            subtitle="Common questions about hiring a developer marketing agency."
-            items={faqs}
+            index={next()}
+            subtitle={list.faqSubtitle}
+            items={list.faqs}
           />
         </Container>
       </PaperSection>
 
+      {related.length ? (
+        <PaperSection tone="paper" className="!pt-0">
+          <Container>
+            <nav
+              aria-label="More agency lists"
+              className={cn("p-6 md:p-8", CELL)}
+            >
+              <p className="text-[20px] font-medium tracking-[-0.03em]">
+                More agency lists
+              </p>
+              <ul role="list" className="mt-5 flex flex-wrap gap-2">
+                {related.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="group inline-flex h-10 items-center gap-1.5 rounded-full bg-[#f4efe7] px-4 text-[14px] font-medium ring-1 ring-inset ring-[#141414]/10 transition-colors hover:bg-white"
+                    >
+                      {link.label}
+                      <ArrowRight
+                        weight="bold"
+                        className="size-3 transition-transform group-hover:translate-x-0.5"
+                        style={{ color: PRINT }}
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </Container>
+        </PaperSection>
+      ) : null}
+
       <PaperCta
-        index={4}
+        index={next()}
         title="Want to See If We're the Right Fit?"
         description="Tell us what you're building, and we'll say honestly whether Studio1 or another agency is the better choice."
       />
