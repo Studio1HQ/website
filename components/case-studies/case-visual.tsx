@@ -3,6 +3,7 @@
 import Image, { type StaticImageData } from "next/image";
 import { motion, useReducedMotion } from "motion/react";
 import { GRAIN } from "@/lib/paper";
+import { reveal, useReveal } from "@/components/paper/use-reveal";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -120,29 +121,6 @@ export function CaseVisual({
   );
 }
 
-/** A hero tile that rises into place, one after another. */
-export function Rise({
-  index,
-  className,
-  children,
-}: {
-  index: number;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const reduceMotion = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.9, ease: EASE, delay: 0.08 * index }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 /** A block that rises in as it scrolls into view, after the one before. */
 export function Reveal({
   index = 0,
@@ -153,14 +131,13 @@ export function Reveal({
   className?: string;
   children: React.ReactNode;
 }) {
-  const reduceMotion = useReducedMotion();
+  const { ref, shown } = useReveal<HTMLDivElement>();
   return (
     <motion.div
+      ref={ref}
       className={className}
-      initial={reduceMotion ? false : { opacity: 0, y: 32 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.9, ease: EASE, delay: 0.1 * index }}
+      initial={false}
+      animate={reveal(shown, { y: 32, delay: 0.1 * index })}
     >
       {children}
     </motion.div>

@@ -394,21 +394,38 @@ export function stripMarkdownForSchema(value: string) {
     .trim();
 }
 
-export function jobPostingJsonLd(job: {
-  title: string;
-  description: string;
-  content: string;
-  location: string;
-  type: string;
-  status: string;
-  postedDate: string;
-  id: string;
-  isRemote: boolean;
-  applyUrl: string;
-}) {
+/**
+ * A role's JobPosting, or null when it isn't taking applications: Google
+ * wants the markup gone once a job is closed, and a role that's "opening
+ * soon" isn't open yet. `closesOn` (YYYY-MM-DD, from the brief) becomes
+ * validThrough, the end of that day in India; past it the markup goes too.
+ * Without it validThrough is left out, as Google asks when the end date
+ * isn't known.
+ */
+export function jobPostingJsonLd(
+  job: {
+    title: string;
+    description: string;
+    content: string;
+    location: string;
+    type: string;
+    status: string;
+    postedDate: string;
+    closesOn?: string;
+    id: string;
+    isRemote: boolean;
+    applyUrl: string;
+  },
+  now = new Date(),
+) {
   const normalizedStatus = job.status?.toLowerCase() ?? "";
-  const isUnavailable =
-    normalizedStatus.includes("soon") || normalizedStatus.includes("closed");
+  if (normalizedStatus.includes("soon") || normalizedStatus.includes("closed")) {
+    return null;
+  }
+  const validThrough = /^\d{4}-\d{2}-\d{2}$/.test(job.closesOn ?? "")
+    ? `${job.closesOn}T23:59:59+05:30`
+    : undefined;
+  if (validThrough && new Date(validThrough) < now) return null;
   const jobType = job.type.toLowerCase();
   // "Internship / Contract" lists both, as schema.org allows
   const types = (
@@ -430,6 +447,7 @@ export function jobPostingJsonLd(job: {
     title: job.title,
     description: stripMarkdownForSchema(job.content || job.description),
     datePosted: job.postedDate,
+    ...(validThrough ? { validThrough } : {}),
     employmentType,
     hiringOrganization: {
       "@type": "Organization",
@@ -455,9 +473,9 @@ export function jobPostingJsonLd(job: {
         addressCountry: "IN",
       },
     },
-    directApply: !isUnavailable,
+    directApply: true,
     url: pageUrl(`/careers/${job.id}`),
-    ...(!isUnavailable ? { applicationContact: job.applyUrl } : {}),
+    applicationContact: job.applyUrl,
   };
 }
 

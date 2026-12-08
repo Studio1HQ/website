@@ -22,14 +22,16 @@ import {
 import {
   addPerson,
   addToTeam,
+  cleanPayDetails,
   cleanPerson,
   getPerson,
   internsOf,
   reviewerProblem,
+  savePayDetails,
   updatePerson,
   type PersonInput,
 } from "@/lib/internal/team/people";
-import { displayName, isUuid, type TeamPerson, type TeamResult } from "@/lib/internal/team/shared";
+import { NO_PAY_DETAILS, displayName, isUuid, type TeamPerson, type TeamResult } from "@/lib/internal/team/shared";
 
 /**
  * The one team list on People: everyone on the roster (team_people) and
@@ -59,6 +61,12 @@ export type Teammate = {
   status: TeammateStatus;
   /** Not an @studio1hq.com address: a blog writer, nothing else. */
   outside: boolean;
+  /**
+   * Added for the records only (Add past employee) under their own address:
+   * on the team list as left, with no dashboard access. Their details and
+   * salary can still be kept, and payslips made for the months they worked.
+   */
+  past: boolean;
   lastSeen: string | null;
   /** When they asked for access, for someone still waiting. */
   requestedAt: string | null;
@@ -81,6 +89,12 @@ export function mergeTeam(people: readonly TeamPerson[], members: readonly Membe
     listed.add(key);
     const member = byEmail.get(key);
     const owner = isOwner(person.email);
+    // On the team list under an outside address with nothing to open: a past
+    // employee kept for the records, not a blog writer.
+    // (An outside writer has no team-list row at all; one who still writes
+    // keeps an active login with a role.)
+    const writing = member?.status === "active" && member.roles.length > 0;
+    const past = !isStaffEmail(person.email) && !person.active && !writing;
     rows.push({
       email: person.email,
       name: displayName({ email: person.email, name: person.name || member?.name }),
@@ -94,7 +108,8 @@ export function mergeTeam(people: readonly TeamPerson[], members: readonly Membe
           : member?.status === "pending"
             ? "pending"
             : "active",
-      outside: !isStaffEmail(person.email),
+      outside: !isStaffEmail(person.email) && !past,
+      past,
       lastSeen: member?.last_seen_at ?? null,
       requestedAt: member?.status === "pending" ? member.requested_at : null,
     });
@@ -110,6 +125,7 @@ export function mergeTeam(people: readonly TeamPerson[], members: readonly Membe
       clientIds: member.client_ids,
       status: member.status === "disabled" ? "off" : member.status,
       outside: !isStaffEmail(member.email),
+      past: false,
       lastSeen: member.last_seen_at,
       requestedAt: member.status === "pending" ? member.requested_at : null,
     });
@@ -293,9 +309,11 @@ export async function saveTeammate(actor: Actor, input: Record<string, unknown>)
   if (before) {
     const saved = await updatePerson(details, actor.email, before);
     if (!saved.ok) return saved;
-  } else if (staff && !off) {
-    // On the dashboard but not the roster yet: they belong on both.
-    const added = await addPerson(details, actor.email);
+  } else if (staff) {
+    // On the dashboard but not the roster yet: they belong on both. Someone
+    // whose access is off goes on as left, so their salary and payslips can
+    // be kept; turning them back on is still its own button.
+    const added = await addPerson({ ...details, active: !off }, actor.email);
     if (!added.ok) return added;
   } else if (access.kind === "member" && details.name !== access.member.name) {
     const named = await setMemberName(email, details.name);
@@ -342,12 +360,21 @@ export async function addPastPerson(actor: Actor, input: Record<string, unknown>
     reviewer: "",
     active: false,
   };
+  const pay = cleanPayDetails({ department: input?.department, left_on: input?.left_on });
+  if (!pay.ok) return pay;
+  if (pay.details.left_on && details.joined_on && pay.details.left_on < details.joined_on) {
+    return { ok: false, message: "The leaving date is before the joining date." };
+  }
   const added = await addPerson(details, actor.email);
   if (!added.ok) return { ok: false, message: added.message };
   // Kept out at sign-in too, unless they already have access of their own.
   if (access.kind !== "member") {
     const blocked = await addMember(email, { status: "disabled", roles: [] }, actor.email);
     if (!blocked.ok) return { ok: false, message: `Added to the team list, but couldn't block their sign-in: ${blocked.message}` };
+  }
+  if (pay.details.department || pay.details.left_on) {
+    const saved = await savePayDetails(email, { ...NO_PAY_DETAILS, ...pay.details }, actor.email);
+    if (!saved.ok) return { ok: false, message: `Added ${details.name}, but not the department and leaving date: ${saved.message}` };
   }
   return { ok: true, message: `Added ${details.name} as a past employee. Their payslips can be made on Payroll.` };
 }

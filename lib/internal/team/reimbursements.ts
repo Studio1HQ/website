@@ -193,6 +193,27 @@ export async function decideReimbursement(
   return { ok: true };
 }
 
+/**
+ * Moves an approved claim to another payslip month (it was approved onto the
+ * wrong one). Only while it's approved: a paid claim belongs to the payslip
+ * that paid it.
+ */
+export async function moveReimbursement(id: string, month: string, by: string): Promise<TeamResult> {
+  if (!isMonthKey(month)) return { ok: false, message: "Pick the payslip month it's paid with." };
+  const result = await updateRows(
+    TABLE,
+    new URLSearchParams({ id: `eq.${id}`, status: "eq.approved" }),
+    { month: monthStart(month) },
+  );
+  if (!result.ok) {
+    console.error(`[team] moving reimbursement ${id} failed: ${result.message}`);
+    return { ok: false, message: isMissingTable(result.message) ? TEAM_MIGRATION_HINT : "Couldn't save. Try again in a minute." };
+  }
+  if (!result.count) return { ok: false, message: "It's been paid already, or isn't there any more." };
+  await audit({ actor: by, area: "claims", action: "moved", subject: id, detail: { month } });
+  return { ok: true };
+}
+
 /** Withdraws someone's own claim while it's still waiting. */
 export async function withdrawReimbursement(id: string, email: string): Promise<TeamResult> {
   const item = await getReimbursement(id);

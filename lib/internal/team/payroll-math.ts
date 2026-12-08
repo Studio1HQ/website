@@ -81,14 +81,31 @@ export function withLopLine(deductions: readonly PayLine[], earnings: readonly P
   return amount > 0 ? [...others, { label: lopLabel(lopDays), amount }] : others;
 }
 
-/** Paid days: the days in the month less the unpaid ones, never below zero. */
-export function paidDays(month: string, lopDays: number) {
-  return Math.max(0, daysInMonth(month) - Math.max(0, lopDays));
+/**
+ * The days of the month someone was employed: from their joining day if it
+ * falls in the month, to their last working day if that does. 0 when they
+ * joined after the month or left before it.
+ */
+export function employedDays(month: string, joinedOn?: string | null, leftOn?: string | null) {
+  const total = daysInMonth(month);
+  const valid = (date: string | null | undefined) => (date && /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : null);
+  const joined = valid(joinedOn);
+  const left = valid(leftOn);
+  if (joined && joined.slice(0, 7) > month) return 0;
+  if (left && left.slice(0, 7) < month) return 0;
+  const first = joined && joined.slice(0, 7) === month ? Number(joined.slice(8)) : 1;
+  const last = left && left.slice(0, 7) === month ? Number(left.slice(8)) : total;
+  return Math.max(0, last - first + 1);
+}
+
+/** Paid days: the days employed in the month (all of it by default) less the unpaid ones, never below zero. */
+export function paidDays(month: string, lopDays: number, employed = daysInMonth(month)) {
+  return Math.max(0, employed - Math.max(0, lopDays));
 }
 
 /** A new payslip from someone's salary lines, their unpaid days and approved claims. */
 export function draftFigures(
-  person: Pick<TeamPersonPay, "earnings" | "deductions">,
+  person: Pick<TeamPersonPay, "earnings" | "deductions"> & Partial<Pick<TeamPersonPay, "joined_on" | "details">>,
   month: string,
   lopDays: number,
   reimbursement: number,
@@ -100,7 +117,7 @@ export function draftFigures(
   return {
     ...figures,
     lop_days: lopDays,
-    paid_days: paidDays(month, lopDays),
+    paid_days: paidDays(month, lopDays, employedDays(month, person.joined_on, person.details?.left_on)),
     net: payslipNet(figures),
   };
 }

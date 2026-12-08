@@ -43,7 +43,70 @@ export type TeamPerson = {
 export type TeamPersonPay = TeamPerson & {
   earnings: PayLine[];
   deductions: PayLine[];
+  details: PayDetails;
+  /** What they were paid in earlier periods, oldest first. */
+  history: SalaryPeriod[];
 };
+
+/**
+ * An earlier salary: "up to and including this month, the salary was this".
+ * Months after the last period use the person's current salary lines.
+ */
+export type SalaryPeriod = {
+  /** "2025-06": the last month this salary applied to. */
+  until: string;
+  earnings: PayLine[];
+  deductions: PayLine[];
+};
+
+/** Checks salary periods from the database or a form: valid months, clean lines, oldest first, one per month. */
+export function cleanSalaryHistory(value: unknown): SalaryPeriod[] {
+  if (!Array.isArray(value)) return [];
+  const byMonth = new Map<string, SalaryPeriod>();
+  for (const item of value.slice(0, 40)) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    if (typeof row.until !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(row.until)) continue;
+    const earnings = cleanLines(row.earnings);
+    if (earnings.length === 0) continue;
+    byMonth.set(row.until, { until: row.until, earnings, deductions: cleanLines(row.deductions) });
+  }
+  return [...byMonth.values()].sort((a, b) => a.until.localeCompare(b.until));
+}
+
+/**
+ * The salary lines someone had in a month: the earliest period that still
+ * covers it, else their current salary.
+ */
+export function salaryFor(
+  person: { earnings: PayLine[]; deductions: PayLine[]; history?: readonly SalaryPeriod[] },
+  month: string,
+): { earnings: PayLine[]; deductions: PayLine[] } {
+  const period = [...(person.history ?? [])].sort((a, b) => a.until.localeCompare(b.until)).find((item) => item.until >= month);
+  return period ? { earnings: period.earnings, deductions: period.deductions } : { earnings: person.earnings, deductions: person.deductions };
+}
+
+/**
+ * What a payslip prints about someone besides their name and ID, set once on
+ * their People profile (founders only, like the salary lines).
+ */
+export type PayDetails = {
+  department: string;
+  /** "Bank transfer", "UPI", "Cash"… */
+  pay_mode: string;
+  /** The PDF prints only its last 4 digits. */
+  bank_account: string;
+  pan: string;
+  /** Last working day, for someone who has left. */
+  left_on: string | null;
+};
+
+export const NO_PAY_DETAILS: PayDetails = { department: "", pay_mode: "", bank_account: "", pan: "", left_on: null };
+
+/** "Stipend" for interns, "Basic" for employees: the first earning line a new salary gets. */
+export function firstEarningLabel(kind: PersonKind) {
+  return kind === "intern" ? "Stipend" : "Basic";
+}
 
 /** The name to show: their own, else the part of the email before the @. */
 export function displayName(person: { name?: string | null; email: string }) {
@@ -471,8 +534,34 @@ export type Payslip = {
   status: PayslipStatus;
   sent_at: string | null;
   sent_by: string | null;
+  /** The day it's paid; null means the default, the 1st of the next month. */
+  pay_date?: string | null;
   updated_at: string;
 };
+
+/** The pay date a payslip shows unless one is set: the 1st of the month after. */
+export function defaultPayDate(month: string) {
+  return `${shiftMonth(month, 1)}-01`;
+}
+
+/** TDS and tax lines show what share of the gross they are on payslips. */
+export function isTaxLine(line: PayLine) {
+  return /\b(tds|tax|income[- ]tax)\b/i.test(line.label);
+}
+
+/** 1000 of 20000 → "5%"; 1234 of 30000 → "4.11%". Empty when there's no gross. */
+export function percentOf(amount: number, gross: number) {
+  if (!(gross > 0) || !(amount > 0)) return "";
+  const percent = Math.round((amount / gross) * 10000) / 100;
+  return `${percent}%`;
+}
+
+/** "TDS (5%)" for a tax line, the label as it is for anything else or when the label already has a %. */
+export function labelWithPercent(line: PayLine, gross: number) {
+  if (!isTaxLine(line) || line.label.includes("%")) return line.label;
+  const percent = percentOf(line.amount, gross);
+  return percent ? `${line.label} (${percent})` : line.label;
+}
 
 /** Earnings minus deductions plus reimbursements, never below zero. */
 export function payslipNet(slip: Pick<Payslip, "earnings" | "deductions" | "reimbursement">) {

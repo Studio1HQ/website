@@ -141,21 +141,13 @@ function BrowseButton() {
 }
 
 function OssHero({ stats }: OssPageProps) {
-  const reduceMotion = useReducedMotion();
   const projects = AWESOME_APP_COUNT + OSS_REPOS.length;
   const totalStars =
     stats.awesome.stars +
     Object.values(stats.repos).reduce((total, repo) => total + repo.stars, 0);
 
-  const rise = (delay: number) =>
-    reduceMotion
-      ? {}
-      : {
-          initial: { opacity: 0, y: 24 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.9, ease: EASE, delay },
-        };
-
+  // No entrance motion: on phones the hero would stay hidden until the
+  // JavaScript runs, and it's what Largest Contentful Paint times.
   return (
     <section
       id="hero"
@@ -172,10 +164,7 @@ function OssHero({ stats }: OssPageProps) {
       <Container className="pb-20 pt-32 md:pt-40 lg:pb-28">
         <div className="grid grid-cols-1 items-center gap-x-16 gap-y-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
           <div>
-            <motion.p
-              {...rise(0)}
-              className="flex flex-wrap items-center gap-3 text-[13px] font-medium"
-            >
+            <p className="flex flex-wrap items-center gap-3 text-[13px] font-medium">
               <span className="relative flex size-2">
                 <span
                   className="absolute inset-0 animate-ping rounded-full opacity-70 motion-reduce:hidden"
@@ -193,32 +182,23 @@ function OssHero({ stats }: OssPageProps) {
               <span className="text-[#141414]/60">
                 Free to clone, fork and ship
               </span>
-            </motion.p>
+            </p>
 
-            <motion.h1
-              {...rise(0.08)}
-              className="mt-8 text-[44px] font-medium leading-[1.04] tracking-[-0.055em] sm:text-[60px] xl:text-[72px]"
-            >
+            <h1 className="mt-8 text-[44px] font-medium leading-[1.04] tracking-[-0.055em] sm:text-[60px] xl:text-[72px]">
               We Build AI Apps
               <br />
               in the <Underlined>Open</Underlined>
               <span style={{ color: PRINT }}>.</span>
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              {...rise(0.16)}
-              className="mt-8 max-w-[540px] text-[16px] leading-[1.7] text-[#141414]/70 sm:text-[17px]"
-            >
+            <p className="mt-8 max-w-[540px] text-[16px] leading-[1.7] text-[#141414]/70 sm:text-[17px]">
               Awesome AI Apps puts {AWESOME_APP_COUNT} runnable LLM apps and
               agents in one repo. Studio1-OSS holds the full products we build
               on open models. All of it is on GitHub, with the code, the README
               and a .env.example for your own API keys.
-            </motion.p>
+            </p>
 
-            <motion.div
-              {...rise(0.24)}
-              className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-5"
-            >
+            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-5">
               <BrowseButton />
               <a
                 href={AWESOME_URL}
@@ -237,12 +217,9 @@ function OssHero({ stats }: OssPageProps) {
                   className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 />
               </a>
-            </motion.div>
+            </div>
 
-            <motion.dl
-              {...rise(0.32)}
-              className="mt-12 grid max-w-[540px] grid-cols-3 border-t border-[#141414]/[0.12] pt-6"
-            >
+            <dl className="mt-12 grid max-w-[540px] grid-cols-3 border-t border-[#141414]/[0.12] pt-6">
               {[
                 { value: projects, suffix: "", label: "open-source projects" },
                 {
@@ -273,7 +250,7 @@ function OssHero({ stats }: OssPageProps) {
                   </dd>
                 </div>
               ))}
-            </motion.dl>
+            </dl>
           </div>
 
           <StarCard

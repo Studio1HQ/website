@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { PDFDocument } from "pdf-lib";
 import { emailAddress } from "@/lib/internal/token";
 import { canSeeMoney, requireMember } from "@/lib/internal/session";
-import { claimsForPdf, listPayslips } from "@/lib/internal/team/payroll";
+import { listPayslips, payslipPdfInput } from "@/lib/internal/team/payroll";
+import { COMPANY } from "@/lib/internal/team/company";
 import { payslipPdf } from "@/lib/internal/team/payslip-pdf";
 import { isMonthKey, monthLabel } from "@/lib/internal/team/shared";
 
@@ -39,9 +40,12 @@ export async function GET(request: NextRequest) {
 
   const bundle = await PDFDocument.create();
   bundle.setTitle(`Payslips, ${monthLabel(from)} to ${monthLabel(to)}`);
+  bundle.setAuthor(COMPANY.legalName);
+  bundle.setCreator(`${COMPANY.legalName} Payroll`);
+  bundle.setProducer(COMPANY.legalName);
   try {
     for (const slip of slips) {
-      const bytes = await payslipPdf({ ...slip, payDate: slip.sent_at, claims: await claimsForPdf(slip.email, slip.month) });
+      const bytes = await payslipPdf(await payslipPdfInput(slip));
       const doc = await PDFDocument.load(bytes);
       for (const page of await bundle.copyPages(doc, doc.getPageIndices())) bundle.addPage(page);
     }

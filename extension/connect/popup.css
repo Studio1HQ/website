@@ -1814,3 +1814,111 @@ h1,
   top: auto;
   bottom: calc(100% + 4px);
 }
+
+/* The role, as a small chip under the name and email. */
+/* The role as a small badge beside the name; it drops under the name
+   when the panel is too narrow for both. */
+.profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.profile-head .profile-name {
+  min-width: 0;
+  max-width: 100%;
+}
+.profile-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--hover);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.profile-chip[hidden] {
+  display: none;
+}
+
+/* Notifications: a small dot before each one, lined up with its first
+   line; orange while unread, grey once read. Titles wrap on narrow panels. */
+#notifications li {
+  align-items: flex-start;
+  gap: 10px;
+}
+#notifications .unread-dot,
+#notifications .read-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  margin-top: 7px;
+  border-radius: 999px;
+}
+#notifications .unread-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+#notifications .read-dot {
+  background: color-mix(in srgb, var(--faint) 55%, transparent);
+}
+#notifications .item-title {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.4;
+}
+#notifications .item-sub {
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Narrow side panels: everything keeps to the width it's given. */
+.stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.stat-value,
+.profile-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Labels and the role wrap rather than get cut off. */
+.stat-label {
+  line-height: 1.3;
+}
+.card-head {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.card-head > span,
+#read-all {
+  white-space: nowrap;
+}
+@media (max-width: 300px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A wide side panel: the content keeps a comfortable width, centred,
+   instead of stretching edge to edge; the top buttons stay aligned to it. */
+body:not(.as-popup) {
+  padding-right: max(16px, calc((100% - 520px) / 2));
+  padding-left: max(16px, calc((100% - 520px) / 2));
+}
+body:not(.as-popup) .top {
+  right: max(14px, calc((100% - 520px) / 2 - 2px));
+}

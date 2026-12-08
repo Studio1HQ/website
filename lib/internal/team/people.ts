@@ -12,12 +12,15 @@ import {
   TEAM_MIGRATION_HINT,
   cleanLines,
   cleanOwnName,
+  cleanSalaryHistory,
   displayName,
   isDateKey,
   isMissingTable,
   shortText,
+  type PayDetails,
   type PayLine,
   type PersonKind,
+  type SalaryPeriod,
   type TeamPerson,
   type TeamPersonPay,
   type TeamResult,
@@ -54,9 +57,29 @@ function toPerson(row: Record<string, unknown>): TeamPerson | null {
   };
 }
 
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+
+function toPayDetails(row: Record<string, unknown>): PayDetails {
+  return {
+    department: text(row.department),
+    pay_mode: text(row.pay_mode),
+    bank_account: text(row.bank_account),
+    pan: text(row.pan),
+    left_on: typeof row.left_on === "string" && row.left_on ? row.left_on.slice(0, 10) : null,
+  };
+}
+
 function toPersonPay(row: Record<string, unknown>): TeamPersonPay | null {
   const person = toPerson(row);
-  return person ? { ...person, earnings: cleanLines(row.earnings), deductions: cleanLines(row.deductions) } : null;
+  return person
+    ? {
+        ...person,
+        earnings: cleanLines(row.earnings),
+        deductions: cleanLines(row.deductions),
+        details: toPayDetails(row),
+        history: cleanSalaryHistory(row.salary_history),
+      }
+    : null;
 }
 
 /**
@@ -489,6 +512,89 @@ export async function savePayDefaults(
       subject: email,
       detail: { before: before ? { earnings: before.earnings, deductions: before.deductions } : null, after },
     });
+  }
+  return { ok: true };
+}
+
+/** Before 20261205120000_payroll_details.sql there are no payroll detail columns. */
+export const PAY_DETAILS_MIGRATION_HINT =
+  "Run supabase/migrations/20261205120000_payroll_details.sql in Supabase first: it adds department, pay mode, bank account, PAN and the leaving date.";
+
+export function noPayDetailColumns(message: string) {
+  return isMissingTable(message) && /department|pay_mode|bank_account|\bpan\b|left_on|pay_date/.test(message);
+}
+
+/** Checks the payroll details an admin typed; returns the clean set or why not. */
+export function cleanPayDetails(input: Record<string, unknown>): { ok: true; details: PayDetails } | { ok: false; message: string } {
+  const pan = shortText(input.pan, 20).toUpperCase().replace(/\s+/g, "");
+  if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) return { ok: false, message: "A PAN looks like ABCDE1234F." };
+  const account = shortText(input.bank_account, 60).replace(/[\s-]+/g, "");
+  if (account && !/^[A-Za-z0-9]{4,34}$/.test(account)) return { ok: false, message: "The bank account number should be letters and digits only." };
+  const left = shortText(input.left_on, 10);
+  if (left && !isDateKey(left)) return { ok: false, message: "The leaving date isn't a valid date." };
+  return {
+    ok: true,
+    details: {
+      department: shortText(input.department, 60),
+      pay_mode: shortText(input.pay_mode, 40),
+      bank_account: account,
+      pan,
+      left_on: left || null,
+    },
+  };
+}
+
+/**
+ * Sets someone's payroll details (department, pay mode, bank account, PAN,
+ * leaving date). Founders only; the action checks that.
+ */
+export async function savePayDetails(email: string, details: PayDetails, by: string): Promise<TeamResult> {
+  const before = await getPersonPay(email);
+  if (!before) return { ok: false, message: "That person isn't on the team list." };
+  const result = await updateRows(
+    TABLE,
+    new URLSearchParams({ email: `eq.${email}` }),
+    { ...details, updated_by: by, updated_at: new Date().toISOString() },
+    "email",
+  );
+  if (!result.ok) {
+    if (noPayDetailColumns(result.message)) return { ok: false, message: PAY_DETAILS_MIGRATION_HINT };
+    return saveError(result.message);
+  }
+  if (!result.count) return { ok: false, message: "That person isn't on the team list." };
+  // The account number and PAN stay out of the audit log: only that they changed.
+  const changed = (Object.keys(details) as (keyof PayDetails)[]).filter((key) => before.details[key] !== details[key]);
+  if (changed.length) {
+    await audit({ actor: by, area: "payroll", action: "pay-details", subject: email, detail: { changed } });
+  }
+  return { ok: true };
+}
+
+/** Before 20261208120000_salary_history.sql there's no salary_history column. */
+export const SALARY_HISTORY_MIGRATION_HINT =
+  "Run supabase/migrations/20261208120000_salary_history.sql in Supabase first: it adds earlier salaries.";
+
+/**
+ * Sets what someone was paid in earlier periods. Founders only; the action
+ * checks that. Amounts stay out of the audit log's subject, like salary lines.
+ */
+export async function saveSalaryHistory(email: string, history: SalaryPeriod[], by: string): Promise<TeamResult> {
+  const before = await getPersonPay(email);
+  if (!before) return { ok: false, message: "That person isn't on the team list." };
+  const after = cleanSalaryHistory(history);
+  const result = await updateRows(
+    TABLE,
+    new URLSearchParams({ email: `eq.${email}` }),
+    { salary_history: after, updated_by: by, updated_at: new Date().toISOString() },
+    "email",
+  );
+  if (!result.ok) {
+    if (isMissingTable(result.message) && /salary_history/.test(result.message)) return { ok: false, message: SALARY_HISTORY_MIGRATION_HINT };
+    return saveError(result.message);
+  }
+  if (!result.count) return { ok: false, message: "That person isn't on the team list." };
+  if (JSON.stringify(before.history) !== JSON.stringify(after)) {
+    await audit({ actor: by, area: "payroll", action: "salary-history", subject: email, detail: { before: before.history, after } });
   }
   return { ok: true };
 }
