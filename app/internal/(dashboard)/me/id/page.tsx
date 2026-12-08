@@ -1,28 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CaretLeft } from "@/components/internal/icons";
 import { IdCardView } from "@/components/internal/team/id-card-view";
 import { PageHeader } from "@/components/internal/ui";
-import { requireMember } from "@/lib/internal/session";
+import { requireMember, staffName } from "@/lib/internal/session";
 import { COMPANY } from "@/lib/internal/team/company";
-import { PERSON_KINDS, displayName, istNow } from "@/lib/internal/team/shared";
+import { isStaffEmail } from "@/lib/internal/roles";
+import { PERSON_KINDS, istNow } from "@/lib/internal/team/shared";
 
 export const metadata: Metadata = { title: "ID card" };
 
 const monthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 const fullDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-/** Everyone on the team list gets a Studio1 ID card: their own, from their roster row. */
+/**
+ * Everyone who works in the dashboard gets a Studio1 ID card of their own:
+ * employees and interns from their team-list row, and anyone not on the list
+ * yet (a writer, someone just approved) from their sign-in.
+ */
 export default async function IdCardPage() {
   const staff = await requireMember();
   const person = staff.person;
-  if (!person) redirect("/me");
 
-  const name = displayName(person);
-  const joined = person.joined_on ? new Date(`${person.joined_on}T00:00:00Z`) : null;
-  const kind = PERSON_KINDS[person.kind];
-  const role = person.designation || kind;
+  const name = staffName(staff);
+  const joined = person?.joined_on ? new Date(`${person.joined_on}T00:00:00Z`) : null;
+  const kind = person ? PERSON_KINDS[person.kind] : isStaffEmail(staff.email) ? "Team member" : "Writer";
+  const role = person?.designation || kind;
   return (
     <>
       <PageHeader
@@ -40,13 +43,13 @@ export default async function IdCardPage() {
           year: joined ? String(joined.getUTCFullYear()) : istNow().date.slice(0, 4),
           name,
           role,
-          member: person.employee_code || "—",
+          member: person?.employee_code || "—",
           access: joined ? `Since ${monthYear.format(joined)}` : kind,
         }}
         fields={[
           { label: "Name", value: name },
-          { label: "Employee ID", value: person.employee_code || "Not set yet" },
-          { label: "Designation", value: person.designation || "Not set yet" },
+          { label: "Employee ID", value: person?.employee_code || "Not set yet" },
+          { label: "Designation", value: person?.designation || "Not set yet" },
           { label: "Type", value: kind },
           { label: "Joined", value: joined ? fullDate.format(joined) : "Not set yet" },
           { label: "Company", value: COMPANY.legalName },
