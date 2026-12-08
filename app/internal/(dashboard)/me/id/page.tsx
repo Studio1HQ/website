@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/internal/ui";
 import { requireMember, staffName } from "@/lib/internal/session";
 import { COMPANY } from "@/lib/internal/team/company";
 import { isStaffEmail } from "@/lib/internal/roles";
-import { PERSON_KINDS, istNow } from "@/lib/internal/team/shared";
+import { PERSON_KINDS } from "@/lib/internal/team/shared";
 
 export const metadata: Metadata = { title: "ID card" };
 
@@ -41,11 +41,12 @@ export default async function IdCardPage({ searchParams }: { searchParams: Promi
         download={params.download === "1"}
         card={{
           org: "Studio1",
-          year: joined ? String(joined.getUTCFullYear()) : istNow().date.slice(0, 4),
+          // Top right, in small capitals: what they are at Studio1.
+          year: kind,
           name,
           role,
           member: person?.employee_code || "—",
-          access: joined ? `Since ${monthYear.format(joined)}` : kind,
+          access: joined ? `Since ${monthYear.format(joined)}` : COMPANY.website,
         }}
         fields={[
           { label: "Name", value: name },
