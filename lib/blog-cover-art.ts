@@ -49,6 +49,7 @@ export const COVER_ARTS = [
   { key: "launch-week", name: "Launch week" },
   { key: "newsletter", name: "Newsletter sponsor slot" },
   { key: "hackathon", name: "Hackathon board" },
+  { key: "nano-banana", name: "Gemini image model" },
   { key: "mark", name: "Studio1 mark" },
 ] as const;
 
@@ -81,6 +82,8 @@ const RULES: Rule[] = [
   ["launch-week", (t) => /\blaunch week\b/i.test(t)],
   ["newsletter", (t) => /\bnewsletter/i.test(t)],
   ["hackathon", (t) => /\brun(?:ning)? a hackathon\b/i.test(t)],
+  // Google's image model, above "versus" and "benchmarks": its own lockup, not the chart card.
+  ["nano-banana", (t) => /nano banana/i.test(t)],
   ["versus", (t) => /\bvs\b/i.test(titleLead(t))],
   ["benchmarks", (t) => /\breviews?\b/i.test(t)],
   ["readme", (t) => /\breadme\b/i.test(t)],

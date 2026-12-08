@@ -3,6 +3,8 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { mdxComponents } from "@/mdx-components";
 import { LARGEST_WIDTH, imageUrl } from "@/lib/image-url";
 import { CodeBlock } from "@/components/blog/code-block";
+import { NanoBananaCost } from "@/components/blog/nano-banana-cost";
+import { FIGURE_LINE, isBlogFigure, type BlogFigureName } from "@/lib/blog-figures";
 import { withNumericText } from "@/components/ui/num";
 
 const youtubeLinePattern =
@@ -87,9 +89,8 @@ function wrapFaqSection(content: string): string {
 }
 
 export function transformBlogMdxContent(content: string): string {
-  return wrapFaqSection(content).replace(
-    youtubeLinePattern,
-    (match, indent, url, shortcodeUrl) => {
+  return wrapFaqSection(content)
+    .replace(youtubeLinePattern, (match, indent, url, shortcodeUrl) => {
       const source = (url || shortcodeUrl || "").trim();
       const embedUrl = getYouTubeEmbedUrl(source);
       if (!embedUrl) return match;
@@ -97,8 +98,20 @@ export function transformBlogMdxContent(content: string): string {
       // A plain text attribute: next-mdx-remote drops {expressions}, and the
       // embed URL has no characters that need escaping.
       return `${indent}<YouTubeEmbed url="${embedUrl}" />`;
-    },
-  );
+    })
+    // `::figure[name]` lines: a listed figure renders, any other name is dropped.
+    .replace(FIGURE_LINE, (_, indent: string, name: string) =>
+      isBlogFigure(name) ? `${indent}<BlogFigure name="${name}" />` : "",
+    );
+}
+
+/** The interactive figures, by the name a post's `::figure[name]` line uses. */
+const FIGURES: Record<BlogFigureName, () => ReactNode> = {
+  "nano-banana-cost": () => <NanoBananaCost />,
+};
+
+function BlogFigure({ name }: { name?: string }) {
+  return isBlogFigure(name) ? FIGURES[name]() : null;
 }
 
 function BlogFaq({ children }: { children: ReactNode }) {
@@ -376,4 +389,5 @@ export const blogMdxComponents = {
   YouTubeEmbed,
   BlogFaq,
   BlogFaqItem,
+  BlogFigure,
 };

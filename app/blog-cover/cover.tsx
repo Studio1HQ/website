@@ -130,6 +130,71 @@ function Bench({ name }: { name: string }) {
   );
 }
 
+/**
+ * The Gemini mark, as LobeHub ships it (@lobehub/icons-static-svg, icons/gemini-color.svg,
+ * MIT): one sparkle filled blue, with green, red and yellow washes. The path is copied, not redrawn.
+ */
+const GEMINI_SPARKLE =
+  "M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z";
+
+function GeminiMark({ size }: { size: number }) {
+  const washes: [string, string, [number, number, number, number], number][] = [
+    ["gemini-green", "#08B962", [7, 15.5, 11, 12], 1],
+    ["gemini-red", "#F94543", [8, 5.5, 11.5, 11], 1],
+    ["gemini-yellow", "#FABC12", [3.5, 13.5, 17.5, 12], 0.46],
+  ];
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24">
+      <defs>
+        {washes.map(([id, color, [x1, y1, x2, y2], end]) => (
+          <linearGradient key={id} id={id} gradientUnits="userSpaceOnUse" x1={x1} y1={y1} x2={x2} y2={y2}>
+            <stop stopColor={color} />
+            <stop offset={end} stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        ))}
+      </defs>
+      <path d={GEMINI_SPARKLE} fill="#3186FF" />
+      {washes.map(([id]) => (
+        <path key={id} d={GEMINI_SPARKLE} fill={`url(#${id})`} />
+      ))}
+    </svg>
+  );
+}
+
+/** A Gemini model's own lockup (mark + name in Google Sans) on the review card, with what's new under it. */
+function GeminiModel({ name, kind, features }: { name: string; kind: string; features: string[] }) {
+  return (
+    <div style={card({ padding: "30px 34px 32px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>{kind}</Caption>
+        <Tag>review</Tag>
+      </div>
+      <div style={flex({ alignItems: "center", gap: 18, marginTop: 30 })}>
+        <GeminiMark size={64} />
+        <div style={flex({ fontFamily: "Google Sans", fontSize: 54, fontWeight: 500, letterSpacing: "-0.01em", color: INK })}>
+          Gemini {name}
+        </div>
+      </div>
+      <div style={flex({ gap: 10, marginTop: 34 })}>
+        {features.map((feature, index) => (
+          <div
+            key={feature}
+            style={flex({
+              padding: "8px 14px",
+              fontSize: 18,
+              fontWeight: 500,
+              color: index === 0 ? "#fff" : INK,
+              background: index === 0 ? PRINT : CREAM,
+            })}
+          >
+            {feature}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Pricing() {
   const rows: [string, string][] = [
     ["Advice only", "$"],
@@ -1410,6 +1475,14 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
     };
   },
   benchmarks: (post) => ({ label: "benchmarks.fig", node: <Bench name={titleLead(post.title).replace(/\s+review$/i, "")} /> }),
+  "nano-banana": (post) => {
+    // "Nano Banana 3 Review: ..." -> "Nano Banana 3", and nano-banana-3.fig
+    const name = titleLead(post.title).replace(/\s+review$/i, "");
+    return {
+      label: `${name.toLowerCase().replace(/\s+/g, "-")}.fig`,
+      node: <GeminiModel name={name} kind="IMAGE MODEL" features={["layers", "transparency", "masks", "SVG", "8K"]} />,
+    };
+  },
   readme: () => ({
     label: "README.md",
     node: doc("README.md", [
@@ -1635,13 +1708,16 @@ let fonts: ReturnType<typeof readFonts> | undefined;
 
 async function readFonts() {
   const fontsDir = path.join(process.cwd(), "app/fonts");
-  const [regular, medium] = await Promise.all([
+  const [regular, medium, googleSans] = await Promise.all([
     readFile(path.join(fontsDir, "Studio1Sans-Regular.ttf")),
     readFile(path.join(fontsDir, "Studio1Sans-Medium.ttf")),
+    // Google Sans Medium, Latin only (OFL, see GoogleSans-OFL.txt): Gemini model names on review covers.
+    readFile(path.join(fontsDir, "GoogleSans-Medium.ttf")),
   ]);
   return [
     { name: "Studio1 Sans", data: regular, weight: 400 as const, style: "normal" as const },
     { name: "Studio1 Sans", data: medium, weight: 500 as const, style: "normal" as const },
+    { name: "Google Sans", data: googleSans, weight: 500 as const, style: "normal" as const },
   ];
 }
 
