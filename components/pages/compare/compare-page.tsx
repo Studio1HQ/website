@@ -80,10 +80,12 @@ function ChooseList({
   name,
   items,
   ours = false,
+  logo,
 }: {
   name: string;
   items: string[];
   ours?: boolean;
+  logo?: string;
 }) {
   return (
     <div
@@ -91,7 +93,7 @@ function ChooseList({
       style={ours ? { boxShadow: `inset 0 0 0 1.5px ${PRINT}` } : undefined}
     >
       <div className="flex items-center gap-3">
-        <BrandMark name={name} ours={ours} size={36} />
+        <BrandMark name={name} ours={ours} logo={logo} size={36} />
         <h3 className="text-[22px] font-medium tracking-[-0.03em]">
           Choose {name} if
         </h3>
@@ -148,7 +150,7 @@ export function ComparePage({ comparison }: { comparison: Comparison }) {
               vs
             </span>
             <SelectionFrame label={competitor.toLowerCase()} className="p-1.5">
-              <BrandMark name={competitor} size={76} />
+              <BrandMark name={competitor} logo={comparison.logo} size={76} />
             </SelectionFrame>
           </div>
 
@@ -245,7 +247,11 @@ export function ComparePage({ comparison }: { comparison: Comparison }) {
                     className="w-[38%] px-5 py-5 font-medium"
                   >
                     <span className="flex items-center gap-2.5">
-                      <BrandMark name={competitor} size={26} />
+                      <BrandMark
+                        name={competitor}
+                        logo={comparison.logo}
+                        size={26}
+                      />
                       {competitor}
                     </span>
                   </th>
@@ -300,7 +306,11 @@ export function ComparePage({ comparison }: { comparison: Comparison }) {
             className={cn("mt-10 scroll-mt-28 md:grid-cols-2", GRID)}
           >
             <ChooseList name="Studio1" items={comparison.chooseStudio1} ours />
-            <ChooseList name={competitor} items={comparison.chooseCompetitor} />
+            <ChooseList
+              name={competitor}
+              items={comparison.chooseCompetitor}
+              logo={comparison.logo}
+            />
           </div>
 
           <div

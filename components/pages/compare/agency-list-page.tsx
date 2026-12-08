@@ -79,7 +79,12 @@ function AgencyCard({
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <BrandMark name={agency.name} ours={ours} size={48} />
+          <BrandMark
+            name={agency.name}
+            ours={ours}
+            logo={agency.logo}
+            size={48}
+          />
           <div className="min-w-0">
             <p className={cn("text-[12px] font-medium tabular-nums", MUTED)}>
               No. {String(number).padStart(2, "0")}
@@ -226,6 +231,7 @@ export function AgencyListPage({
                     <BrandMark
                       name={agency.name}
                       ours={index === 0}
+                      logo={agency.logo}
                       size={34}
                       className="rounded-full"
                     />
@@ -299,7 +305,12 @@ export function AgencyListPage({
                           >
                             {String(index + 1).padStart(2, "0")}
                           </span>
-                          <BrandMark name={agency.name} ours={ours} size={28} />
+                          <BrandMark
+                            name={agency.name}
+                            ours={ours}
+                            logo={agency.logo}
+                            size={28}
+                          />
                           <span className="whitespace-nowrap underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-[#f97316]">
                             {agency.name}
                           </span>
