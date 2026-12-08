@@ -327,7 +327,10 @@ export async function payrollMonth(month: string): Promise<PayrollMonth> {
     (person) =>
       person.active ||
       slipFor.has(person.email) ||
-      (earlier && joinedPartWay(person.joined_on, month)?.days !== 0),
+      // Someone who has left: the months they worked, not ones after their last day.
+      (earlier &&
+        joinedPartWay(person.joined_on, month)?.days !== 0 &&
+        !(person.details.left_on && person.details.left_on.slice(0, 7) < month)),
   );
   const lop = await lopByPerson(
     month,

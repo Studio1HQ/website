@@ -61,6 +61,12 @@ export type Teammate = {
   status: TeammateStatus;
   /** Not an @studio1hq.com address: a blog writer, nothing else. */
   outside: boolean;
+  /**
+   * Added for the records only (Add past employee) under their own address:
+   * on the team list as left, with no dashboard access. Their details and
+   * salary can still be kept, and payslips made for the months they worked.
+   */
+  past: boolean;
   lastSeen: string | null;
   /** When they asked for access, for someone still waiting. */
   requestedAt: string | null;
@@ -83,6 +89,9 @@ export function mergeTeam(people: readonly TeamPerson[], members: readonly Membe
     listed.add(key);
     const member = byEmail.get(key);
     const owner = isOwner(person.email);
+    // On the team list under an outside address with nothing to open: a past
+    // employee kept for the records, not a blog writer.
+    const past = !isStaffEmail(person.email) && !person.active && (member?.roles.length ?? 0) === 0;
     rows.push({
       email: person.email,
       name: displayName({ email: person.email, name: person.name || member?.name }),
@@ -96,7 +105,8 @@ export function mergeTeam(people: readonly TeamPerson[], members: readonly Membe
           : member?.status === "pending"
             ? "pending"
             : "active",
-      outside: !isStaffEmail(person.email),
+      outside: !isStaffEmail(person.email) && !past,
+      past,
       lastSeen: member?.last_seen_at ?? null,
       requestedAt: member?.status === "pending" ? member.requested_at : null,
     });
@@ -112,6 +122,7 @@ export function mergeTeam(people: readonly TeamPerson[], members: readonly Membe
       clientIds: member.client_ids,
       status: member.status === "disabled" ? "off" : member.status,
       outside: !isStaffEmail(member.email),
+      past: false,
       lastSeen: member.last_seen_at,
       requestedAt: member.status === "pending" ? member.requested_at : null,
     });

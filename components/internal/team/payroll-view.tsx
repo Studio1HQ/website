@@ -272,7 +272,7 @@ export function PayrollView({
     <>
       <PageHeader
         title="Payroll"
-        description="Payslips for everyone on the team list, for this month or any earlier one. Check the numbers, then email them all at once. Payslips carry no bank details."
+        description="Payslips for everyone on the team list, for this month or any earlier one. Check the numbers, then email them all at once. People who have left show in the months they worked."
         actions={
           <div className="flex items-center gap-1">
             <Link href={monthLink(shiftMonth(month, -1))} aria-label="Previous month" className={buttonClass("secondary", "sm")}>
@@ -551,10 +551,23 @@ export function PayrollView({
 
       <Card className="mb-5">
         <CardTitle
-          action={<PayslipRangeDownload months={monthChoices} email="all" />}
+          action={
+            <PayslipRangeDownload
+              months={monthChoices}
+              email="all"
+              people={[...people]
+                .sort((a, b) => (a.employee_code ?? "~").localeCompare(b.employee_code ?? "~") || displayName(a).localeCompare(displayName(b)))
+                .map((person) => ({
+                  email: person.email,
+                  label: [person.employee_code, displayName(person)].filter(Boolean).join(" · "),
+                }))}
+            />
+          }
         >
           Download payslips
-          <span className="ml-2 font-normal text-[var(--i-muted)]">Everyone&apos;s saved payslips for a range of months, as one PDF</span>
+          <span className="ml-2 font-normal text-[var(--i-muted)]">
+            Saved payslips for a range of months, as one PDF: everyone&apos;s, or one person by employee ID
+          </span>
         </CardTitle>
       </Card>
 
