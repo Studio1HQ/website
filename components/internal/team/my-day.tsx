@@ -11,6 +11,7 @@ import {
   DownloadSimple,
   FilePdf,
   Paperclip,
+  IdentificationCard,
   PencilSimple,
   Play,
   Plus,
@@ -366,9 +367,14 @@ export function MyDay({
             </p>
           </div>
         </div>
-        <button type="button" onClick={() => setProfileOpen(true)} className={buttonClass("ghost", "sm")}>
-          <PencilSimple size={13} /> Edit profile
-        </button>
+        <div className="flex items-center gap-1">
+          <Link href="/me/id" className={buttonClass("ghost", "sm")}>
+            <IdentificationCard size={13} /> ID card
+          </Link>
+          <button type="button" onClick={() => setProfileOpen(true)} className={buttonClass("ghost", "sm")}>
+            <PencilSimple size={13} /> Edit profile
+          </button>
+        </div>
       </header>
 
       <div className="grid gap-3 xl:h-[clamp(34rem,calc(100dvh/var(--s1-zoom,1)-8.5rem),50rem)] xl:grid-cols-[minmax(0,1fr)_27rem] 2xl:grid-cols-[minmax(0,1fr)_29rem]">
