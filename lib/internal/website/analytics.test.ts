@@ -8,6 +8,7 @@ import {
   isBookCallUrl,
   ranked,
   readWebsite,
+  siteUrl,
   sitePath,
 } from "./analytics";
 
@@ -214,5 +215,24 @@ describe("readWebsite", () => {
     expect(empty.totals.visitors).toBe(0);
     expect(empty.channels).toEqual([]);
     expect(empty.results.every((row) => row.count === 0)).toBe(true);
+  });
+});
+
+describe("siteUrl", () => {
+  it("links our own pages", () => {
+    expect(siteUrl("/")).toBe("https://www.studio1hq.com/");
+    expect(siteUrl("/careers/devrel-engineer")).toBe(
+      "https://www.studio1hq.com/careers/devrel-engineer",
+    );
+  });
+
+  it("never links off the site", () => {
+    expect(siteUrl("@evil.com/x")).toBeNull();
+    expect(siteUrl("//evil.com/x")).toBeNull();
+    expect(siteUrl("/\\evil.com/x")).toBeNull();
+    expect(siteUrl("https://evil.com/")).toBeNull();
+    expect(siteUrl("javascript:alert(1)")).toBeNull();
+    expect(siteUrl("(not set)")).toBeNull();
+    expect(siteUrl("")).toBeNull();
   });
 });

@@ -88,6 +88,24 @@ export function sitePath(path: string) {
   return unprefixed.length > 1 ? unprefixed.replace(/\/+$/, "") : unprefixed;
 }
 
+/** The public site, where the Website page's links go. */
+export const SITE_ORIGIN = "https://www.studio1hq.com";
+
+/**
+ * A link to a page of ours, or null. GA's page paths can be spoofed (anyone
+ * can send hits to a property), so "@evil.com/x" or "//evil.com" mustn't
+ * become a link that leaves the site.
+ */
+export function siteUrl(path: string) {
+  if (!/^\/(?![/\\])/.test(path)) return null;
+  try {
+    const url = new URL(path, SITE_ORIGIN);
+    return url.origin === SITE_ORIGIN ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const under = (path: string, root: string) =>
   path === root || path.startsWith(`${root}/`);
 

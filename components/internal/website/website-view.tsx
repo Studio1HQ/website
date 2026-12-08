@@ -16,6 +16,7 @@ import {
   searchTotals,
   type SiteSearchReport,
 } from "@/lib/internal/search-console";
+import { siteUrl } from "@/lib/internal/website/analytics";
 import type { WebsiteReport } from "@/lib/internal/website/data";
 
 /*
@@ -23,7 +24,6 @@ import type { WebsiteReport } from "@/lib/internal/website/data";
  * what it loaded. A null report means that source isn't connected.
  */
 
-const SITE = "https://www.studio1hq.com";
 const SETUP = "supabase/README.md under “Blog numbers”";
 
 const share = (part: number, whole: number) =>
@@ -323,17 +323,22 @@ export function WebsiteView({
               empty={ga ? "No views in this range yet." : waiting}
               rows={(ga?.pages ?? []).map((row) => ({
                 key: row.path,
-                label: (
-                  <a
-                    href={`${SITE}${row.path}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={row.path}
-                    className="hover:underline"
-                  >
-                    {row.path}
-                  </a>
-                ),
+                label: (() => {
+                  const href = siteUrl(row.path);
+                  return href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={row.path}
+                      className="hover:underline"
+                    >
+                      {row.path}
+                    </a>
+                  ) : (
+                    <span title={row.path}>{row.path}</span>
+                  );
+                })(),
                 value: row.views,
                 figure: compact(row.views),
                 note: row.visitors
