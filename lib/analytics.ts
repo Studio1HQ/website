@@ -19,6 +19,58 @@ export const CONSENT_CHANGE_EVENT = "studio1:consent-change";
 
 export type ConsentChoice = "granted" | "denied";
 
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
+/**
+ * The results the site reports to GA besides page views. Each one is a key
+ * event in the property (Admin → Key events), so GA and the dashboard count
+ * them as conversions. A form sends its event once the server has accepted
+ * it; book_call is any click on a link to our Cal.com page. Which role,
+ * hackathon or page it was is the event's page.
+ */
+export const ANALYTICS_EVENTS = [
+  "book_call",
+  "job_application",
+  "cohort_application",
+  "campus_application",
+  "hackathon_registration",
+  "community_signup",
+] as const;
+
+export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
+
+/** Sends one event to GA. Does nothing where GA isn't loaded (dev, previews). */
+export function trackEvent(
+  name: AnalyticsEvent,
+  params: Record<string, string> = {},
+) {
+  if (typeof window === "undefined") return;
+  window.gtag?.("event", name, params);
+}
+
+/** A link to our Cal.com booking page: every "Book a call" button. */
+export function isBookCallLink(href: string) {
+  try {
+    const url = new URL(href);
+    return (
+      url.hostname === "cal.com" && /^\/studio1(?:\/|$)/.test(url.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Set on studio1hq.com (so www can read it) for anyone signed in to the
+ * dashboard (proxy.ts). Their visits to the site are sent with
+ * traffic_type "internal", which GA's Internal Traffic filter leaves out.
+ */
+export const TEAM_COOKIE = "studio1_team";
+
 /** EEA (EU + Iceland, Liechtenstein, Norway), the UK and Switzerland. */
 export const CONSENT_REGIONS = [
   "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR",
@@ -61,8 +113,8 @@ export function readConsent(
 
 /**
  * The inline script that starts GA. Order matters: consent defaults, then the
- * visitor's saved choice, then config, and only then gtag.js, so no hit is
- * ever sent before consent is known. On phones gtag.js (about 180 KB) waits
+ * visitor's saved choice, then the team tag, then config, and only then
+ * gtag.js, so no hit is ever sent before consent is known. On phones gtag.js (about 180 KB) waits
  * until the page has loaded and the browser is idle, so it doesn't compete
  * with the page's own scripts (issue #66); the page view queued in dataLayer
  * is sent when it arrives. Tablets and desktops load it straight away.
@@ -78,6 +130,7 @@ var ads={ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"};
 gtag("consent","default",Object.assign({analytics_storage:"denied",region:${regions}},ads));
 gtag("consent","default",Object.assign({analytics_storage:"granted"},ads));
 try{var c=localStorage.getItem(${key});if(c==="granted"||c==="denied")gtag("consent","update",{analytics_storage:c});}catch(e){}
+if(/(?:^|; )${TEAM_COOKIE}=1(?:;|$)/.test(document.cookie))gtag("set",{traffic_type:"internal"});
 gtag("js",new Date());
 gtag("config",${id});
 function load(){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(${id});document.head.appendChild(s);}

@@ -29,6 +29,7 @@ import {
   type ApplicationValues,
 } from "@/lib/devrel-cohort-application";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 /** Fields in on-screen order, so the first error gets focus. */
 const FIELD_ORDER: ApplicationField[] = [
@@ -170,6 +171,7 @@ export function CohortApplicationForm() {
         setMessage(data.error ?? "Something went wrong. Try again.");
         return;
       }
+      trackEvent("cohort_application");
       setReceived({ name: check.values.name, email: check.values.email });
     } catch {
       setMessage(

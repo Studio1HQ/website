@@ -39,6 +39,7 @@ import {
 } from "@/lib/form-questions";
 import { INK, PRINT } from "@/lib/paper";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 /** Order used to focus the first field with an error; the role's questions sit after the work links. */
 function fieldOrder(questions: readonly FormQuestion[]): ApplicationField[] {
@@ -182,6 +183,7 @@ export function ApplicationForm({
         setMessage(data.error ?? "Something went wrong. Try again.");
         return;
       }
+      trackEvent("job_application");
       setSentAs(values.name);
     } catch {
       setMessage(
