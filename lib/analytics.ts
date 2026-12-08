@@ -43,12 +43,17 @@ export const ANALYTICS_EVENTS = [
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
 
-/** Sends one event to GA. Does nothing where GA isn't loaded (dev, previews). */
+/**
+ * Sends one event to GA. Where GA isn't loaded (previews) it does nothing;
+ * in `next dev` it logs the event to the console instead, to check by hand.
+ */
 export function trackEvent(
   name: AnalyticsEvent,
   params: Record<string, string> = {},
 ) {
   if (typeof window === "undefined") return;
+  if (process.env.NODE_ENV === "development")
+    console.info(`[analytics] ${name}`, params);
   window.gtag?.("event", name, params);
 }
 

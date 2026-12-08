@@ -64,10 +64,13 @@ export function openCookieSettings() {
 
 /**
  * Google Analytics plus, for visitors in the EEA, the UK and Switzerland, a
- * small Accept/Decline bar. Renders nothing outside production builds.
+ * small Accept/Decline bar. Renders nothing outside production builds,
+ * except the Book a call watcher in `next dev`.
  */
 export function Analytics() {
-  if (!GA_ID) return null;
+  // In `next dev` the clicks are still watched, so the console shows them.
+  if (!GA_ID)
+    return process.env.NODE_ENV === "development" ? <BookCallClicks /> : null;
   return (
     <>
       <Script id="ga-init" strategy="afterInteractive">
