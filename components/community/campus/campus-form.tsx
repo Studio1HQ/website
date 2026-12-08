@@ -42,6 +42,7 @@ import {
 } from "@/lib/campus-application";
 import { PRINT } from "@/lib/paper";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 /** Fields in on-screen order, so the first error gets focus. */
 const FIELD_ORDER: CampusField[] = [
@@ -364,6 +365,7 @@ export function CampusForm() {
         setMessage(data.error ?? "Something went wrong. Try again.");
         return;
       }
+      trackEvent("campus_application");
       setReceived({ name: check.values.name, email: check.values.email });
     } catch {
       setMessage(

@@ -11,49 +11,28 @@ const IdCard = dynamic(() => import("@/components/fabricui/id-card").then((modul
 
 type Field = { label: string; value: string };
 
+/** How tall the saved picture is, in pixels (8K, on its long side). */
+const SAVED_HEIGHT = 7680;
+
 /**
- * The woven card as it hangs right now, as a PNG on the stage's black: the
- * drawn frame, cut to the card and its strap with some room around them.
+ * The card on its own as a PNG: flat, square-on, cut to its own edges, with
+ * nothing behind it and no strap. The engine draws it for this, far larger
+ * than the screen. A machine that can't hold that size gets half of it.
  */
-function snapshot(canvas: HTMLCanvasElement): Promise<Blob | null> {
-  const { width, height } = canvas;
-  const flat = document.createElement("canvas");
-  flat.width = width;
-  flat.height = height;
-  const ctx = flat.getContext("2d", { willReadFrequently: true });
-  if (!ctx || !width || !height) return Promise.resolve(null);
-  // The engine draws a fresh frame on this, and it's copied before the browser clears it.
-  canvas.dispatchEvent(new Event("idcard:render"));
-  ctx.drawImage(canvas, 0, 0);
-  // Where anything was drawn (the scene's own background is see-through).
-  const pixels = ctx.getImageData(0, 0, width, height).data;
-  let left = width;
-  let right = -1;
-  let top = height;
-  let bottom = -1;
-  for (let y = 0; y < height; y += 2) {
-    for (let x = 0; x < width; x += 2) {
-      if (pixels[(y * width + x) * 4 + 3] < 24) continue;
-      if (x < left) left = x;
-      if (x > right) right = x;
-      if (y < top) top = y;
-      if (y > bottom) bottom = y;
+async function snapshot(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  for (const height of [SAVED_HEIGHT, SAVED_HEIGHT / 2]) {
+    try {
+      const detail: { height: number; result?: Promise<HTMLCanvasElement | null> } = { height };
+      canvas.dispatchEvent(new CustomEvent("idcard:capture", { detail }));
+      const picture = await detail.result;
+      if (!picture) continue;
+      const blob = await new Promise<Blob | null>((resolve) => picture.toBlob(resolve, "image/png"));
+      if (blob) return blob;
+    } catch {
+      // too large for this machine: the smaller one next
     }
   }
-  if (right < left || bottom < top) return Promise.resolve(null);
-  const pad = Math.round((right - left) * 0.22);
-  const x0 = Math.max(0, left - pad);
-  const x1 = Math.min(width, right + pad);
-  const y1 = Math.min(height, bottom + pad);
-  const out = document.createElement("canvas");
-  out.width = x1 - x0;
-  out.height = y1; // from the top of the stage, so the strap runs off the edge
-  const paint = out.getContext("2d");
-  if (!paint) return Promise.resolve(null);
-  paint.fillStyle = "#0e0e0e";
-  paint.fillRect(0, 0, out.width, out.height);
-  paint.drawImage(flat, x0, 0, out.width, out.height, 0, 0, out.width, out.height);
-  return new Promise((resolve) => out.toBlob(resolve, "image/png"));
+  return null;
 }
 
 /**
@@ -66,7 +45,7 @@ export function IdCardView({
   fields,
   download = false,
 }: {
-  card: Pick<IdCardProps, "name" | "role" | "org" | "year" | "member" | "access" | "qr" | "photo">;
+  card: Pick<IdCardProps, "name" | "role" | "org" | "year" | "member" | "access" | "qr" | "photo" | "printed">;
   fields: Field[];
   /** Save the card as soon as it's hanging still (the Download button on Your profile). */
   download?: boolean;

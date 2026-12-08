@@ -26,7 +26,7 @@ const PAGE_LABELS: [RegExp, string][] = [
   [/^\/product/, "Product"],
   [/^\/services/, "Services"],
   [/^\/compare/, "Compare"],
-  [/^\/best-developer-marketing-agencies/, "Agencies"],
+  [/^\/best-[a-z0-9-]+-agencies/, "Agencies"],
   [/^\/technical-content-marketing/, "Technical Content"],
   [/^\/developer-relations-growth-campaigns/, "DevRel & Growth"],
   [/^\/developer-video-production/, "Video Production"],

@@ -323,3 +323,44 @@ const loadPost = unstable_cache(
 export function searchPost(slug: string, window: StatsWindow): Promise<SearchPost> {
   return safely(() => loadPost(slug, window.start, window.end, window.previousStart));
 }
+
+/* ------------------------------------------------- Website (whole site) */
+
+export type SearchPage = { page: string; clicks: number; impressions: number; position: number };
+
+export type SiteSearchReport =
+  | {
+      ok: true;
+      /** Each day from the previous stretch's start to the end. */
+      daily: Record<string, SearchDay>;
+      queries: SearchQuery[];
+      pages: SearchPage[];
+    }
+  | { ok: false; message: string };
+
+const loadSite = unstable_cache(
+  async (start: string, end: string, previousStart: string) => {
+    const shared = { endDate: end, dataState: "all" };
+    const [days, queries, pages] = await Promise.all([
+      query({ ...shared, startDate: previousStart, dimensions: ["date"], rowLimit: 1000 }),
+      query({ ...shared, startDate: start, dimensions: ["query"], rowLimit: 10 }),
+      query({ ...shared, startDate: start, dimensions: ["page"], rowLimit: 10 }),
+    ]);
+    return {
+      daily: byDay(days),
+      queries: toQueries(queries),
+      pages: pages.flatMap((row) =>
+        row.keys?.[0]
+          ? [{ page: row.keys[0], clicks: row.clicks ?? 0, impressions: row.impressions ?? 0, position: row.position ?? 0 }]
+          : [],
+      ),
+    };
+  },
+  ["search-console-site"],
+  { revalidate: 60 * 60 },
+);
+
+/** Clicks a day, top searches and top pages for every page of the site; never throws. */
+export function siteSearchReport(window: StatsWindow): Promise<SiteSearchReport> {
+  return safely(() => loadSite(window.start, window.end, window.previousStart));
+}

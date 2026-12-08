@@ -179,7 +179,7 @@ function requests(window: StatsWindow) {
 }
 
 /** Up to five reports in one call, as the service account; throws with a reason a reviewer can act on. */
-async function runReports(requests: readonly object[]): Promise<GaReport[]> {
+export async function runReports(requests: readonly object[]): Promise<GaReport[]> {
   const account = serviceAccount();
   const property = propertyId();
   if (!account || !property)

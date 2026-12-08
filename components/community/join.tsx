@@ -10,6 +10,7 @@ import { PRINT } from "@/lib/paper";
 import { cn } from "@/lib/utils";
 import { DiscordIcon } from "@/components/community/discord-icon";
 import { LumaLogo } from "@/components/community/luma-logo";
+import { trackEvent } from "@/lib/analytics";
 
 export const DISCORD_URL = "https://discord.gg/cCbjnxVhzx";
 export const LUMA_URL = "https://luma.com/studio1";
@@ -50,6 +51,7 @@ export function Subscribe({ wide = false, light = false }: { wide?: boolean; lig
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
+      trackEvent("community_signup");
       setState("done");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");

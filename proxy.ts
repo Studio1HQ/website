@@ -8,7 +8,9 @@ import {
   splitLocaleFromPathname,
 } from "@/lib/i18n";
 import { AI_AGENTS, AI_ROBOTS_TOKENS } from "@/lib/ai-agents";
+import { TEAM_COOKIE } from "@/lib/analytics";
 import {
+  DASHBOARD_HOST,
   LOCAL_DASHBOARD_HOST,
   dashboardUrl,
   fromInternalPath,
@@ -137,6 +139,18 @@ async function internalGate(request: NextRequest) {
     // more gets a fresh week, so it never runs out in the middle of work.
     const renewed = signedIn ? await renewedSession(cookie) : null;
     if (renewed) response.cookies.set(SESSION_COOKIE, renewed.session, sessionCookieOptions(renewed.maxAge));
+    // Their own visits to www are tagged internal, so Google Analytics can
+    // leave the team out (lib/analytics.ts). Shared with www, so not httpOnly;
+    // it says nothing but "1".
+    if (signedIn && request.headers.get("host") === DASHBOARD_HOST && !request.cookies.has(TEAM_COOKIE)) {
+      response.cookies.set(TEAM_COOKIE, "1", {
+        domain: "studio1hq.com",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+        sameSite: "lax",
+        secure: true,
+      });
+    }
   } else {
     const url = dashboardHostUrl(request);
     url.pathname = "/login";

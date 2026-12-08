@@ -10,6 +10,11 @@ export type Comparison = {
   slug: string;
   competitor: string;
   competitorUrl: string;
+  /**
+   * The competitor's own mark (square, from its site, under
+   * public/assets/compare), shown in place of the ink monogram.
+   */
+  logo?: string;
   /** Title tag and H1. */
   title: string;
   description: string;
@@ -41,6 +46,7 @@ export const COMPARISONS: Comparison[] = [
     slug: "studio1-vs-draft-dev",
     competitor: "Draft.dev",
     competitorUrl: "https://draft.dev/",
+    logo: "/assets/compare/draft-dev.webp",
     title: "Studio1 vs Draft.dev: Developer Marketing Agencies Compared",
     description:
       "Studio1 vs Draft.dev compared on services, GitHub and open-source growth, DevRel, video, pricing, and clients, using each company's own site.",
@@ -166,6 +172,7 @@ export const COMPARISONS: Comparison[] = [
     slug: "studio1-vs-infrasity",
     competitor: "Infrasity",
     competitorUrl: "https://www.infrasity.com/",
+    logo: "/assets/compare/infrasity.webp",
     title: "Studio1 vs Infrasity: Devtool Marketing Agencies Compared",
     description:
       "Studio1 vs Infrasity compared on technical content, GitHub growth, launches, DevRel, docs, video, pricing, and clients, using each company's own site.",

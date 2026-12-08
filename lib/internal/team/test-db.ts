@@ -93,6 +93,14 @@ function test(row: Row, column: string, filter: string): boolean {
   if (op === "gte") return text >= wanted;
   if (op === "lt") return text < wanted;
   if (op === "lte") return text <= wanted;
+  // As Postgres: any capitals, "_" for any one character, "*" for any run of them
+  if (op === "ilike") {
+    const pattern = wanted
+      .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
+      .replace(/_/g, ".")
+      .replace(/\*/g, ".*");
+    return new RegExp(`^${pattern}$`, "i").test(text);
+  }
   throw new Error(`test-db: unknown filter ${filter}`);
 }
 

@@ -39,6 +39,7 @@ import {
 } from "@/lib/hackathon-registration";
 import { PRINT } from "@/lib/paper";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 const CONTACT_EMAIL = "contact@studio1hq.com";
 
@@ -282,6 +283,7 @@ function RegistrationForm({
         setMessage(data.error ?? "Something went wrong. Try again.");
         return;
       }
+      trackEvent("hackathon_registration");
       onRegistered(check.values.name);
     } catch {
       setMessage(

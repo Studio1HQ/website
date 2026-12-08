@@ -9,10 +9,17 @@ export type Agency = {
   pricing: string;
   /** Page the facts come from. */
   source: string;
+  /** Studio1's own results for this kind of work, from its case studies. */
+  proof?: string[];
+  /**
+   * The agency's own mark, from its site, as a square under
+   * public/assets/compare; shown in place of the ink monogram.
+   */
+  logo?: string;
 };
 
 /** When the agencies' own sites were last checked (YYYY-MM-DD). */
-export const AGENCIES_CHECKED = "2026-10-30";
+export const AGENCIES_CHECKED = "2026-12-08";
 
 /** Studio1, listed first (it's our list), from our own pages. */
 export const STUDIO1_AGENCY: Agency = {
@@ -43,6 +50,7 @@ export const AGENCIES: Agency[] = [
   {
     name: "Draft.dev",
     url: "https://draft.dev/",
+    logo: "/assets/compare/draft-dev.webp",
     focus:
       "Content-led growth marketing for developer tools and platforms, written by a network of engineers.",
     services: [
@@ -60,6 +68,7 @@ export const AGENCIES: Agency[] = [
   {
     name: "Hackmamba",
     url: "https://hackmamba.io/",
+    logo: "/assets/compare/hackmamba.webp",
     focus:
       "Helping companies that sell to developers reach, convert, and keep technical users.",
     services: [
@@ -79,6 +88,7 @@ export const AGENCIES: Agency[] = [
   {
     name: "Infrasity",
     url: "https://www.infrasity.com/",
+    logo: "/assets/compare/infrasity.webp",
     focus:
       "Technical content marketing for B2B SaaS, with devtool startups as its main focus.",
     services: [
@@ -90,13 +100,14 @@ export const AGENCIES: Agency[] = [
       "AI search (GEO)",
     ],
     bestFor: "Early-stage devtool, AI, and infrastructure startups.",
-    clients: "Qodo, OX Security, Brevo",
+    clients: "Qodo, env0, Brevo",
     pricing: "Not public; Starter and Scale plans by volume",
     source: "https://www.infrasity.com/pricing",
   },
   {
     name: "Catchy",
     url: "https://www.catchyagency.com/",
+    logo: "/assets/compare/catchy.webp",
     focus:
       "A developer marketing agency that works only with companies marketing technical products.",
     services: [
@@ -113,6 +124,7 @@ export const AGENCIES: Agency[] = [
   {
     name: "EveryDeveloper",
     url: "https://everydeveloper.com/",
+    logo: "/assets/compare/everydeveloper.webp",
     focus:
       "Senior advice for devtool companies that want to be the tool developers pick first.",
     services: [
@@ -129,26 +141,28 @@ export const AGENCIES: Agency[] = [
   {
     name: "Literally.dev",
     url: "https://literally.dev/",
-    focus: "AEO and technical content marketing for tech companies.",
+    logo: "/assets/compare/literally-dev.webp",
+    focus: "AEO, technical content, and launch services for tech companies.",
     services: [
       "Answer engine optimization",
       "Technical content",
-      "Technical documentation",
+      "Launch services",
       "90-day AI recommendation sprint",
     ],
     bestFor: "Tech companies that want to be recommended in AI answers.",
     clients: "QA.tech, AppSignal, Kapa.ai, GlassFlow, Aviator",
-    pricing: "$4,990 a month for the sprint, 3-month minimum",
+    pricing: "$5,990 a month for the sprint, 3-month minimum",
     source: "https://literally.dev/",
   },
   {
     name: "Argot",
     url: "https://argot.dev/",
+    logo: "/assets/compare/argot.webp",
     focus: "Writing and editing for developers, and for their AI agents.",
     services: ["Writing", "Editing", "Strategy"],
     bestFor: "Teams that want developer-focused writing and editing.",
     clients: "Clerk, Deno, Modal, Neon, Retool",
-    pricing: "Not public; scoped to budget",
+    pricing: "Not public",
     source: "https://argot.dev/",
   },
 ];
@@ -158,6 +172,7 @@ export const GENERALIST_AGENCIES: Agency[] = [
   {
     name: "Animalz",
     url: "https://www.animalz.co/",
+    logo: "/assets/compare/animalz.webp",
     focus: "Content marketing and SEO for B2B SaaS brands.",
     services: [
       "Brand and authority",
@@ -172,6 +187,7 @@ export const GENERALIST_AGENCIES: Agency[] = [
   {
     name: "Omniscient Digital",
     url: "https://beomniscient.com/",
+    logo: "/assets/compare/omniscient-digital.webp",
     focus: "SEO, AI search, and content as growth channels for B2B software.",
     services: [
       "SEO strategy",

@@ -2,22 +2,18 @@
 
 import Link from "next/link";
 import Script from "next/script";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import {
   CONSENT_CHANGE_EVENT,
   CONSENT_STORAGE_KEY,
   gaInitScript,
+  isBookCallLink,
   needsConsentBanner,
   readConsent,
+  trackEvent,
   type ConsentChoice,
 } from "@/lib/analytics";
-
-declare global {
-  interface Window {
-    gtag?: (...args: unknown[]) => void;
-  }
-}
 
 /** Set in next.config.ts for production builds only; empty elsewhere. */
 const GA_ID = process.env.GA_MEASUREMENT_ID ?? "";
@@ -68,18 +64,45 @@ export function openCookieSettings() {
 
 /**
  * Google Analytics plus, for visitors in the EEA, the UK and Switzerland, a
- * small Accept/Decline bar. Renders nothing outside production builds.
+ * small Accept/Decline bar. Renders nothing outside production builds,
+ * except the Book a call watcher in `next dev`.
  */
 export function Analytics() {
-  if (!GA_ID) return null;
+  // In `next dev` the clicks are still watched, so the console shows them.
+  if (!GA_ID)
+    return process.env.NODE_ENV === "development" ? <BookCallClicks /> : null;
   return (
     <>
       <Script id="ga-init" strategy="afterInteractive">
         {gaInitScript(GA_ID)}
       </Script>
       <ConsentBanner />
+      <BookCallClicks />
     </>
   );
+}
+
+/**
+ * Sends book_call when a "Book a call" link is clicked, on any page, so the
+ * buttons don't each need their own code. Middle-clicks count too.
+ */
+function BookCallClicks() {
+  useEffect(() => {
+    function onClick(event: MouseEvent) {
+      if (event.type === "auxclick" && event.button !== 1) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const link = target?.closest("a[href]");
+      if (link instanceof HTMLAnchorElement && isBookCallLink(link.href))
+        trackEvent("book_call", { link_url: link.href });
+    }
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("auxclick", onClick, true);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("auxclick", onClick, true);
+    };
+  }, []);
+  return null;
 }
 
 function ConsentBanner() {

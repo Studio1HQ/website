@@ -191,7 +191,7 @@ function JoinCard() {
             shoulders off the bottom edge; grows from them on hover */}
         <div className="absolute inset-0 origin-bottom opacity-90 transition-[transform,opacity] duration-700 ease-out group-hover:scale-[1.03] group-hover:opacity-100 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
           <Image
-            src="/assets/team/join-silhouette.webp"
+            src="/assets/team/join-silhouette.webp?v=2"
             alt=""
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
