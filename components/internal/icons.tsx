@@ -244,6 +244,7 @@ export const Nav = {
   Target: make("NavTarget", L.Target),
   Megaphone: make("NavMegaphone", L.Megaphone),
   TrendingUp: make("NavTrendingUp", L.TrendingUp),
+  AppWindow: make("NavAppWindow", L.AppWindow),
   BriefcaseBusiness: make("NavBriefcaseBusiness", L.BriefcaseBusiness),
   Newspaper: make("NavNewspaper", L.Newspaper),
   FileText: make("NavFileText", L.FileText),

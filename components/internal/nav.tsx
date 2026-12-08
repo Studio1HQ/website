@@ -783,6 +783,14 @@ export function InternalNav({
               active={isActive("/socials")}
             />
           ) : null}
+          {socials ? (
+            <NavLink
+              href="/website"
+              label="Website"
+              icon={Nav.AppWindow}
+              active={isActive("/website")}
+            />
+          ) : null}
           {influencers ? (
             <NavLink
               href="/influencers"
