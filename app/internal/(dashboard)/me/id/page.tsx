@@ -46,6 +46,8 @@ export default async function IdCardPage({ searchParams }: { searchParams: Promi
           name,
           role,
           member: person?.employee_code || "—",
+          // The corner code opens the company's site.
+          qr: `https://${COMPANY.website}`,
           access: joined ? `Since ${monthYear.format(joined)}` : COMPANY.website,
         }}
         fields={[

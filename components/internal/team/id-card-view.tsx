@@ -66,7 +66,7 @@ export function IdCardView({
   fields,
   download = false,
 }: {
-  card: Pick<IdCardProps, "name" | "role" | "org" | "year" | "member" | "access">;
+  card: Pick<IdCardProps, "name" | "role" | "org" | "year" | "member" | "access" | "qr">;
   fields: Field[];
   /** Save the card as soon as it's hanging still (the Download button on Your profile). */
   download?: boolean;
