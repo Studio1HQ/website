@@ -217,7 +217,7 @@ function Attendance({
           }
         >
           {admin
-            ? "Add people on the Team tab. Employees then log their own days on My day."
+            ? "Add people on the Team tab. Employees and interns then log their own days on My day."
             : "An admin sets who reviews each intern on the People page."}
         </EmptyState>
       </Card>
@@ -413,8 +413,8 @@ function Attendance({
         </div>
         <p className="border-t border-[var(--i-line)] px-5 py-2.5 text-[11.5px] text-[var(--i-faint)]">
           {admin
-            ? "Click a day to log or fix it. Employees log their own days on My day; a grey dot is a weekday nobody logged."
-            : "Click a day to log it for your intern."}
+            ? "Click a day to log or fix it. Employees and interns log their own days on My day; a grey dot is a weekday nobody logged."
+            : "Click a day to log it for your intern. Interns can also log their own days on My day."}
         </p>
       </Card>
 

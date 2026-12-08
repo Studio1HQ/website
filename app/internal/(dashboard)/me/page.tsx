@@ -67,8 +67,8 @@ function greeting(time: string) {
 
 /**
  * Each person's own page: start and end the day, take leave, see the month,
- * download payslips and claim expenses. Interns see their days, which their
- * reviewer logs.
+ * download payslips and claim expenses. Interns log their own days too; their
+ * reviewer can also log them on People.
  */
 export default async function MyDayPage({
   searchParams,
@@ -92,11 +92,16 @@ export default async function MyDayPage({
           icon={<IdentificationCard size={20} />}
           title="You're not on the team list yet"
           action={
-            isAdmin(staff) ? (
-              <Link href="/people?tab=directory" className={buttonClass("primary")}>
-                Add yourself on People
+            <span className="flex flex-wrap items-center justify-center gap-2">
+              {isAdmin(staff) ? (
+                <Link href="/people?tab=directory" className={buttonClass("primary")}>
+                  Add yourself on People
+                </Link>
+              ) : null}
+              <Link href="/me/id" className={buttonClass("secondary")}>
+                Your ID card
               </Link>
-            ) : undefined
+            </span>
           }
         >
           {isAdmin(staff)

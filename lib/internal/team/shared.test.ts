@@ -261,9 +261,9 @@ describe("who can log whose days", () => {
     expect(cantLog(self, intern, today, "work")).not.toBeNull();
   });
 
-  it("lets reviewers log their interns, and admins anyone", () => {
+  it("lets interns and their reviewers log the intern's days, and admins anyone", () => {
     expect(cantLog({ email: "r@studio1hq.com", roles: [], interns: ["i@studio1hq.com"] }, intern, today, "work")).toBeNull();
-    expect(cantLog({ email: "i@studio1hq.com", roles: [], interns: [] }, intern, today, "work")).toBe("Your reviewer logs your days.");
+    expect(cantLog({ email: "i@studio1hq.com", roles: [], interns: [] }, intern, today, "work")).toBeNull();
     expect(cantLog({ email: "x@studio1hq.com", roles: ["admin"], interns: [] }, employee, "2020-01-01", "work")).toBeNull();
   });
 });

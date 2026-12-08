@@ -39,9 +39,19 @@ describe("which dates someone can log", () => {
     expect(cantLog({ ...reviewer, interns: [] }, intern, today, "work")).not.toBeNull();
   });
 
-  it("refuses someone who's left, and an intern logging their own day", () => {
+  it("refuses someone who's left", () => {
     expect(cantLog(self, { ...employee, active: false }, today, "work")).not.toBeNull();
-    expect(cantLog({ email: intern.email, roles: [], interns: [] }, intern, today, "work")).toBe("Your reviewer logs your days.");
+  });
+
+  it("lets an intern log their own days, in the same window as an employee", () => {
+    const own = { email: intern.email, roles: [], interns: [] };
+    const first = `${shiftMonth(month, -1)}-01`;
+    expect(cantLog(own, intern, today, "work")).toBeNull();
+    expect(cantLog(own, intern, first, "work")).toBeNull();
+    expect(cantLog(own, intern, addDays(first, -1), "work")).not.toBeNull();
+    expect(cantLog(own, intern, addDays(today, 1), "work")).not.toBeNull();
+    expect(cantLog(own, intern, addDays(today, 120), "leave")).toBeNull();
+    expect(cantLog(own, { ...intern, active: false }, today, "work")).not.toBeNull();
   });
 
   it("lets an admin log anyone, any date", () => {

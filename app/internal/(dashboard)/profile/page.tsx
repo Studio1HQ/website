@@ -32,7 +32,7 @@ export default async function ProfilePage() {
       label: `${PERSON_KINDS[staff.person.kind]} on the team list`,
       description:
         staff.person.kind === "intern"
-          ? "My day shows your hours and leave; your reviewer logs them."
+          ? "My day: log your hours and leave, claim expenses and find your payslips. Your reviewer can log your days too."
           : "My day: log your hours and leave, claim expenses and find your payslips.",
     });
   }

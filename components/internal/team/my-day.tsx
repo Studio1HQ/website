@@ -289,9 +289,8 @@ export function MyDay({
   const [claimOpen, setClaimOpen] = useState(false);
   const [editing, setEditing] = useState<{ date: string; existing: AttendanceDay | null } | null>(null);
 
-  const intern = person.kind === "intern";
   const editableFrom = `${shiftMonth(current, -1)}-01`;
-  const canEdit = (date: string) => !intern && date >= editableFrom && date <= now.date;
+  const canEdit = (date: string) => date >= editableFrom && date <= now.date;
 
   // The day on the clock: today, or yesterday while its last slot is still
   // running past midnight. Its slots: one running (no end yet), or all ended
@@ -317,12 +316,10 @@ export function MyDay({
     ? {
         dot: idle,
         status: "Not started",
-        headline: intern ? "Nothing logged today" : "You haven't started yet",
-        detail: intern
-          ? `Your reviewer${person.reviewer ? ` (${person.reviewer})` : ""} logs your days.`
-          : isWeekend(now.date)
-            ? "It's the weekend. Log it only if you worked."
-            : "Start your day when you sit down to work.",
+        headline: "You haven't started yet",
+        detail: isWeekend(now.date)
+          ? "It's the weekend. Log it only if you worked."
+          : "Start your day when you sit down to work.",
       }
     : onClock.kind === "leave"
       ? { dot: "bg-sky-500", status: "On leave today", headline: dayText(onClock), detail: onClock.note || "Enjoy the day off." }
@@ -395,57 +392,55 @@ export function MyDay({
                   <span className="text-[12.5px] text-[var(--i-muted)]">{clock.detail}</span>
                 </p>
               </div>
-              {intern ? null : (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {!onClock ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        onClick={() => run(() => startDay())}
-                        className={cn(buttonClass("accent"), "px-4")}
-                      >
-                        <Play size={14} weight="fill" /> Start my day
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditing({ date: now.date, existing: null })}
-                        className={buttonClass("secondary")}
-                      >
-                        Add times by hand
-                      </button>
-                    </>
-                  ) : onClock.kind === "leave" ? null : running ? (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => run(() => endDay())}
-                      className={cn(buttonClass("primary"), "px-4")}
-                    >
-                      <Stop size={14} weight="fill" /> {slots.length > 1 ? "End this slot" : "End my day"}
-                    </button>
-                  ) : slots.length < MAX_SLOTS ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {!onClock ? (
+                  <>
                     <button
                       type="button"
                       disabled={pending}
                       onClick={() => run(() => startDay())}
-                      title={slots.length ? "Back at work? This adds a new slot from now." : undefined}
-                      className={cn(buttonClass("secondary"), "px-4")}
+                      className={cn(buttonClass("accent"), "px-4")}
                     >
-                      <Play size={14} weight="fill" /> {slots.length ? "Start another slot" : "Start my day"}
+                      <Play size={14} weight="fill" /> Start my day
                     </button>
-                  ) : null}
-                  {onClock && canEdit(clockDate) ? (
                     <button
                       type="button"
-                      onClick={() => setEditing({ date: clockDate, existing: onClock })}
-                      className={buttonClass("ghost")}
+                      onClick={() => setEditing({ date: now.date, existing: null })}
+                      className={buttonClass("secondary")}
                     >
-                      <PencilSimple size={14} /> {onClock.kind === "leave" ? "Change" : "Edit times"}
+                      Add times by hand
                     </button>
-                  ) : null}
-                </div>
-              )}
+                  </>
+                ) : onClock.kind === "leave" ? null : running ? (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => run(() => endDay())}
+                    className={cn(buttonClass("primary"), "px-4")}
+                  >
+                    <Stop size={14} weight="fill" /> {slots.length > 1 ? "End this slot" : "End my day"}
+                  </button>
+                ) : slots.length < MAX_SLOTS ? (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => run(() => startDay())}
+                    title={slots.length ? "Back at work? This adds a new slot from now." : undefined}
+                    className={cn(buttonClass("secondary"), "px-4")}
+                  >
+                    <Play size={14} weight="fill" /> {slots.length ? "Start another slot" : "Start my day"}
+                  </button>
+                ) : null}
+                {onClock && canEdit(clockDate) ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditing({ date: clockDate, existing: onClock })}
+                    className={buttonClass("ghost")}
+                  >
+                    <PencilSimple size={14} /> {onClock.kind === "leave" ? "Change" : "Edit times"}
+                  </button>
+                ) : null}
+              </div>
             </div>
             {slots.length > 1 ? (
               <ol aria-label={carried ? "Yesterday's slots" : "Today's slots"} className="mt-2.5 flex flex-wrap gap-1.5">
@@ -506,25 +501,23 @@ export function MyDay({
           <Card className="flex flex-col xl:flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--i-line)] px-4 py-2.5">
               <MonthSwitcher month={month} current={current} hrefFor={(value) => `/me?month=${value}`} />
-              {!intern ? (
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      // A date already logged opens that day to edit, so its
-                      // slots (one running, say) stay and a new one adds to them.
-                      const date = month === current ? now.date : `${month}-01`;
-                      setEditing({ date, existing: days.find((day) => day.day === date) ?? null });
-                    }}
-                    className={buttonClass("ghost", "sm")}
-                  >
-                    <Plus size={13} /> Log a day
-                  </button>
-                  <button type="button" onClick={() => setLeaveOpen(true)} className={buttonClass("ghost", "sm")}>
-                    <AirplaneTilt size={14} /> Leave
-                  </button>
-                </div>
-              ) : null}
+              <div className="flex items-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    // A date already logged opens that day to edit, so its
+                    // slots (one running, say) stay and a new one adds to them.
+                    const date = month === current ? now.date : `${month}-01`;
+                    setEditing({ date, existing: days.find((day) => day.day === date) ?? null });
+                  }}
+                  className={buttonClass("ghost", "sm")}
+                >
+                  <Plus size={13} /> Log a day
+                </button>
+                <button type="button" onClick={() => setLeaveOpen(true)} className={buttonClass("ghost", "sm")}>
+                  <AirplaneTilt size={14} /> Leave
+                </button>
+              </div>
             </div>
             <div className="grid grid-cols-4 gap-3 border-b border-[var(--i-line)] px-4 py-2.5">
               <Stat label="Days worked" value={String(workedDays)} />

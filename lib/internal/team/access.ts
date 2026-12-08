@@ -5,10 +5,10 @@ import { istNow, shiftMonth, monthOf, type AttendanceDay, type TeamPerson } from
  * Who may log whose days, and how far back:
  *   admins            anyone's, any date
  *   intern reviewers  their interns' days, from three months back
- *   employees         their own, from the start of last month (so payroll
- *                     isn't changed after the fact); leave up to four
+ *   employees and     their own, from the start of last month (so payroll
+ *   interns           isn't changed after the fact); leave up to four
  *                     months ahead
- * Interns don't log their own days: their reviewer does.
+ * An intern's reviewer can log the intern's days as well.
  *
  * On top of that (cantChange), only an admin changes a day someone else
  * logged, an unpaid leave, or any day in a month whose payslip is already
@@ -34,7 +34,6 @@ export function cantLog(
   const self = person.email === staff.email;
   if (!reviewer && !self) return "You can't log days for that person.";
   if (!person.active) return "That person is no longer on the active team list.";
-  if (self && !reviewer && person.kind === "intern") return "Your reviewer logs your days.";
 
   const earliest = `${shiftMonth(monthOf(today), reviewer ? -3 : -1)}-01`;
   if (date < earliest) return "That date is too far back to change. Ask an admin.";

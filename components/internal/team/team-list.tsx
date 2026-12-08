@@ -452,7 +452,7 @@ function TeammateDialog({
                     Interns&apos; slips say Internship Stipend. Set the leaving date under Salary.
                   </p>
                 ) : kind === "intern" ? (
-                  <Label label="Reviewer" hint="logs their days">
+                  <Label label="Reviewer" hint="can also log their days">
                     <SuggestInput
                       value={reviewer}
                       onChange={setReviewer}
