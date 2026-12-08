@@ -24,6 +24,8 @@ export type IdCardProps = Omit<React.HTMLAttributes<HTMLDivElement>, "children">
   access?: string;
   /** What the QR code in the bottom right corner opens (a short link); empty for no code. */
   qr?: string;
+  /** The holder's photo (a same-site address): printed above the name as a dot portrait. */
+  photo?: string | null;
   /** Scroll (or pinch) over the card to get close to the weave; zoomed all the way out, scrolling on moves the page. Off, the wheel always scrolls the page. Default on. */
   zoom?: boolean;
   /** It drops in on its strap and the strap catches it. Off, it's already hanging there. Default on. */
@@ -48,6 +50,7 @@ export function IdCard({
   member = CARD_TEXT.member,
   access = CARD_TEXT.access,
   qr = CARD_TEXT.qr,
+  photo = null,
   zoom = true,
   entrance = true,
   autoplay = false,
@@ -58,8 +61,20 @@ export function IdCard({
   const root = React.useRef<HTMLDivElement>(null);
   const stage = React.useRef<HTMLDivElement>(null);
   const engine = React.useRef<Engine | null>(null);
-  const latest = React.useRef({ text: { name, role, org, year, member, access, qr }, zoom, entrance, autoplay, onReady });
-  useIsoLayoutEffect(() => { latest.current = { text: { name, role, org, year, member, access, qr }, zoom, entrance, autoplay, onReady }; });
+  // the photo, once it has loaded (the engine prints from the picture itself)
+  const [portrait, setPortrait] = React.useState<HTMLImageElement | null>(null);
+  React.useEffect(() => {
+    if (!photo) { setPortrait(null); return; }
+    let live = true;
+    const image = new Image();
+    image.onload = () => { if (live) setPortrait(image); };
+    image.onerror = () => { if (live) setPortrait(null); };
+    image.src = photo;
+    return () => { live = false; };
+  }, [photo]);
+
+  const latest = React.useRef({ text: { name, role, org, year, member, access, qr, photo: portrait }, zoom, entrance, autoplay, onReady });
+  useIsoLayoutEffect(() => { latest.current = { text: { name, role, org, year, member, access, qr, photo: portrait }, zoom, entrance, autoplay, onReady }; });
 
   useIsoLayoutEffect(() => {
     const { text, zoom, entrance, autoplay } = latest.current;
@@ -79,8 +94,8 @@ export function IdCard({
   const first = React.useRef(true);
   React.useEffect(() => {
     if (first.current) { first.current = false; return; }
-    engine.current?.setText({ name, role, org, year, member, access, qr });
-  }, [name, role, org, year, member, access, qr]);
+    engine.current?.setText({ name, role, org, year, member, access, qr, photo: portrait });
+  }, [name, role, org, year, member, access, qr, portrait]);
   React.useEffect(() => { engine.current?.setZoom(zoom); }, [zoom]);
 
   return (

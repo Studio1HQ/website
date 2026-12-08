@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/internal/ui";
 import { requireMember, staffName } from "@/lib/internal/session";
 import { COMPANY } from "@/lib/internal/team/company";
 import { isStaffEmail } from "@/lib/internal/roles";
-import { PERSON_KINDS } from "@/lib/internal/team/shared";
+import { PERSON_KINDS, photoUrl } from "@/lib/internal/team/shared";
 
 export const metadata: Metadata = { title: "ID card" };
 
@@ -48,6 +48,8 @@ export default async function IdCardPage({ searchParams }: { searchParams: Promi
           member: person?.employee_code || "—",
           // The corner code opens the company's site.
           qr: `https://${COMPANY.website}`,
+          // Their uploaded photo, printed as a dot portrait.
+          photo: photoUrl(person),
           access: joined ? `Since ${monthYear.format(joined)}` : COMPANY.website,
         }}
         fields={[
