@@ -90,7 +90,7 @@ export default function AboutUs() {
               {t("titlePrefix")}{" "}
               <CurvedUnderline>{t("titleHighlightOne")}</CurvedUnderline>{" "}
               {t("titleMiddle")} {t("titleHighlightTwo")}
-            </span>
+            </span>{" "}
             <HoverLine>{t("titleSuffix")}</HoverLine>
           </h1>
           <p className="mt-9 max-w-[680px] text-[16px] leading-[1.75] text-[#141414]/[0.62] sm:text-[17px]">

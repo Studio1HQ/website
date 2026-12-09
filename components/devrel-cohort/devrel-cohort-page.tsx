@@ -347,7 +347,7 @@ function CohortHero() {
           </p>
 
           <h1 className="mt-8 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[80px]">
-            Learn DevRel by
+            Learn DevRel by{" "}
             <br />
             <Underlined>doing</Underlined> the work
             <span style={{ color: PRINT }}>.</span>

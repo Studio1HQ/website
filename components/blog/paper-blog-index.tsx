@@ -38,6 +38,11 @@ type PaperBlogIndexProps = {
   pagePosts: BlogPostMeta[];
   /** Position of the first post on this page in the full list. */
   pageStart: number;
+  /**
+   * Posts kept out of the grid (model reviews and AI explainers, unlisted),
+   * linked in their own short list on page 1 so they aren't orphaned.
+   */
+  morePosts?: BlogPostMeta[];
   currentPage: number;
   totalPages: number;
 };
@@ -274,7 +279,8 @@ function Pagination({
   if (totalPages < 2) return null;
   const step =
     "flex size-11 items-center justify-center rounded-full text-[14px] font-medium tabular-nums transition-colors";
-  const idle = "bg-white ring-1 ring-inset ring-[#141414]/10 hover:ring-[#141414]/20";
+  const idle =
+    "bg-white ring-1 ring-inset ring-[#141414]/10 hover:ring-[#141414]/20";
   const arrow = (page: number, label: string, icon: React.ReactNode) =>
     page >= 1 && page <= totalPages ? (
       <Link
@@ -334,6 +340,7 @@ export function PaperBlogIndex({
   pageStart,
   currentPage,
   totalPages,
+  morePosts = [],
 }: PaperBlogIndexProps) {
   const [featured, ...rest] = pagePosts;
   const showFeatured = currentPage === 1 && Boolean(featured);
@@ -371,7 +378,7 @@ export function PaperBlogIndex({
           />
           <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end lg:gap-16">
             <h1 className="text-[44px] font-medium leading-[1.08] tracking-[-0.055em] sm:text-[60px] lg:text-[76px]">
-              <span>Developer marketing</span>
+              <span>Developer marketing</span>{" "}
               <br />& tech <Accent>blog</Accent>
             </h1>
             <div className="flex flex-col items-start gap-6 lg:pb-3">
@@ -463,8 +470,48 @@ export function PaperBlogIndex({
         </Container>
       </PaperSection>
 
+      {currentPage === 1 && morePosts.length ? (
+        <PaperSection tone="paper" className="!pt-0">
+          <Container>
+            <IndexBar
+              index={3}
+              name="Model reviews"
+              aside={`${morePosts.length} posts`}
+            />
+            <SectionHead
+              title={
+                <>
+                  Model reviews and <Accent>AI explainers</Accent>
+                </>
+              }
+              description="Hands-on reviews of new AI models and tools, and explainers on how they work."
+            />
+            <ul role="list" className={cn("mt-8 px-6", CELL)}>
+              {morePosts.map((post) => (
+                <li
+                  key={post.slug}
+                  className="border-b border-[var(--p-line)] last:border-b-0"
+                >
+                  <Link
+                    href={`/blog/${post.slug}`}
+                    className="group flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                  >
+                    <span className="text-[15.5px] font-medium tracking-[-0.01em] group-hover:text-[#f97316]">
+                      {post.title}
+                    </span>
+                    <span className={cn("shrink-0 text-[13px]", MUTED)}>
+                      {formatDate(post.date)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </PaperSection>
+      ) : null}
+
       <PaperCta
-        index={3}
+        index={currentPage === 1 && morePosts.length ? 4 : 3}
         title="Want Content Developers Actually Read?"
         description="We write, film and ship technical content for devtools. Let's plan what your audience needs next."
       />

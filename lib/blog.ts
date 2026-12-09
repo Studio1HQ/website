@@ -391,6 +391,14 @@ export function getListedPosts(): BlogPostMeta[] {
   return getAllPosts().filter((post) => !post.unlisted);
 }
 
+/**
+ * Published posts kept out of the /blog grid (model reviews, AI explainers).
+ * They stay indexed and are linked from their own list on /blog.
+ */
+export function getUnlistedPosts(): BlogPostMeta[] {
+  return getAllPosts().filter((post) => post.unlisted);
+}
+
 export type BlogPost = {
   slug: string;
   content: string;

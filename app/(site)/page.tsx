@@ -17,6 +17,7 @@ import {
 } from "@/components/paper/paper-sections";
 import { PaperAskAi } from "@/components/paper/ask-ai";
 import { AGENCY_LISTS, agencyListPath } from "@/data/agency-lists";
+import { COMPARISONS } from "@/data/comparisons";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations({
@@ -104,6 +105,13 @@ export default function Home() {
             <li key={list.slug}>
               <a href={agencyListPath(list)}>
                 {list.heading.join(" ")}, compared
+              </a>
+            </li>
+          ))}
+          {COMPARISONS.map((comparison) => (
+            <li key={comparison.slug}>
+              <a href={`/compare/${comparison.slug}`}>
+                Studio1 vs {comparison.competitor}
               </a>
             </li>
           ))}
