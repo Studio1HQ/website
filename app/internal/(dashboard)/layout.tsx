@@ -44,6 +44,7 @@ import {
   SIDEBAR_FADE,
 } from "@/lib/internal/sidebar";
 import { cn } from "@/lib/utils";
+import { mailAccess } from "@/lib/internal/mail/access";
 import { teamBadges } from "@/lib/internal/team/badges";
 import { canSeeOthers } from "@/lib/internal/tasks/access";
 import { canSeeCalls } from "@/lib/internal/calls/access";
@@ -147,6 +148,7 @@ function Sidebar({ staff, counts }: { staff: Staff; counts: Counts }) {
       influencers={canSeeInfluencers(staff)}
       socials={canSeeSocials(staff)}
       jobBoard={canEditJobBoard(staff)}
+      mail={mailAccess(staff) !== null}
       home={home}
       overview={home === "/"}
     />
