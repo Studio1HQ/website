@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Check, Copy, Plus, X } from "@/components/internal/icons";
 import {
@@ -260,14 +260,29 @@ function LinkDialog({
   trigger: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // Each opening is its own session: a save still running from an earlier
+  // one finishes without closing the dialog opened since.
+  const [session, setSession] = useState(0);
+  const current = useRef(0);
+  const change = (next: boolean) => {
+    if (next) setSession((current.current += 1));
+    setOpen(next);
+  };
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={change}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
         <Dialog.Content className="internal-pop internal-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[calc(92dvh/var(--s1-zoom,1))] w-[min(480px,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] text-[var(--i-ink)] shadow-[var(--i-shadow-pop)]">
           {/* Mounted only while open, so every opening starts fresh. */}
-          <LinkForm campaign={campaign} row={row} close={() => setOpen(false)} />
+          <LinkForm
+            key={session}
+            campaign={campaign}
+            row={row}
+            close={() => {
+              if (current.current === session) setOpen(false);
+            }}
+          />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
