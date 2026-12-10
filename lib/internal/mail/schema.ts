@@ -443,10 +443,13 @@ export const DEFAULT_REASON =
  */
 export const MAIL_SOURCES = {
   waitlist: {
-    label: "Hackathon waitlist",
+    label: "Hackathon waitlist who want updates",
     tag: "Builder House waitlist",
     table: "hackathon_waitlist",
-    filter: { review_status: "neq.removed" } as Record<string, string>,
+    filter: {
+      review_status: "neq.removed",
+      email_updates: "is.true",
+    } as Record<string, string>,
   },
   hackathons: {
     label: "Hackathon sign-ups who want updates",

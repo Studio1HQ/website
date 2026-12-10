@@ -1,6 +1,7 @@
 import "server-only";
 import { BLOCKING_STATUSES, type DeliveryStatus } from "@/lib/email-delivery";
 import { callRpc, inList, selectRows } from "@/lib/supabase-server";
+import { FORM_TABLES } from "@/lib/unsubscribe";
 import {
   MAX_AUDIENCE,
   starterFor,
@@ -157,7 +158,11 @@ export async function loadCampaign(
 /**
  * Addresses no campaign goes to: everyone who unsubscribed from anything,
  * and every address that bounced, complained or is on Resend's
- * suppression list. Both sets are small, so they're read whole.
+ * suppression list. Also anyone whose every entry on the site's forms says
+ * no to email updates: before mail_unsubscribes existed, unsubscribing only
+ * turned that flag off, so this keeps those people off campaigns too. One
+ * entry saying yes is enough to email them. All of these are small, so
+ * they're read whole.
  */
 export async function doNotEmail(): Promise<
   | {
@@ -167,7 +172,7 @@ export async function doNotEmail(): Promise<
     }
   | Failure
 > {
-  const [unsubscribed, blocked] = await Promise.all([
+  const [unsubscribed, blocked, ...forms] = await Promise.all([
     selectAll<{ email: string }>(
       "mail_unsubscribes",
       new URLSearchParams({ select: "email", order: "email.asc" }),
@@ -180,14 +185,30 @@ export async function doNotEmail(): Promise<
         order: "resend_id.asc",
       }),
     ),
+    ...FORM_TABLES.map((table) =>
+      selectAll<{ email: string | null; email_updates: boolean }>(
+        table,
+        new URLSearchParams({ select: "email,email_updates", order: "id.asc" }),
+      ),
+    ),
   ]);
   if (!unsubscribed.ok) return unsubscribed;
   if (!blocked.ok) return blocked;
+  const saysYes = new Map<string, boolean>();
+  for (const form of forms) {
+    if (!form.ok) return form;
+    for (const row of form.rows) {
+      const email = row.email?.trim().toLowerCase();
+      if (email) saysYes.set(email, saysYes.get(email) || row.email_updates);
+    }
+  }
+  const saidNo = [...saysYes].filter(([, yes]) => !yes).map(([email]) => email);
   return {
     ok: true,
-    unsubscribed: new Set(
-      unsubscribed.rows.map((row) => row.email.toLowerCase()),
-    ),
+    unsubscribed: new Set([
+      ...unsubscribed.rows.map((row) => row.email.toLowerCase()),
+      ...saidNo,
+    ]),
     blocked: new Map(
       blocked.rows.map((row) => [row.to_email.toLowerCase(), row.status]),
     ),
@@ -428,6 +449,22 @@ export async function campaignResults(
 
 /** Emails sent from the dashboard in the last 30 days, against the Resend plan's monthly 50,000. */
 export const MONTHLY_EMAILS = 50_000;
+
+/** Campaign emails this teammate sent in the last 24 hours (null if unknown). */
+export async function campaignEmailsToday(sentBy: string, now = Date.now()) {
+  const counted = await selectRows(
+    "internal_email_log",
+    new URLSearchParams({
+      select: "id",
+      sent_by: `eq.${sentBy}`,
+      campaign_id: "not.is.null",
+      created_at: `gte.${new Date(now - 24 * 60 * 60 * 1000).toISOString()}`,
+      limit: "1",
+    }),
+    { count: true },
+  );
+  return counted.ok ? (counted.total ?? 0) : null;
+}
 
 export async function emailsThisMonth(now = Date.now()) {
   const counted = await selectRows(

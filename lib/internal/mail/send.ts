@@ -17,6 +17,7 @@ import {
 } from "@/lib/internal/email-templates";
 import {
   MONTHLY_EMAILS,
+  campaignEmailsToday,
   emailsThisMonth,
   loadCampaign,
   sendPlan,
@@ -48,6 +49,13 @@ const BATCH = 100;
 /** Resend allows a couple of requests a second; keep well under it. */
 const PAUSE_MS = 700;
 const LOCK_MS = 90_000;
+/**
+ * The most campaign emails one teammate can send in 24 hours: two full sends
+ * to today's list. Campaigns skip the hourly cap on single emails
+ * (lib/email-delivery.ts), so this is their brake on a runaway or stolen
+ * session.
+ */
+const DAILY_CAP_PER_SENDER = 12_000;
 
 export type StepResult =
   | {
@@ -234,7 +242,18 @@ export async function sendStep(
     };
   }
 
-  const take = plan.pending.slice(0, Math.min(STEP, room));
+  const mine = await campaignEmailsToday(staff.email);
+  const myRoom =
+    mine === null ? STEP : Math.max(0, DAILY_CAP_PER_SENDER - mine);
+  if (myRoom === 0) {
+    await release();
+    return {
+      ok: false,
+      message: `You've sent ${DAILY_CAP_PER_SENDER.toLocaleString("en-IN")} campaign emails in the last 24 hours, the most one person can. Press Send again tomorrow to finish; nobody gets it twice.`,
+    };
+  }
+
+  const take = plan.pending.slice(0, Math.min(STEP, room, myRoom));
   const sender = { email: staff.email, name: senderName(staff.email) };
   let sent = 0;
   for (let index = 0; index < take.length; index += BATCH) {

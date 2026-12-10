@@ -46,10 +46,12 @@ const sendCampaignTest = guarded(testAction);
 
 type Audience = Extract<AudienceResult, { ok: true }>;
 
-/** "1,234 people · 56 already got this · 3 unsubscribed". */
-function audienceLine(audience: Audience) {
+/** "Goes to 1,234 people · 56 already got this · 3 unsubscribed", or only who's left out. */
+function audienceLine(audience: Audience, withCount = true) {
   const parts = [
-    `Goes to ${num(audience.toSend)} ${audience.toSend === 1 ? "person" : "people"}`,
+    withCount
+      ? `Goes to ${num(audience.toSend)} ${audience.toSend === 1 ? "person" : "people"}`
+      : "",
     audience.already ? `${num(audience.already)} already got this` : "",
     audience.duplicate
       ? `${num(audience.duplicate)} already got this invite from another send`
@@ -177,9 +179,11 @@ function SendDialog({
             This goes to <strong className="font-medium">{people}</strong>.
           </p>
           <p className="text-[12.5px] leading-relaxed text-[var(--i-muted)]">
-            {audienceLine(audience)}. Anyone who unsubscribed or bounced is left
-            out, and nobody gets it twice. Once it starts, it can&apos;t be
-            edited.
+            {audienceLine(audience, false)
+              ? `Left out: ${audienceLine(audience, false)}. `
+              : ""}
+            Anyone who unsubscribed or bounced is left out, and nobody gets it
+            twice. Once it starts, it can&apos;t be edited.
           </p>
           <div className="space-y-2">
             <label className="flex cursor-pointer items-center gap-2.5 text-[13px]">

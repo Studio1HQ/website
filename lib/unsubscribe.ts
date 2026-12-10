@@ -1,5 +1,10 @@
 import { baseUrl } from "@/lib/site";
-import { deleteRows, selectRows, updateRows, upsertRows } from "@/lib/supabase-server";
+import {
+  deleteRows,
+  selectRows,
+  updateRows,
+  upsertRows,
+} from "@/lib/supabase-server";
 
 /**
  * Unsubscribe links for Studio1's email updates. Each link carries the
@@ -9,7 +14,7 @@ import { deleteRows, selectRows, updateRows, upsertRows } from "@/lib/supabase-s
  * that address, which takes it off the email_subscribers view.
  */
 
-const FORM_TABLES = [
+export const FORM_TABLES = [
   "job_applications",
   "hackathon_registrations",
   "devrel_cohort_applications",
@@ -29,7 +34,8 @@ let warnedNoSecret = false;
  * working, so that is logged loudly, once per server start.
  */
 function secret() {
-  const key = process.env.INTERNAL_AUTH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key =
+    process.env.INTERNAL_AUTH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (key && key.length >= 32) return `studio1-unsubscribe:${key}`;
   if (!warnedNoSecret) {
     warnedNoSecret = true;
@@ -43,7 +49,10 @@ function secret() {
 function base64url(bytes: ArrayBuffer) {
   let binary = "";
   for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 async function sign(email: string) {
@@ -56,7 +65,11 @@ async function sign(email: string) {
     false,
     ["sign"],
   );
-  const signature = await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(email.toLowerCase()));
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    cryptoKey,
+    encoder.encode(email.toLowerCase()),
+  );
   return base64url(signature).slice(0, 32);
 }
 
@@ -77,7 +90,10 @@ export async function unsubscribeUrl(email: string) {
  */
 export function unsubscribeHeaders(url: string | null): Record<string, string> {
   if (!url) return {};
-  const oneClick = url.replace(`${baseUrl}/unsubscribe?`, `${baseUrl}/unsubscribe/one-click?`);
+  const oneClick = url.replace(
+    `${baseUrl}/unsubscribe?`,
+    `${baseUrl}/unsubscribe/one-click?`,
+  );
   return {
     "List-Unsubscribe": `<${oneClick}>`,
     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -88,7 +104,8 @@ export function unsubscribeHeaders(url: string | null): Record<string, string> {
 export async function verifyUnsubscribe(email: unknown, token: unknown) {
   if (typeof email !== "string" || typeof token !== "string") return null;
   const address = email.trim().toLowerCase();
-  if (!address.includes("@") || address.length > 254 || token.length !== 32) return null;
+  if (!address.includes("@") || address.length > 254 || token.length !== 32)
+    return null;
   const expected = await sign(address);
   if (!expected) return null;
   // Compare digests so the check takes the same time whatever the input.
@@ -109,7 +126,11 @@ export async function unsubscribe(email: string) {
   for (const table of FORM_TABLES) {
     const found = await selectRows(
       table,
-      new URLSearchParams({ select: "id,email", email: `ilike.${pattern}`, email_updates: "is.true" }),
+      new URLSearchParams({
+        select: "id,email",
+        email: `ilike.${pattern}`,
+        email_updates: "is.true",
+      }),
     );
     if (!found.ok) return { ok: false as const, message: found.message };
     const ids = found.rows
@@ -127,17 +148,26 @@ export async function unsubscribe(email: string) {
   // Contacts kept after a rejected application was deleted
   // (lib/internal/retention.ts) are only kept until this moment.
   // (kept_contacts has no id column: its key is the email.)
-  const kept = await deleteRows("kept_contacts", new URLSearchParams({ email: `eq.${address}` }), "email");
+  const kept = await deleteRows(
+    "kept_contacts",
+    new URLSearchParams({ email: `eq.${address}` }),
+    "email",
+  );
   if (kept.ok) changed += kept.count;
   // Before its migration runs there's no such table, and nothing kept: only
   // that error (PostgREST PGRST205, Postgres 42P01) is let through. Anything
   // else, like a missing grant, means the contact may still be there.
-  else if (!/"code":\s*"(PGRST205|42P01)"/.test(kept.message)) return { ok: false as const, message: kept.message };
+  else if (!/"code":\s*"(PGRST205|42P01)"/.test(kept.message))
+    return { ok: false as const, message: kept.message };
   // /community signups have no email_updates flag: being on the table is the
   // opt-in, so unsubscribing removes the row. (Saved lowercased by the route.)
-  const community = await deleteRows("community_subscribers", new URLSearchParams({ email: `eq.${address}` }));
+  const community = await deleteRows(
+    "community_subscribers",
+    new URLSearchParams({ email: `eq.${address}` }),
+  );
   if (community.ok) changed += community.count;
-  else if (!/"code":\s*"(PGRST205|42P01)"/.test(community.message)) return { ok: false as const, message: community.message };
+  else if (!/"code":\s*"(PGRST205|42P01)"/.test(community.message))
+    return { ok: false as const, message: community.message };
   // Mail campaigns (lib/internal/mail) go to imported lists with no
   // email_updates flag: the address goes on the list no campaign sends to.
   const listed = await upsertRows(
@@ -146,6 +176,7 @@ export async function unsubscribe(email: string) {
     { onConflict: "email", keepExisting: true },
   );
   if (listed.ok) changed += 1;
-  else if (!/"code":\s*"(PGRST205|42P01)"/.test(listed.message)) return { ok: false as const, message: listed.message };
+  else if (!/"code":\s*"(PGRST205|42P01)"/.test(listed.message))
+    return { ok: false as const, message: listed.message };
   return { ok: true as const, changed };
 }
