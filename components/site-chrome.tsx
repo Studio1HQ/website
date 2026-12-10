@@ -8,6 +8,7 @@ import Footer from "@/components/landing/footer";
 import PaperFooter from "@/components/paper/paper-footer";
 import { ForcePaperContext } from "@/components/paper/paper-chrome-context";
 import Navbar from "@/components/landing/navbar";
+import { BuildathonBanner } from "@/components/buildathon-banner";
 import { Preloader } from "@/components/preloader";
 import { LocalizedLinkRuntime } from "@/components/localization/localized-link-runtime";
 import { Analytics } from "@/components/analytics/analytics";
@@ -43,6 +44,7 @@ export function SiteChrome({
     <ForcePaperContext.Provider value={paper}>
       <SmoothScroll />
       {preloader ? <Preloader /> : null}
+      <BuildathonBanner />
       <Suspense fallback={null}>
         <Navbar />
       </Suspense>

@@ -5,7 +5,6 @@ import { idCardLink } from "@/lib/internal/team/id-verify";
 import { PERSON_KINDS, photoUrl } from "@/lib/internal/team/shared";
 import { teamPortrait } from "@/lib/internal/team/team-portrait";
 
-const monthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 const fullDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /**
@@ -29,8 +28,11 @@ export function idCardFor(staff: Pick<Staff, "email" | "name" | "person">) {
       year: kind,
       name,
       role: person?.designation || kind,
-      member: person?.employee_code || "—",
-      access: joined ? `Since ${monthYear.format(joined)}` : COMPANY.website,
+      // The employee ID isn't printed on the card (the side list and the
+      // QR page carry it).
+      member: "",
+      // No joining date on the card: the company's site under the ID.
+      access: COMPANY.website,
       // The corner code opens their page on the site, which says the card is
       // real and whose it is (the company's site until they have an ID).
       qr: idCardLink(person?.employee_code),

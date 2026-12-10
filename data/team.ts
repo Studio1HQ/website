@@ -119,7 +119,7 @@ export const TEAM: TeamTier[] = [
       {
         name: "Aryan Goel",
         role: "GTM Engineer",
-        portrait: "/assets/team/aryan-goel.webp?v=2",
+        portrait: "/assets/team/aryan-goel.webp?v=3",
       },
     ],
   },

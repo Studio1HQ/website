@@ -1594,3 +1594,20 @@ html::-webkit-scrollbar-thumb:hover {
     mask-composite: intersect;
   }
 }
+
+/* Buildathon 2026 strip above the navbar (components/buildathon-banner.tsx).
+   While it is on the page the navbar and the content move down by its height. */
+:root {
+  --s1-banner-h: 0px;
+}
+:root:has(.s1-buildathon-banner) {
+  --s1-banner-h: 40px;
+}
+@media (max-width: 640px) {
+  :root:has(.s1-buildathon-banner) {
+    --s1-banner-h: 36px;
+  }
+}
+body {
+  padding-top: var(--s1-banner-h);
+}

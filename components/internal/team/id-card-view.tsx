@@ -81,14 +81,14 @@ export function IdCardView({
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div ref={stage} className="relative overflow-hidden rounded-2xl border border-[var(--i-line)] bg-[#0e0e0e]">
-        <IdCard {...card} zoom={false} onReady={() => setReady(true)} className="!h-[clamp(26rem,calc(100dvh/var(--s1-zoom,1)-15rem),40rem)]" />
+        <IdCard {...card} zoom onReady={() => setReady(true)} className="!h-[clamp(26rem,calc(100dvh/var(--s1-zoom,1)-15rem),40rem)]" />
         {ready ? null : (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] text-white/40">
             Weaving your card…
           </p>
         )}
         <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11.5px] text-white/35">
-          Take hold of the card and move it
+          Take hold of the card and move it. Scroll over it to look closer
         </p>
       </div>
 
