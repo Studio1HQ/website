@@ -22,6 +22,8 @@ export type SelectOption<T extends string = string> = {
   /** Typeahead text when the label isn't a plain string. */
   textValue?: string;
   disabled?: boolean;
+  /** A heading in the list: options next to each other with the same group sit under it. */
+  group?: string;
 };
 
 /** Radix can't hold "" as an item value, so a blank option (None, All) rides on this. */
@@ -64,6 +66,29 @@ export function Select<T extends string>({
   "aria-invalid"?: boolean;
 }) {
   const hasBlank = options.some((option) => option.value === "");
+  // Runs of options with the same group, each under its heading.
+  const runs: { group?: string; items: SelectOption<T>[] }[] = [];
+  for (const option of options) {
+    const last = runs[runs.length - 1];
+    if (last && last.group === option.group) last.items.push(option);
+    else runs.push({ group: option.group, items: [option] });
+  }
+  const item = (option: SelectOption<T>) => (
+    <RadixSelect.Item
+      key={option.value || BLANK}
+      value={toItem(option.value)}
+      disabled={option.disabled}
+      textValue={option.textValue}
+      className={menuItemClass}
+    >
+      <span className="min-w-0 flex-1 truncate">
+        <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
+      </span>
+      <RadixSelect.ItemIndicator>
+        <Check size={14} className="text-[var(--i-accent)]" />
+      </RadixSelect.ItemIndicator>
+    </RadixSelect.Item>
+  );
   return (
     <RadixSelect.Root
       value={value === "" && !hasBlank ? "" : toItem(value)}
@@ -108,22 +133,18 @@ export function Select<T extends string>({
           )}
         >
           <RadixSelect.Viewport>
-            {options.map((option) => (
-              <RadixSelect.Item
-                key={option.value || BLANK}
-                value={toItem(option.value)}
-                disabled={option.disabled}
-                textValue={option.textValue}
-                className={menuItemClass}
-              >
-                <span className="min-w-0 flex-1 truncate">
-                  <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
-                </span>
-                <RadixSelect.ItemIndicator>
-                  <Check size={14} className="text-[var(--i-accent)]" />
-                </RadixSelect.ItemIndicator>
-              </RadixSelect.Item>
-            ))}
+            {runs.map((run, index) =>
+              run.group ? (
+                <RadixSelect.Group key={`${run.group}-${index}`}>
+                  <RadixSelect.Label className="px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--i-faint)]">
+                    {run.group}
+                  </RadixSelect.Label>
+                  {run.items.map(item)}
+                </RadixSelect.Group>
+              ) : (
+                run.items.map(item)
+              ),
+            )}
           </RadixSelect.Viewport>
         </RadixSelect.Content>
       </RadixSelect.Portal>

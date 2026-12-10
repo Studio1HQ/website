@@ -106,6 +106,7 @@ function NewCampaignForm({
           options={MAIL_STARTERS.map((item) => ({
             value: item.key,
             label: item.label,
+            group: item.group,
           }))}
         />
         <p className="mt-1 text-[12px] text-[var(--i-muted)]">

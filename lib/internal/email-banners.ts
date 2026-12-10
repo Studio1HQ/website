@@ -31,6 +31,15 @@ export const EMAIL_SECTION_NAMES: Record<EmailPipeline, string> = {
 
 const NOTE = (section: string): Banner => ({ kicker: section, title: "A note from Studio1.", label: "note.fig" });
 
+/** A Buildathon 2026 header: its picture in /public/email, linked to the site. */
+const buildathon = (moment: string, kicker: string, title: string): Banner => ({
+  kicker: `Buildathon 2026 · ${kicker}`,
+  title,
+  label: "buildathon.fig",
+  image: `/email/buildathon-2026-${moment}.png`,
+  href: "https://www.buildathon.studio1hq.com",
+});
+
 const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
   jobs: {
     confirmation: { kicker: "Careers · Application received", title: "Thanks for applying.", label: "received.fig" },
@@ -67,6 +76,14 @@ const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
     waitlist: { kicker: "Hackathons · Waitlist", title: "You're on the waitlist.", label: "waitlist.fig" },
     decline: { kicker: "Hackathons · Update", title: "An update on your registration.", label: "update.fig" },
     custom: NOTE("Hackathons"),
+    // Buildathon 2026, sent as Mail campaigns (lib/internal/mail/schema.ts).
+    // Drawn in the Buildathon site's /social page, like the invite's.
+    "buildathon-live": buildathon("live", "Online round", "The online round of Buildathon 2026 is live. Submit by 19 Dec."),
+    "buildathon-closed": buildathon("closed", "Submissions", "Buildathon 2026 submissions are closed. Judging is under way."),
+    "buildathon-final": buildathon("final", "The final", "You're in the Buildathon 2026 final on 26 Dec."),
+    "buildathon-list": buildathon("list", "The final", "The Buildathon 2026 final list is out."),
+    "buildathon-venue": buildathon("venue", "The final", "The Buildathon 2026 final: venue and timings for 26 Dec."),
+    "buildathon-winners": buildathon("winners", "Results", "Meet the winners of Buildathon 2026."),
   },
   campus: {
     confirmation: { kicker: "Studio1 Across the Campus · Application received", title: "Thanks for reaching out.", label: "received.fig" },

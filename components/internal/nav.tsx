@@ -1015,7 +1015,8 @@ export function InternalNav({
               />
             </>
           ) : null}
-          {role || community?.access === "manager" ? (
+          {/* Anyone who can open Mail can read its Buildathon templates. */}
+          {role || community?.access === "manager" || mail ? (
             <NavLink
               href="/templates"
               label="Templates"

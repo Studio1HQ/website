@@ -75,6 +75,8 @@ const SIGN_OFF = "{sender}\nStudio1";
  */
 export type MailStarter = {
   key: string;
+  /** The heading it sits under in "Start from" and on the Templates page. */
+  group: "Buildathon" | "Other";
   label: string;
   subject: string;
   body: string;
@@ -107,10 +109,46 @@ If you'd like to join, register your team here: [Register for Buildathon](https:
 
 All the details are on [the Buildathon site](https://www.buildathon.studio1hq.com), and you can say hello on [our Discord](https://discord.gg/cCbjnxVhzx).`;
 
+const SITE_LINK = "[the Buildathon site](https://www.buildathon.studio1hq.com)";
+const DISCORD_LINK = "[our Discord](https://discord.gg/cCbjnxVhzx)";
+const REGISTERED =
+  "You're getting this because you registered for Buildathon 2026 by Studio1.";
+const FINALISTS =
+  "You're getting this because your team is in the Buildathon 2026 final.";
+
+/**
+ * A Buildathon email after the invites: its own header (email-banners.ts,
+ * hackathons › buildathon-<moment>), and two campaigns from it never reach
+ * one person twice. Parts in [brackets] are filled in before sending.
+ */
+function buildathonStarter(
+  key: string,
+  moment: "live" | "closed" | "final" | "list" | "venue" | "winners",
+  label: string,
+  subject: string,
+  body: string,
+  reason: string,
+): MailStarter {
+  return {
+    key,
+    group: "Buildathon",
+    label,
+    subject,
+    // The body ends on its sign-off line ("Cheers,"); the name goes right under it.
+    body: `Hi {first_name},\n\n${body}\n${SIGN_OFF}`,
+    banner: { pipeline: "hackathons", template: `buildathon-${moment}` },
+    section: "Hackathons",
+    stream: "hackathons",
+    reason,
+    sameAs: [`campaign:${key}`],
+  };
+}
+
 export const MAIL_STARTERS: MailStarter[] = [
   {
     key: "buildathon-past-participants",
-    label: "Buildathon invite: past participants",
+    group: "Buildathon",
+    label: "Invite: past participants",
     subject: "You hacked with us before. Come build at Buildathon 2026",
     body: `Hi {first_name},\n\nYou took part in our last hackathon, and we'd love to have you back.\n\nThis December we're running Buildathon 2026 by Studio1. It's a free hackathon for teams of two, partly online and partly in person.\n\n${BUILDATHON_DETAILS}\n\nIf you have any questions, just reply to this email.\n\nCheers,\n${SIGN_OFF}`,
     banner: { pipeline: "waitlist", template: "buildathon-invite" },
@@ -122,7 +160,8 @@ export const MAIL_STARTERS: MailStarter[] = [
   },
   {
     key: "buildathon-invite",
-    label: "Buildathon invite: anyone",
+    group: "Buildathon",
+    label: "Invite: anyone",
     subject: "Buildathon 2026 by Studio1: hack online 12–19 Dec",
     body: `Hi {first_name},\n\nWe're running Buildathon 2026 by Studio1 this December. It's a free hackathon for teams of two, partly online and partly in person.\n\n${BUILDATHON_DETAILS}\n\nIf you have any questions, just reply to this email.\n\nCheers,\n${SIGN_OFF}`,
     banner: { pipeline: "waitlist", template: "buildathon-invite" },
@@ -132,8 +171,104 @@ export const MAIL_STARTERS: MailStarter[] = [
       "You're getting this because you've been in touch with Studio1 about hackathons or community events.",
     sameAs: BUILDATHON_INVITES,
   },
+  buildathonStarter(
+    "buildathon-online-round",
+    "live",
+    "Online round is live",
+    "Buildathon 2026 is live: start building",
+    `The online round of Buildathon 2026 is live. You and your teammate have until 19 Dec to build an open-source project, from anywhere.
+
+- Submit your project by 19 Dec here: [submission link]
+- The rules are in [the rulebook](https://www.buildathon.studio1hq.com/rulebook).
+- Stuck, or looking for ideas? Ask on ${DISCORD_LINK}.
+
+After the online round, we'll shortlist teams for the final on 26 Dec, where they build and demo live.
+
+If you have any questions, just reply to this email.
+
+Happy building,`,
+    REGISTERED,
+  ),
+  buildathonStarter(
+    "buildathon-submissions-closed",
+    "closed",
+    "Submissions closed",
+    "Buildathon submissions are closed. Thank you for building",
+    `Submissions for Buildathon 2026 closed on 19 Dec. Thank you for building with us.
+
+Our judges are going through every project now. We'll email the shortlisted teams and share the final list on [date of the final list].
+
+The final is on 26 Dec, in person. Until then, show what you built on ${DISCORD_LINK}.
+
+Cheers,`,
+    REGISTERED,
+  ),
+  buildathonStarter(
+    "buildathon-finalists",
+    "final",
+    "You're in the final (shortlisted teams)",
+    "You're in the Buildathon 2026 final",
+    `Congratulations! Your team is through to the Buildathon 2026 final.
+
+On 26 Dec, you'll build and demo live, in person, alongside the other finalists. The judges pick a winner, a 1st runner-up and a 2nd runner-up on the day.
+
+Please reply to this email by [date to confirm by] to confirm that both of you are coming.
+
+We'll send the venue and timings soon.
+
+See you there,`,
+    FINALISTS,
+  ),
+  buildathonStarter(
+    "buildathon-final-list",
+    "list",
+    "Final list is out (all teams)",
+    "The Buildathon 2026 final list is out",
+    `Thank you for taking part in Buildathon 2026. We've picked the teams for the final on 26 Dec, and you can see them here: [link to the final list]
+
+If your team is on the list, you'll get an email from us with the details.
+
+If it isn't this time, thank you for building with us. Choosing was hard, and we hope to see you at the next one. Keep sharing what you built on ${DISCORD_LINK}.
+
+Cheers,`,
+    REGISTERED,
+  ),
+  buildathonStarter(
+    "buildathon-venue",
+    "venue",
+    "Venue and timings (finalists)",
+    "Buildathon 2026 final: venue and timings for 26 Dec",
+    `Here's everything you need for the Buildathon 2026 final on 26 Dec.
+
+- Venue: [venue name and address]
+- Map: [map link]
+- Check-in opens at [check-in time], and demos start at [demo time].
+- Bring your laptops and chargers.
+
+If anything changes for your team, just reply to this email.
+
+See you on the 26th,`,
+    FINALISTS,
+  ),
+  buildathonStarter(
+    "buildathon-winners",
+    "winners",
+    "Winners announced (all teams)",
+    "Buildathon 2026: meet the winners",
+    `Buildathon 2026 is a wrap. Thank you for building with us.
+
+- Winner: [winning team and project]
+- 1st runner-up: [1st runner-up team and project]
+- 2nd runner-up: [2nd runner-up team and project]
+
+Congratulations to every team that built and shipped. All the details are on ${SITE_LINK}, and we hope to see you at the next one.
+
+Cheers,`,
+    REGISTERED,
+  ),
   {
     key: "custom",
+    group: "Other",
     label: "Write your own",
     subject: "",
     body: `Hi {first_name},\n\n\n\nCheers,\n${SIGN_OFF}`,
