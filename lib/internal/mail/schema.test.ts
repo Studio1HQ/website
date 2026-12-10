@@ -1,5 +1,10 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { bannerFor } from "@/lib/internal/email-banners";
+import { unfilledParts } from "@/lib/internal/email-templates";
 import {
+  MAIL_STARTERS,
   cleanImportContact,
   cleanMailTag,
   cleanMailTags,
@@ -162,5 +167,61 @@ describe("starters", () => {
         /\[[^\]\n]{2,80}\](?!\()/,
       );
     }
+  });
+  it("give every Buildathon email its own banner picture, and the picture is in /public", () => {
+    const buildathon = MAIL_STARTERS.filter(
+      (starter) => starter.group === "Buildathon",
+    );
+    expect(buildathon.length).toBe(8);
+    const images = new Set<string>();
+    for (const starter of buildathon) {
+      const image = bannerFor(
+        starter.banner!.pipeline,
+        starter.banner!.template,
+      ).banner.image;
+      expect(image, starter.key).toMatch(/^\/email\/buildathon-2026/);
+      expect(existsSync(join(process.cwd(), "public", image!)), image).toBe(
+        true,
+      );
+      images.add(image!);
+    }
+    // The two invites share the invite banner; the other six have their own.
+    expect(images.size).toBe(7);
+  });
+
+  it("never send a later Buildathon email to someone twice, even from two campaigns", () => {
+    for (const starter of MAIL_STARTERS.filter(
+      (item) => item.group === "Buildathon",
+    )) {
+      expect(starter.sameAs, starter.key).toContain(`campaign:${starter.key}`);
+    }
+    expect(new Set(MAIL_STARTERS.map((starter) => starter.key)).size).toBe(
+      MAIL_STARTERS.length,
+    );
+    // starterFor falls back to the last one.
+    expect(MAIL_STARTERS[MAIL_STARTERS.length - 1].key).toBe("custom");
+  });
+
+  it("leave the facts we don't know yet as parts to fill in", () => {
+    const parts = (key: string) => {
+      const starter = starterFor(key);
+      return unfilledParts(`${starter.subject}\n${starter.body}`);
+    };
+    expect(parts("buildathon-online-round")).toEqual(["submission link"]);
+    expect(parts("buildathon-venue")).toEqual([
+      "venue name and address",
+      "map link",
+      "check-in time",
+      "demo time",
+    ]);
+    expect(parts("buildathon-winners")).toEqual([
+      "winning team and project",
+      "1st runner-up team and project",
+      "2nd runner-up team and project",
+    ]);
+    // Sign-off: the sender's name right under "Cheers,".
+    expect(starterFor("buildathon-submissions-closed").body).toMatch(
+      /Cheers,\n\{sender\}\nStudio1$/,
+    );
   });
 });
