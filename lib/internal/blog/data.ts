@@ -9,6 +9,7 @@ import { deleteRows, insertRow, selectRows, updateRows } from "@/lib/supabase-se
 import type { Staff } from "@/lib/internal/session";
 import { readRepoFile } from "@/lib/internal/blog/github";
 import { bodyProblem } from "@/lib/internal/blog/safe-mdx";
+import { draftImages, hasInlineImages, moveInlineImages } from "@/lib/internal/blog/media";
 import {
   BLOG_STATUSES,
   FIELD_KEYS,
@@ -79,6 +80,26 @@ export async function getPost(staff: BlogStaff, id: string): Promise<BlogPostRow
   if (!UUID.test(id)) return null;
   const post = await readPost(id);
   return post && canSee(staff, post) ? post : null;
+}
+
+/**
+ * A post with images pasted into its text as written-out files (see
+ * moveInlineImages) gets them saved as uploads and its text pointed at
+ * them, so the editor and the preview get a short text. For the editor
+ * and preview pages, after getPost: it writes the post when it changes it.
+ */
+export async function withoutInlineImages(post: BlogPostRow): Promise<BlogPostRow> {
+  if (!hasInlineImages(post.body)) return post;
+  const { body, moved } = await moveInlineImages(post.id, post.body, draftImages(post.id, post.body, post.banner_image));
+  if (!moved) return post;
+  const updatedAt = new Date().toISOString();
+  const result = await updateRows(
+    POSTS,
+    new URLSearchParams({ id: `eq.${post.id}`, updated_at: `eq.${post.updated_at}` }),
+    { body, updated_at: updatedAt },
+  );
+  if (!result.ok || result.count === 0) return { ...post, body };
+  return { ...post, body, updated_at: updatedAt };
 }
 
 /** A post's history, oldest first: the newest 500 events when there are more. */
@@ -274,6 +295,13 @@ export async function savePost(
   // An earlier save that landed without its answer getting back: carry on
   // from it, instead of calling the writer's own save "someone else".
   if (Date.parse(post.updated_at) !== Date.parse(base) && landed(post, staff.email, unanswered)) base = post.updated_at;
+  // Images pasted in as written-out files are saved as uploads first: the
+  // text is then short enough to keep, edit and show.
+  const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+  if (typeof raw.body === "string" && hasInlineImages(raw.body)) {
+    const moved = await moveInlineImages(id, raw.body, draftImages(id, raw.body, post.banner_image));
+    input = { ...raw, body: moved.body };
+  }
   const fields = cleanFields(id, input);
   // Raw HTML never gets into a saved post: the editor would run it for the
   // next person who opens the post, and so would the site.

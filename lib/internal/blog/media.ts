@@ -137,3 +137,50 @@ export function draftImages(postId: string, ...texts: (string | null | undefined
   for (const text of texts) for (const match of (text ?? "").matchAll(pattern)) files.add(match[1]);
   return [...files];
 }
+
+/**
+ * An image pasted into the text as a whole file written out in characters
+ * (`![chart](data:image/png;base64,…)`, as some writing tools copy them).
+ * One of those is hundreds of thousands of characters on a single line: the
+ * editor stalls on it and the site can't show it. The link may sit on the
+ * line after the alt text.
+ */
+const INLINE_IMAGE =
+  /!\[([^\]\n]*)\]\s*\(\s*<?data:image\/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=\s]+?)>?\s*(?:"[^"\n]*")?\s*\)/gi;
+
+export function hasInlineImages(body: string | null | undefined) {
+  return /data:image\/[a-z]+;base64,/i.test(body ?? "");
+}
+
+/** The pasted images in a text: where each sits, its alt text, type and bytes. */
+export function inlineImages(body: string) {
+  return [...body.matchAll(INLINE_IMAGE)].map((match) => ({
+    text: match[0],
+    alt: match[1].trim(),
+    type: match[2].toLowerCase() === "jpg" ? "jpeg" : match[2].toLowerCase(),
+    data: match[3].replace(/\s+/g, ""),
+  }));
+}
+
+/**
+ * Saves each pasted image as one of the post's uploads and points the text
+ * at it instead, so the post holds a short link like any other image.
+ */
+export async function moveInlineImages(postId: string, body: string, inUse: readonly string[] = []) {
+  let next = body;
+  let moved = 0;
+  const using = [...inUse];
+  for (const image of inlineImages(body)) {
+    const bytes = Buffer.from(image.data, "base64");
+    const name = `${slugify(image.alt).slice(0, 40) || "image"}.${image.type === "jpeg" ? "jpg" : image.type}`;
+    const saved = await saveImage(postId, new File([new Uint8Array(bytes)], name, { type: `image/${image.type}` }), using);
+    if (!saved.ok) {
+      console.error(`[blog] moving a pasted image out of ${postId} failed: ${saved.message}`);
+      continue;
+    }
+    using.push(saved.name);
+    next = next.replace(image.text, `![${image.alt}](${saved.url})`);
+    moved++;
+  }
+  return { body: next, moved };
+}
