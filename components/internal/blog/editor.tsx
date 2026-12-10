@@ -366,6 +366,17 @@ export function BlogEditor({ post, events, me, reviewers, takenSlugs, liveSlug, 
     if (result.ok) {
       baseRef.current = result.updated_at;
       unanswered.current = [];
+      // Pasted-in image files were saved as uploads and the text points at
+      // them now: take that text, unless the body changed while saving (the
+      // next save moves those images instead). Otherwise every later save
+      // would send the files again.
+      // (Setting state here is harmless on the way out of the page too.)
+      const body = result.body;
+      if (body !== undefined && fieldsRef.current.body === patch.body) {
+        fieldsRef.current = { ...fieldsRef.current, body };
+        editorRef.current?.setMarkdown(body);
+        setFields((current) => ({ ...current, body }));
+      }
       return result;
     }
     keys.forEach((key) => dirty.current.add(key));

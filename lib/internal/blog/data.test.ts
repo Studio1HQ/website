@@ -47,6 +47,13 @@ describe("a save whose answer was lost", () => {
     expect(landed(post, me, [{ title: "Launch notes", body: "Another line." }])).toBe(false);
   });
 
+  it("is recognised when its pasted-in image files were saved as uploads", () => {
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const stored = { ...post, body: `First line.\n\n![Chart](/internal/blog-media/${id}/chart.webp)` } as typeof post;
+    expect(landed(stored, me, [{ body: `First line.\n\n![Chart](data:image/png;base64,${png})` }])).toBe(true);
+    expect(landed(stored, me, [{ body: `Other line.\n\n![Chart](data:image/png;base64,${png})` }])).toBe(false);
+  });
+
   it("needs something that was actually sent", () => {
     expect(landed(post, me, undefined)).toBe(false);
     expect(landed(post, me, [])).toBe(false);

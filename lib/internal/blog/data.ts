@@ -9,7 +9,7 @@ import { deleteRows, insertRow, selectRows, updateRows } from "@/lib/supabase-se
 import type { Staff } from "@/lib/internal/session";
 import { readRepoFile } from "@/lib/internal/blog/github";
 import { bodyProblem } from "@/lib/internal/blog/safe-mdx";
-import { draftImages, hasInlineImages, moveInlineImages } from "@/lib/internal/blog/media";
+import { draftImages, hasInlineImages, moveInlineImages, sameAfterMovingImages } from "@/lib/internal/blog/media";
 import {
   BLOG_STATUSES,
   FIELD_KEYS,
@@ -251,7 +251,8 @@ export function cleanFields(postId: string, input: unknown): Partial<BlogFields>
 }
 
 export type SaveResult =
-  | { ok: true; updated_at: string; status: BlogStatus; slugTaken?: boolean }
+  /** `body`: the text as saved, when pasted-in image files were moved to uploads (the editor takes it). */
+  | { ok: true; updated_at: string; status: BlogStatus; slugTaken?: boolean; body?: string }
   /** `rejected`: the text itself was refused; trying again won't help until it changes. */
   | { ok: false; conflict?: boolean; rejected?: boolean; message: string };
 
@@ -268,9 +269,16 @@ export function landed(post: BlogPostRow, email: string, unanswered: unknown): b
   if (post.updated_by !== email || !Array.isArray(unanswered)) return false;
   return unanswered.slice(-2).some((attempt) => {
     const sent = Object.entries(cleanFields(post.id, attempt));
+    // A body with pasted-in image files was stored with them moved to uploads (savePost).
+    const body = (attempt as { body?: unknown } | null)?.body;
+    const moved = typeof body === "string" && hasInlineImages(body) ? body : null;
     return (
       sent.length > 0 &&
-      sent.every(([key, value]) => JSON.stringify(value) === JSON.stringify(post[key as keyof BlogFields] ?? null))
+      sent.every(([key, value]) =>
+        key === "body" && moved !== null
+          ? sameAfterMovingImages(moved, post.body ?? "")
+          : JSON.stringify(value) === JSON.stringify(post[key as keyof BlogFields] ?? null),
+      )
     );
   });
 }
@@ -297,10 +305,13 @@ export async function savePost(
   if (Date.parse(post.updated_at) !== Date.parse(base) && landed(post, staff.email, unanswered)) base = post.updated_at;
   // Images pasted in as written-out files are saved as uploads first: the
   // text is then short enough to keep, edit and show.
+  // Images the saved post still uses are kept too: this save may yet be refused.
   const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+  let rewrote = false;
   if (typeof raw.body === "string" && hasInlineImages(raw.body)) {
-    const moved = await moveInlineImages(id, raw.body, draftImages(id, raw.body, post.banner_image));
+    const moved = await moveInlineImages(id, raw.body, draftImages(id, raw.body, post.body, post.banner_image));
     input = { ...raw, body: moved.body };
+    rewrote = moved.moved > 0;
   }
   const fields = cleanFields(id, input);
   // Raw HTML never gets into a saved post: the editor would run it for the
@@ -330,7 +341,13 @@ export async function savePost(
   if (result.count === 0) {
     return { ok: false, conflict: true, message: "Someone else saved this post since you opened it." };
   }
-  return { ok: true, updated_at: updatedAt, status, ...(slugTaken ? { slugTaken } : {}) };
+  return {
+    ok: true,
+    updated_at: updatedAt,
+    status,
+    ...(slugTaken ? { slugTaken } : {}),
+    ...(rewrote && fields.body !== undefined ? { body: fields.body } : {}),
+  };
 }
 
 /** A review step: the post's status and, with it, who reviews. Never touches the text. */
