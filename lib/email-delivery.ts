@@ -177,19 +177,24 @@ export const HOURLY_SEND_CAP = 300;
 /**
  * How many more emails this teammate can send this hour, from the email
  * log. A brake on a runaway script or a stolen session, far above a normal
- * day's sending. If the log can't be read, sending carries on.
+ * day's sending. Mail campaigns (lib/internal/mail/send.ts) don't count:
+ * they have their own checks, and one shouldn't stop someone's replies for
+ * an hour. If the log can't be read, sending carries on.
  */
 export async function sendsLeftThisHour(sentBy: string, now = Date.now()) {
-  const counted = await selectRows(
-    "internal_email_log",
-    new URLSearchParams({
-      select: "id",
-      sent_by: `eq.${sentBy}`,
-      created_at: `gte.${new Date(now - 60 * 60 * 1000).toISOString()}`,
-      limit: "1",
-    }),
-    { count: true },
-  );
+  const query = new URLSearchParams({
+    select: "id",
+    sent_by: `eq.${sentBy}`,
+    created_at: `gte.${new Date(now - 60 * 60 * 1000).toISOString()}`,
+    campaign_id: "is.null",
+    limit: "1",
+  });
+  let counted = await selectRows("internal_email_log", query, { count: true });
+  // Before the mail migration there's no campaign_id column: count everything.
+  if (!counted.ok && /campaign_id/.test(counted.message)) {
+    query.delete("campaign_id");
+    counted = await selectRows("internal_email_log", query, { count: true });
+  }
   if (!counted.ok) {
     console.error(`[email-delivery] counting this hour's emails failed: ${counted.message}`);
     return HOURLY_SEND_CAP;

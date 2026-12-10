@@ -1,5 +1,5 @@
 import { baseUrl } from "@/lib/site";
-import { deleteRows, selectRows, updateRows } from "@/lib/supabase-server";
+import { deleteRows, selectRows, updateRows, upsertRows } from "@/lib/supabase-server";
 
 /**
  * Unsubscribe links for Studio1's email updates. Each link carries the
@@ -138,5 +138,14 @@ export async function unsubscribe(email: string) {
   const community = await deleteRows("community_subscribers", new URLSearchParams({ email: `eq.${address}` }));
   if (community.ok) changed += community.count;
   else if (!/"code":\s*"(PGRST205|42P01)"/.test(community.message)) return { ok: false as const, message: community.message };
+  // Mail campaigns (lib/internal/mail) go to imported lists with no
+  // email_updates flag: the address goes on the list no campaign sends to.
+  const listed = await upsertRows(
+    "mail_unsubscribes",
+    [{ email: address, source: "unsubscribe" }],
+    { onConflict: "email", keepExisting: true },
+  );
+  if (listed.ok) changed += 1;
+  else if (!/"code":\s*"(PGRST205|42P01)"/.test(listed.message)) return { ok: false as const, message: listed.message };
   return { ok: true as const, changed };
 }
