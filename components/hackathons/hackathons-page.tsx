@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import {
@@ -127,10 +127,10 @@ function HackathonsHero() {
             </span>
             Studio1 Hackathons
             <span aria-hidden className="text-[#141414]/30">
-              —
+              â€”
             </span>
             <span className="text-[#141414]/60">
-              Online · In person · Hybrid
+              Online Â· In person Â· Hybrid
             </span>
           </p>
           <h1 className="mt-8 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[76px]">
@@ -167,7 +167,7 @@ function HackathonsHero() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 01 — The lineup: Buildathon, then Builder House, then partners     */
+/* 01 â€” The lineup: Buildathon, then Builder House, then partners     */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -195,22 +195,22 @@ const BUILDATHON: EventCardData = {
   summary:
     "A free, hybrid hackathon for teams of two: a week of building online, then one day to build it live and demo.",
   location: "Online + Kolkata",
-  dates: "12–26 Dec 2026",
+  dates: "12â€“26 Dec 2026",
   image: "/assets/hackathons/buildathon.webp",
-  alt: "The Buildathon 2026 site: the Buildathon wordmark among pixel-art toy icons",
+  alt: "Buildathon 2026 by Studio1, 12–26 Dec 2026: the Buildathon wordmark beside the Victoria Memorial, Kolkata",
   status: "Registrations open",
 };
 
 const BUILDER_HOUSE: EventCardData = {
   href: "https://builderhouse.studio1hq.com",
   host: "builderhouse.studio1hq.com",
-  name: "Builder House ’27",
+  name: "Builder House â€™27",
   summary:
     "A two-stage hackathon for people who ship: 48 hours online, then a 12-hour in-person finale.",
   location: "Kolkata, India",
   dates: "Dates coming soon",
   image: "/assets/hackathons/builder-house.webp",
-  alt: "The Builder House ’27 site: the title over a pixel-art Earth, planets and an astronaut",
+  alt: "The Builder House â€™27 site: the title over a pixel-art Earth, planets and an astronaut",
   status: "Coming soon",
 };
 
@@ -356,14 +356,14 @@ function HackathonLineup() {
   return (
     <PaperSection id="hackathons" tone="paper" className="scroll-mt-24">
       <Container>
-        <IndexBar index={1} name="Hackathons" aside="Next up · Buildathon" />
+        <IndexBar index={1} name="Hackathons" aside="Next up Â· Buildathon" />
         <SectionHead
           title={
             <>
               Every Studio1 hackathon, <Accent>in one place</Accent>
             </>
           }
-          description="Buildathon 2026 is up first, then Builder House ’27. The next ones will be announced here."
+          description="Buildathon 2026 is up first, then Builder House â€™27. The next ones will be announced here."
         />
 
         <ul
@@ -390,7 +390,7 @@ function HackathonLineup() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 02 — How it works, for participants                                 */
+/* 02 â€” How it works, for participants                                 */
 /* ------------------------------------------------------------------ */
 
 const PARTICIPANT_STEPS: { icon: Icon; title: string; description: string }[] =
@@ -486,7 +486,7 @@ function ParticipantSteps() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 04 — For partners (night band)                                      */
+/* 04 â€” For partners (night band)                                      */
 /* ------------------------------------------------------------------ */
 
 const PARTNER_DELIVERABLES: {
@@ -694,7 +694,7 @@ function PartnerSection() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 05 — FAQ                                                            */
+/* 05 â€” FAQ                                                            */
 /* ------------------------------------------------------------------ */
 
 // DRAFT copy: confirm the policy answers before the route goes public.
