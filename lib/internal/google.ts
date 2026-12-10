@@ -24,6 +24,7 @@ export type ServiceAccount = NonNullable<ReturnType<typeof serviceAccount>>;
 export const GOOGLE_SCOPES = {
   searchConsole: "https://www.googleapis.com/auth/webmasters.readonly",
   analytics: "https://www.googleapis.com/auth/analytics.readonly",
+  sheets: "https://www.googleapis.com/auth/spreadsheets.readonly",
 } as const;
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
