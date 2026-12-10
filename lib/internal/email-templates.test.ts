@@ -133,4 +133,31 @@ describe("hackathon waitlist and partner emails", () => {
     expect(bannerByKey("waitlist-registrations-open")?.title).toBe("Registrations are open.");
     expect(bannerByKey("partners-confirmation")).not.toBeNull();
   });
+
+  it("offer the Buildathon invite ready to send, opening on the Buildathon banner", () => {
+    const template = templatesFor("waitlist").find((item) => item.key === "buildathon-invite");
+    expect(template?.label).toBe("Buildathon invite");
+    expect(template?.status).toBeUndefined();
+    expect(unfilledParts(template?.body ?? "")).toEqual([]);
+    expect(composerTemplate("waitlist", "buildathon-invite")).toEqual({ pipeline: "waitlist", key: "buildathon-invite" });
+
+    const vars = { first_name: "Priya", program: "Builder House 2027", sender: "Arindam" };
+    const { html } = renderEmail({
+      body: fillTemplate(template?.body ?? "", vars),
+      reason: reasonFor("waitlist", vars.program),
+      banner: { pipeline: "waitlist", template: "buildathon-invite" },
+      program: vars.program,
+    });
+    expect(html).toContain('src="https://www.studio1hq.com/email/buildathon-2026.png"');
+    expect(html).toContain('<a href="https://forms.gle/XpffuAsXmFkRS7FW7" style="text-decoration:none;"><img');
+    expect(html).not.toContain("/og/email/waitlist-buildathon-invite");
+    expect(html).toContain("Hi Priya,");
+    expect(html).toContain("Arindam");
+    expect(html).not.toContain("{first_name}");
+
+    // Other templates keep the drawn header, linked to the site.
+    const other = renderEmail({ body: "Hi", reason: "x", banner: { pipeline: "waitlist", template: "registrations-open" } });
+    expect(other.html).toContain("/og/email/waitlist-registrations-open?v=");
+    expect(other.html).toContain('<a href="https://www.studio1hq.com" style="text-decoration:none;"><img');
+  });
 });

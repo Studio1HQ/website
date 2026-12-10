@@ -7,7 +7,18 @@
 
 export type EmailPipeline = "jobs" | "cohort" | "hackathons" | "campus" | "waitlist" | "partners";
 
-export type Banner = { kicker: string; title: string; label: string };
+export type Banner = {
+  kicker: string;
+  title: string;
+  label: string;
+  /**
+   * A finished picture in /public used in place of the drawn header, 1200 x 500
+   * (an event's own banner). The title is its alt text.
+   */
+  image?: string;
+  /** Where the header links; the site when not set. */
+  href?: string;
+};
 
 export const EMAIL_SECTION_NAMES: Record<EmailPipeline, string> = {
   jobs: "Careers",
@@ -70,6 +81,13 @@ const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
   waitlist: {
     confirmation: { kicker: "Hackathon waitlist · You're on the list", title: "You're on the waitlist.", label: "waitlist.fig" },
     "registrations-open": { kicker: "Hackathon waitlist · Registrations open", title: "Registrations are open.", label: "confirmed.fig" },
+    "buildathon-invite": {
+      kicker: "Hackathon waitlist · Buildathon 2026",
+      title: "Buildathon by Studio1: hack online 12–19 Dec, build it live on 26 Dec.",
+      label: "buildathon.fig",
+      image: "/email/buildathon-2026.png",
+      href: "https://forms.gle/XpffuAsXmFkRS7FW7",
+    },
     custom: NOTE("Hackathon waitlist"),
   },
   partners: {

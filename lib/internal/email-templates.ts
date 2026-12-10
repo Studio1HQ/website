@@ -341,6 +341,16 @@ export const EMAIL_TEMPLATES: Partial<Record<SectionKey, EmailTemplate[]>> = {
       call: false,
       status: "notified",
     },
+    // Buildathon 2026 (www.buildathon.studio1hq.com), offered while Builder House is still to come.
+    // Opens with the Buildathon banner (public/email/buildathon-2026.png), linked to the form.
+    {
+      key: "buildathon-invite",
+      label: "Buildathon invite",
+      group: "Other",
+      subject: "While you wait for Builder House: a quick buildathon this December",
+      body: `Hi {first_name},\n\nThanks a lot for joining the Builder House waitlist. We're still putting it together, and you'll be one of the first to hear when registrations open.\n\nMeanwhile, we're running something smaller this month: Buildathon 2026 by Studio1. It's a free hackathon for teams of two, partly online and partly in person.\n\n- Online round, 12–19 Dec: build an open-source project from anywhere and submit it by 19 Dec.\n- Final day, 26 Dec: shortlisted teams build and demo live. We'll share the venue soon.\n- Over ₹20K worth of prizes, credits and swag.\n\nIf you'd like to join, register your team here: [Register for Buildathon](https://forms.gle/XpffuAsXmFkRS7FW7)\n\nAll the details are on [the Buildathon site](https://www.buildathon.studio1hq.com), and you can say hello on [our Discord](https://discord.gg/cCbjnxVhzx).\n\nIt's completely optional, and your place on the Builder House waitlist stays as it is. If you have any questions, just reply to this email.\n\nCheers,\n${SIGN_OFF}`,
+      call: false,
+    },
     CUSTOM,
   ],
   // Sponsors and community partners (/api/hackathons/partners).
@@ -642,7 +652,7 @@ export function renderEmail({
 <td align="right" style="font:13px/20px ${FONT};color:${MUTED};">${escapeHtml(program ?? "studio1hq.com")}</td>
 </tr></table>
 </td></tr>
-${hideBanner ? "" : `<tr><td style="padding:0 0 8px;"><a href="${escapeHtml(siteUrl)}" style="text-decoration:none;"><img src="${escapeHtml(assets)}${bannerPath(header.key)}" width="600" alt="${escapeHtml(header.banner.title)}" style="display:block;width:100%;max-width:600px;height:auto;border:1px solid ${HAIRLINE};border-radius:6px;background:${PAPER};"></a></td></tr>`}
+${hideBanner ? "" : `<tr><td style="padding:0 0 8px;"><a href="${escapeHtml(header.banner.href ?? siteUrl)}" style="text-decoration:none;"><img src="${escapeHtml(assets)}${header.banner.image ?? bannerPath(header.key)}" width="600" alt="${escapeHtml(header.banner.title)}" style="display:block;width:100%;max-width:600px;height:auto;border:1px solid ${HAIRLINE};border-radius:6px;background:${PAPER};"></a></td></tr>`}
 <tr><td style="background:${CELL};border:1px solid ${HAIRLINE};border-radius:6px;padding:34px 36px 18px;">
 ${content}
 </td></tr>
