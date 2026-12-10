@@ -504,7 +504,7 @@ export default function Navbar() {
       <header
         ref={headerRef}
         className={cn(
-          "fixed left-0 right-0 top-0 z-[550] border-b py-2 transition-[background-color,border-color,transform] duration-500",
+          "fixed left-0 right-0 top-[var(--s1-banner-h,0px)] z-[550] border-b py-2 transition-[background-color,border-color,transform] duration-500",
           tuckedAway && "-translate-y-full",
           overHero
             ? isPaper
@@ -650,7 +650,7 @@ export default function Navbar() {
           className={cn(
             "border bg-background pb-6 shadow-2xl transition-all duration-300 lg:hidden",
             isMenuOpen
-              ? "block max-h-[calc(100vh-5rem)] translate-y-4 overflow-y-auto"
+              ? "block max-h-[calc(100vh-5rem-var(--s1-banner-h,0px))] translate-y-4 overflow-y-auto"
               : "hidden",
           )}
         >
