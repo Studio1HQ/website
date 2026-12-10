@@ -21,7 +21,7 @@ import {
 } from "@/lib/blog";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 import { getMessages } from "@/lib/i18n-messages";
-import { getPost } from "@/lib/internal/blog/data";
+import { getPost, withoutInlineImages } from "@/lib/internal/blog/data";
 import { remarkSafeMdx } from "@/lib/internal/blog/safe-mdx";
 import { stageLabel, todayIst } from "@/lib/internal/blog/shared";
 import { requireBlog } from "@/lib/internal/session";
@@ -38,8 +38,9 @@ export default async function BlogPreviewPage({ params }: Props) {
   setRequestLocale(DEFAULT_LOCALE);
   const messages = await getMessages(DEFAULT_LOCALE);
   const { id } = await params;
-  const post = await getPost(staff, id);
-  if (!post) notFound();
+  const found = await getPost(staff, id);
+  if (!found) notFound();
+  const post = await withoutInlineImages(found);
 
   const title = post.title.trim() || "Untitled post";
   const description = post.description.trim();

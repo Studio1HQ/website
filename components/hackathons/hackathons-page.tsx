@@ -167,7 +167,7 @@ function HackathonsHero() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 01 — The lineup: Builder House first, the rest still to announce    */
+/* 01 — The lineup: Buildathon, then Builder House, then partners     */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -175,7 +175,33 @@ function HackathonsHero() {
  * out; keep its copy free of track names and prize amounts until they're
  * revealed there.
  */
-const BUILDER_HOUSE = {
+type EventCardData = {
+  href: string;
+  host: string;
+  name: string;
+  summary: string;
+  location: string;
+  dates: string;
+  image: string;
+  alt: string;
+  status: string;
+};
+
+/** Buildathon 2026 runs on its own site; registrations are open. */
+const BUILDATHON: EventCardData = {
+  href: "https://www.buildathon.studio1hq.com/?utm_source=studio1hq&utm_medium=hackathons_page&utm_campaign=buildathon_2026",
+  host: "buildathon.studio1hq.com",
+  name: "Buildathon 2026",
+  summary:
+    "A free, hybrid hackathon for teams of two: a week of building online, then one day to build it live and demo.",
+  location: "Online + Kolkata",
+  dates: "12–26 Dec 2026",
+  image: "/assets/hackathons/buildathon.webp",
+  alt: "Buildathon 2026 by Studio1, 12–26 Dec 2026: the Buildathon wordmark beside the Victoria Memorial, Kolkata",
+  status: "Registrations open",
+};
+
+const BUILDER_HOUSE: EventCardData = {
   href: "https://builderhouse.studio1hq.com",
   host: "builderhouse.studio1hq.com",
   name: "Builder House ’27",
@@ -184,6 +210,8 @@ const BUILDER_HOUSE = {
   location: "Kolkata, India",
   dates: "Dates coming soon",
   image: "/assets/hackathons/builder-house.webp",
+  alt: "The Builder House ’27 site: the title over a pixel-art Earth, planets and an astronaut",
+  status: "Coming soon",
 };
 
 /**
@@ -200,16 +228,6 @@ const COMING_SOON: {
   summary: string;
   action: string;
 }[] = [
-  {
-    key: "next-hackathon",
-    number: "02",
-    tone: "night",
-    pattern: "dots",
-    title: "Next hackathon",
-    summary:
-      "Another Studio1 hackathon is in the works. It'll be announced here first.",
-    action: "Host it with us",
-  },
   {
     key: "your-hackathon",
     number: "03",
@@ -274,18 +292,18 @@ function ComingSoonCard({ slot }: { slot: (typeof COMING_SOON)[number] }) {
   );
 }
 
-function BuilderHouseCard() {
+function EventCard({ event }: { event: EventCardData }) {
   return (
     <a
-      href={BUILDER_HOUSE.href}
+      href={event.href}
       target="_blank"
       rel="noopener noreferrer"
       className={cn("group flex h-full flex-col p-2", CELL)}
     >
       <div className="relative aspect-[16/10] overflow-hidden rounded-[3px] bg-black">
         <Image
-          src={BUILDER_HOUSE.image}
-          alt="The Builder House ’27 site: the title over a pixel-art Earth, planets and an astronaut"
+          src={event.image}
+          alt={event.alt}
           fill
           sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
           className="object-cover transition-transform duration-700 ease-out-quint group-hover:scale-[1.03] motion-reduce:transform-none"
@@ -298,30 +316,30 @@ function BuilderHouseCard() {
             <span className="absolute inset-0 animate-ping rounded-full bg-white/80 motion-reduce:hidden" />
             <span className="relative size-1.5 rounded-full bg-white" />
           </span>
-          Coming soon
+          {event.status}
         </span>
       </div>
       <div className="flex flex-1 flex-col px-3 pb-3 pt-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-medium text-[#141414]/60">
           <span className="inline-flex items-center gap-1.5">
             <MapPin weight="bold" className="size-3.5 shrink-0" />
-            {BUILDER_HOUSE.location}
+            {event.location}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CalendarBlank weight="bold" className="size-3.5 shrink-0" />
-            {BUILDER_HOUSE.dates}
+            {event.dates}
           </span>
         </div>
         <h3 className="mt-3 text-[22px] font-medium leading-tight tracking-[-0.035em]">
-          {BUILDER_HOUSE.name}
+          {event.name}
         </h3>
         <p className={cn("mt-1.5 text-[14.5px] leading-[1.55]", MUTED)}>
-          {BUILDER_HOUSE.summary}
+          {event.summary}
         </p>
         <div className="mt-auto pt-6">
           <div className="flex items-center justify-between gap-3 border-t border-[#141414]/10 pt-4">
             <span className="truncate text-[13px] text-[#141414]/60">
-              {BUILDER_HOUSE.host}
+              {event.host}
             </span>
             <ArrowUpRight
               weight="bold"
@@ -338,14 +356,14 @@ function HackathonLineup() {
   return (
     <PaperSection id="hackathons" tone="paper" className="scroll-mt-24">
       <Container>
-        <IndexBar index={1} name="Hackathons" aside="Next up · Builder House" />
+        <IndexBar index={1} name="Hackathons" aside="Next up · Buildathon" />
         <SectionHead
           title={
             <>
               Every Studio1 hackathon, <Accent>in one place</Accent>
             </>
           }
-          description="Builder House ’27 is up first. The next ones will be announced here."
+          description="Buildathon 2026 is up first, then Builder House ’27. The next ones will be announced here."
         />
 
         <ul
@@ -353,15 +371,15 @@ function HackathonLineup() {
           className="mt-10 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
         >
           <li className="min-w-0">
-            <BuilderHouseCard />
+            <EventCard event={BUILDATHON} />
+          </li>
+          <li className="min-w-0">
+            <EventCard event={BUILDER_HOUSE} />
           </li>
           {/* Two columns on tablets would leave the last card alone, so it
               hides there and comes back in the three-column row. */}
-          {COMING_SOON.map((slot, index) => (
-            <li
-              key={slot.key}
-              className={cn("min-w-0", index === 1 && "sm:hidden lg:block")}
-            >
+          {COMING_SOON.map((slot) => (
+            <li key={slot.key} className="min-w-0 sm:hidden lg:block">
               <ComingSoonCard slot={slot} />
             </li>
           ))}

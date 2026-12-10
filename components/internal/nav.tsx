@@ -889,6 +889,12 @@ export function InternalNav({
                   active={isActive(SECTIONS.partners.path)}
                 />
                 <NavLink
+                  href="/community/referrals"
+                  label="Referral links"
+                  icon={Nav.Megaphone}
+                  active={isActive("/community/referrals")}
+                />
+                <NavLink
                   href="/community/campus"
                   label="Campus partners"
                   icon={Nav.School}
