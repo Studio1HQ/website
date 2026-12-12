@@ -4,11 +4,14 @@ import { useRef, useState, type ReactNode } from "react";
 import { DateField } from "@/components/internal/pickers";
 import {
   AirplaneTilt,
+  ArrowRight,
   ArrowSquareOut,
   Camera,
   Copy,
+  DownloadSimple,
   FilePdf,
   Paperclip,
+  IdentificationCard,
   PencilSimple,
   Play,
   Plus,
@@ -32,9 +35,12 @@ import {
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/internal/select";
 import { useToast } from "@/components/internal/toast";
+import Link from "next/link";
+import type { WaitingLeads } from "@/lib/internal/inbound/my-day";
 import { Avatar, Card, CardTitle, buttonClass, inputClass } from "@/components/internal/ui";
 import { ClaimChip, IdChip, dayText, dayTone, type Tone } from "@/components/internal/team/chips";
 import { DayDialog, LeaveDialog } from "@/components/internal/team/day-dialogs";
+import { PayslipRangeDownload } from "@/components/internal/team/payslip-download";
 import { Label, MonthSwitcher, TeamDialog, shrinkImage, useTeamAction } from "@/components/internal/team/kit";
 import {
   CURRENCIES,
@@ -251,11 +257,14 @@ export function MyDay({
   admin,
   tasks,
   calls,
+  leads = null,
 }: {
   /** Today's tasks card, under the clock (left out before Tasks is set up). */
   tasks?: ReactNode;
   /** Today's calls card, under the tasks (left out when the person has none). */
   calls?: ReactNode;
+  /** Leads waiting on this person (Inbound people only); left out when none. */
+  leads?: WaitingLeads | null;
   person: TeamPerson;
   /** Admins can set their own employee ID. */
   admin: boolean;
@@ -279,9 +288,8 @@ export function MyDay({
   const [claimOpen, setClaimOpen] = useState(false);
   const [editing, setEditing] = useState<{ date: string; existing: AttendanceDay | null } | null>(null);
 
-  const intern = person.kind === "intern";
   const editableFrom = `${shiftMonth(current, -1)}-01`;
-  const canEdit = (date: string) => !intern && date >= editableFrom && date <= now.date;
+  const canEdit = (date: string) => date >= editableFrom && date <= now.date;
 
   // The day on the clock: today, or yesterday while its last slot is still
   // running past midnight. Its slots: one running (no end yet), or all ended
@@ -307,12 +315,10 @@ export function MyDay({
     ? {
         dot: idle,
         status: "Not started",
-        headline: intern ? "Nothing logged today" : "You haven't started yet",
-        detail: intern
-          ? `Your reviewer${person.reviewer ? ` (${person.reviewer})` : ""} logs your days.`
-          : isWeekend(now.date)
-            ? "It's the weekend. Log it only if you worked."
-            : "Start your day when you sit down to work.",
+        headline: "You haven't started yet",
+        detail: isWeekend(now.date)
+          ? "It's the weekend. Log it only if you worked."
+          : "Start your day when you sit down to work.",
       }
     : onClock.kind === "leave"
       ? { dot: "bg-sky-500", status: "On leave today", headline: dayText(onClock), detail: onClock.note || "Enjoy the day off." }
@@ -358,12 +364,17 @@ export function MyDay({
             </p>
           </div>
         </div>
-        <button type="button" onClick={() => setProfileOpen(true)} className={buttonClass("ghost", "sm")}>
-          <PencilSimple size={13} /> Edit profile
-        </button>
+        <div className="flex items-center gap-1">
+          <Link href="/me/id" className={buttonClass("ghost", "sm")}>
+            <IdentificationCard size={13} /> ID card
+          </Link>
+          <button type="button" onClick={() => setProfileOpen(true)} className={buttonClass("ghost", "sm")}>
+            <PencilSimple size={13} /> Edit profile
+          </button>
+        </div>
       </header>
 
-      <div className="grid gap-3 xl:h-[clamp(34rem,calc(100dvh-8.5rem),50rem)] xl:grid-cols-[minmax(0,1fr)_27rem] 2xl:grid-cols-[minmax(0,1fr)_29rem]">
+      <div className="grid gap-3 xl:h-[clamp(34rem,calc(100dvh/var(--s1-zoom,1)-8.5rem),50rem)] xl:grid-cols-[minmax(0,1fr)_27rem] 2xl:grid-cols-[minmax(0,1fr)_29rem]">
         {/* Today: the clock, then today's tasks and calls */}
         <div className="flex min-h-0 flex-col gap-3">
           <Card className="shrink-0 px-5 py-3.5">
@@ -380,57 +391,55 @@ export function MyDay({
                   <span className="text-[12.5px] text-[var(--i-muted)]">{clock.detail}</span>
                 </p>
               </div>
-              {intern ? null : (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {!onClock ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        onClick={() => run(() => startDay())}
-                        className={cn(buttonClass("accent"), "px-4")}
-                      >
-                        <Play size={14} weight="fill" /> Start my day
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditing({ date: now.date, existing: null })}
-                        className={buttonClass("secondary")}
-                      >
-                        Add times by hand
-                      </button>
-                    </>
-                  ) : onClock.kind === "leave" ? null : running ? (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => run(() => endDay())}
-                      className={cn(buttonClass("primary"), "px-4")}
-                    >
-                      <Stop size={14} weight="fill" /> {slots.length > 1 ? "End this slot" : "End my day"}
-                    </button>
-                  ) : slots.length < MAX_SLOTS ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {!onClock ? (
+                  <>
                     <button
                       type="button"
                       disabled={pending}
                       onClick={() => run(() => startDay())}
-                      title={slots.length ? "Back at work? This adds a new slot from now." : undefined}
-                      className={cn(buttonClass("secondary"), "px-4")}
+                      className={cn(buttonClass("accent"), "px-4")}
                     >
-                      <Play size={14} weight="fill" /> {slots.length ? "Start another slot" : "Start my day"}
+                      <Play size={14} weight="fill" /> Start my day
                     </button>
-                  ) : null}
-                  {onClock && canEdit(clockDate) ? (
                     <button
                       type="button"
-                      onClick={() => setEditing({ date: clockDate, existing: onClock })}
-                      className={buttonClass("ghost")}
+                      onClick={() => setEditing({ date: now.date, existing: null })}
+                      className={buttonClass("secondary")}
                     >
-                      <PencilSimple size={14} /> {onClock.kind === "leave" ? "Change" : "Edit times"}
+                      Add times by hand
                     </button>
-                  ) : null}
-                </div>
-              )}
+                  </>
+                ) : onClock.kind === "leave" ? null : running ? (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => run(() => endDay())}
+                    className={cn(buttonClass("primary"), "px-4")}
+                  >
+                    <Stop size={14} weight="fill" /> {slots.length > 1 ? "End this slot" : "End my day"}
+                  </button>
+                ) : slots.length < MAX_SLOTS ? (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => run(() => startDay())}
+                    title={slots.length ? "Back at work? This adds a new slot from now." : undefined}
+                    className={cn(buttonClass("secondary"), "px-4")}
+                  >
+                    <Play size={14} weight="fill" /> {slots.length ? "Start another slot" : "Start my day"}
+                  </button>
+                ) : null}
+                {onClock && canEdit(clockDate) ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditing({ date: clockDate, existing: onClock })}
+                    className={buttonClass("ghost")}
+                  >
+                    <PencilSimple size={14} /> {onClock.kind === "leave" ? "Change" : "Edit times"}
+                  </button>
+                ) : null}
+              </div>
             </div>
             {slots.length > 1 ? (
               <ol aria-label={carried ? "Yesterday's slots" : "Today's slots"} className="mt-2.5 flex flex-wrap gap-1.5">
@@ -451,6 +460,39 @@ export function MyDay({
           </Card>
           {tasks}
           {calls}
+          {leads ? (
+            <Card className="flex max-h-40 min-h-0 shrink-0 flex-col">
+              <CardTitle
+                action={
+                  <Link href="/inbound" className="inline-flex items-center gap-1 text-[12.5px] text-[var(--i-muted)] hover:text-[var(--i-ink)]">
+                    Inbound <ArrowRight size={12} />
+                  </Link>
+                }
+              >
+                Leads waiting on you
+                <span className="ml-2 font-normal tabular-nums text-[var(--i-muted)]">{leads.items.length + leads.more}</span>
+              </CardTitle>
+              <ul className="min-h-0 flex-1 overflow-y-auto pb-2">
+                {leads.items.map((lead) => (
+                  <li key={lead.id}>
+                    <Link href={`/inbound/${lead.id}`} className="flex items-center gap-2.5 px-4 py-1.5 hover:bg-[var(--i-hover)]">
+                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{lead.name}</span>
+                      <span className="text-[12.5px] tabular-nums text-[var(--i-muted)]">
+                        {lead.waiting === 1 ? "1 thing" : `${lead.waiting} things`}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+                {leads.more ? (
+                  <li>
+                    <Link href="/inbound" className="block px-4 py-1.5 text-[12.5px] text-[var(--i-muted)] hover:text-[var(--i-ink)]">
+                      and {leads.more} more
+                    </Link>
+                  </li>
+                ) : null}
+              </ul>
+            </Card>
+          ) : null}
         </div>
 
         {/* The month and the money */}
@@ -458,20 +500,23 @@ export function MyDay({
           <Card className="flex flex-col xl:flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--i-line)] px-4 py-2.5">
               <MonthSwitcher month={month} current={current} hrefFor={(value) => `/me?month=${value}`} />
-              {!intern ? (
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => setEditing({ date: month === current ? now.date : `${month}-01`, existing: null })}
-                    className={buttonClass("ghost", "sm")}
-                  >
-                    <Plus size={13} /> Log a day
-                  </button>
-                  <button type="button" onClick={() => setLeaveOpen(true)} className={buttonClass("ghost", "sm")}>
-                    <AirplaneTilt size={14} /> Leave
-                  </button>
-                </div>
-              ) : null}
+              <div className="flex items-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    // A date already logged opens that day to edit, so its
+                    // slots (one running, say) stay and a new one adds to them.
+                    const date = month === current ? now.date : `${month}-01`;
+                    setEditing({ date, existing: days.find((day) => day.day === date) ?? null });
+                  }}
+                  className={buttonClass("ghost", "sm")}
+                >
+                  <Plus size={13} /> Log a day
+                </button>
+                <button type="button" onClick={() => setLeaveOpen(true)} className={buttonClass("ghost", "sm")}>
+                  <AirplaneTilt size={14} /> Leave
+                </button>
+              </div>
             </div>
             <div className="grid grid-cols-4 gap-3 border-b border-[var(--i-line)] px-4 py-2.5">
               <Stat label="Days worked" value={String(workedDays)} />
@@ -516,23 +561,36 @@ export function MyDay({
               {payslips.length === 0 ? (
                 <p className="px-4 pb-1 text-[12.5px] text-[var(--i-faint)]">They show up here, and in your inbox, once sent.</p>
               ) : (
-                <ul>
-                  {payslips.slice(0, 12).map((slip) => (
-                    <li key={slip.id}>
-                      <a
-                        href={payslipPdfUrl(slip)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-2.5 px-4 py-1.5 hover:bg-[var(--i-hover)]"
-                      >
-                        <FilePdf size={16} className="shrink-0 text-[var(--i-accent)]" />
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{monthLabel(slip.month)}</span>
-                        <span className="text-[13px] tabular-nums">{formatMoney(slip.net)}</span>
-                        <ArrowSquareOut size={13} className="shrink-0 text-[var(--i-faint)]" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul>
+                    {payslips.slice(0, 12).map((slip) => (
+                      <li key={slip.id} className="flex items-center hover:bg-[var(--i-hover)]">
+                        <a
+                          href={payslipPdfUrl(slip)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-4"
+                        >
+                          <FilePdf size={16} className="shrink-0 text-[var(--i-accent)]" />
+                          <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{monthLabel(slip.month)}</span>
+                          <span className="text-[13px] tabular-nums">{formatMoney(slip.net)}</span>
+                          <ArrowSquareOut size={13} className="shrink-0 text-[var(--i-faint)]" />
+                        </a>
+                        <a
+                          href={`${payslipPdfUrl(slip)}?download=1`}
+                          aria-label={`Download the ${monthLabel(slip.month)} payslip`}
+                          title="Download"
+                          className="ml-1 mr-2 flex size-7 shrink-0 items-center justify-center rounded-md text-[var(--i-muted)] hover:bg-[var(--i-sunken)] hover:text-[var(--i-ink)]"
+                        >
+                          <DownloadSimple size={14} />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  {payslips.length > 1 ? (
+                    <PayslipRangeDownload months={payslips.map((slip) => slip.month)} className="px-4 pb-1 pt-1.5" />
+                  ) : null}
+                </>
               )}
               <SubHead>Expenses</SubHead>
               {claims.length === 0 ? (
@@ -640,6 +698,8 @@ function EmailHint({ address }: { address: string }) {
   );
 }
 
+const ID_CARD_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
 function ProfileDialog({
   open,
   onOpenChange,
@@ -679,6 +739,7 @@ function ProfileDialogBody({
       return codeChanged ? updateMyEmployeeId(code) : { ok: true };
     });
   const fileRef = useRef<HTMLInputElement>(null);
+  const joined = person.joined_on ? ID_CARD_DATE.format(new Date(`${person.joined_on}T00:00:00Z`)) : "";
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
@@ -767,6 +828,27 @@ function ProfileDialogBody({
         <Label label="Email">
           <input value={person.email} disabled className={inputClass()} />
         </Label>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--i-line)] bg-[var(--i-sunken)] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--i-panel)] text-[var(--i-accent-text)] shadow-[var(--i-shadow-sm)]">
+            <IdentificationCard size={18} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium">Your ID card</p>
+            <p className="truncate text-[12px] text-[var(--i-muted)]">
+              {[person.employee_code || "No employee ID yet", joined ? `Joined ${joined}` : null].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Link href="/me/id" className={buttonClass("ghost", "sm")}>
+            View
+          </Link>
+          <Link href="/me/id?download=1" className={buttonClass("secondary", "sm")}>
+            Download
+          </Link>
+        </div>
       </div>
     </TeamDialog>
   );

@@ -11,12 +11,17 @@ import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 // "Today" and the opening month depend on the date.
 export const revalidate = 3600;
 
-export const metadata: Metadata = pageMetadata({
-  title: "Calendar: Studio1 Events by Month",
-  description:
-    "Studio1 events month by month: the conferences, hackathons, meetups, podcasts and livestreams the team has spoken at, run or joined.",
-  path: "/calendar",
-});
+// A full-screen view of the /events data with little text of its own, so it
+// stays out of search (and the sitemap); /events is the page to rank.
+export const metadata: Metadata = {
+  ...pageMetadata({
+    title: "Calendar: Studio1 Events by Month",
+    description:
+      "Studio1 events month by month: the conferences, hackathons, meetups, podcasts and livestreams the team has spoken at, run or joined.",
+    path: "/calendar",
+  }),
+  robots: { index: false, follow: true },
+};
 
 /**
  * A standalone page, outside the site chrome: the calendar fills the screen,

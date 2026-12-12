@@ -37,10 +37,29 @@ export const COHORT_STATUSES = [
   "rejected",
 ] as const;
 
+/** Studio1 Across the Campus applications (/community/campus). */
+export const CAMPUS_STATUSES = [
+  "new",
+  "reviewing",
+  "in_talks",
+  "accepted",
+  "on_hold",
+  "rejected",
+] as const;
+
+/** Builder House waitlist (/api/hackathons/waitlist): who wants to hear when registrations open. */
+export const WAITLIST_STATUSES = ["new", "notified", "registered", "removed"] as const;
+
+/** Hackathon partner applications (/api/hackathons/partners): a light pipeline. */
+export const PARTNER_APPLICATION_STATUSES = ["new", "contacted", "in_talks", "won", "declined"] as const;
+
 export type SectionKey =
   | "jobs"
   | "hackathons"
   | "cohort"
+  | "campus"
+  | "waitlist"
+  | "partners"
   | "subscribers"
   | "partner-pool";
 
@@ -115,6 +134,8 @@ export type Section = {
   minRole: Role;
   /** What tells one entry from the same person's others (role, event…). */
   repeatLabel?: string;
+  /** New entries are never "waiting too long" (a waitlist has nothing to review). */
+  noOverdue?: boolean;
 };
 
 /** The careers page promises a reply within a week; flag New entries at 5 days. */
@@ -123,6 +144,30 @@ export const OVERDUE_DAYS = 5;
 export const TAG_PRESETS = ["Strong fit", "Maybe", "Not a fit", "Follow up"];
 
 const YES_NO = { yes: "Yes", no: "No" };
+
+/** Short names for what a campus application asks for (keys from lib/campus-application.ts). */
+const CAMPUS_SUPPORT_LABELS = {
+  speaker: "Speaker",
+  mentors: "Mentors",
+  swag: "Swag",
+  promotion: "Promotion",
+  sponsors: "Sponsor intros",
+  planning: "Planning",
+  cash: "Funding",
+};
+
+/** Hackathon partner kinds (keys from lib/hackathon-partner-application.ts). */
+const PARTNER_KIND_LABELS = {
+  sponsor: "Sponsor",
+  community_partner: "Community partner",
+  chapter_partner: "Chapter partner",
+  partner: "Other partner",
+};
+
+const WAITLIST_ROLE_LABELS = { student: "Student", professional: "Professional", other: "Other" };
+
+/** Event names for the hackathon forms' slugs (lib/hackathon-forms.ts). */
+const HACKATHON_EVENT_LABELS = { "builder-house-2027": "Builder House 2027" };
 
 export const SECTIONS: Record<SectionKey, Section> = {
   jobs: {
@@ -266,6 +311,132 @@ export const SECTIONS: Record<SectionKey, Section> = {
     area: "hiring",
     minRole: "viewer",
   },
+  campus: {
+    key: "campus",
+    title: "Campus applications",
+    nav: "Campus applications",
+    group: "Community",
+    description:
+      "Clubs and communities asking Studio1 to support an event, from the Studio1 Across the Campus page. Reach out to learn the rest and suggest what we can do.",
+    path: "/community/applications",
+    table: "campus_applications",
+    idColumn: "id",
+    detail: true,
+    dateColumn: "created_at",
+    search: ["name", "email", "community_name", "college"],
+    facets: [
+      { key: "turnout", column: "event_turnout", label: "Average turnout", type: "value" },
+      {
+        key: "support",
+        column: "support",
+        label: "Asks for",
+        type: "array",
+        labels: CAMPUS_SUPPORT_LABELS,
+      },
+    ],
+    columns: [
+      { key: "name", label: "Applicant", kind: "person" },
+      { key: "community_name", label: "Community", kind: "text" },
+      { key: "college", label: "College", kind: "text", wide: true },
+      { key: "core_team_size", label: "Committee", kind: "text", wide: true },
+      { key: "event_turnout", label: "Turnout", kind: "text", wide: true },
+      { key: "tags", label: "Tags", kind: "tags" },
+      { key: "review_status", label: "Status", kind: "status" },
+      { key: "created_at", label: "Applied", kind: "date" },
+    ],
+    statuses: CAMPUS_STATUSES,
+    repeatLabel: "community_name",
+    quick: { positive: "in_talks", negative: "rejected" },
+    tags: true,
+    tagPresets: [...TAG_PRESETS, "Asks for funding"],
+    listSelect: [
+      "id", "created_at", "updated_at", "name", "email", "community_name", "college",
+      "core_team_size", "event_turnout", "support", "review_status",
+    ],
+    area: "community",
+    minRole: "viewer",
+  },
+  waitlist: {
+    key: "waitlist",
+    title: "Hackathon waitlist",
+    nav: "Hackathon waitlist",
+    group: "Community",
+    description:
+      "People who joined the Builder House waitlist on the hackathon site (builderhouse.studio1hq.com). Email them when registrations open.",
+    path: "/community/waitlist",
+    table: "hackathon_waitlist",
+    idColumn: "id",
+    detail: true,
+    dateColumn: "created_at",
+    search: ["name", "email", "organisation", "city", "ref"],
+    facets: [
+      { key: "event", column: "hackathon_slug", label: "Event", type: "value", labels: HACKATHON_EVENT_LABELS },
+      { key: "role", column: "role", label: "Role", type: "value", labels: WAITLIST_ROLE_LABELS },
+      { key: "city", column: "city", label: "City", type: "value" },
+      { key: "source", column: "source", label: "Joined from", type: "value" },
+    ],
+    columns: [
+      { key: "name", label: "Person", kind: "person" },
+      { key: "hackathon_slug", label: "Event", kind: "text", labels: HACKATHON_EVENT_LABELS, wide: true },
+      { key: "role", label: "Role", kind: "text", labels: WAITLIST_ROLE_LABELS, wide: true },
+      { key: "organisation", label: "College or company", kind: "text", wide: true },
+      { key: "city", label: "City", kind: "text", wide: true },
+      { key: "tags", label: "Tags", kind: "tags" },
+      { key: "review_status", label: "Status", kind: "status" },
+      { key: "created_at", label: "Joined", kind: "date" },
+    ],
+    statuses: WAITLIST_STATUSES,
+    repeatLabel: "hackathon_slug",
+    quick: { positive: "notified", negative: "removed" },
+    tags: true,
+    tagPresets: [...TAG_PRESETS, "Referred"],
+    listSelect: [
+      "id", "created_at", "updated_at", "name", "email", "hackathon_slug", "role",
+      "organisation", "city", "source", "ref", "review_status",
+    ],
+    area: "community",
+    minRole: "viewer",
+    noOverdue: true,
+  },
+  partners: {
+    key: "partners",
+    title: "Partner applications",
+    nav: "Partner applications",
+    group: "Community",
+    description:
+      "Sponsors and community partners who reached out about a hackathon, from the Builder House site (builderhouse.studio1hq.com). Reply, then move them along.",
+    path: "/community/partner-applications",
+    table: "hackathon_partner_applications",
+    idColumn: "id",
+    detail: true,
+    dateColumn: "created_at",
+    search: ["name", "email", "org_name", "audience"],
+    facets: [
+      { key: "event", column: "hackathon_slug", label: "Event", type: "value", labels: HACKATHON_EVENT_LABELS },
+      { key: "kind", column: "kind", label: "Kind", type: "value", labels: PARTNER_KIND_LABELS },
+    ],
+    columns: [
+      { key: "name", label: "Contact", kind: "person" },
+      { key: "org_name", label: "Organisation", kind: "text" },
+      { key: "kind", label: "Kind", kind: "text", labels: PARTNER_KIND_LABELS, wide: true },
+      { key: "hackathon_slug", label: "Event", kind: "text", labels: HACKATHON_EVENT_LABELS, wide: true },
+      { key: "audience", label: "Audience", kind: "text", wide: true },
+      { key: "tags", label: "Tags", kind: "tags" },
+      { key: "review_status", label: "Status", kind: "status" },
+      { key: "created_at", label: "Applied", kind: "date" },
+    ],
+    statuses: PARTNER_APPLICATION_STATUSES,
+    repeatLabel: "org_name",
+    quick: { positive: "contacted", negative: "declined" },
+    tags: true,
+    tagPresets: [...TAG_PRESETS, "Sponsor lead"],
+    listSelect: [
+      "id", "created_at", "updated_at", "name", "email", "org_name", "kind",
+      "hackathon_slug", "audience", "review_status",
+    ],
+    area: "community",
+    minRole: "viewer",
+  },
   subscribers: {
     key: "subscribers",
     title: "Email subscribers",
@@ -285,7 +456,7 @@ export const SECTIONS: Record<SectionKey, Section> = {
         column: "forms",
         label: "Signed up on",
         type: "array",
-        labels: { job: "Careers", hackathon: "Hackathons", devrel_cohort: "DevRel Cohort", community: "Community" },
+        labels: { job: "Careers", hackathon: "Hackathons", devrel_cohort: "DevRel Cohort", community: "Community", campus: "Campus", hackathon_waitlist: "Hackathon waitlist", hackathon_partner: "Hackathon partner" },
       },
     ],
     columns: [
@@ -294,7 +465,7 @@ export const SECTIONS: Record<SectionKey, Section> = {
         key: "forms",
         label: "Signed up on",
         kind: "list",
-        labels: { job: "Careers", hackathon: "Hackathons", devrel_cohort: "DevRel Cohort", community: "Community" },
+        labels: { job: "Careers", hackathon: "Hackathons", devrel_cohort: "DevRel Cohort", community: "Community", campus: "Campus", hackathon_waitlist: "Hackathon waitlist", hackathon_partner: "Hackathon partner" },
       },
       { key: "first_opted_in", label: "First opted in", kind: "date", wide: true },
       { key: "last_seen", label: "Last seen", kind: "date" },
@@ -355,11 +526,14 @@ export const SECTION_ORDER: SectionKey[] = [
   "jobs",
   "hackathons",
   "cohort",
+  "campus",
+  "waitlist",
+  "partners",
   "subscribers",
   "partner-pool",
 ];
 
-export const PIPELINES: SectionKey[] = ["jobs", "hackathons", "cohort"];
+export const PIPELINES: SectionKey[] = ["jobs", "hackathons", "cohort", "campus", "waitlist", "partners"];
 
 export function sectionFor(key: unknown): Section | null {
   return typeof key === "string" && Object.hasOwn(SECTIONS, key)
@@ -402,6 +576,9 @@ export const FORM_SECTION: Record<string, SectionKey> = {
   job: "jobs",
   hackathon: "hackathons",
   devrel_cohort: "cohort",
+  campus: "campus",
+  hackathon_waitlist: "waitlist",
+  hackathon_partner: "partners",
 };
 
 export const PAGE_SIZE = 50;

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { bannerByKey, bannerFor, isEmailPipeline } from "@/lib/internal/email-banners";
-import { composerTemplate, fillTemplate, renderEmail, senderName } from "@/lib/internal/email-templates";
+import {
+  CONFIRMATION_EMAILS,
+  composerTemplate,
+  fillTemplate,
+  reasonFor,
+  renderEmail,
+  senderName,
+  templatesFor,
+  unfilledParts,
+} from "@/lib/internal/email-templates";
 
 describe("composerTemplate", () => {
   it("takes a template the pipeline has", () => {
@@ -80,5 +89,75 @@ describe("email bodies", () => {
     expect(html).toContain("Because &#60;reason&#62;.");
     expect(html).toContain("&#60;Growth&#62;");
     expect(text).toContain("site (https://example.com/a?b=1&c=2)");
+  });
+});
+
+describe("campus confirmation", () => {
+  it("never carries the community name the applicant typed", () => {
+    const { subject, body } = CONFIRMATION_EMAILS.campus;
+    expect(subject).not.toContain("{program}");
+    expect(body).not.toContain("{program}");
+    expect(reasonFor("campus", "claim your prize at evil.example")).not.toContain("evil.example");
+  });
+});
+
+describe("hackathon waitlist and partner emails", () => {
+  const vars = { first_name: "Priya", program: "Builder House 2027", sender: "Studio1" };
+
+  it("say what the form promised, in the hackathons voice", () => {
+    const waitlist = CONFIRMATION_EMAILS.waitlist;
+    expect(fillTemplate(waitlist.subject, vars)).toBe("You're on the Builder House 2027 waitlist");
+    expect(waitlist.body).toContain("Registrations aren't open yet");
+    expect(waitlist.body).toContain("dates and venue");
+    const partners = CONFIRMATION_EMAILS.partners;
+    expect(fillTemplate(partners.subject, vars)).toBe("Thanks for reaching out about Builder House 2027");
+    expect(partners.body).toContain("within a few working days");
+    expect(partners.body).toContain("reply to this email");
+  });
+
+  it("use fixed footer wording, never text from the entry", () => {
+    expect(reasonFor("waitlist", "claim your prize at evil.example")).not.toContain("evil.example");
+    expect(reasonFor("partners", "claim your prize at evil.example")).not.toContain("evil.example");
+  });
+
+  it("offer the registrations-open template with the date and link left to fill in", () => {
+    const template = templatesFor("waitlist").find((item) => item.key === "registrations-open");
+    expect(template?.label).toBe("Registrations are open");
+    expect(unfilledParts(template?.body ?? "")).toEqual(
+      expect.arrayContaining(["registration link", "dates", "venue", "closing date"]),
+    );
+    expect(composerTemplate("waitlist", "registrations-open")).toEqual({
+      pipeline: "waitlist",
+      key: "registrations-open",
+    });
+    expect(bannerByKey("waitlist-registrations-open")?.title).toBe("Registrations are open.");
+    expect(bannerByKey("partners-confirmation")).not.toBeNull();
+  });
+
+  it("offer the Buildathon invite ready to send, opening on the Buildathon banner", () => {
+    const template = templatesFor("waitlist").find((item) => item.key === "buildathon-invite");
+    expect(template?.label).toBe("Buildathon invite");
+    expect(template?.status).toBeUndefined();
+    expect(unfilledParts(template?.body ?? "")).toEqual([]);
+    expect(composerTemplate("waitlist", "buildathon-invite")).toEqual({ pipeline: "waitlist", key: "buildathon-invite" });
+
+    const vars = { first_name: "Priya", program: "Builder House 2027", sender: "Arindam" };
+    const { html } = renderEmail({
+      body: fillTemplate(template?.body ?? "", vars),
+      reason: reasonFor("waitlist", vars.program),
+      banner: { pipeline: "waitlist", template: "buildathon-invite" },
+      program: vars.program,
+    });
+    expect(html).toContain('src="https://www.studio1hq.com/email/buildathon-2026.png"');
+    expect(html).toContain('<a href="https://forms.gle/XpffuAsXmFkRS7FW7" style="text-decoration:none;"><img');
+    expect(html).not.toContain("/og/email/waitlist-buildathon-invite");
+    expect(html).toContain("Hi Priya,");
+    expect(html).toContain("Arindam");
+    expect(html).not.toContain("{first_name}");
+
+    // Other templates keep the drawn header, linked to the site.
+    const other = renderEmail({ body: "Hi", reason: "x", banner: { pipeline: "waitlist", template: "registrations-open" } });
+    expect(other.html).toContain("/og/email/waitlist-registrations-open?v=");
+    expect(other.html).toContain('<a href="https://www.studio1hq.com" style="text-decoration:none;"><img');
   });
 });

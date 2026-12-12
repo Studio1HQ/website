@@ -69,6 +69,8 @@ function test(row: Row, column: string, filter: string): boolean {
   const cell = row[column];
   const text = cell === null || cell === undefined ? null : String(cell);
   if (filter === "is.null") return text === null;
+  if (filter === "is.true") return cell === true;
+  if (filter === "is.false") return cell === false;
   // Array columns: cs.{a,b} holds all of them; not.cs.{…} doesn't.
   const contains = /^(not\.)?cs\.\{(.*)\}$/.exec(filter);
   if (contains) {
@@ -91,6 +93,14 @@ function test(row: Row, column: string, filter: string): boolean {
   if (op === "gte") return text >= wanted;
   if (op === "lt") return text < wanted;
   if (op === "lte") return text <= wanted;
+  // As Postgres: any capitals, "_" for any one character, "*" for any run of them
+  if (op === "ilike") {
+    const pattern = wanted
+      .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
+      .replace(/_/g, ".")
+      .replace(/\*/g, ".*");
+    return new RegExp(`^${pattern}$`, "i").test(text);
+  }
   throw new Error(`test-db: unknown filter ${filter}`);
 }
 
@@ -196,13 +206,19 @@ export const fakeSupabase = {
   async uploadFile() {
     return { ok: true as const };
   },
-  async downloadFile() {
-    return { ok: false as const, notFound: true, message: "404" };
+  async downloadFile(
+    _bucket: string,
+    _path: string,
+  ): Promise<{ ok: true; body: ArrayBuffer; contentType: string } | { ok: false; notFound: boolean; message: string }> {
+    return { ok: false, notFound: true, message: "404" };
   },
-  async removeFiles() {
+  async removeFiles(_bucket: string, _paths: string[]): Promise<boolean> {
     return true;
   },
   async signedFileUrl() {
     return { ok: false as const, message: "test-db has no files" };
+  },
+  async signedUploadUrl(bucket: string, path: string) {
+    return { ok: true as const, url: `https://storage.test/${bucket}/${path}` };
   },
 };

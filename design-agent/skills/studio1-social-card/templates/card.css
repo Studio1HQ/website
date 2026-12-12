@@ -1,0 +1,105 @@
+/* Studio1 social card. One page, one message, every format: html2png loads the page fresh at each
+   --size, and the media queries below recompose it by aspect ratio. Nothing is scaled from another size.
+     portrait 1080x1350   square 1080x1080   wide 1200x630 and 1200x675 (link preview)
+     x-header 1500x500    linkedin-cover 1128x191
+   Every value is a --brand-* token. The base rules below are the portrait layout. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --pad: 60px; --pad-y: 60px; --logo: 168px;
+  --eyebrow: 28px; --hl: 100px; --hl-lh: 110px; --body: 36px; --body-lh: 48px;
+  --pill-h: 88px; --pill-font: 32px; --go: 64px; --gap: 32px;
+  --big: 240px; --quote: 56px; --quote-lh: 68px; --when: 72px; --when-lh: 80px;
+}
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--brand-color-paper); }
+body {
+  font-family: var(--brand-font-text);
+  font-weight: var(--brand-weight-regular);
+  letter-spacing: var(--brand-tracking-base);
+  color: var(--brand-color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.card { position: relative; width: 100vw; height: 100vh; padding: var(--pad-y) var(--pad); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; background: var(--brand-color-paper); }
+/* Paper: a faint grid and the grain, under the content so white cards stay white. */
+.card::before {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--brand-ink-05) var(--brand-stroke), transparent var(--brand-stroke)),
+    linear-gradient(90deg, var(--brand-ink-05) var(--brand-stroke), transparent var(--brand-stroke));
+  background-size: 50px 50px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, var(--brand-color-ink) 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, var(--brand-color-ink) 30%, transparent 100%);
+}
+.card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: url("/workspace/brand/grain.svg"); mix-blend-mode: multiply; opacity: 0.3; }
+.card > * { position: relative; z-index: 1; }
+
+.top { width: 100%; display: flex; justify-content: flex-start; }
+.logo { width: var(--logo); height: auto; display: block; }
+.hero { width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap); }
+.bottom { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+
+.eyebrow { font-size: var(--eyebrow); font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-caps); color: var(--brand-ink-60); }
+.headline { font-size: var(--hl); line-height: var(--hl-lh); font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); }
+.headline em { font-style: normal; color: var(--brand-color-print); } /* one or two keywords, 40px and up */
+.body { max-width: 860px; font-size: var(--body); line-height: var(--body-lh); color: var(--brand-ink-70); }
+.meta { font-size: var(--body); line-height: var(--body-lh); color: var(--brand-ink-70); }
+
+.pill { display: inline-flex; align-items: center; gap: 24px; height: var(--pill-h); padding: 0 12px 0 40px; border-radius: var(--brand-radius-full); background: var(--brand-color-ink); color: var(--brand-color-paper); font-size: var(--pill-font); font-weight: var(--brand-weight-medium); }
+.pill .go { width: var(--go); height: var(--go); border-radius: var(--brand-radius-full); background: var(--brand-color-print); display: flex; align-items: center; justify-content: center; }
+.pill .go svg { width: 50%; height: 50%; fill: var(--brand-color-white); }
+
+/* White card in a selection frame (quote and number cards). The frame, tag and cursor are the orange. */
+.frame { position: relative; width: 100%; padding: 12px; margin-top: 40px; }
+.frame::after { content: ""; position: absolute; inset: 0; border: calc(var(--brand-stroke-frame) * 2) solid var(--brand-color-print); pointer-events: none; }
+.handle { position: absolute; z-index: 2; width: 16px; height: 16px; background: var(--brand-color-paper); border: calc(var(--brand-stroke-frame) * 2) solid var(--brand-color-print); }
+.handle.tl { left: -8px; top: -8px; }
+.handle.tr { right: -8px; top: -8px; }
+.handle.bl { left: -8px; bottom: -8px; }
+.handle.br { right: -8px; bottom: -8px; }
+.layer-tag { position: absolute; z-index: 2; left: 0; top: -40px; height: 36px; padding: 0 14px; display: flex; align-items: center; background: var(--brand-color-print); color: var(--brand-color-white); font-size: 20px; font-weight: var(--brand-weight-medium); letter-spacing: -0.01em; }
+.cursor { position: absolute; z-index: 3; right: -40px; bottom: -44px; width: 56px; height: 56px; }
+.panel { width: 100%; padding: 48px; text-align: left; background: var(--brand-color-white); border-radius: var(--brand-radius-none); box-shadow: 0 0 0 var(--brand-stroke) var(--brand-ink-14), var(--brand-shadow-card); }
+.quote { font-size: var(--quote); line-height: var(--quote-lh); font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); }
+.who { margin-top: 32px; padding-top: 24px; border-top: var(--brand-stroke) solid var(--brand-ink-14); font-size: var(--body); line-height: var(--body-lh); color: var(--brand-ink-70); }
+.big { font-size: var(--big); line-height: var(--big); font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); white-space: nowrap; }
+.big .plus { color: var(--brand-color-print); }
+.label { margin-top: 24px; font-size: var(--body); line-height: var(--body-lh); color: var(--brand-ink-70); }
+.when { font-size: var(--when); line-height: var(--when-lh); font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); }
+
+/* square 1080x1080 */
+@media (min-aspect-ratio: 9/10) and (max-aspect-ratio: 11/10) {
+  :root { --hl: 90px; --hl-lh: 99px; --pad-y: 56px; --gap: 28px; --big: 200px; --quote: 48px; --quote-lh: 60px; --when: 64px; --when-lh: 72px; }
+  .panel { padding: 40px; }
+}
+
+/* wide 1200x630 and 1200x675: the link preview. Text stays inside the centre 1000x500. */
+@media (min-aspect-ratio: 11/10) and (max-aspect-ratio: 5/2) {
+  :root { --pad: 100px; --pad-y: 65px; --logo: 140px; --eyebrow: 24px; --hl: 72px; --hl-lh: 80px; --body: 28px; --body-lh: 40px;
+          --pill-h: 72px; --pill-font: 28px; --go: 52px; --gap: 20px; --big: 140px; --quote: 40px; --quote-lh: 52px; --when: 48px; --when-lh: 56px; }
+  .body { display: none; }
+  .panel { padding: 32px; }
+  .frame { width: calc(100% - 96px); margin-top: 36px; } /* the handles and cursor stay inside the 1000x500 */
+  .who { margin-top: 20px; padding-top: 16px; }
+  .label { margin-top: 12px; }
+}
+
+/* x-header 1500x500 and linkedin-cover 1128x191: a headline and the mark, nothing else. */
+@media (min-aspect-ratio: 5/2) {
+  .eyebrow, .body, .meta, .bottom, .frame .handle, .layer-tag, .cursor { display: none; }
+  .card { justify-content: center; }
+  .top { position: absolute; z-index: 1; }
+  .hero { gap: 0; }
+}
+/* x-header: the bottom-left 400x170 stays empty for the profile photo. */
+@media (min-aspect-ratio: 5/2) and (max-aspect-ratio: 4/1) {
+  :root { --pad: 52px; --pad-y: 52px; --logo: 132px; --hl: 60px; --hl-lh: 66px; }
+  .card { padding-bottom: 170px; }
+  .top { left: 52px; top: 52px; width: auto; }
+  .headline { max-width: 1000px; }
+}
+/* linkedin-cover: the left 200px of the bottom half stays empty, text centred. */
+@media (min-aspect-ratio: 4/1) {
+  :root { --pad: 24px; --pad-y: 16px; --logo: 112px; --hl: 40px; --hl-lh: 44px; }
+  .top { right: 40px; top: 50%; transform: translateY(-50%); width: auto; }
+  .headline { white-space: nowrap; }
+}

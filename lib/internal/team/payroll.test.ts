@@ -8,6 +8,10 @@ import {
   lopLabel,
   numberInWords,
   paidDays,
+  reimbursedTotal,
+  reimbursementLine,
+  reimbursementLines,
+  salaryLines,
   withLopLine,
 } from "@/lib/internal/team/payroll-math";
 import { payslipFileName, payslipPdf } from "@/lib/internal/team/payslip-pdf";
@@ -80,6 +84,34 @@ describe("draftFigures", () => {
     expect(
       payslipNet({ earnings: [{ label: "Basic", amount: 100 }], deductions: [{ label: "Tax", amount: 500 }], reimbursement: 0 }),
     ).toBe(0);
+  });
+});
+
+describe("one-off reimbursement lines", () => {
+  const earnings = [
+    { label: "Basic", amount: 30000 },
+    reimbursementLine("Client travel", 1200),
+    reimbursementLine("", 300),
+  ];
+
+  it("are kept apart from salary, with their notes", () => {
+    expect(salaryLines(earnings)).toEqual([{ label: "Basic", amount: 30000 }]);
+    expect(reimbursementLines(earnings)).toEqual([
+      { note: "Client travel", amount: 1200 },
+      { note: "Expense", amount: 300 },
+    ]);
+    expect(reimbursedTotal({ earnings, reimbursement: 500 })).toBe(2000);
+  });
+
+  it("aren't counted in loss of pay", () => {
+    // 2 unpaid days of a 30-day month on ₹30,000 salary, not on ₹31,500.
+    expect(withLopLine([], earnings, "2026-11", 2)).toEqual([{ label: "Loss of pay (2 days)", amount: 2000 }]);
+  });
+
+  it("are never carried into a new month's draft", () => {
+    const figures = draftFigures({ earnings, deductions: [] }, "2026-11", 0, 0);
+    expect(figures.earnings).toEqual([{ label: "Basic", amount: 30000 }]);
+    expect(figures.net).toBe(30000);
   });
 });
 

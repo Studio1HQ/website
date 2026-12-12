@@ -1,0 +1,348 @@
+# Ready-made paper-style pictures a pitch can pull in by id instead of drawing at pitch time.
+# Drawn by `python -m studio1_pptx.assets.elements` from this file (the data and every word on a
+# picture live here; the drawing code adds none, and refuses to run if the two disagree).
+#
+#   kind      chart | proof | process | channels
+#   slot      plate (16:9, replaces a case-study plate) | list (replaces the How we work list)
+#             | strip (a wide band, the outline's `visuals`)
+#   text      every string drawn on the picture
+#   sources   "<file under skills/studio1-context/references/>: <words from it>"; every number in
+#             `text` must be in one of these quotes (tests/unit/test_studio1_pptx_elements.py)
+# A chart plots only dated points the pack states; with only a start and an end it draws a
+# from-to, never a curve. No money appears on any picture.
+
+[[elements]]
+id = "chart-insforge-stars"
+kind = "chart"
+chart = "from_to"
+slot = "plate"
+file = "elements/charts/insforge-stars.png"
+alt = "Chart: InsForge GitHub stars grew from 1.3K at the start of Studio1's work to 12.7K at the end, about 10x."
+families = ["growth", "launch"]
+services = ["GitHub Growth Agency", "Product Launch Service"]
+case_study = "insforge"
+sources = [
+  "case-studies/insforge.md: 10x: growth in GitHub stars while we worked together, from 1.3K to 12.7K",
+]
+text = ["InsForge", "Stars while we worked together", "1.3K", "12.7K", "Start of work", "End of work", "10x"]
+spec = { title = "Stars while we worked together", client = "InsForge", start = { value = 1300, label = "1.3K", caption = "Start of work" }, end = { value = 12700, label = "12.7K", caption = "End of work" }, multiple = "10x" }
+
+[[elements]]
+id = "chart-memori-stars"
+kind = "chart"
+chart = "from_to"
+slot = "plate"
+file = "elements/charts/memori-stars.png"
+alt = "Chart: Memori GitHub stars grew from 0 at launch to 12,000+."
+families = ["growth", "launch"]
+services = ["GitHub Growth Agency", "Developer Relations & Growth Campaigns"]
+case_study = "memori"
+sources = ["case-studies/memori.md: 12,000+: GitHub stars, grown from 0"]
+text = ["Memori", "Stars since the open-source launch", "0", "12,000+", "At launch", "After our work"]
+spec = { title = "Stars since the open-source launch", client = "Memori", start = { value = 0, label = "0", caption = "At launch" }, end = { value = 12000, label = "12,000+", caption = "After our work" } }
+
+[[elements]]
+id = "chart-openlore-stars"
+kind = "chart"
+chart = "from_to"
+slot = "plate"
+file = "elements/charts/openlore-stars.png"
+alt = "Chart: OpenLore GitHub stars grew from about 135 to 1,700+ in one month, about 12x."
+families = ["growth", "launch"]
+services = ["GitHub Growth Agency", "Developer Relations & Growth Campaigns"]
+case_study = "openlore"
+sources = ["case-studies/openlore.md: 1,700+: GitHub stars in one month, up from ~135", "case-studies/openlore.md: 12x GitHub star growth, from ~135 to 1,700+"]
+text = ["OpenLore", "Stars in a one-month pilot", "About 135", "1,700+", "Before", "One month later", "12x"]
+spec = { title = "Stars in a one-month pilot", client = "OpenLore", start = { value = 135, label = "About 135", caption = "Before" }, end = { value = 1700, label = "1,700+", caption = "One month later" }, multiple = "12x" }
+
+[[elements]]
+id = "chart-corsair-stars"
+kind = "chart"
+chart = "line"
+slot = "plate"
+file = "elements/charts/corsair-stars.png"
+alt = "Chart: Corsair GitHub stars grew from about 300 in mid-May to 1,000 in early June and 2,000 by mid-June."
+families = ["growth", "launch", "docs"]
+services = ["GitHub Growth Agency", "Developer Documentation & DX Audits"]
+case_study = "corsair"
+sources = ["case-studies/corsair.md: Stars grew from about 300 in mid-May to 1,000 in early June and 2,000 by mid-June."]
+text = ["Corsair", "Stars in about five weeks", "About 300", "1,000", "2,000", "Mid-May", "Early June", "Mid-June"]
+spec = { title = "Stars in about five weeks", client = "Corsair", points = [
+  { day = 0, value = 300, label = "About 300", when = "Mid-May" },
+  { day = 19, value = 1000, label = "1,000", when = "Early June" },
+  { day = 31, value = 2000, label = "2,000", when = "Mid-June" },
+] }
+
+[[elements]]
+id = "chart-openlore-impressions"
+kind = "chart"
+chart = "hbars"
+slot = "plate"
+file = "elements/charts/openlore-impressions.png"
+alt = "Chart: OpenLore reached 100K+ impressions in one month; a daily.dev post brought 50K and an X Article 24K views."
+families = ["growth", "launch", "content"]
+services = ["GitHub Growth Agency", "Developer Relations & Growth Campaigns", "Developer Content Distribution"]
+case_study = "openlore"
+sources = [
+  "case-studies/openlore.md: 100K+: impressions across daily.dev, X, LinkedIn, and Reddit in one month",
+  "case-studies/openlore.md: A daily.dev post with 50K impressions, all organic",
+  "case-studies/openlore.md: on giving every coding agent the same memory, with 24K views",
+]
+text = ["OpenLore", "Where the reach came from", "All channels", "daily.dev post", "X Article", "100K+", "50K", "24K"]
+spec = { title = "Where the reach came from", client = "OpenLore", rows = [
+  { label = "All channels", value = 100000, text = "100K+" },
+  { label = "daily.dev post", value = 50000, text = "50K" },
+  { label = "X Article", value = 24000, text = "24K" },
+] }
+
+[[elements]]
+id = "chart-webcrumbs-views"
+kind = "chart"
+chart = "hbars"
+slot = "plate"
+file = "elements/charts/webcrumbs-views.png"
+alt = "Chart: Webcrumbs' flagship DEV comparison had 74.7K views, 55.6K from Google and 750+ visits from AI assistants."
+families = ["content"]
+services = ["Technical Content Marketing Agency for Developer Tools", "AEO Agency"]
+case_study = "webcrumbs"
+sources = [
+  "case-studies/webcrumbs.md: 74.7K: views on the flagship v0 comparison on DEV",
+  "case-studies/webcrumbs.md: 55.6K: of those views came from Google search",
+  "case-studies/webcrumbs.md: 750+: visits from ChatGPT, Perplexity, and Claude",
+]
+text = ["Webcrumbs", "One comparison article on DEV", "All views", "From Google", "From AI assistants", "74.7K", "55.6K", "750+"]
+spec = { title = "One comparison article on DEV", client = "Webcrumbs", rows = [
+  { label = "All views", value = 74700, text = "74.7K" },
+  { label = "From Google", value = 55600, text = "55.6K" },
+  { label = "From AI assistants", value = 750, text = "750+" },
+] }
+
+[[elements]]
+id = "chart-copilotkit-tutorial-views"
+kind = "chart"
+chart = "columns"
+slot = "plate"
+file = "elements/charts/copilotkit-tutorial-views.png"
+alt = "Chart: views on five CopilotKit tutorials on DEV, from 9,881 for the October 2024 tutorial to 932 for the February 2026 one."
+families = ["content"]
+services = ["Technical Content Marketing Agency for Developer Tools"]
+case_study = "copilotkit"
+sources = [
+  "case-studies/copilotkit.md: (October 2024): 9,881 views, 42% from search",
+  "case-studies/copilotkit.md: (January 2025): 9,036 views, 27% from search",
+  "case-studies/copilotkit.md: (February 2025): 2,323 views, 24% from search",
+  "case-studies/copilotkit.md: (July 2025): 1,638 views, 9% from search",
+  "case-studies/copilotkit.md: (February 2026): 932 views, 32% from search",
+]
+text = ["CopilotKit", "Views on each tutorial on DEV", "9,881", "9,036", "2,323", "1,638", "932", "Oct 2024", "Jan 2025", "Feb 2025", "Jul 2025", "Feb 2026"]
+spec = { title = "Views on each tutorial on DEV", client = "CopilotKit", columns = [
+  { value = 9881, label = "9,881", when = "Oct 2024" },
+  { value = 9036, label = "9,036", when = "Jan 2025" },
+  { value = 2323, label = "2,323", when = "Feb 2025" },
+  { value = 1638, label = "1,638", when = "Jul 2025" },
+  { value = 932, label = "932", when = "Feb 2026" },
+] }
+
+[[elements]]
+id = "chart-copilotkit-search"
+kind = "chart"
+chart = "hbars"
+slot = "plate"
+file = "elements/charts/copilotkit-search.png"
+alt = "Chart: of 23.8K views on five CopilotKit tutorials, 7.5K+ came from search engines, 32%."
+families = ["content"]
+services = ["Technical Content Marketing Agency for Developer Tools", "AEO Agency"]
+case_study = "copilotkit"
+sources = [
+  "case-studies/copilotkit.md: 23.8K: views on five CopilotKit tutorials on DEV",
+  "case-studies/copilotkit.md: 7.5K+: visits from search engines, 32% of all tutorial views",
+]
+text = ["CopilotKit", "How many readers came from search", "All five tutorials", "From search engines", "23.8K", "7.5K+", "32%"]
+spec = { title = "How many readers came from search", client = "CopilotKit", multiple = "32%", rows = [
+  { label = "All five tutorials", value = 23800, text = "23.8K" },
+  { label = "From search engines", value = 7500, text = "7.5K+" },
+] }
+
+[[elements]]
+id = "proof-tensorlake-google"
+kind = "proof"
+slot = "plate"
+file = "elements/proof/tensorlake-google.png"
+alt = "Proof card: Tensorlake's article is #1 on Google for \"gemini 3 vs gpt 5.2 coding\" and #3 for \"toon vs json\", and Google AI Overviews cite it for both."
+families = ["content"]
+services = ["Technical Content Marketing Agency for Developer Tools", "AEO Agency"]
+case_study = "tensorlake"
+sources = [
+  "case-studies/tensorlake.md: The article ranks #1 on Google for \"gemini 3 vs gpt 5.2 coding\" (checked 18 November 2026)",
+  "case-studies/tensorlake.md: The article ranks #3 on Google for \"toon vs json\"",
+  "case-studies/tensorlake.md: Google's AI Overview for \"toon vs json\" cites Tensorlake as well.",
+]
+text = ["Tensorlake", "Where our writing ranks on Google", "#1", "#3", "gemini 3 vs gpt 5.2 coding", "toon vs json", "AI Overview cites us", "Google, checked November 2026"]
+spec = { title = "Where our writing ranks on Google", client = "Tensorlake", note = "Google, checked November 2026", rows = [
+  { badge = "#1", main = "gemini 3 vs gpt 5.2 coding", pill = "AI Overview cites us" },
+  { badge = "#3", main = "toon vs json", pill = "AI Overview cites us" },
+] }
+
+[[elements]]
+id = "proof-copilotkit-google"
+kind = "proof"
+slot = "plate"
+file = "elements/proof/copilotkit-google.png"
+alt = "Proof card: four CopilotKit tutorials rank #1 on Google, two of them the first source in the Google AI Overview."
+families = ["content"]
+services = ["Technical Content Marketing Agency for Developer Tools", "AEO Agency"]
+case_study = "copilotkit"
+sources = [
+  "case-studies/copilotkit.md: #1 for \"nextjs ai scheduling app\", and the first source in the AI Overview",
+  "case-studies/copilotkit.md: #1 for \"ai travel planner langgraph google maps\"",
+  "case-studies/copilotkit.md: #1 for \"open source notion ai copilot\"",
+  "case-studies/copilotkit.md: #1 for \"multi-agent telecom support system langgraph\" on copilotkit.ai, and the first source in the AI Overview",
+  "case-studies/copilotkit.md: We checked Google on 18 November 2026",
+]
+text = ["CopilotKit", "Tutorials that rank on Google", "#1", "nextjs ai scheduling app", "ai travel planner langgraph google maps", "open source notion ai copilot", "multi-agent telecom support system langgraph", "AI Overview", "Google, checked November 2026"]
+spec = { title = "Tutorials that rank on Google", client = "CopilotKit", note = "Google, checked November 2026", rows = [
+  { badge = "#1", main = "nextjs ai scheduling app", pill = "AI Overview" },
+  { badge = "#1", main = "ai travel planner langgraph google maps" },
+  { badge = "#1", main = "open source notion ai copilot" },
+  { badge = "#1", main = "multi-agent telecom support system langgraph", pill = "AI Overview" },
+] }
+
+[[elements]]
+id = "proof-insforge-ai-search"
+kind = "proof"
+slot = "plate"
+file = "elements/proof/insforge-ai-search.png"
+alt = "Proof card: an InsForge post is a source in Google's AI Overview for \"AI agent stack: MCP, skills, plugins\", ranks #2 on Google, and ChatGPT cited another post."
+families = ["content", "launch"]
+services = ["Technical Content Marketing Agency for Developer Tools", "AEO Agency"]
+case_study = "insforge"
+sources = [
+  "case-studies/insforge.md: Google's AI Overview for \"AI agent stack: MCP, skills, plugins\" lists our InsForge post as a source",
+  "case-studies/insforge.md: the same post ranks #2 in the results below it",
+  "case-studies/insforge.md: When we asked ChatGPT how context-first MCP design reduces agent failures on backend tasks, its answer cited our InsForge post.",
+  "case-studies/insforge.md: Google and ChatGPT results were checked in November 2026",
+]
+text = ["InsForge", "Where our posts show up in AI answers", "Source", "#2", "Cited", "AI agent stack: MCP, skills, plugins", "context-first MCP design", "AI Overview", "Google", "ChatGPT", "Checked November 2026"]
+spec = { title = "Where our posts show up in AI answers", client = "InsForge", note = "Checked November 2026", rows = [
+  { badge = "Source", main = "AI agent stack: MCP, skills, plugins", pill = "AI Overview" },
+  { badge = "#2", main = "AI agent stack: MCP, skills, plugins", pill = "Google" },
+  { badge = "Cited", main = "context-first MCP design", pill = "ChatGPT" },
+] }
+
+[[elements]]
+id = "proof-insforge-launch"
+kind = "proof"
+slot = "plate"
+file = "elements/proof/insforge-launch.png"
+alt = "Proof card: InsForge reached #1 on Product Hunt and #1 on GitHub Trending during Launch Week."
+families = ["launch", "growth"]
+services = ["Product Launch Service", "GitHub Growth Agency"]
+case_study = "insforge"
+sources = ["case-studies/insforge.md: #1: on Product Hunt and GitHub Trending during Launch Week"]
+text = ["InsForge", "Launch Week results", "#1", "Product Hunt", "GitHub Trending", "Launch Week"]
+spec = { title = "Launch Week results", client = "InsForge", rows = [
+  { badge = "#1", main = "Product Hunt", pill = "Launch Week" },
+  { badge = "#1", main = "GitHub Trending", pill = "Launch Week" },
+] }
+
+[[elements]]
+id = "proof-permit-google"
+kind = "proof"
+slot = "plate"
+file = "elements/proof/permit-google.png"
+alt = "Proof card: Permit.io's guide ranks on the first page of Google for \"RBAC in Supabase\"."
+families = ["content"]
+services = ["Technical Content Marketing Agency for Developer Tools"]
+case_study = "permit"
+sources = ["case-studies/permit.md: First-page Google rankings for high-intent authorization queries such as \"RBAC in Supabase\"", "case-studies/permit.md: implementation guides that rank on page 1"]
+text = ["Permit.io", "A high-intent query, on page one", "RBAC in Supabase", "Page 1", "How to Implement RBAC in Supabase", "Google"]
+spec = { title = "A high-intent query, on page one", client = "Permit.io", query = "RBAC in Supabase", rows = [
+  { badge = "Page 1", main = "How to Implement RBAC in Supabase", pill = "Google" },
+] }
+
+[[elements]]
+id = "proof-openlore-trendshift"
+kind = "proof"
+slot = "plate"
+file = "elements/proof/openlore-trendshift.png"
+alt = "Proof card: OpenLore trended #3 in Go on Trendshift during Studio1's one-month engagement."
+families = ["growth", "launch"]
+services = ["GitHub Growth Agency", "Developer Relations & Growth Campaigns"]
+case_study = "openlore"
+sources = ["case-studies/openlore.md: #3: trending in Go on Trendshift"]
+text = ["OpenLore", "Trending in a one-month pilot", "#3", "Go on Trendshift", "One month"]
+spec = { title = "Trending in a one-month pilot", client = "OpenLore", rows = [
+  { badge = "#3", main = "Go on Trendshift", pill = "One month" },
+] }
+
+[[elements]]
+id = "channels-strip"
+kind = "channels"
+slot = "strip"
+file = "elements/channels-strip.png"
+alt = "Ten channels we publish and distribute on, as one-colour marks: DEV, Reddit, X, LinkedIn, YouTube, Hacker News, Product Hunt, GitHub, Discord and newsletters."
+families = ["content", "growth", "launch", "docs"]
+services = ["Developer Content Distribution", "Reddit Marketing Agency", "Developer Relations & Growth Campaigns", "Product Launch Service"]
+sources = []
+text = ["DEV", "Reddit", "X", "LinkedIn", "YouTube", "Hacker News", "Product Hunt", "GitHub", "Discord", "Newsletter"]
+spec = { marks = ["devto", "reddit", "x", "linkedin", "youtube", "hackernews", "producthunt", "github", "discord", "newsletter"] }
+
+[[elements]]
+id = "process-pilot-timeline"
+kind = "process"
+slot = "strip"
+file = "elements/process/pilot-timeline.png"
+alt = "A generic pilot timeline in five phases, with no dates: Kick-off, Plan, Make, Review, Report."
+families = ["content", "growth", "launch", "docs"]
+services = []
+sources = []
+text = ["01", "02", "03", "04", "05", "Kick-off", "Plan", "Make", "Review", "Report"]
+spec = { phases = ["Kick-off", "Plan", "Make", "Review", "Report"] }
+
+[[elements]]
+id = "process-how-we-work-content"
+kind = "process"
+slot = "list"
+file = "elements/process/how-we-work-content.png"
+alt = "How we work, Technical content: 1. Topic planning: You share initial ideas. We turn them into a list of topics with proposed angles for approval. 2. Outline review: A detailed outline covering the technical arguments, structure, and implementation approach. 3. Writing: We research, write, and validate the content. For tutorials, we build and test the project. 4. Review: We share the draft for your technical and editorial feedback. 5. Final delivery: We incorporate feedback and deliver the publication-ready article and supporting assets."
+families = ["content"]
+services = ["Technical Content Marketing Agency for Developer Tools", "Developer Content Distribution", "AEO Agency"]
+sources = []
+text = ["01", "Topic planning", "You share initial ideas. We turn them into a list of topics with proposed angles for approval.", "02", "Outline review", "A detailed outline covering the technical arguments, structure, and implementation approach.", "03", "Writing", "We research, write, and validate the content. For tutorials, we build and test the project.", "04", "Review", "We share the draft for your technical and editorial feedback.", "05", "Final delivery", "We incorporate feedback and deliver the publication-ready article and supporting assets."]
+spec = { family = "content" }
+
+[[elements]]
+id = "process-how-we-work-growth"
+kind = "process"
+slot = "list"
+file = "elements/process/how-we-work-growth.png"
+alt = "How we work, Developer growth: 1. One team: Studio1 works as an extension of your team: strategy, day-to-day execution, content, community and reporting. 2. Shared Slack: A shared Slack channel for day-to-day questions and approvals. 3. Weekly updates: Weekly progress updates, and a short report at the end of each month. 4. Adjust the mix: Each month we review what worked and what didn't, and adjust the mix."
+families = ["growth"]
+services = ["GitHub Growth Agency", "Developer Relations & Growth Campaigns", "Influencer Marketing Agency", "Reddit Marketing Agency"]
+sources = []
+text = ["01", "One team", "Studio1 works as an extension of your team: strategy, day-to-day execution, content, community and reporting.", "02", "Shared Slack", "A shared Slack channel for day-to-day questions and approvals.", "03", "Weekly updates", "Weekly progress updates, and a short report at the end of each month.", "04", "Adjust the mix", "Each month we review what worked and what didn't, and adjust the mix."]
+spec = { family = "growth" }
+
+[[elements]]
+id = "process-how-we-work-launch"
+kind = "process"
+slot = "list"
+file = "elements/process/how-we-work-launch.png"
+alt = "How we work, Developer launch: 1. One team: Studio1 works as an extension of your team: strategy, day-to-day execution, content, community and reporting. 2. Shared Slack: A shared Slack channel for day-to-day questions and approvals. 3. Weekly updates: Weekly progress updates, and a short report after launch week. 4. Adjust the mix: After the launch we review what moved stars and signups, and agree what to double down on."
+families = ["launch"]
+services = ["Product Launch Service", "Developer Video and Demo Production"]
+sources = []
+text = ["01", "One team", "Studio1 works as an extension of your team: strategy, day-to-day execution, content, community and reporting.", "02", "Shared Slack", "A shared Slack channel for day-to-day questions and approvals.", "03", "Weekly updates", "Weekly progress updates, and a short report after launch week.", "04", "Adjust the mix", "After the launch we review what moved stars and signups, and agree what to double down on."]
+spec = { family = "launch" }
+
+[[elements]]
+id = "process-how-we-work-docs"
+kind = "process"
+slot = "list"
+file = "elements/process/how-we-work-docs.png"
+alt = "How we work, Docs and DX audit: 1. First run: We follow your README, docs and quickstart as a new developer and note where it slows down. 2. Findings: Each finding comes with a screenshot of today's page and a concrete rewrite. 3. References: Where it helps, a reference example of a repo or docs page that does it well. 4. Fixes: Broken links, outdated steps and missing diagrams are listed with their fixes."
+families = ["docs"]
+services = ["Developer Documentation & DX Audits"]
+sources = []
+text = ["01", "First run", "We follow your README, docs and quickstart as a new developer and note where it slows down.", "02", "Findings", "Each finding comes with a screenshot of today's page and a concrete rewrite.", "03", "References", "Where it helps, a reference example of a repo or docs page that does it well.", "04", "Fixes", "Broken links, outdated steps and missing diagrams are listed with their fixes."]
+spec = { family = "docs" }

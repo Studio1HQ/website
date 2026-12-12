@@ -137,3 +137,105 @@ export function draftImages(postId: string, ...texts: (string | null | undefined
   for (const text of texts) for (const match of (text ?? "").matchAll(pattern)) files.add(match[1]);
   return [...files];
 }
+
+/**
+ * An image pasted into the text as a whole file written out in characters
+ * (`![chart](data:image/png;base64,…)`, as some writing tools copy them).
+ * One of those is hundreds of thousands of characters on a single line: the
+ * editor stalls on it and the site can't show it. The link may sit on the
+ * line after the alt text.
+ */
+const INLINE_IMAGE =
+  /!\[([^\]\n]*)\]\s*\(\s*<?data:image\/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=]+(?:\s+[A-Za-z0-9+/=]+)*)(?:\s*>)?\s*(?:"[^"\n]*"\s*)?\)/gi;
+// The bytes are runs of base64 split by whitespace, and whitespace never
+// belongs to two parts of the pattern at once: a broken or unfinished file
+// is given up on in one pass instead of being rescanned.
+
+export function hasInlineImages(body: string | null | undefined) {
+  return /data:image\/[a-z]+;base64,/i.test(body ?? "");
+}
+
+/**
+ * Where the text's code sits (fenced blocks, then inline spans within a
+ * paragraph), so an image written out in a code example stays as written.
+ */
+function codeRanges(body: string): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const match of body.matchAll(/^ {0,3}(`{3,}|~{3,})[^\n]*[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm))
+    ranges.push([match.index, match.index + match[0].length]);
+  // Fenced blocks blanked out (same length, so positions hold) before looking for inline code.
+  let rest = body;
+  for (const [from, to] of ranges) rest = rest.slice(0, from) + " ".repeat(to - from) + rest.slice(to);
+  for (const match of rest.matchAll(/(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])+?(?<!`)\1(?!`)/g))
+    ranges.push([match.index, match.index + match[0].length]);
+  return ranges;
+}
+
+/** The pasted images outside code, with where each starts. */
+function findInlineImages(body: string) {
+  const code = hasInlineImages(body) ? codeRanges(body) : [];
+  return [...body.matchAll(INLINE_IMAGE)]
+    .filter((match) => !code.some(([from, to]) => match.index >= from && match.index < to))
+    .map((match) => ({
+      at: match.index,
+      text: match[0],
+      alt: match[1].trim(),
+      type: match[2].toLowerCase() === "jpg" ? "jpeg" : match[2].toLowerCase(),
+      data: match[3].replace(/\s+/g, ""),
+    }));
+}
+
+/** The pasted images in a text: where each sits, its alt text, type and bytes. */
+export function inlineImages(body: string) {
+  return findInlineImages(body).map(({ text, alt, type, data }) => ({ text, alt, type, data }));
+}
+
+/**
+ * Saves each pasted image as one of the post's uploads and points the text
+ * at it instead, so the post holds a short link like any other image.
+ */
+export async function moveInlineImages(postId: string, body: string, inUse: readonly string[] = []) {
+  let next = "";
+  let from = 0;
+  let moved = 0;
+  const using = [...inUse];
+  for (const image of findInlineImages(body)) {
+    const bytes = Buffer.from(image.data, "base64");
+    const name = `${slugify(image.alt).slice(0, 40) || "image"}.${image.type === "jpeg" ? "jpg" : image.type}`;
+    const saved = await saveImage(postId, new File([new Uint8Array(bytes)], name, { type: `image/${image.type}` }), using);
+    if (!saved.ok) {
+      console.error(`[blog] moving a pasted image out of ${postId} failed: ${saved.message}`);
+      continue;
+    }
+    using.push(saved.name);
+    // Rebuilt by position, not replace(): the alt text is taken as written ($& and all).
+    next += `${body.slice(from, image.at)}![${image.alt}](${saved.url})`;
+    from = image.at + image.text.length;
+    moved++;
+  }
+  return { body: next + body.slice(from), moved };
+}
+
+/**
+ * True when `stored` is `sent` with some or all of its pasted images moved
+ * to uploads (moveInlineImages) and nothing else changed: how a retry
+ * recognises its own earlier save that landed without an answer.
+ */
+export function sameAfterMovingImages(sent: string, stored: string) {
+  let at = 0;
+  let from = 0;
+  for (const image of findInlineImages(sent)) {
+    const before = sent.slice(from, image.at);
+    if (!stored.startsWith(before, at)) return false;
+    at += before.length;
+    const link = `![${image.alt}](`;
+    if (stored.startsWith(image.text, at)) at += image.text.length;
+    else if (stored.startsWith(link, at)) {
+      const close = stored.indexOf(")", at + link.length);
+      if (close < 0 || /[\s(]/.test(stored.slice(at + link.length, close))) return false;
+      at = close + 1;
+    } else return false;
+    from = image.at + image.text.length;
+  }
+  return stored.slice(at) === sent.slice(from);
+}

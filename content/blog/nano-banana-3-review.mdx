@@ -1,0 +1,341 @@
+---
+title: "Nano Banana 3 Review: Features, Pricing, and What Early Testers Found"
+seoTitle: "Nano Banana 3 Review: Features, Pricing, Early Tests"
+slug: "nano-banana-3-review"
+description: "Nano Banana 3 review: transparent PNGs, layers, masks, SVGs and 8K, with API pricing, code, and what early testers and builders found on launch day."
+tldrSummary: "Nano Banana 3 turns image generation into editing: it hands back cutouts, layers, masked edits, SVGs and 8K files at the same price as Nano Banana 2.1, and the first public tests show where each one slips."
+tldrBullets:
+  - "Transparency and object extraction are the standout: one early tester got real alpha on 69 of 70 sprites and pulled 20 objects out of one scene in a single call."
+  - "Masks are soft at the edge. Edits spread 20 to 70 pixels past the mask, and a long chain of edits slowly darkens the picture."
+  - "Layered SVGs separate cleanly, but copied art comes back as pictures inside the SVG, not as vector shapes, and each one takes minutes."
+  - "The API has no free tier. Images cost $0.0336 at 1K to $0.34 at 8K, and minimal thinking was faster with no visible loss in early tests."
+date: 2026-12-09
+draft: false
+unlisted: true
+authors:
+  - "Arindam Majumder"
+tags:
+  - "gemini"
+  - "ai"
+  - "review"
+  - "image-generation"
+bannerImage: "/blog/uploads/nano-banana-3-review/cover.png"
+---
+Google released [Nano Banana 3](https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/) on December 8, 2026, and in its first five hours the [launch post from Google DeepMind](https://x.com/GoogleDeepMind/status/2130347348953845824) passed 2.7 million views on X. The pitch is easy to follow. Earlier image models handed back one flat picture, so fixing a wrong word or a misplaced object meant asking again and hoping everything else came back the same. Nano Banana 3 can hand back a cutout on real transparency, a stack of separate layers, an edit kept inside a mask, an SVG, or the same picture enlarged to 8K.
+
+I planned to open this review with my own runs: a small launch kit for a devtool, built on the API the day after release. That will have to wait for a follow-up, because my key's project was still on the free tier, and this model has no free tier at all. Every request came back with a 429 and a quota of zero tokens a minute.
+
+So this first look is built from what's public. I read Google's docs and launch posts, went through what people posted and built on X on launch day, and read the full results of one early tester who published every prompt, picture, and timing from eleven days of early access. Where a number comes from someone else's test, I say whose it is.
+
+## What's new in Nano Banana 3
+
+![A request to older image models returns one flat picture; Nano Banana 3 can return a cutout, layers, a masked edit, an SVG, or an upscale](/blog/uploads/nano-banana-3-review/returns.webp "Every fix used to be a re-roll. Each of the six on the right is one request, with its code further down.")
+
+The API model is `gemini-nano-banana-3`. Google's [API docs](https://aistudio.google.com/docs/image-generation) list the new parts, and they're easiest to read as new things a request can give you:
+
+- **A transparent PNG.** Set `background: "transparent"` and you get a real RGBA file, ready for stickers, icons, and logos.
+- **A stack of layers.** One request splits a flat image into 3 to 6 full-canvas PNG layers. Layer 0 is the background with the gaps filled in, and each other layer is one element on transparency, at its original position.
+- **Objects lifted out of a picture.** Name or circle things in a scene, and each comes back on its own, with the scene behind it mended.
+- **An edit with a fence.** A black-and-white PNG mask tells the model where it may change the picture.
+- **A layered SVG.** The `svg_layering` task returns an SVG with layers, and text you can sometimes retype, plus a flat PNG preview.
+- **Bigger files.** The `upscale` task enlarges images you already have to 2K, 4K, or 8K.
+
+Google also says multi-turn edits are steadier, and lists exact HEX colours, named fonts, up to 14 reference images, text rendering and translation, and grounding in Google Search. Every image carries Google's invisible SynthID watermark and C2PA Content Credentials. The price didn't move: [Google AI Studio](https://x.com/GoogleAIStudio/status/2130348356534739312) says it costs the same as Nano Banana 2.1.
+
+One thing to keep in mind as you read the rest: when a layer split or an extraction "restores" what was hidden behind an object, the model is painting what was probably there. It never saw those pixels. That's fine for moving a product shot around, and useless as a record of the original.
+
+## Where you can use it
+
+The same model went live in a lot of places on day one. This is the rollout from Google's launch post and the partner announcements on X.
+
+| Where | Who can use it | Notes |
+| :- | :- | :- |
+| Gemini app | Everyone, free, rolling out globally | Up to four images at once, ten on Google AI Pro and Ultra |
+| Google Search, Gemini Notebook | Everyone | Notebook can turn notes into comics, starting with Pro and Ultra |
+| Google Flow | Creatives and designers | A new editor where you click an object to move, recolour, or extract it |
+| Google Pics, Docs, Slides, Drive | Google AI Pro, Ultra, and some Workspace plans | Split images into layers, remove or replace objects |
+| Google Antigravity | All plans | A built-in image subagent for project assets |
+| Google AI Studio, Gemini API | A paid API key | From $0.0336 an image |
+| Gemini for business | Business and enterprise customers | Generally available through the API |
+| Runway, fal, ComfyUI, Figma Weave, Adobe, Unreal Engine | Users of those tools | Each tool's own pricing |
+
+Pick by the job. For a few images and no code, the Gemini app is free and fast. For moving objects around with a visual editor, use Flow. For the same twenty assets every launch, use the API, because a script you can rerun beats a chat you have to retype.
+
+## What people built on launch day
+
+Most of the day-one posts were announcements from Google and its partners, so I looked past those for people who made something with it. A pattern shows up quickly: nearly every interesting demo leans on transparency or on the model's sense of where objects are.
+
+- **Websites with depth.** Google open-sourced a skill that builds scroll-effect websites from transparent cutouts. [Genevieve's post](https://x.com/genevieve__h/status/2130348417347948565) has the install command, `npx skills add google-gemini/demolab --skill nano-banana-parallax`, and says it works in any IDE with a Gemini API key. Transparency is what makes it work: each cutout becomes its own moving plane.
+- **Game sprites.** [fofr](https://x.com/fofrAI/status/2130387363301879969) shared a prompt for a web app, built with [Gemini 4 Neon](/blog/gemini-neon-4), that turns a reference image into game sprites with real alpha. [Patrick Loeber](https://x.com/patloeber/status/2130349767502795227) and [Dmitry Lyalin](https://x.com/LyalinDotCom/status/2130350338893103140) both pointed at game assets as the obvious first use.
+- **Pictures into 3D.** [Shikhar](https://x.com/xikhar/status/2130402094209499223) turned one image into a 3D point-cloud mesh with Nano Banana 3, using depth and normal maps, then relit it in real time. It builds on perception work Google folded in from its Vision Banana research: [Songyou Peng](https://x.com/songyoupeng/status/2130352899301728466) says you can now prompt vision tasks in plain English.
+- **Coding agents that can design.** [Vox](https://x.com/Voxyz_ai/status/2130377748552003651) suggests telling Claude Code to use Nano Banana 3 through the Gemini API to reimagine a page, then implement it, so the agent gets real icons, logos, and layered SVGs instead of drawing its own. Google Antigravity ships the same idea as a built-in image subagent.
+- **Layers from an old photo.** [Bryant Hightower](https://x.com/lloydhightower/status/2130355747955540252) split an old college football photo into pixel-aligned transparent layers with the background filled in, in a demo built in AI Studio.
+- **Side by side with GPT Image 2.6.** [MAX](https://x.com/maxxmalist/status/2130352597064466925) posted both models' answers to the same photoreal prompt, and at a glance they're hard to tell apart; the post passed half a million views. [Angel](https://x.com/Angaisb_/status/2130334067002372222) gave both models the same pixel grid and posted the two pixel-art bananas as proof that Nano Banana 3 "can finally do pixel art", using it through the API.
+
+I also searched for complaints, with words such as "worse", "disappointing", and "overhyped". On launch day I found almost none with any reach. That says more about launch-day timing than about the model, so the limits worth knowing come from the next section.
+
+## What an early tester measured
+
+[Richard Davey](https://x.com/photonstorm/status/2130348942789390559), who makes the Phaser game framework, had early access and published [every test he ran](https://nano-banana-3.sixfingerpunch.com): 475 calls and 606 images between November 23 and December 3, 2026, with the prompt, the picture, the time, and the model's own thinking notes for each one. He tested for game art, but most of what he found applies to any team making assets. Two caveats: his runs came before launch, and his costs are estimates, because there was no price yet.
+
+![What early tests found about Nano Banana 3: what works, and where it slips](/blog/uploads/nano-banana-3-review/early-tests.webp "Richard Davey's early-access results, summed up. Green held up, amber worked with a catch.")
+
+Here's what held up:
+
+1. **Transparency is real.** Asked for a transparent background, 69 of 70 sprites came back as PNGs with a real alpha channel. Soft things got soft edges: the ghost and the smoke are see-through where they should be. Glass is the exception, painted solid every time.
+2. **Extraction is the standout.** Circle or name objects in a busy scene and each comes back whole, on its own, with the hidden parts painted in. One call returned 20 objects in order, plus the emptied room. Asking for all of them on one transparent sheet took 48 seconds instead of nearly four minutes, at about an eighth of the cost.
+3. **Say where things should stay.** By default, extracted objects come back centred and enlarged. Ask for each to stay in the same position, at the same size, facing the same way, and they come back at their exact spot, within a few levels of the original pixels.
+4. **Marks on the picture work.** Draw a circle, an arrow, or a note such as "MAKE THIS GOLD", say what the marks mean, and it makes the change and removes the marks. In a harbour of twenty boats, it removed exactly the circled one.
+5. **Upscaling is fast and careful.** 10 to 18 seconds to 2K or 4K, 29 seconds to 8K. Scanned magazine covers from 1988 came back bigger and cleaner with every word unchanged.
+6. **Minimal thinking was enough for most pictures.** Turning thinking down made new pictures 39 to 46% faster and edits 62 to 65% faster, with no visible loss. High thinking used 950 to 3,100 tokens a picture.
+
+And here's where it slips:
+
+1. **Masks aren't hard at the edge.** Every masked edit spread past the mask, by 2% to 27% of the mask's own area and 20 to 70 pixels out. More than 100 pixels away, almost nothing changed. Give your mask a margin you can live with.
+2. **Long edit chains drift.** Fifteen removals in a row, each from the last result, left the picture 15 to 17% darker. Letting the server keep the conversation didn't help. Davey fixed it on his side by keeping only the pixels each step changed.
+3. **SVG layers are pictures inside an SVG.** The layers themselves came apart cleanly: a logo into its plate, words, and sprinkles; an app icon into backdrop, frame, cat, and glow. But when the input was existing art, the layers were mostly PNGs inside the file, so the SVG doesn't scale like a vector, and files ran 2.8 to 12.6 MB. A badge drawn from words alone came back as 47 real vector shapes. Text came back editable only some of the time. Each SVG took 3 to 5 minutes and the most thinking of anything, up to 25,000 tokens.
+4. **Pixel art doesn't upscale.** A 128-pixel sprite came back as smeared blocks. Scale pixel art up by whole numbers yourself. Rough game art came back redrawn with new detail, which is fine for a thumbnail and wrong for anything that has to match.
+5. **Naming a famous style can copy a famous character.** Prompts that named a console era or a genre drew near-copies of well-known characters. Adding "an original design" fixed most of them.
+6. **Animation is still hard.** Effect loops such as a spinning coin or an explosion worked as sprite sheets. Asked in the replies about animated sprite sheets, Davey said it won't make good animations from scratch.
+
+[Roberto Nickson](https://x.com/rpnickson/status/2130356596458860683), who also tested it for a few weeks, called it "much more than an image model" and put the speed at 5 to 10 seconds on average for a heavy prompt at full quality, in the Gemini app.
+
+## How to call it from the API
+
+If you're building, here's the short version of the API. I wrote these examples against Google's docs and google-genai 3.8.0 for Python. I haven't run them myself yet; that's the follow-up.
+
+### Get a key with billing on
+
+The API has no free tier for this model. Google's [pricing page](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3) shows "Not available" in the free column, and a free-tier key gets this back:
+
+```text
+429 too_many_requests: Rate limit exceeded for model gemini-nano-banana-3
+(limit: 0 input tokens per minute on Free Tier)
+```
+
+1. Open [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and create a key. Every key belongs to a Google Cloud project.
+2. On the **Projects** page, click **Set up billing**, link a billing account, and prepay at least $5. Google's [billing docs](https://aistudio.google.com/docs/billing) call this Tier 1 and cap it at $250 of spend a month, which is a handy safety limit while you test.
+3. Put the key in your shell, never in your code. The SDKs read `GEMINI_API_KEY` or `GOOGLE_API_KEY`, and if both are set, `GOOGLE_API_KEY` wins.
+
+One thing I learned the slow way: the Python SDK retries a 429 on its own, quietly. My first script sat for five minutes without a word, while the same request over plain REST returned the 429 in under a second. Turn retries off while you test, and give the client a long timeout, because layer splits and SVGs can take minutes:
+
+```python
+import base64
+from google import genai
+
+client = genai.Client(http_options={
+    "api_version": "v1beta",
+    "timeout": 600_000,               # milliseconds
+    "retry_options": {"attempts": 1},  # fail fast on quota errors while testing
+})
+MODEL = "gemini-nano-banana-3"
+
+def save(interaction, path):
+    with open(path, "wb") as f:
+        f.write(base64.b64decode(interaction.output_image.data))
+
+def image(path, ref=None):
+    """An input image block, optionally tagged as a base image or a mask."""
+    with open(path, "rb") as f:
+        block = {"type": "image", "mime_type": "image/png",
+                 "data": base64.b64encode(f.read()).decode("utf-8")}
+    if ref:
+        block["annotations"] = [{"type": "image_metadata", "reference_type": ref}]
+    return block
+```
+
+### A transparent sticker
+
+```python
+sticker = client.interactions.create(
+    model=MODEL,
+    input="Die-cut vinyl laptop sticker: a chunky terminal window in ink (#141414) with "
+          "an orange (#f97316) title bar, reading exactly `npx ship-it --prod` in a "
+          "monospace font on one line, thick even white die-cut contour, no cast shadow.",
+    response_format={"type": "image", "background": "transparent",
+                     "mime_type": "image/png", "aspect_ratio": "1:1"},
+    generation_config={"thinking_level": "minimal"},
+)
+save(sticker, "sticker.png")
+```
+
+Transparent output is PNG only: pair `background: "transparent"` with `image/jpeg` and the API answers with a 400. Opaque output defaults to JPEG, so ask for `image/png` whenever you'll edit the result again.
+
+### Split a poster into layers
+
+There's no parameter for a layer split. The prompt does it, so name every layer you want:
+
+```python
+split = client.interactions.create(
+    model=MODEL,
+    input=[image("poster.png"), {"type": "text", "text":
+        "Decompose this image into 3 separate full-canvas registered layers, keeping every "
+        "element at its exact original position and scale: (1) the clean, fully inpainted "
+        "background with all text and objects removed, (2) only the headline lettering on a "
+        "transparent background, (3) only the terminal window on a transparent background."}],
+    generation_config={"thinking_level": "high"},
+    response_format={"type": "image", "aspect_ratio": "16:9", "mime_type": "image/png"},
+)
+
+index = 0
+for step in split.steps:
+    if step.type == "model_output":
+        for block in step.content:
+            if block.type == "image":
+                with open(f"layer_{index}.png", "wb") as f:
+                    f.write(base64.b64decode(block.data))
+                index += 1
+```
+
+Anything you don't name stays baked into the background. Don't set `background: "transparent"` on a split, because it makes the background layer transparent too. The docs also say the model won't always return the exact number of layers you ask for, so count what comes back.
+
+### Edit inside a mask
+
+```python
+swap = client.interactions.create(
+    model=MODEL,
+    input=[
+        image("poster.png", "base_image"),
+        image("mask.png", "mask"),   # white = may change, black = keep
+        {"type": "text", "text": "Replace the terminal window with a matte-orange rubber "
+                                 "duck at the same size and angle, with the same soft shadow."},
+    ],
+    response_format={"type": "image", "mime_type": "image/png"},
+)
+save(swap, "poster-duck.png")
+```
+
+The mask has to be a lossless PNG at the base image's exact pixel size, and the base image has to be opaque, between 512x512 and 2K. Given the early test results above, draw the mask a little bigger than the area you mean, and include the old object's shadow.
+
+### A layered SVG
+
+```python
+svg = client.interactions.create(
+    model=MODEL,
+    input='Layered diagram, 16:9, editable text layers. Five boxes left to right joined by '
+          'arrows: "AI agent", "MCP client", "MCP server", "Your API", "Postgres". '
+          'Inter font, ink #141414 on #f4efe7. No other text.',
+    response_modalities=["text", "image"],
+    generation_config={"image_config": {"task": "svg_layering"}, "thinking_level": "high"},
+    response_format={"type": "image", "aspect_ratio": "16:9", "image_size": "2K"},
+)
+
+for step in svg.steps or []:
+    if step.type == "model_output":
+        for item in step.content or []:
+            if item.type == "image" and item.data:
+                name = "diagram.svg" if "svg" in str(item.mime_type) else "diagram.png"
+                with open(name, "wb") as f:
+                    f.write(base64.b64decode(item.data))
+```
+
+The SVG task is single-turn: you can't continue it with `previous_interaction_id`, and it takes no tools. Drawing from words, as here, is the case where early tests got real vector shapes.
+
+### Upscale the one you keep
+
+```python
+big = client.interactions.create(
+    model=MODEL,
+    input=[image("poster.png")],
+    generation_config={"image_config": {"task": "upscale"}},
+    response_format={"type": "image", "image_size": "4K", "mime_type": "image/png"},
+)
+save(big, "poster-4k.png")
+```
+
+Send images only: a text prompt or an `aspect_ratio` returns a 400. A 1K image can't go straight to 8K, so go to 2K first.
+
+## What it costs
+
+Google bills image output by tokens, and each size uses a fixed number of tokens, so every image has a fixed price. These are the paid-tier prices from the [pricing page](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3) on December 9, 2026:
+
+| Size | Tokens per image | Standard | Batch |
+| :- | -: | -: | -: |
+| 1K | 1,120 | $0.0336 | $0.0168 |
+| 2K | 1,680 | $0.0504 | $0.0252 |
+| 4K | 3,780 | $0.113 | $0.0567 |
+| 8K | 11,340 | $0.3402 | $0.1701 |
+
+Input costs $1.50 per million tokens. Text and thinking cost $7.50 per million, and thinking is billed on every request whether you read it or not. An upscale bills 1,120 input tokens per image you send. Search grounding is free for the first 5,000 searches a month, then $14 per 1,000.
+
+The calculator below prices a typical launch kit. Its thinking figures come from Davey's tests: minimal thinking reported no thinking tokens, and high thinking used 950 to 3,100. I left layered SVGs out, because no one has a dependable cost for them yet; in early tests they were the slowest and most thinking-heavy request by far.
+
+::figure[nano-banana-cost]
+
+For scale, Nano Banana Pro costs $0.134 for a 1K or 2K image, four times the 1K price here.
+
+## Prompts that hold up
+
+Google's [prompting guide](https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana) is long and worth reading. These are the rules from it, and from the early tests, that matter most:
+
+- **End every edit with a keep clause.** List what must stay the same, then close with "Change nothing else." Without it, the model is free to improve things you didn't ask about.
+- **Say which one, or circle it.** "The yellow rowing boat" picks the right boat; "the boat" picks the biggest. When you can't say which in words, draw a circle on the picture and say what it means.
+- **Ask for positions to stay put.** For cutouts and extractions, say "same position, same size, facing the same way, not centred, not enlarged", or objects come back as centred portraits.
+- **Use exact values.** A HEX code beats "brand orange". A named font beats "clean sans". Google says the model falls back to the closest match for proprietary fonts, so name a common web font.
+- **Quote every string, and say what it is.** `Headline: "Make your API agent-ready"`. Unquoted text gets filled with invented copy. For CLI commands and package names, quote them exactly, punctuation included.
+- **For transparency, describe only the subject.** The docs warn that "checkerboard" can get painted into the image, and that "white background" can leave a fringe. Add "no cast shadow" for a clean asset.
+- **Ask for an original design.** If you name an era, a console, or a genre, add "an original design", or you may get a lookalike of a famous character.
+- **Say "no text, no labels" when you mean it.** Tilesets and sheets come back with headings nobody asked for unless you rule them out.
+- **Draft small, upscale last.** Explore at 1K with `minimal` thinking, and upscale only the one you approve.
+
+## Errors and fixes
+
+| What you see | Why | Fix |
+| :- | :- | :- |
+| `429` with "limit: 0 ... on Free Tier" | The key's project is on the free tier, which has no quota for this model | Set up billing on the project, then retry |
+| The script hangs for minutes on the first call | The SDK is quietly retrying a 429 | Set `retry_options` to one attempt while testing |
+| `400` on a transparent request | `background: "transparent"` with `image/jpeg` | Set `mime_type` to `image/png` or leave it unset |
+| `400` on an upscale | The request carried text or an `aspect_ratio` | Send images only and drop the ratio |
+| `400` going from 1K to 8K | 8K needs at least a 2K input | Upscale to 2K, then to 8K |
+| A result came back as JPEG | Opaque output defaults to JPEG | Set `mime_type` to `image/png` |
+| A masked edit changed pixels outside the mask | Edits spread 20 to 70 pixels past the mask in early tests | Draw the mask with a margin, or paste only the masked area back over the original |
+| The picture gets darker over many edits | Each edit drifts a little, and it adds up | Edit from the original where you can, or keep only the changed pixels each step |
+| Extracted objects come back centred and enlarged | That's the default | Ask for the same position, size, and facing |
+| An SVG request fails with an input token error | Very detailed inputs, such as pixel art, can pass the 131,072-token limit | Send a simpler or smaller image |
+| The background layer is transparent | `background: "transparent"` was set on a split | Leave `background` unset or `"auto"` |
+| `previous_interaction_id` fails on an SVG | `svg_layering` is single-turn | Send a fresh request with the full prompt |
+| Requests fail or come back incomplete | `max_output_tokens` was set | Remove it, and control cost with `image_size` and `thinking_level` |
+
+## Frequently asked questions
+
+### Is Nano Banana 3 free?
+
+In the Gemini app it's free for everyone, rolling out globally. On the API, no: the pricing page lists no free tier, a free-tier key gets a quota of zero, and images start at $0.0336 each at 1K.
+
+### What is the Nano Banana 3 model ID?
+
+`gemini-nano-banana-3`, on the Interactions API. Google's developer guide says existing `generateContent` integrations keep working with it too.
+
+### Can Nano Banana 3 make transparent PNGs?
+
+Yes. Set `background` to `"transparent"` in `response_format`, and the output must be PNG. In early tests, 69 of 70 sprites came back with real alpha; glass was still painted solid.
+
+### What is the largest image it makes?
+
+8K, which is 10880x6120 at 16:9. In early tests an 8K picture took about 30 seconds, and was clean at full size but softer pixel for pixel than 4K. To upscale an image you already have to 8K, it has to be at least 2K first.
+
+### Are Nano Banana 3 SVGs real vectors?
+
+Sometimes. In early tests, an SVG drawn from a text prompt came back as real vector shapes, but an SVG made from an existing picture came back as a stack of PNG layers inside the SVG file. The layers are well separated either way, and text is editable only some of the time.
+
+### Should I use Nano Banana 3 or Nano Banana Pro?
+
+Google's docs suggest moving projects from Nano Banana 2 to Nano Banana 3, and keep Pro as the premium choice for complex work. Pro costs $0.134 per 1K or 2K image, against $0.0336 and $0.0504 here. For assets you'll edit, cut out, or reuse, the new controls make Nano Banana 3 the one to try first.
+
+### Which thinking level should I use?
+
+`minimal` for drafts and simple assets, which early tests found just as good and much faster, and `high` for layer splits, dense text, and edits that have to stay lined up with the original. The default is `medium`.
+
+### Are Nano Banana 3 images marked as AI-made?
+
+Yes. Every image carries SynthID, an invisible watermark, and C2PA Content Credentials that record where it came from and how it was edited.
+
+## My take
+
+Nano Banana 3 is the first image model where the request you send is closer to an edit than a roll of the dice. For a devtool team, that's most of what launch assets need: a transparent sticker with the install command spelled right, a poster you can split and rebuild as a square, a docs diagram with labels you can change, and a product shot you can enlarge for print. The early tests also show where to stay careful: give masks a margin, edit from the original instead of chaining twenty edits, and don't expect a vector logo from a pasted bitmap.
+
+I'll run my own launch kit on the API next and add the results here, with every prompt, timing, and bill.
+
+If you'd rather hand the launch to a team that does this every week, Studio1 runs [product launches](/product-launch-service) and [technical content](/technical-content-marketing) for devtool companies, from the first draft to the last post.
+
+*Sources: Google's [launch post](https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/), [image generation docs](https://aistudio.google.com/docs/image-generation), and [pricing page](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3); posts on X from December 8, 2026, linked above; and Richard Davey's [published early-access tests](https://nano-banana-3.sixfingerpunch.com).*

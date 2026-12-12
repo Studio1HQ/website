@@ -1,5 +1,5 @@
 import { PaperBlogIndex } from "@/components/blog/paper-blog-index";
-import { getListedPosts } from "@/lib/blog";
+import { getListedPosts, getUnlistedPosts } from "@/lib/blog";
 import { baseUrl } from "@/lib/site";
 import {
   absoluteImageUrl,
@@ -54,7 +54,7 @@ export function BlogIndexView({ currentPage = 1 }: BlogIndexViewProps) {
     "@id": `${baseUrl}/blog#blog`,
     name: "Studio1 Developer Marketing & Tech Blog",
     description:
-      "Practical articles on developer marketing, technical content, documentation, developer experience, and growth for devtool, AI, and open-source teams.",
+      "Practical articles on developer marketing, technical content, documentation, developer experience, and growth for devtool teams.",
     url: `${baseUrl}/blog`,
     inLanguage: "en",
     publisher: {
@@ -131,6 +131,7 @@ export function BlogIndexView({ currentPage = 1 }: BlogIndexViewProps) {
         pageStart={pageStart}
         currentPage={safePage}
         totalPages={totalPages}
+        morePosts={safePage === 1 ? getUnlistedPosts() : []}
       />
     </>
   );

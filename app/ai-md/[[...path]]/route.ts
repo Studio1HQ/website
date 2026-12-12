@@ -1,10 +1,9 @@
-import fs from "fs";
-import path from "path";
 import { unstable_cache } from "next/cache";
 import { parseHTML } from "linkedom";
 import { aiAgentName } from "@/lib/ai-agents";
 import { aiOfferMarkdown, insertOffer } from "@/lib/ai-offer";
 import { getPostBySlug } from "@/lib/blog";
+import { buildLlmsTxt } from "@/lib/llms";
 import { buildPostMarkdown } from "@/lib/blog-markdown";
 import { buildCaseStudyMarkdown } from "@/lib/case-study-markdown";
 import { pageToMarkdown, serverText } from "@/lib/page-markdown";
@@ -18,8 +17,6 @@ import { pageToMarkdown, serverText } from "@/lib/page-markdown";
 export const dynamic = "force-dynamic";
 
 type Source = { status: number; markdown: string; offerAfterFirstSection?: boolean };
-
-const llmsTxtPath = path.join(process.cwd(), "public/llms.txt");
 
 /** A rendered page of this site, fetched as a browser would and converted. */
 const renderedPageMarkdown = unstable_cache(
@@ -69,7 +66,7 @@ async function sourceFor(origin: string, pathname: string): Promise<Source> {
   }
 
   if (pathname === "/llms.txt") {
-    return { status: 200, markdown: fs.readFileSync(llmsTxtPath, "utf8") };
+    return { status: 200, markdown: buildLlmsTxt() };
   }
 
   if (pathname === "/llms-full.txt") {

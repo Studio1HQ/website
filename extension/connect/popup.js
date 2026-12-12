@@ -335,7 +335,8 @@ async function renderWelcome() {
   $("avatar-initials").textContent = initials(me.name);
   $("profile-name").textContent = me.name;
   $("profile-email").textContent = me.email;
-  $("profile-role").textContent = me.role ? `${me.role} · ` : "";
+  $("profile-role").textContent = me.role || "";
+  $("profile-role").hidden = !me.role;
   syncProfileAvatar();
   // Their photo, fetched once: from the extension's photo route with the
   // session, or, from a dashboard without that route yet, the dashboard's

@@ -1,0 +1,84 @@
+/* Studio1 LinkedIn carousel: one slide is 1080x1350. Every value comes from /workspace/brand/tokens.css.
+   Text floor 28px (the layer tag is 20px, it is markup, not content). One orange thing or two per slide. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+@page { size: 1080px 1350px; margin: 0; }
+html, body { background: var(--brand-color-paper); }
+body {
+  font-family: var(--brand-font-text);
+  font-weight: var(--brand-weight-regular);
+  letter-spacing: var(--brand-tracking-base);
+  color: var(--brand-color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.slide {
+  position: relative; width: 1080px; height: 1350px; padding: 56px 64px; overflow: hidden;
+  display: flex; flex-direction: column; background: var(--brand-color-paper);
+  break-after: page; page-break-after: always;
+}
+/* Paper: faint grid, then grain, both under the content so cards stay white. */
+.slide::before {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--brand-ink-05) var(--brand-stroke), transparent var(--brand-stroke)),
+    linear-gradient(90deg, var(--brand-ink-05) var(--brand-stroke), transparent var(--brand-stroke));
+  background-size: 54px 54px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 38%, var(--brand-color-ink) 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 38%, var(--brand-color-ink) 30%, transparent 100%);
+}
+.slide::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("/workspace/brand/grain.svg"); mix-blend-mode: multiply; opacity: 0.3;
+}
+.slide > * { position: relative; z-index: 1; }
+
+/* Top bar: the logo and the count. */
+.top { display: flex; justify-content: space-between; align-items: center; height: 48px; }
+.top img { width: 168px; height: auto; display: block; }
+.count { font-size: 28px; color: var(--brand-ink-60); letter-spacing: 0.04em; }
+.count b { font-weight: var(--brand-weight-medium); color: var(--brand-color-ink); }
+
+/* The visual sits in the middle, the words under it, centred. No left and right split. */
+.visual { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 56px 8px 40px; }
+.text { text-align: center; }
+h1 { font-size: 80px; line-height: 88px; font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); }
+h1 span { display: block; white-space: nowrap; }
+h1 em { font-style: normal; color: var(--brand-color-print); } /* one or two keywords, never a whole line; 40px and up only */
+.sub { margin: 24px auto 0; max-width: 880px; font-size: 36px; line-height: 48px; color: var(--brand-ink-70); }
+.foot { margin-top: 32px; height: 48px; display: flex; justify-content: center; align-items: center; font-size: 28px; color: var(--brand-ink-60); }
+
+/* Cards: square, white, hairline ring. */
+.card { width: 100%; padding: 40px; background: var(--brand-color-white); border-radius: var(--brand-radius-none); box-shadow: 0 0 0 var(--brand-stroke) var(--brand-ink-14), var(--brand-shadow-card); }
+.eyebrow { font-size: 28px; font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-caps); color: var(--brand-ink-60); }
+.tile { width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; background: var(--brand-color-ink); color: var(--brand-color-paper); }
+.tile svg { width: 40px; height: 40px; fill: currentColor; }
+
+/* The selection frame, layer tag and cursor: the orange thing. One per slide. */
+.frame { position: relative; width: 100%; padding: 12px; }
+.frame::after { content: ""; position: absolute; inset: 0; border: calc(var(--brand-stroke-frame) * 2) solid var(--brand-color-print); pointer-events: none; }
+.handle { position: absolute; z-index: 2; width: 16px; height: 16px; background: var(--brand-color-paper); border: calc(var(--brand-stroke-frame) * 2) solid var(--brand-color-print); }
+.handle.tl { left: -8px; top: -8px; }
+.handle.tr { right: -8px; top: -8px; }
+.handle.bl { left: -8px; bottom: -8px; }
+.handle.br { right: -8px; bottom: -8px; }
+.layer-tag {
+  position: absolute; z-index: 2; left: 0; top: -40px; height: 36px; padding: 0 14px; display: flex; align-items: center;
+  background: var(--brand-color-print); color: var(--brand-color-white);
+  font-size: 20px; font-weight: var(--brand-weight-medium); letter-spacing: -0.01em;
+}
+.cursor { position: absolute; z-index: 3; right: -40px; bottom: -44px; width: 56px; height: 56px; }
+.frame-top { margin-top: 40px; }
+
+/* Numbers. The plus is orange. */
+.big { font-size: 200px; line-height: 200px; font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); white-space: nowrap; }
+.big .plus { color: var(--brand-color-print); }
+.caption { margin-top: 24px; padding-top: 24px; border-top: var(--brand-stroke) solid var(--brand-ink-14); font-size: 32px; line-height: 44px; color: var(--brand-ink-70); }
+
+/* Pill button: ink fill, paper label, an orange circle with a white arrow at the right end. */
+.pill {
+  display: inline-flex; align-items: center; gap: 24px; height: 88px; padding: 0 12px 0 40px;
+  border-radius: var(--brand-radius-full); background: var(--brand-color-ink); color: var(--brand-color-paper);
+  font-size: 32px; font-weight: var(--brand-weight-medium);
+}
+.pill .go { width: 64px; height: 64px; border-radius: var(--brand-radius-full); background: var(--brand-color-print); display: flex; align-items: center; justify-content: center; }
+.pill .go svg { width: 32px; height: 32px; fill: var(--brand-color-white); }

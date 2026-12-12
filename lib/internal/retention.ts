@@ -1,11 +1,15 @@
 import "server-only";
-import { deleteRows, inList, removeFiles, selectRows, upsertRows } from "@/lib/supabase-server";
+import { deleteRows, inList, removeFiles, selectRows, updateRows, upsertRows } from "@/lib/supabase-server";
 
 /**
+ * A rejected applicant's résumé PDF is deleted as soon as they're marked
+ * Rejected (dropRejectedResumes, called from updateEntries in data.ts); the
+ * entry itself stays, without it.
+ *
  * How long a rejected job application is kept. After this many days without
  * a change, the daily job (app/api/cron/purge-rejected, scheduled in
- * vercel.json) deletes it for good: the row, its résumé and the log of
- * emails sent to that applicant.
+ * vercel.json) deletes it for good: the row, its résumé (if one is still
+ * there) and the log of emails sent to that applicant.
  *
  * Their email address and name are kept (kept_contacts) for future
  * mailings until they unsubscribe, with what they ticked for "email me
@@ -54,6 +58,49 @@ export function retentionCutoff(now = new Date(), days = REJECTED_RETENTION_DAYS
 }
 
 export type PurgeResult = { ok: true; deleted: number; files: number } | { ok: false; deleted: number; message: string };
+
+export type DropResult = { ok: true; files: number } | { ok: false; files: number; message: string };
+
+/**
+ * Deletes the résumé PDF of rejected applications, those in `ids` or all of
+ * them, and clears the link to it. The entries stay. No session check: the
+ * callers (updateEntries, the daily job) have done it.
+ */
+export async function dropRejectedResumes(ids?: string[]): Promise<DropResult> {
+  if (ids && ids.length === 0) return { ok: true, files: 0 };
+  let files = 0;
+  for (let pass = 0; pass < MAX_PASSES; pass += 1) {
+    const query = new URLSearchParams({
+      select: "id,resume_path",
+      review_status: "eq.rejected",
+      // Not blank: the column can't be null, so a dropped résumé is "".
+      resume_path: "neq.",
+      limit: String(BATCH),
+    });
+    if (ids) query.set("id", inList(ids));
+    const due = await selectRows<Pick<Due, "id" | "resume_path">>(TABLE, query);
+    if (!due.ok) return { ok: false, files, message: due.message };
+    const rows = due.rows.filter((row) => row.resume_path);
+    if (rows.length === 0) break;
+
+    // The files first: a link to a file that's gone shows as no résumé,
+    // while a file nothing links to would never be found again.
+    const paths = rows.map((row) => row.resume_path as string);
+    if (!(await removeFiles(RESUME_BUCKET, paths))) {
+      return { ok: false, files, message: `couldn't delete ${paths.length} résumé file(s)` };
+    }
+    files += paths.length;
+    // Cleared even if someone moved the entry out of Rejected meanwhile:
+    // its file is gone either way. Blank, not null: the column requires a
+    // value, and every reader takes "" as no résumé.
+    const cleared = await updateRows(TABLE, new URLSearchParams({ id: inList(rows.map((row) => String(row.id))) }), {
+      resume_path: "",
+    });
+    if (!cleared.ok) return { ok: false, files, message: `résumés deleted, but their links weren't cleared: ${cleared.message}` };
+    if (cleared.count === 0 || due.rows.length < BATCH) break;
+  }
+  return { ok: true, files };
+}
 
 /**
  * Deletes rejected job applications past the retention time. No session

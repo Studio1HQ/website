@@ -172,7 +172,7 @@ export const VisionMission = () => {
               Our Vision and <Accent>Mission</Accent>
             </>
           }
-          description="We help devtool, AI, and open-source teams earn developer trust with technical content and DevRel programs that grow with the product."
+          description="We help devtool teams earn developer trust with technical content and DevRel programs that grow with the product."
         />
 
         <div className="relative isolate mt-10 grid grid-cols-1 gap-3 md:mt-12 md:grid-cols-2">
@@ -184,7 +184,7 @@ export const VisionMission = () => {
           <ContentBlock
             data={contentData.mission}
             index={1}
-            lede="Help devtool, AI, and open-source teams turn product depth into developer adoption."
+            lede="Help devtool teams turn product depth into developer adoption."
           />
         </div>
       </Container>

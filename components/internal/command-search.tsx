@@ -190,7 +190,7 @@ export function CommandSearch({ className }: { className?: string }) {
         <Dialog.Content
           data-command-search
           aria-describedby={undefined}
-          className="internal-pop fixed left-1/2 top-[12vh] z-50 flex max-h-[min(560px,76vh)] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] shadow-[var(--i-shadow-pop)] data-[state=open]:animate-[internal-fade-in_140ms_ease-out]"
+          className="internal-pop fixed left-1/2 top-[12vh] z-50 flex max-h-[min(560px,calc(76vh/var(--s1-zoom,1)))] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--i-line)] bg-[var(--i-panel)] shadow-[var(--i-shadow-pop)] data-[state=open]:animate-[internal-fade-in_140ms_ease-out]"
         >
           <Dialog.Title className="sr-only">Search</Dialog.Title>
           <div className="flex items-center gap-3 px-5 pt-4">

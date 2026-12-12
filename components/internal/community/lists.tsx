@@ -11,6 +11,7 @@ import {
   CheckCircle,
   Circle,
   EnvelopeSimple,
+  FilePdf,
   LinkedinLogo,
   PencilSimple,
   Phone,
@@ -115,6 +116,12 @@ const rowButton =
 
 /* -------------------------------------------------------------- expenses */
 
+/** Where a cost's bill opens: the uploaded file, or a Drive link saved before uploads. */
+export function billHref(expense: Pick<Expense, "id" | "receipt_path" | "receipt_url">) {
+  if (expense.receipt_path) return `/community/budget/bill/${expense.id}`;
+  return safeUrl(expense.receipt_url)?.toString() ?? null;
+}
+
 export function ExpenseList({
   expenses,
   eventNames,
@@ -194,6 +201,18 @@ export function ExpenseList({
                 )}
               </span>
             </button>
+            {billHref(expense) ? (
+              <a
+                href={billHref(expense)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Bill for ${expense.description}`}
+                title={expense.receipt_name || "Bill"}
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--i-muted)] hover:bg-[var(--i-hover)] hover:text-[var(--i-ink)]"
+              >
+                <FilePdf size={15} />
+              </a>
+            ) : null}
             <QuickSelect
               entity="expense"
               id={expense.id}

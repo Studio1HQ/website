@@ -68,6 +68,7 @@ export function ActivityLog({
   contacts,
   followUpOn,
   open,
+  className,
 }: {
   orgId: string;
   items: OrgActivity[];
@@ -75,6 +76,8 @@ export function ActivityLog({
   followUpOn: string | null;
   /** Still in play: closed ones show their date plainly, never as overdue. */
   open: boolean;
+  /** Given a height (the page's one-screen layout), the log scrolls inside it. */
+  className?: string;
 }) {
   const toast = useToast();
   const today = todayKey();
@@ -87,7 +90,9 @@ export function ActivityLog({
   const [nextStep, setNextStep] = useState("");
   const [busy, startTransition] = useTransition();
   const [deleting, setDeleting] = useState<string | null>(null);
-  const names = Object.fromEntries(contacts.map((item) => [item.id, item.name]));
+  const names = Object.fromEntries(
+    contacts.map((item) => [item.id, item.name]),
+  );
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -117,7 +122,10 @@ export function ActivityLog({
   const remove = (item: OrgActivity) => {
     if (deleting !== item.id) {
       setDeleting(item.id);
-      setTimeout(() => setDeleting((current) => (current === item.id ? null : current)), 4000);
+      setTimeout(
+        () => setDeleting((current) => (current === item.id ? null : current)),
+        4000,
+      );
       return;
     }
     startTransition(async () => {
@@ -136,8 +144,13 @@ export function ActivityLog({
     });
 
   return (
-    <section className="rounded-xl border border-[var(--i-line)] bg-[var(--i-panel)] shadow-[var(--i-shadow-sm)]">
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--i-line)] px-5 py-3">
+    <section
+      className={cn(
+        "flex min-h-0 flex-col rounded-xl border border-[var(--i-line)] bg-[var(--i-panel)] shadow-[var(--i-shadow-sm)]",
+        className,
+      )}
+    >
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--i-line)] px-5 py-3">
         <h2 className="text-[13px] font-medium">Outreach</h2>
         <span className="flex items-center gap-2 text-[12.5px] text-[var(--i-muted)]">
           Follow up <DueDate day={followUpOn} today={today} done={!open} />
@@ -154,154 +167,205 @@ export function ActivityLog({
         </span>
       </div>
 
-      <form onSubmit={submit} className="space-y-2.5 border-b border-[var(--i-line)] px-5 py-3.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="What kind">
-            {ACTIVITY_KINDS.map((option) => {
-              const KindIcon = ICONS[option.value] ?? ChatText;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === option.value}
-                  onClick={() => setKind(option.value)}
-                  className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px]",
-                    kind === option.value
-                      ? "border-[var(--i-accent)] bg-[var(--i-accent-soft)] text-[var(--i-accent-text)]"
-                      : "border-[var(--i-line)] text-[var(--i-ink-2)] hover:bg-[var(--i-hover)]",
-                  )}
-                >
-                  <KindIcon size={13} /> {option.label}
-                </button>
-              );
-            })}
-          </div>
-          {/* A note is the team's own, so it has no direction. */}
-          {kind !== "note" ? (
-            <div className="flex gap-1" role="radiogroup" aria-label="Who reached out">
-              {DIRECTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={direction === option.value}
-                  onClick={() => setDirection(option.value)}
-                  className={cn(
-                    "h-7 rounded-md px-2 text-[12.5px]",
-                    direction === option.value
-                      ? "bg-[var(--i-sunken)] font-medium text-[var(--i-ink)] ring-1 ring-[var(--i-line)]"
-                      : "text-[var(--i-muted)] hover:bg-[var(--i-hover)]",
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
+      {/* The form and the log scroll together under the header when the
+          card is given a height (the page's one-screen layout). */}
+      <div className="internal-scroll min-h-0 flex-1 overflow-y-auto">
+        <form
+          onSubmit={submit}
+          className="space-y-2.5 border-b border-[var(--i-line)] px-5 py-3.5"
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div
+              className="flex flex-wrap gap-1"
+              role="radiogroup"
+              aria-label="What kind"
+            >
+              {ACTIVITY_KINDS.map((option) => {
+                const KindIcon = ICONS[option.value] ?? ChatText;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={kind === option.value}
+                    onClick={() => setKind(option.value)}
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px]",
+                      kind === option.value
+                        ? "border-[var(--i-accent)] bg-[var(--i-accent-soft)] text-[var(--i-accent-text)]"
+                        : "border-[var(--i-line)] text-[var(--i-ink-2)] hover:bg-[var(--i-hover)]",
+                    )}
+                  >
+                    <KindIcon size={13} /> {option.label}
+                  </button>
+                );
+              })}
             </div>
-          ) : null}
-        </div>
-        <textarea
-          value={summary}
-          onChange={(event) => setSummary(event.target.value)}
-          rows={3}
-          maxLength={5000}
-          aria-label="What happened"
-          placeholder="Sent the intro and two case studies. They'll reply after their launch."
-          className={textareaClass}
-        />
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="text-[12px] text-[var(--i-muted)]">
-            When
-            <DateField value={day} max={today} required onChange={setDay} className="mt-1" />
-          </label>
-          {contacts.length ? (
+            {/* A note is the team's own, so it has no direction. */}
+            {kind !== "note" ? (
+              <div
+                className="flex gap-1"
+                role="radiogroup"
+                aria-label="Who reached out"
+              >
+                {DIRECTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={direction === option.value}
+                    onClick={() => setDirection(option.value)}
+                    className={cn(
+                      "h-7 rounded-md px-2 text-[12.5px]",
+                      direction === option.value
+                        ? "bg-[var(--i-sunken)] font-medium text-[var(--i-ink)] ring-1 ring-[var(--i-line)]"
+                        : "text-[var(--i-muted)] hover:bg-[var(--i-hover)]",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <textarea
+            value={summary}
+            onChange={(event) => setSummary(event.target.value)}
+            rows={3}
+            maxLength={5000}
+            aria-label="What happened"
+            placeholder="Sent the intro and two case studies. They'll reply after their launch."
+            className={textareaClass}
+          />
+          <div className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-4">
             <label className="text-[12px] text-[var(--i-muted)]">
-              With
-              <Select
-                value={contact}
-                onChange={setContact}
+              When
+              <DateField
+                value={day}
+                max={today}
+                required
+                onChange={setDay}
                 className="mt-1"
-                aria-label="Who it was with"
-                options={[{ value: "", label: "Nobody in particular" }, ...contacts.map((item) => ({ value: item.id, label: item.name }))]}
               />
             </label>
-          ) : null}
-          <label className="text-[12px] text-[var(--i-muted)]">
-            Next follow-up
-            <DateField value={next} min={today} onChange={setNext} className="mt-1" />
-            <span className="mt-1 flex gap-1">
-              {[3, 7, 14].map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  onClick={() => setNext(addDays(today, days))}
-                  className="rounded-md px-1.5 py-0.5 text-[12px] text-[var(--i-muted)] hover:bg-[var(--i-hover)] hover:text-[var(--i-ink)]"
-                >
-                  +{days}d
-                </button>
-              ))}
-            </span>
-          </label>
-          <label className={cn("text-[12px] text-[var(--i-muted)]", !contacts.length && "lg:col-span-2")}>
-            Next step
-            <input
-              value={nextStep}
-              onChange={(event) => setNextStep(event.target.value)}
-              maxLength={200}
-              placeholder="Leave blank to keep the current one"
-              className={cn(inputClass(), "mt-1")}
-            />
-          </label>
-        </div>
-        <div className="flex justify-end">
-          <button type="submit" disabled={busy || !summary.trim()} className={buttonClass("accent")}>
-            Log it
-          </button>
-        </div>
-      </form>
+            {contacts.length ? (
+              <label className="text-[12px] text-[var(--i-muted)]">
+                With
+                <Select
+                  value={contact}
+                  onChange={setContact}
+                  className="mt-1"
+                  aria-label="Who it was with"
+                  options={[
+                    { value: "", label: "Nobody in particular" },
+                    ...contacts.map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                    })),
+                  ]}
+                />
+              </label>
+            ) : null}
+            <label className="text-[12px] text-[var(--i-muted)]">
+              Next follow-up
+              <DateField
+                value={next}
+                min={today}
+                onChange={setNext}
+                className="mt-1"
+              />
+              <span className="mt-1 flex gap-1">
+                {[3, 7, 14].map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setNext(addDays(today, days))}
+                    className="rounded-md px-1.5 py-0.5 text-[12px] text-[var(--i-muted)] hover:bg-[var(--i-hover)] hover:text-[var(--i-ink)]"
+                  >
+                    +{days}d
+                  </button>
+                ))}
+              </span>
+            </label>
+            <label
+              className={cn(
+                "text-[12px] text-[var(--i-muted)]",
+                !contacts.length && "2xl:col-span-2",
+              )}
+            >
+              Next step
+              <input
+                value={nextStep}
+                onChange={(event) => setNextStep(event.target.value)}
+                maxLength={200}
+                placeholder="Leave blank to keep the current one"
+                className={cn(inputClass(), "mt-1")}
+              />
+            </label>
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={busy || !summary.trim()}
+              className={buttonClass("accent")}
+            >
+              Log it
+            </button>
+          </div>
+        </form>
 
-      {items.length ? (
-        <ol className="divide-y divide-[var(--i-line)]">
-          {items.map((item) => {
-            const KindIcon = ICONS[item.kind] ?? ChatText;
-            const who = item.contact_id ? names[item.contact_id] : "";
-            return (
-              <li key={item.id} className="group flex gap-3 px-5 py-3">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-[var(--i-sunken)] text-[var(--i-muted)] ring-1 ring-[var(--i-line)]">
-                  <KindIcon size={13} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12px] text-[var(--i-muted)]">
-                    {labelOf(ACTIVITY_KINDS, item.kind)}
-                    {item.kind === "note" ? "" : item.direction === "in" ? " from them" : " from us"}
-                    {who ? ` · ${who}` : ""} · {formatDay(item.happened_on, today)}
-                    {item.created_by ? ` · logged by ${ownerName(item.created_by)}` : ""}
-                  </p>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--i-ink-2)]">
-                    {item.summary}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => remove(item)}
-                  aria-label="Delete this entry"
-                  className={cn(
-                    "h-7 shrink-0 rounded-md px-1.5 text-[12px] text-[var(--i-faint)] hover:text-rose-600",
-                    deleting === item.id ? "text-rose-600" : "opacity-0 focus:opacity-100 group-hover:opacity-100 max-lg:opacity-100",
-                  )}
-                >
-                  {deleting === item.id ? "Delete?" : <Trash size={14} />}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <p className="px-5 py-6 text-[13px] text-[var(--i-muted)]">
-          Nothing logged yet. Log each email, DM and call so anyone can pick it up, and set the next follow-up.
-        </p>
-      )}
+        {items.length ? (
+          <ol className="divide-y divide-[var(--i-line)]">
+            {items.map((item) => {
+              const KindIcon = ICONS[item.kind] ?? ChatText;
+              const who = item.contact_id ? names[item.contact_id] : "";
+              return (
+                <li key={item.id} className="group flex gap-3 px-5 py-3">
+                  <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-[var(--i-sunken)] text-[var(--i-muted)] ring-1 ring-[var(--i-line)]">
+                    <KindIcon size={13} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12px] text-[var(--i-muted)]">
+                      {labelOf(ACTIVITY_KINDS, item.kind)}
+                      {item.kind === "note"
+                        ? ""
+                        : item.direction === "in"
+                          ? " from them"
+                          : " from us"}
+                      {who ? ` · ${who}` : ""} ·{" "}
+                      {formatDay(item.happened_on, today)}
+                      {item.created_by
+                        ? ` · logged by ${ownerName(item.created_by)}`
+                        : ""}
+                    </p>
+                    <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--i-ink-2)]">
+                      {item.summary}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => remove(item)}
+                    aria-label="Delete this entry"
+                    className={cn(
+                      "h-7 shrink-0 rounded-md px-1.5 text-[12px] text-[var(--i-faint)] hover:text-rose-600",
+                      deleting === item.id
+                        ? "text-rose-600"
+                        : "opacity-0 focus:opacity-100 group-hover:opacity-100 max-lg:opacity-100",
+                    )}
+                  >
+                    {deleting === item.id ? "Delete?" : <Trash size={14} />}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="px-5 py-6 text-[13px] text-[var(--i-muted)]">
+            Nothing logged yet. Log each email, DM and call so anyone can pick
+            it up, and set the next follow-up.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

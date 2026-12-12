@@ -13,15 +13,21 @@ import "server-only";
  *
  * Env: RESEND_API_KEY. Optional overrides: EMAIL_FROM (the fallback sender,
  * default "Studio1 <contact@studio1hq.com>") and EMAIL_FROM_JOBS,
- * EMAIL_FROM_HACKATHONS, EMAIL_FROM_COHORT. With no key,
+ * EMAIL_FROM_HACKATHONS, EMAIL_FROM_COHORT, EMAIL_FROM_CAMPUS. With no key,
  * isMailerConfigured() is false: the composer offers "Open in mail app" and
  * confirmations are skipped.
  */
 
 /** The program an email is about; each can send from its own domain. */
-export type MailStream = "jobs" | "hackathons" | "cohort";
+export type MailStream = "jobs" | "hackathons" | "cohort" | "campus" | "waitlist" | "partners";
 
 const DEFAULT_FROM = "Studio1 <contact@studio1hq.com>";
+
+const HACKATHONS_STREAM = {
+  env: "EMAIL_FROM_HACKATHONS",
+  from: "Studio1 Hackathons <team@hackathons.studio1hq.com>",
+  replyTo: "contact@studio1hq.com",
+};
 
 const STREAMS: Record<MailStream, { env: string; from?: string; replyTo: string }> = {
   jobs: {
@@ -29,14 +35,15 @@ const STREAMS: Record<MailStream, { env: string; from?: string; replyTo: string 
     from: "Studio1 Careers <team@careers.studio1hq.com>",
     replyTo: "careers@studio1hq.com",
   },
-  hackathons: {
-    env: "EMAIL_FROM_HACKATHONS",
-    from: "Studio1 Hackathons <team@hackathons.studio1hq.com>",
-    replyTo: "contact@studio1hq.com",
-  },
+  hackathons: HACKATHONS_STREAM,
+  // The hackathon site's waitlist and partner forms send from the hackathons domain.
+  waitlist: HACKATHONS_STREAM,
+  partners: HACKATHONS_STREAM,
   // No subdomain of its own (the Resend plan holds 3 domains): sends from
   // studio1hq.com.
   cohort: { env: "EMAIL_FROM_COHORT", replyTo: "contact@studio1hq.com" },
+  // Studio1 Across the Campus: the same, from studio1hq.com.
+  campus: { env: "EMAIL_FROM_CAMPUS", replyTo: "contact@studio1hq.com" },
 };
 
 function fallbackFrom() {
@@ -59,6 +66,8 @@ export type MailMessage = {
   html: string;
   text: string;
   replyTo?: string;
+  /** A person's name to show as the sender ("Arindam at Studio1"); the address stays the stream's. */
+  fromName?: string;
   headers?: Record<string, string>;
   /** Files to attach, e.g. a payslip PDF. Not for batches. */
   attachments?: { filename: string; content: Uint8Array | Buffer; contentType?: string }[];
@@ -76,8 +85,10 @@ export type SendOptions = {
 
 function toResend(message: MailMessage, from: string, stream?: MailStream, options: SendOptions = {}) {
   const replyTo = message.replyTo || (stream ? STREAMS[stream].replyTo : undefined);
+  const name = message.fromName?.replace(/[<>"\\\r\n]/g, "").trim().slice(0, 60);
+  const address = from.match(/<([^>]+)>/)?.[1] ?? from;
   return {
-    from,
+    from: name ? `${name} <${address}>` : from,
     to: [message.to],
     subject: message.subject,
     html: message.html,

@@ -174,3 +174,15 @@ export function perPerson(amount: number, people: number | null | undefined) {
   if (!people || people <= 0 || amount <= 0) return null;
   return Math.round(amount / people);
 }
+
+/**
+ * What one item cost, for a line bought by the piece (50 stickers for
+ * ₹600 → ₹12): from the final amount once it's in, else the estimate.
+ * Null without a count above one or an amount.
+ */
+export function unitCost(line: Pick<Expense, "quantity" | "amount" | "expected_amount">) {
+  const count = line.quantity ?? 0;
+  const total = line.amount ?? line.expected_amount;
+  if (!(count > 1) || total === null || total === undefined) return null;
+  return Math.round((total / count) * 100) / 100;
+}

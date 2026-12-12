@@ -8,7 +8,9 @@ import {
   splitLocaleFromPathname,
 } from "@/lib/i18n";
 import { AI_AGENTS, AI_ROBOTS_TOKENS } from "@/lib/ai-agents";
+import { TEAM_COOKIE } from "@/lib/analytics";
 import {
+  DASHBOARD_HOST,
   LOCAL_DASHBOARD_HOST,
   dashboardUrl,
   fromInternalPath,
@@ -51,12 +53,13 @@ const THEME_SCRIPT = "'sha256-a/T6WihUdllNvOaPlAwIT5TdeEcYmobkkshLrN/KCkc='";
 /**
  * A client's, an outreach organisation's or a newsletter's logo
  * (app/internal/(dashboard)/clients/[slug]/logo, outreach/[id]/logo,
+ * inbound/[id]/logo,
  * influencers/channels/[id]/logo): another site's icon, so it gets a
  * policy that runs and loads nothing, and keeps the route's own
  * month-long Cache-Control instead of no-store.
  */
 const LOGO_PATH =
-  /^\/internal\/(?:clients\/[a-z0-9-]+|outreach\/[0-9a-f-]{36}|influencers\/channels\/[0-9a-f-]{36})\/logo$/;
+  /^\/internal\/(?:clients\/[a-z0-9-]+|outreach\/[0-9a-f-]{36}|inbound\/[0-9a-f-]{36}|influencers\/channels\/[0-9a-f-]{36})\/logo$/;
 
 /** A path whose last part looks like a file name ("x.webp", "a@b.com"). */
 const FILE_LIKE = /\.[^/]*$/;
@@ -65,11 +68,8 @@ const FILE_LIKE = /\.[^/]*$/;
  * keyed by email, draft images end in .webp. They keep their own caching.
  */
 const DASHBOARD_FILE_ROUTES = new Set(["team-file", "blog-media"]);
-/**
- * The public site's files a dashboard page loads (fonts, icons, pictures),
- * and the Connect extension's zip its Connections page offers.
- */
-const STATIC_FILE = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|css|js|mjs|map|webmanifest|zip)$/i;
+/** The public site's files a dashboard page loads (fonts, icons, pictures). */
+const STATIC_FILE = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|css|js|mjs|map|webmanifest)$/i;
 /** Public routes a dashboard page loads: the email header images in previews. */
 const PUBLIC_ROUTES = new Set(["og"]);
 
@@ -139,6 +139,18 @@ async function internalGate(request: NextRequest) {
     // more gets a fresh week, so it never runs out in the middle of work.
     const renewed = signedIn ? await renewedSession(cookie) : null;
     if (renewed) response.cookies.set(SESSION_COOKIE, renewed.session, sessionCookieOptions(renewed.maxAge));
+    // Their own visits to www are tagged internal, so Google Analytics can
+    // leave the team out (lib/analytics.ts). Shared with www, so not httpOnly;
+    // it says nothing but "1".
+    if (signedIn && request.headers.get("host") === DASHBOARD_HOST && !request.cookies.has(TEAM_COOKIE)) {
+      response.cookies.set(TEAM_COOKIE, "1", {
+        domain: "studio1hq.com",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+        sameSite: "lax",
+        secure: true,
+      });
+    }
   } else {
     const url = dashboardHostUrl(request);
     url.pathname = "/login";

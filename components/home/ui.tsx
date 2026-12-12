@@ -1,9 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
+import { reveal, useReveal } from "@/components/paper/use-reveal";
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -251,14 +252,13 @@ export function Rise({
   delay?: number;
   y?: number;
 }) {
-  const reduceMotion = useReducedMotion();
+  const { ref, shown } = useReveal<HTMLDivElement>();
   return (
     <motion.div
+      ref={ref}
       className={className}
-      initial={reduceMotion ? false : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.9, ease: EASE, delay }}
+      initial={false}
+      animate={reveal(shown, { y, delay })}
     >
       {children}
     </motion.div>

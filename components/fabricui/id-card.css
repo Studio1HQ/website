@@ -1,0 +1,36 @@
+.idcard:where(.fui-id-card, .fui-id-card *) {
+  position: relative;
+  width: 100%;
+  height: 560px;
+  overflow: hidden;
+  isolation: isolate;
+  background: transparent;
+  color: var(--fabric-text, #e0e0e0);
+  font-family: var(--font-geist-sans, Geist), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.idcard__stage:where(.fui-id-card, .fui-id-card *) {
+  position: absolute;
+  inset: 0;
+}
+
+.idcard__gl:where(.fui-id-card, .fui-id-card *) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  /* the page still scrolls under a finger that misses the card (the engine holds it still for one that pinches it) */
+  touch-action: pan-x pan-y;
+  opacity: 0;
+  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* zoom on: two fingers pinch the camera, so the browser keeps its hands off */
+.idcard[data-zoom]:not([data-autoplay]) .idcard__gl:where(.fui-id-card, .fui-id-card *) { touch-action: none; }
+
+.idcard[data-ready] .idcard__gl:where(.fui-id-card, .fui-id-card *) { opacity: 1; }
+.idcard[data-grab] .idcard__gl:where(.fui-id-card, .fui-id-card *) { cursor: grab; }
+.idcard[data-grabbing] .idcard__gl:where(.fui-id-card, .fui-id-card *) { cursor: grabbing; }

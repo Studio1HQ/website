@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Studio1 proposal outline",
+  "description": "deck/proposal-outline.json (format proposal): only the client slides. Studio1's own slides (About Studio1, How we work, What you get or Tracking, Next step) are fixed presets in studio1_pptx/presets.toml, and Previous work is three of its case studies, picked here by slug. The client slides say how we help, what we will write or make and how it benefits them, never what the client already knows about itself or its competitors. The limits are what fits the slides, measured: a longer string is refused, not shrunk.",
+  "type": "object",
+  "required": [
+    "format",
+    "company",
+    "company_url",
+    "service",
+    "deck_title",
+    "goal",
+    "actions",
+    "make",
+    "benefits",
+    "pilot"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "proposal"
+    },
+    "company": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "description": "The client, as it names itself."
+    },
+    "company_url": {
+      "type": "string",
+      "pattern": "^https?://\\S+$",
+      "maxLength": 200
+    },
+    "service": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "A heading from skills/studio1-context/references/services.md. It picks the deck family (content, growth, launch or docs) and is the eyebrow of the pilot slide."
+    },
+    "deck_title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 90,
+      "description": "The goal line on the cover."
+    },
+    "draft": {
+      "type": "boolean",
+      "description": "True puts a Draft for review tag on the cover."
+    },
+    "date": {
+      "type": "string",
+      "maxLength": 30,
+      "description": "ISO date such as 2026-12-04, or words."
+    },
+    "asked": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 150,
+      "description": "A quote from their mail, or null to hide the quote."
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 150,
+      "description": "What the client is after, in one sentence."
+    },
+    "focus": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Products or areas we would cover.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 34
+      }
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "description": "Where we can help. Each reads as an action: a short clause on what we found, then what we will do.",
+      "items": {
+        "type": "object",
+        "required": [
+          "found",
+          "action",
+          "how"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "found": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90,
+            "description": "One clause that leads into the action. Never a lesson about the client or its competitors."
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The row headline: what we will do."
+          },
+          "how": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "One line on how."
+          }
+        }
+      }
+    },
+    "make": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "example",
+              "where"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 28,
+                "description": "The kind of piece, such as Tutorial."
+              },
+              "example": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "description": "A title or deliverable specific to this client."
+              },
+              "where": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 36,
+                "description": "The channel."
+              }
+            }
+          }
+        },
+        "distribution": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "How it reaches developers."
+        }
+      }
+    },
+    "benefits": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "How this helps the client. No digits and no currency signs: no promised numbers.",
+      "items": {
+        "type": "object",
+        "required": [
+          "headline",
+          "line"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "headline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[^0-9$€£¥₹]*$"
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[^0-9$€£¥₹]*$"
+          }
+        }
+      }
+    },
+    "pilot": {
+      "type": "object",
+      "required": [
+        "tracks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tracks": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "line"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 28
+              },
+              "line": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 72
+              },
+              "bullets": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              }
+            }
+          }
+        },
+        "longer_term": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 140
+        }
+      }
+    },
+    "case_studies": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "description": "Optional. Exactly three of Studio1's case studies, the best fits for this client. Leave it out and the deck uses the first three of the service map in studio1_pptx/presets.toml for `service`.",
+      "items": {
+        "enum": [
+          "insforge",
+          "memori",
+          "corsair",
+          "openlore",
+          "copilotkit",
+          "tensorlake",
+          "permit",
+          "entelligence-ai",
+          "webcrumbs",
+          "litellm",
+          "jozu",
+          "scrapegraph",
+          "ittybit"
+        ]
+      }
+    },
+    "pricing": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Only lines a founder typed. Without them the slide reads: Pricing: [price: founder to fill].",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+      }
+    },
+    "notes": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Speaker notes by slide. Sources go here, never on a slide.",
+      "properties": {
+        "cover": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "about_studio1": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "after": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "help": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "make": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "benefits": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "pilot": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "previous_work": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "how_we_work": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "extras": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "next_step": {
+          "type": "string",
+          "maxLength": 600
+        }
+      }
+    },
+    "previous_work_style": {
+      "enum": [
+        "plate",
+        "results"
+      ],
+      "description": "plate (default) shows each case study's cover plate; results shows its result chart or proof card where one exists (see the elements in studio1_pptx/assets/presets/elements.toml), else the plate."
+    },
+    "visuals": {
+      "type": "array",
+      "maxItems": 2,
+      "uniqueItems": true,
+      "description": "Up to 2 ready-made wide strips (channel strip, pilot timeline) shown under the benefit cards. Optional; the cards shrink to make room.",
+      "items": {
+        "enum": [
+          "chart-insforge-stars",
+          "chart-memori-stars",
+          "chart-openlore-stars",
+          "chart-corsair-stars",
+          "chart-openlore-impressions",
+          "chart-webcrumbs-views",
+          "chart-copilotkit-tutorial-views",
+          "chart-copilotkit-search",
+          "proof-tensorlake-google",
+          "proof-copilotkit-google",
+          "proof-insforge-ai-search",
+          "proof-insforge-launch",
+          "proof-permit-google",
+          "proof-openlore-trendshift",
+          "channels-strip",
+          "process-pilot-timeline",
+          "process-how-we-work-content",
+          "process-how-we-work-growth",
+          "process-how-we-work-launch",
+          "process-how-we-work-docs"
+        ]
+      }
+    }
+  }
+}

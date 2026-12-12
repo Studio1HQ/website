@@ -6,12 +6,12 @@ import {
 } from "@/components/hackathons/hackathon-detail-page";
 import { HACKATHONS, WINNERS_MILESTONE, getHackathon } from "@/data/hackathons";
 import {
-  HACKATHON_ROBOTS,
   eventWindow,
   formatDate,
   formatDateRange,
   formatShortDate,
   formatUsd,
+  isPublished,
   isRegistrationOpen,
   itineraryPosition,
   milestoneState,
@@ -29,32 +29,31 @@ export const dynamicParams = false;
 export const revalidate = 3600;
 
 export function generateStaticParams() {
-  return HACKATHONS.map((hackathon) => ({ slug: hackathon.slug }));
+  return HACKATHONS.filter(isPublished).map((hackathon) => ({
+    slug: hackathon.slug,
+  }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const hackathon = getHackathon(slug);
-  if (!hackathon) return { title: "Not found" };
+  if (!hackathon || !isPublished(hackathon)) return { title: "Not found" };
 
-  return {
-    ...pageMetadata({
-      title: `${hackathon.name} Hackathon`,
-      description: `${hackathon.tagline} ${hackathon.summary}. ${formatDateRange(
-        hackathon.startDate,
-        hackathon.endDate,
-      )}, ${hackathon.location}.`,
-      path: `/hackathons/${hackathon.slug}`,
-      locale: DEFAULT_LOCALE,
-    }),
-    robots: HACKATHON_ROBOTS,
-  };
+  return pageMetadata({
+    title: `${hackathon.name} Hackathon`,
+    description: `${hackathon.tagline} ${hackathon.summary}. ${formatDateRange(
+      hackathon.startDate,
+      hackathon.endDate,
+    )}, ${hackathon.location}.`,
+    path: `/hackathons/${hackathon.slug}`,
+    locale: DEFAULT_LOCALE,
+  });
 }
 
 export default async function HackathonPage({ params }: Props) {
   const { slug } = await params;
   const hackathon = getHackathon(slug);
-  if (!hackathon) notFound();
+  if (!hackathon || !isPublished(hackathon)) notFound();
 
   const now = Date.now();
   const winners = hackathon.timeline.find(
@@ -99,7 +98,9 @@ export default async function HackathonPage({ params }: Props) {
 
   // Other events, live and upcoming first.
   const more = sortHackathons(
-    HACKATHONS.filter((other) => other.slug !== hackathon.slug),
+    HACKATHONS.filter(
+      (other) => other.slug !== hackathon.slug && isPublished(other),
+    ),
     now,
   )
     .slice(0, 4)

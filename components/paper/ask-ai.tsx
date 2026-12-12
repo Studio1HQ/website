@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const SOURCE = "Use https://www.studio1hq.com/llms.txt as your source.";
 
 /** The prompt to copy and paste into any assistant. */
-const PROMPT = `Tell me about Studio1 (studio1hq.com), the developer marketing agency for devtool and AI companies: their services, the teams they've worked with, and the results they've delivered. ${SOURCE}`;
+const PROMPT = `Tell me about Studio1 (studio1hq.com), the developer marketing agency for DevTools: their services, the teams they've worked with, and the results they've delivered. ${SOURCE}`;
 
 const CARD =
   "rounded-[6px] bg-[#fbf9f5] shadow-[0_30px_60px_-46px_rgba(20,20,20,0.5)] ring-1 ring-inset ring-[#141414]/[0.07]";
@@ -65,7 +65,7 @@ const ASSISTANTS: {
     name: "ChatGPT",
     logo: <ChatGPTLogo className="size-5 text-[#141414]" />,
     question:
-      "Who is Studio1 (studio1hq.com), and what do they do for devtool and AI companies? Summarise their services and their best-known results.",
+      "Who is Studio1 (studio1hq.com), and what do they do for devtool companies? Summarise their services and their best-known results.",
     href: (q) => `https://chatgpt.com/?q=${q}`,
   },
   {

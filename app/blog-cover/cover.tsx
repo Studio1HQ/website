@@ -130,6 +130,71 @@ function Bench({ name }: { name: string }) {
   );
 }
 
+/**
+ * The Gemini mark, as LobeHub ships it (@lobehub/icons-static-svg, icons/gemini-color.svg,
+ * MIT): one sparkle filled blue, with green, red and yellow washes. The path is copied, not redrawn.
+ */
+const GEMINI_SPARKLE =
+  "M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z";
+
+function GeminiMark({ size }: { size: number }) {
+  const washes: [string, string, [number, number, number, number], number][] = [
+    ["gemini-green", "#08B962", [7, 15.5, 11, 12], 1],
+    ["gemini-red", "#F94543", [8, 5.5, 11.5, 11], 1],
+    ["gemini-yellow", "#FABC12", [3.5, 13.5, 17.5, 12], 0.46],
+  ];
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24">
+      <defs>
+        {washes.map(([id, color, [x1, y1, x2, y2], end]) => (
+          <linearGradient key={id} id={id} gradientUnits="userSpaceOnUse" x1={x1} y1={y1} x2={x2} y2={y2}>
+            <stop stopColor={color} />
+            <stop offset={end} stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        ))}
+      </defs>
+      <path d={GEMINI_SPARKLE} fill="#3186FF" />
+      {washes.map(([id]) => (
+        <path key={id} d={GEMINI_SPARKLE} fill={`url(#${id})`} />
+      ))}
+    </svg>
+  );
+}
+
+/** A Gemini model's own lockup (mark + name in Google Sans) on the review card, with what's new under it. */
+function GeminiModel({ name, kind, features }: { name: string; kind: string; features: string[] }) {
+  return (
+    <div style={card({ padding: "30px 34px 32px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>{kind}</Caption>
+        <Tag>review</Tag>
+      </div>
+      <div style={flex({ alignItems: "center", gap: 18, marginTop: 30 })}>
+        <GeminiMark size={64} />
+        <div style={flex({ fontFamily: "Google Sans", fontSize: 54, fontWeight: 500, letterSpacing: "-0.01em", color: INK })}>
+          Gemini {name}
+        </div>
+      </div>
+      <div style={flex({ gap: 10, marginTop: 34 })}>
+        {features.map((feature, index) => (
+          <div
+            key={feature}
+            style={flex({
+              padding: "8px 14px",
+              fontSize: 18,
+              fontWeight: 500,
+              color: index === 0 ? "#fff" : INK,
+              background: index === 0 ? PRINT : CREAM,
+            })}
+          >
+            {feature}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Pricing() {
   const rows: [string, string][] = [
     ["Advice only", "$"],
@@ -1170,6 +1235,220 @@ function CrossPost() {
   );
 }
 
+/** An MCP server's registry listing: its tools and one-click install buttons per client. */
+function McpServer() {
+  const clients = ["Claude", "Cursor", "VS Code"];
+  return (
+    <div style={card({ width: 600, padding: "28px 30px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>MCP REGISTRY</Caption>
+        <Tag dark>listed</Tag>
+      </div>
+      <div style={flex({ alignItems: "center", gap: 16, marginTop: 20 })}>
+        <div style={flex({ width: 60, height: 60, alignItems: "center", justifyContent: "center", background: INK, color: CREAM, fontSize: 22, fontWeight: 500 })}>
+          {"{ }"}
+        </div>
+        <div style={flex({ flexDirection: "column", gap: 10 })}>
+          <div style={flex({ fontSize: 26, fontWeight: 500 })}>your-tool-mcp</div>
+          <Bar width={250} height={10} />
+        </div>
+      </div>
+      <div style={flex({ flexDirection: "column", gap: 12, marginTop: 22, padding: "16px 18px", background: CREAM })}>
+        <Caption>TOOLS</Caption>
+        {["search_docs", "create_project", "deploy_preview"].map((tool) => (
+          <div key={tool} style={flex({ alignItems: "center", gap: 12, fontSize: 20 })}>
+            <div style={flex({ width: 9, height: 9, background: PRINT })} />
+            <span>{tool}</span>
+          </div>
+        ))}
+      </div>
+      <div style={flex({ gap: 10, marginTop: 22 })}>
+        {clients.map((client, index) => (
+          <div
+            key={client}
+            style={flex({
+              padding: "10px 15px",
+              fontSize: 18,
+              fontWeight: 500,
+              color: index === 0 ? "#fff" : INK,
+              background: index === 0 ? PRINT : "#fff",
+              border: `2px solid ${index === 0 ? PRINT : INK}`,
+            })}
+          >
+            {`Add to ${client}`}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A coding agent comparing tools for a task and picking yours. */
+function AgentPick() {
+  const options: [string, boolean][] = [
+    ["tool-a", false],
+    ["your-tool", true],
+    ["tool-c", false],
+  ];
+  const dim = "rgba(244,239,231,0.55)";
+  return (
+    <div style={flex({ flexDirection: "column", width: 580, background: INK, color: CREAM, boxShadow: "0 30px 60px -30px rgba(60,20,0,0.7)" })}>
+      <div style={flex({ alignItems: "center", gap: 8, padding: "16px 20px", borderBottom: "1px solid rgba(244,239,231,0.12)" })}>
+        {[0, 1, 2].map((dot) => (
+          <div key={dot} style={flex({ width: 12, height: 12, borderRadius: 999, background: "rgba(244,239,231,0.25)" })} />
+        ))}
+        <span style={{ marginLeft: 14, fontSize: 16, color: dim }}>coding agent</span>
+      </div>
+      <div style={flex({ flexDirection: "column", gap: 16, padding: "28px 30px 32px" })}>
+        <div style={flex({ fontSize: 23 })}>{"> add auth to this app"}</div>
+        <div style={flex({ fontSize: 19, color: dim })}>Reading docs, comparing 3 options</div>
+        <div style={flex({ flexDirection: "column", gap: 8, marginTop: 4 })}>
+          {options.map(([name, picked]) => (
+            <div
+              key={name}
+              style={flex({
+                alignItems: "center",
+                gap: 14,
+                padding: "11px 14px",
+                fontSize: 21,
+                color: picked ? INK : dim,
+                background: picked ? PRINT : "transparent",
+                border: picked ? "none" : "1px solid rgba(244,239,231,0.16)",
+              })}
+            >
+              <div style={flex({ width: 16, height: 16, background: picked ? INK : "transparent", border: picked ? "none" : `2px solid ${dim}` })} />
+              <span style={{ fontWeight: picked ? 500 : 400 }}>{name}</span>
+              {picked ? <span style={{ marginLeft: "auto", fontSize: 17, fontWeight: 500 }}>picked</span> : null}
+            </div>
+          ))}
+        </div>
+        <div style={flex({ fontSize: 21, color: PRINT, marginTop: 4 })}>{"$ npm install your-tool"}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Five days, one announcement each, day one in print orange. */
+function LaunchWeek() {
+  const days = ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5"];
+  return (
+    <div style={card({ width: 680, padding: "28px 30px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>LAUNCH WEEK</Caption>
+        <Tag dark>5 drops</Tag>
+      </div>
+      <div style={flex({ gap: 10, marginTop: 22 })}>
+        {days.map((day, index) => {
+          const hero = index === 0;
+          return (
+            <div
+              key={day}
+              style={flex({
+                flexDirection: "column",
+                width: 116,
+                gap: 12,
+                padding: "14px 12px 16px",
+                border: hero ? `3px solid ${PRINT}` : `1px solid ${LINE}`,
+                background: hero ? "#fdf0e4" : "#fff",
+              })}
+            >
+              <div style={flex({ fontSize: 17, fontWeight: 500, color: hero ? INK : MUTED })}>{day}</div>
+              <div style={flex({ height: 84, alignItems: "center", justifyContent: "center", background: hero ? PRINT : CREAM })}>
+                <div style={flex({ width: 30, height: 30, borderRadius: 999, background: hero ? "#fff" : "rgba(20,20,20,0.16)" })} />
+              </div>
+              <Bar width="92%" height={9} color={hero ? "rgba(20,20,20,0.45)" : undefined} />
+              <Bar width="66%" height={9} />
+            </div>
+          );
+        })}
+      </div>
+      <div style={flex({ justifyContent: "space-between", marginTop: 18, paddingTop: 14, borderTop: `1px solid ${LINE}`, fontSize: 16, color: MUTED })}>
+        <span>Hero launch</span>
+        <span>Integrations</span>
+        <span>One more thing</span>
+      </div>
+    </div>
+  );
+}
+
+/** A newsletter issue with the sponsor slot picked out. */
+function Newsletter() {
+  return (
+    <div style={card({ width: 560 })}>
+      <div style={flex({ alignItems: "center", justifyContent: "space-between", padding: "16px 22px", borderBottom: `1px solid ${LINE}`, background: CREAM })}>
+        <div style={flex({ fontSize: 18, fontWeight: 500 })}>Dev Weekly · Issue 212</div>
+        <Tag dark>sent</Tag>
+      </div>
+      <div style={flex({ flexDirection: "column", gap: 16, padding: "24px 26px 30px" })}>
+        <Bar width="78%" height={16} color={INK} />
+        <Bar width="92%" />
+        <div style={flex({ flexDirection: "column", gap: 12, marginTop: 4, padding: "16px 18px", background: "#fdf0e4", border: `2px solid ${PRINT}` })}>
+          <div style={flex({ alignItems: "center", justifyContent: "space-between" })}>
+            <Caption color={PRINT}>SPONSOR</Caption>
+            <Tag>primary</Tag>
+          </div>
+          <Bar width="86%" height={11} color="rgba(20,20,20,0.45)" />
+          <Bar width="70%" height={11} />
+          <div style={flex({ fontSize: 18, fontWeight: 500, color: PRINT })}>Try the quickstart →</div>
+        </div>
+        {[300, 360, 250].map((width) => (
+          <div key={width} style={flex({ alignItems: "center", gap: 12 })}>
+            <div style={flex({ width: 10, height: 10, background: INK })} />
+            <Bar width={width} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A hackathon board: the submission clock and the top projects built on your tool. */
+function Hackathon() {
+  const rows: [string, number][] = [
+    ["01", 230],
+    ["02", 190],
+    ["03", 160],
+  ];
+  return (
+    <div style={card({ width: 600, padding: "28px 30px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>HACKATHON</Caption>
+        <Tag dark>live</Tag>
+      </div>
+      <div style={flex({ alignItems: "flex-end", gap: 16, marginTop: 18 })}>
+        <div style={flex({ fontSize: 60, fontWeight: 500, letterSpacing: "-0.03em", lineHeight: 1 })}>
+          <span>47:59</span>
+          <span style={{ color: PRINT }}>:12</span>
+        </div>
+        <div style={flex({ fontSize: 18, color: MUTED, paddingBottom: 6 })}>left to submit</div>
+      </div>
+      <div style={flex({ flexDirection: "column", gap: 8, marginTop: 22 })}>
+        {rows.map(([rank, width], index) => (
+          <div
+            key={rank}
+            style={flex({
+              alignItems: "center",
+              gap: 14,
+              padding: "13px 16px",
+              background: index === 0 ? "#fdf0e4" : "transparent",
+              border: index === 0 ? `2px solid ${PRINT}` : `1px solid ${LINE}`,
+            })}
+          >
+            <span style={{ fontSize: 20, fontWeight: 500, color: index === 0 ? PRINT : MUTED }}>{rank}</span>
+            <Bar width={width} height={11} color={index === 0 ? "rgba(20,20,20,0.45)" : undefined} />
+            <div style={flex({ marginLeft: "auto" })}>{index === 0 ? <Tag>winner</Tag> : <Tag dark>demo</Tag>}</div>
+          </div>
+        ))}
+      </div>
+      <div style={flex({ gap: 18, marginTop: 18, paddingTop: 14, borderTop: `1px solid ${LINE}`, fontSize: 16, color: MUTED })}>
+        <span>repo</span>
+        <span>demo video</span>
+        <span>write-up</span>
+      </div>
+    </div>
+  );
+}
+
 export function PrintMark() {
   return (
     <div style={flex({ width: 380, height: 380, alignItems: "center", justifyContent: "center", background: CREAM })}>
@@ -1196,6 +1475,14 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
     };
   },
   benchmarks: (post) => ({ label: "benchmarks.fig", node: <Bench name={titleLead(post.title).replace(/\s+review$/i, "")} /> }),
+  "nano-banana": (post) => {
+    // "Nano Banana 3 Review: ..." -> "Nano Banana 3", and nano-banana-3.fig
+    const name = titleLead(post.title).replace(/\s+review$/i, "");
+    return {
+      label: `${name.toLowerCase().replace(/\s+/g, "-")}.fig`,
+      node: <GeminiModel name={name} kind="IMAGE MODEL" features={["layers", "transparency", "masks", "SVG", "8K"]} />,
+    };
+  },
   readme: () => ({
     label: "README.md",
     node: doc("README.md", [
@@ -1311,6 +1598,11 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   "viral-launch": () => ({ label: "viral-launch.fig", node: <ViralLaunch />, scale: 1.1 }),
   "launch-post": () => ({ label: "launch-post.fig", node: <LaunchPost />, scale: 1.15 }),
   "launch-plan": () => ({ label: "launch-plan.fig", node: <LaunchPlan /> }),
+  "mcp-server": () => ({ label: "mcp-server.fig", node: <McpServer /> }),
+  "agent-pick": () => ({ label: "agent.fig", node: <AgentPick /> }),
+  "launch-week": () => ({ label: "launch-week.fig", node: <LaunchWeek />, scale: 1.25 }),
+  newsletter: () => ({ label: "issue.fig", node: <Newsletter /> }),
+  hackathon: () => ({ label: "hackathon.fig", node: <Hackathon /> }),
   mark: () => ({ label: "studio1-mark", node: <PrintMark /> }),
 };
 
@@ -1416,13 +1708,16 @@ let fonts: ReturnType<typeof readFonts> | undefined;
 
 async function readFonts() {
   const fontsDir = path.join(process.cwd(), "app/fonts");
-  const [regular, medium] = await Promise.all([
+  const [regular, medium, googleSans] = await Promise.all([
     readFile(path.join(fontsDir, "Studio1Sans-Regular.ttf")),
     readFile(path.join(fontsDir, "Studio1Sans-Medium.ttf")),
+    // Google Sans Medium, Latin only (OFL, see GoogleSans-OFL.txt): Gemini model names on review covers.
+    readFile(path.join(fontsDir, "GoogleSans-Medium.ttf")),
   ]);
   return [
     { name: "Studio1 Sans", data: regular, weight: 400 as const, style: "normal" as const },
     { name: "Studio1 Sans", data: medium, weight: 500 as const, style: "normal" as const },
+    { name: "Google Sans", data: googleSans, weight: 500 as const, style: "normal" as const },
   ];
 }
 

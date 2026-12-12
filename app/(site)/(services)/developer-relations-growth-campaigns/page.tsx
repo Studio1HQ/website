@@ -40,7 +40,7 @@ const devrelFaqItems: FAQItem[] = [
   {
     question: "Can a startup get developer adoption without a DevRel team?",
     answer:
-      "Yes. Most of the work a first DevRel hire does can be split up: engineers fix the first run and docs, founders answer in the communities where users already talk, and an outsourced DevRel team handles the content, demos, launches, and events. Studio1 runs that outsourced part for devtool and AI startups. For Memori it took an open-source project from launch to 12,000+ GitHub stars.",
+      "Yes. Most of the work a first DevRel hire does can be split up: engineers fix the first run and docs, founders answer in the communities where users already talk, and an outsourced DevRel team handles the content, demos, launches, and events. Studio1 runs that outsourced part for devtool teams. For Memori it took an open-source project from launch to 12,000+ GitHub stars.",
   },
   {
     question:

@@ -16,6 +16,8 @@ import {
   PaperWork,
 } from "@/components/paper/paper-sections";
 import { PaperAskAi } from "@/components/paper/ask-ai";
+import { AGENCY_LISTS, agencyListPath } from "@/data/agency-lists";
+import { COMPARISONS } from "@/data/comparisons";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations({
@@ -40,12 +42,11 @@ export default function Home() {
       <section className="sr-only" aria-label="Studio1 agent-readable overview">
         <h2>Studio1 Services Overview</h2>
         <p>
-          Studio1 is a DevRel and developer marketing agency for devtool, AI,
-          and open-source teams. We help developer-focused
-          companies create practical tutorials, documentation, DX audits, video
-          demos, launch support, DevRel programs, community motions, and
-          developer-facing campaigns that make products easier to understand and
-          adopt.
+          Studio1 is a DevRel and developer marketing agency for DevTools. We
+          help developer-focused companies create practical tutorials,
+          documentation, DX audits, video demos, launch support, DevRel
+          programs, community motions, and developer-facing campaigns that make
+          products easier to understand and adopt.
         </p>
         <h3>Core Service Pages</h3>
         <ul>
@@ -100,11 +101,20 @@ export default function Home() {
               Influencer marketing agency for developer tools
             </a>
           </li>
-          <li>
-            <a href="/best-developer-marketing-agencies">
-              Best developer marketing agencies, compared
-            </a>
-          </li>
+          {AGENCY_LISTS.map((list) => (
+            <li key={list.slug}>
+              <a href={agencyListPath(list)}>
+                {list.heading.join(" ")}, compared
+              </a>
+            </li>
+          ))}
+          {COMPARISONS.map((comparison) => (
+            <li key={comparison.slug}>
+              <a href={`/compare/${comparison.slug}`}>
+                Studio1 vs {comparison.competitor}
+              </a>
+            </li>
+          ))}
           <li>
             <a href="/testimonials">Client testimonials</a>
           </li>

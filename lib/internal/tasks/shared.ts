@@ -72,6 +72,9 @@ export const TASK_PRIORITIES = [
 export type TaskPriority = (typeof TASK_PRIORITIES)[number]["value"];
 export const DEFAULT_PRIORITY: TaskPriority = "medium";
 
+/** What a new task starts as everywhere it's added (the board, the week, My day): the first open status, Not started. */
+export const NEW_TASK_STATUS: TaskStatus = TASK_STATUSES[0].value;
+
 export function isTaskPriority(value: unknown): value is TaskPriority {
   return TASK_PRIORITIES.some((option) => option.value === value);
 }
@@ -171,6 +174,13 @@ export type Task = {
   done_on: string | null;
   blocked: boolean;
   block_reason: string;
+  /**
+   * Times its day was pushed later once that day had come, and the first
+   * day it missed (20261126120000_task_slips.sql sets both; 0 and null
+   * before it has run).
+   */
+  slips?: number;
+  missed_on?: string | null;
 };
 
 export type WorkLog = {

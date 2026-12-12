@@ -1,5 +1,6 @@
 import type { BlogPost } from "@/lib/blog";
 import { baseUrl } from "@/lib/site";
+import { BLOG_FIGURES, FIGURE_LINE, isBlogFigure } from "@/lib/blog-figures";
 
 /** Public URL of a post's Markdown version (served via a rewrite). */
 export function postMarkdownUrl(slug: string) {
@@ -14,9 +15,16 @@ export function absolutize(markdown: string) {
   );
 }
 
-/** `::youtube[url]` shortcodes become plain links in Markdown. */
+/**
+ * `::youtube[url]` shortcodes become plain links in Markdown, and a
+ * `::figure[name]` line says what the web page shows there.
+ */
 function expandShortcodes(markdown: string) {
-  return markdown.replace(/::youtube\[([^\]]+)\]/g, "[Watch on YouTube]($1)");
+  return markdown
+    .replace(/::youtube\[([^\]]+)\]/g, "[Watch on YouTube]($1)")
+    .replace(FIGURE_LINE, (_, indent: string, name: string) =>
+      isBlogFigure(name) ? `${indent}_The web page shows ${BLOG_FIGURES[name]} here._` : "",
+    );
 }
 
 /**

@@ -101,7 +101,7 @@ export const COHORT_FAQS: CohortFaq[] = [
   {
     question: "Who runs the DevRel Cohort?",
     answer:
-      "The Studio1 team. We write tutorials, build demos, record videos, run launches and manage developer communities for devtool, AI and open-source companies, and we teach the cohort from that work.",
+      "The Studio1 team. We write tutorials, build demos, record videos, run launches and manage developer communities for devtool companies, and we teach the cohort from that work.",
   },
   {
     question: "Do I need DevRel experience to apply?",

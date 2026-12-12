@@ -4,7 +4,7 @@ import type { BlogPostMeta } from "@/lib/blog";
 import { blogCoverUrl } from "@/lib/blog-cover";
 import { tagLabel } from "@/lib/blog-tags";
 import Logo from "@/components/ui/svgs/logo";
-import { getAuthorByName } from "@/lib/authors";
+import { bylinePhoto } from "@/lib/authors";
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString("en-US", {
@@ -29,7 +29,7 @@ export function LatestArticles({ posts }: { posts: BlogPostMeta[] }) {
       <div className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6">
         {posts.map((post) => {
           const author = post.authors[0] ?? post.author;
-          const photo = getAuthorByName(author)?.image;
+          const photo = bylinePhoto(author);
           return (
             <Link
               key={post.slug}

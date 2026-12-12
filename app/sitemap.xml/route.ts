@@ -1,5 +1,6 @@
-import { AGENCIES_CHECKED } from "@/data/agencies";
+import { AGENCY_LISTS, agencyListPath } from "@/data/agency-lists";
 import { COMPARISONS } from "@/data/comparisons";
+import { HACKATHONS } from "@/data/hackathons";
 import { OSS_SNAPSHOT_DATE } from "@/data/oss";
 import { AUTHORS, authorPath } from "@/lib/authors";
 import { getAllPosts } from "@/lib/blog";
@@ -45,7 +46,8 @@ const PAGE_LAST_MODIFIED: Record<string, string> = {
   "/team": "2026-11-08",
   "/events": "2026-11-07",
   "/community": "2026-11-20",
-  "/calendar": "2026-11-07",
+  "/community/campus": "2026-11-27",
+  "/hackathons": "2026-12-02",
   "/brand": "2026-11-07",
 };
 const STATIC_LAST_MODIFIED = "2026-11-09";
@@ -98,32 +100,42 @@ export async function GET() {
   const englishOnlyPaths: SitemapEntry[] = [
     {
       path: "/services",
-      lastModified: PAGE_LAST_MODIFIED["/services"] ?? GROWTH_PAGES_LAST_MODIFIED,
+      lastModified:
+        PAGE_LAST_MODIFIED["/services"] ?? GROWTH_PAGES_LAST_MODIFIED,
       priority: 0.9,
     },
     {
       path: "/github-growth-agency",
-      lastModified: PAGE_LAST_MODIFIED["/github-growth-agency"] ?? GROWTH_PAGES_LAST_MODIFIED,
+      lastModified:
+        PAGE_LAST_MODIFIED["/github-growth-agency"] ??
+        GROWTH_PAGES_LAST_MODIFIED,
       priority: 0.9,
     },
     {
       path: "/product-launch-service",
-      lastModified: PAGE_LAST_MODIFIED["/product-launch-service"] ?? GROWTH_PAGES_LAST_MODIFIED,
+      lastModified:
+        PAGE_LAST_MODIFIED["/product-launch-service"] ??
+        GROWTH_PAGES_LAST_MODIFIED,
       priority: 0.9,
     },
     {
       path: "/aeo-agency",
-      lastModified: PAGE_LAST_MODIFIED["/aeo-agency"] ?? GROWTH_PAGES_LAST_MODIFIED,
+      lastModified:
+        PAGE_LAST_MODIFIED["/aeo-agency"] ?? GROWTH_PAGES_LAST_MODIFIED,
       priority: 0.9,
     },
     {
       path: "/reddit-marketing-agency",
-      lastModified: PAGE_LAST_MODIFIED["/reddit-marketing-agency"] ?? GROWTH_PAGES_LAST_MODIFIED,
+      lastModified:
+        PAGE_LAST_MODIFIED["/reddit-marketing-agency"] ??
+        GROWTH_PAGES_LAST_MODIFIED,
       priority: 0.9,
     },
     {
       path: "/developer-content-distribution",
-      lastModified: PAGE_LAST_MODIFIED["/developer-content-distribution"] ?? GROWTH_PAGES_LAST_MODIFIED,
+      lastModified:
+        PAGE_LAST_MODIFIED["/developer-content-distribution"] ??
+        GROWTH_PAGES_LAST_MODIFIED,
       priority: 0.9,
     },
     {
@@ -131,11 +143,11 @@ export async function GET() {
       lastModified: INFLUENCER_PAGE_LAST_MODIFIED,
       priority: 0.9,
     },
-    {
-      path: "/best-developer-marketing-agencies",
-      lastModified: AGENCIES_CHECKED,
+    ...AGENCY_LISTS.map((list) => ({
+      path: agencyListPath(list),
+      lastModified: list.checked,
       priority: 0.7,
-    },
+    })),
     ...COMPARISONS.map((comparison) => ({
       path: `/compare/${comparison.slug}`,
       lastModified: comparison.checked,
@@ -181,12 +193,28 @@ export async function GET() {
     { path: "/brand", lastModified: lastModified("/brand"), priority: 0.6 },
     { path: "/team", lastModified: lastModified("/team"), priority: 0.7 },
     { path: "/events", lastModified: lastModified("/events"), priority: 0.7 },
-    { path: "/community", lastModified: lastModified("/community"), priority: 0.7 },
     {
-      path: "/calendar",
-      lastModified: lastModified("/calendar"),
-      priority: 0.5,
+      path: "/community",
+      lastModified: lastModified("/community"),
+      priority: 0.7,
     },
+    {
+      path: "/community/campus",
+      lastModified: lastModified("/community/campus"),
+      priority: 0.6,
+    },
+    {
+      path: "/hackathons",
+      lastModified: lastModified("/hackathons"),
+      priority: 0.7,
+    },
+    ...HACKATHONS.filter((hackathon) => !hackathon.placeholder).map(
+      (hackathon) => ({
+        path: `/hackathons/${hackathon.slug}`,
+        lastModified: lastModified("/hackathons"),
+        priority: 0.6,
+      }),
+    ),
     { path: "/terms", lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
     { path: "/privacy", lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
     ...getJobOpenings("en").map((job) => ({

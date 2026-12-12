@@ -1,0 +1,485 @@
+# The deck slides that are the same for every lead, written once so the agent writes only the client
+# slides. Wording comes from the founders' own proposals in the Studio1 Notion (Future AGI,
+# LakehouseBox, Ably, Usercentrics, Taku, Neywa; Nov-Dec 2026); a line marked "composed" was put
+# together from skills/studio1-context and waits for a founder's eye. Every number here must appear
+# in skills/studio1-context/references/case-studies.md or clients.md, except the lines listed in
+# [founder_numbers]; tests/unit/test_studio1_pptx_presets.py checks this. No prices, ever: a price
+# is a founder's to type.
+#
+# Pictures live in studio1_pptx/assets/presets/ (logos/<name>.png, and case-studies/<slug>.jpg, a
+# cover plate in the website's style), made by
+# `python -m studio1_pptx.assets.make_preset_assets` from the website checkout.
+
+[studio1]
+site = "www.studio1hq.com"
+case_studies_url = "www.studio1hq.com/case-studies"
+# skills/studio1-context/SKILL.md
+line = "A developer marketing and DevRel studio for DevTools companies."
+# clients.md, company numbers from the Studio1 website home page.
+numbers = [
+  { value = "35+", label = "DevTools companies supported" },
+  { value = "3M+", label = "content views" },
+  { value = "40+", label = "developer events" },
+  { value = "Product of the Day", label = "launch on Product Hunt" },
+]
+# Names from the trusted-by strip in clients.md that have a logo picture.
+logos = [
+  "insforge", "copilotkit", "memori", "litellm", "permit", "jozu", "entelligence", "stream",
+  "maxim-ai", "velt", "coderabbit", "latitude", "ittybit", "motia",
+]
+
+[founder_numbers]
+# Numbers the founders state in their proposals that are not in studio1-context yet.
+lines = ["400+ technical articles over the last 24 months"]
+
+# One case study per slug in case-studies.md. `line` is the founders' wording from the proposals
+# (Future AGI, Ably, Taku) where they wrote one, else composed from the case study's page, and always
+# adding what the metric label does not say; `metric` and `category` are from the case study's own
+# page on the website. A family's `case_studies` are suggestions: the outline picks three by slug.
+#
+# `angles.<angle>` is what a case study shows for one service: the snippet (`value`, `label`), a
+# `line` of context, and optionally the `element` (elements.toml) that draws it. A case study has
+# only the angles its facts support. The angles: content, aeo, distribution, github_growth, devrel,
+# community, launch, video, docs, influencer. `public = false` (the website's `draft: true`) means
+# no link and never a recommendation: Bright Data and Nebius are drafts and are not listed here.
+[case_studies.insforge]
+public = true
+name = "InsForge"
+line = "Launch Week passed 1.5M views on X and hit #1 on Product Hunt and GitHub Trending. 3,000+ of the stars came from activities we designed."
+metric = { value = "10x", label = "GitHub stars while we worked together, from 1.3K to 12.7K" }
+category = "Launch and open-source growth"
+[case_studies.insforge.angles.launch]
+value = "#1"
+label = "on Product Hunt and GitHub Trending during Launch Week"
+line = "The Launch Week announcement passed 1.5M views on X."
+element = "proof-insforge-launch"
+[case_studies.insforge.angles.github_growth]
+value = "10x"
+label = "GitHub stars while we worked together, from 1.3K to 12.7K"
+line = "3,000+ of those stars came from activities we designed, along with product signups."
+element = "chart-insforge-stars"
+[case_studies.insforge.angles.aeo]
+value = "AI Overview"
+label = "source for \"AI agent stack: MCP, skills, plugins\", plus a ChatGPT citation"
+line = "Google's AI Overview lists the InsForge post as a source, and the post ranks #2 below it."
+element = "proof-insforge-ai-search"
+[case_studies.insforge.angles.content]
+value = "Page one"
+label = "of Google for agent and RAG topics"
+line = "Build-along tutorials and deep dives on insforge.dev, one a source in a Google AI Overview."
+[case_studies.insforge.angles.video]
+value = "1.5M+"
+label = "views on the Launch Week 1 announcement on X"
+line = "Launch demos, visuals and developer videos on YouTube, shaped for each channel."
+[case_studies.insforge.angles.community]
+value = "Hackathons"
+label = "student hackathon partnerships and hands-on workshops"
+line = "Participants built with InsForge themselves, which kept the star count climbing after launch."
+[case_studies.insforge.angles.distribution]
+value = "1.5M+"
+label = "views on the Launch Week 1 announcement on X"
+line = "Posts from our engineers on X and community distribution on Reddit, with content shaped for each channel."
+[case_studies.memori]
+public = true
+name = "Memori"
+line = "The Reddit launch post reached 85+ upvotes and 50K+ impressions, backed by 12 hands-on demo agents, events and developer creators."
+metric = { value = "12,000+", label = "GitHub stars, grown from 0" }
+category = "Open-source growth"
+[case_studies.memori.angles.github_growth]
+value = "12,000+"
+label = "GitHub stars, grown from 0"
+line = "Community-led launches, 12 demo agents, events and developer creators."
+element = "chart-memori-stars"
+[case_studies.memori.angles.launch]
+value = "85+"
+label = "upvotes on the Reddit launch post, with 50K+ impressions"
+line = "A community-led launch put the project in front of early adopters and created social proof."
+[case_studies.memori.angles.distribution]
+value = "50K+"
+label = "impressions on the Reddit launch post"
+line = "A thought-leadership Reddit post also went viral and drew 100+ detailed developer comments."
+[case_studies.memori.angles.devrel]
+value = "12"
+label = "hands-on demo agents shipped"
+line = "Demos, 100+ developer comments fed into docs and the v2 roadmap, and a featured meetup talk."
+[case_studies.memori.angles.community]
+value = "150+"
+label = "attendees at the MongoDB Kolkata meetup talk on agentic memory"
+line = "Live talks and meetups, plus a developer community across GitHub, Reddit and X."
+[case_studies.memori.angles.influencer]
+value = "Creator partnerships"
+label = "developer collaborations chosen for technical fit"
+line = "Audience quality was the other filter, so awareness stayed tied to the product."
+[case_studies.corsair]
+public = true
+name = "Corsair"
+line = "Two onboarding audits led to a reworked hosted app and a quick start that reaches a working example in under a minute, plus hackathons with a Corsair track."
+metric = { value = "2K+", label = "GitHub stars, up from about 300 in five weeks" }
+category = "Developer experience and open-source growth"
+[case_studies.corsair.angles.github_growth]
+value = "2K+"
+label = "GitHub stars, up from about 300 in five weeks"
+line = "Onboarding audits, example projects, events and hackathons with a Corsair track."
+element = "chart-corsair-stars"
+[case_studies.corsair.angles.docs]
+value = "Onboarding audits"
+label = "of the hosted app, docs and first-run flow"
+line = "The audits shaped the hosted onboarding flow and a quick start that gets to a working example fast."
+[case_studies.corsair.angles.devrel]
+value = "Docs to events"
+label = "onboarding, README, pricing research and community growth"
+line = "One team covered the product's first session and the developer community around it."
+[case_studies.corsair.angles.community]
+value = "Hackathons"
+label = "student events with a dedicated Corsair track"
+line = "Community events and student hackathons put the product in front of builders who tried it."
+[case_studies.corsair.angles.distribution]
+value = "Reddit, X, LinkedIn, and daily.dev"
+label = "technical posts that carried the story beyond the repo"
+line = "An article on why every extra MCP server makes an agent slightly worse was adapted into community posts."
+[case_studies.openlore]
+public = true
+name = "OpenLore"
+line = "100K+ impressions across daily.dev, X, LinkedIn and Reddit, and #3 in Go on Trendshift."
+metric = { value = "1,700+", label = "GitHub stars in one month, up from about 135" }
+category = "Open-source growth"
+[case_studies.openlore.angles.github_growth]
+value = "12x"
+label = "GitHub star growth in one month, from about 135 to 1,700+"
+line = "A DX audit, sharper positioning, talks, content and demo projects, in a one-month pilot."
+element = "chart-openlore-stars"
+[case_studies.openlore.angles.distribution]
+value = "100K+"
+label = "impressions across daily.dev, X, LinkedIn and Reddit in one month"
+line = "One daily.dev post reached 50K impressions, all organic."
+element = "chart-openlore-impressions"
+[case_studies.openlore.angles.devrel]
+value = "#3"
+label = "trending in Go on Trendshift during a one-month DevRel engagement"
+line = "Talks, hackathons, daily posts and developer feature requests passed straight to the founders."
+element = "proof-openlore-trendshift"
+[case_studies.openlore.angles.community]
+value = "200+"
+label = "LinkedIn posts and comments from developers after the talks and hackathons"
+line = "The Ship It Together talk and hackathon sessions put OpenLore in builders' hands."
+[case_studies.openlore.angles.docs]
+value = "DX audit"
+label = "of the README, install and docs, with recommendations shipped by the founders"
+line = "The audit made the product easier to understand and try on the first visit."
+[case_studies.copilotkit]
+public = true
+name = "CopilotKit"
+line = "Two of the tutorials are the first source in Google AI Overviews, and search engines sent 7.5K+ visits."
+metric = { value = "4", label = "#1 Google rankings for CopilotKit tutorials" }
+category = "Technical content and SEO"
+[case_studies.copilotkit.angles.content]
+value = "4"
+label = "#1 Google rankings for CopilotKit tutorials"
+line = "Build-along tutorials on CopilotKit's DEV publication, 23.8K views in all."
+element = "proof-copilotkit-google"
+[case_studies.copilotkit.angles.aeo]
+value = "2"
+label = "Google AI Overviews where a CopilotKit tutorial is the first source"
+line = "ChatGPT also lists the telecom support tutorial among useful resources."
+element = "proof-copilotkit-google"
+[case_studies.copilotkit.angles.distribution]
+value = "4.2K+"
+label = "tracked clicks to the CopilotKit GitHub repo from Studio1 articles and posts"
+line = "Search engines sent 7.5K+ visits, 32% of all tutorial views."
+element = "chart-copilotkit-search"
+[case_studies.copilotkit.angles.video]
+value = "Explainer video"
+label = "on Generative UI and AG-UI, plus a YouTube Short introducing CopilotKit"
+line = "Every tutorial came with a working demo app, GIFs and demo videos."
+[case_studies.tensorlake]
+public = true
+name = "Tensorlake"
+line = "Google AI Overviews cite Tensorlake for that search and for \"toon vs json\", where the article ranks #3."
+metric = { value = "#1", label = "on Google for \"gemini 3 vs gpt 5.2 coding\"" }
+category = "Technical content and developer growth"
+[case_studies.tensorlake.angles.content]
+value = "#1"
+label = "on Google for \"gemini 3 vs gpt 5.2 coding\""
+line = "Model comparison articles and a TOON vs JSON explainer, with architecture diagrams."
+element = "proof-tensorlake-google"
+[case_studies.tensorlake.angles.aeo]
+value = "2"
+label = "Google AI Overviews that cite Tensorlake as a source"
+line = "The articles are cited for \"gemini 3 vs gpt 5.2 coding\" and \"toon vs json\", where one ranks #3."
+element = "proof-tensorlake-google"
+[case_studies.permit]
+public = true
+name = "Permit.io"
+line = "A flagship guide to implementing RBAC in Supabase, syndicated to Dev.to and Medium, and a Product of the Day launch."
+metric = { value = "Page 1", label = "Google rankings for high-intent queries such as \"RBAC in Supabase\"" }
+category = "Technical SEO and adoption"
+[case_studies.permit.angles.content]
+value = "Page 1"
+label = "Google rankings for high-intent queries such as \"RBAC in Supabase\""
+line = "A flagship guide that walks through a full RBAC implementation, built for discoverability and backlinks."
+element = "proof-permit-google"
+[case_studies.permit.angles.distribution]
+value = "Dev.to and Medium"
+label = "syndication that extends each guide's reach beyond search"
+line = "Every asset was syndicated to Dev.to and Medium."
+[case_studies.permit.angles.launch]
+value = "Product of the Day"
+label = "on Product Hunt, backed by the same content and distribution engine"
+line = "Launch support built on the guides and community posts already working."
+[case_studies.entelligence-ai]
+public = true
+name = "Entelligence AI"
+line = "Technical blogs and launch content, adapted into Reddit posts and DEV cross-posts that follow each community's rules."
+metric = { value = "304K+", label = "impressions generated from Reddit" }
+category = "Technical content and distribution"
+[case_studies.entelligence-ai.angles.distribution]
+value = "304K+"
+label = "impressions generated from Reddit"
+line = "Blogs adapted into Reddit posts and DEV cross-posts that follow each community's rules."
+[case_studies.entelligence-ai.angles.content]
+value = "Technical blogs"
+label = "and deep dives on AI engineering trends and feature launches"
+line = "Topics came from live developer conversations, then were drafted, edited and adapted for each channel."
+[case_studies.webcrumbs]
+public = true
+name = "Webcrumbs"
+line = "55.6K of those views came from Google search, and ChatGPT, Perplexity and Claude sent 750+ visits."
+metric = { value = "74.7K", label = "views on the flagship v0 comparison on DEV" }
+category = "Category SEO and activation"
+[case_studies.webcrumbs.angles.content]
+value = "74.7K"
+label = "views on the flagship v0 comparison on DEV"
+line = "A comparison article that captured \"v0 alternative\" searches, plus hands-on use-case guides."
+element = "chart-webcrumbs-views"
+[case_studies.webcrumbs.angles.aeo]
+value = "750+"
+label = "visits from ChatGPT, Perplexity and Claude"
+line = "55.6K of the comparison's views came from Google search."
+element = "chart-webcrumbs-views"
+[case_studies.webcrumbs.angles.launch]
+value = "Product Hunt"
+label = "launch support for the \"Frontend AI by Webcrumbs\" listing"
+line = "The listing worked as a launch credibility surface, backed by the comparison content."
+[case_studies.litellm]
+public = true
+name = "LiteLLM"
+line = "A new Learn section separates the SDK and Gateway journeys, ending the most common onboarding confusion."
+metric = { value = "Docs revamp", label = "SDK and Gateway quickstarts, zero to first request in minutes" }
+category = "Docs and developer onboarding"
+[case_studies.litellm.angles.docs]
+value = "Docs revamp"
+label = "SDK and Gateway quickstarts, zero to first working request in minutes"
+line = "Restructured integrations, guides and release notes, publicly endorsed by LiteLLM's CEO."
+[case_studies.jozu]
+public = true
+name = "Jozu"
+line = "DevRel and community for KitOps, and the Jozu Champions program."
+metric = { value = "Public events", label = "DevFest Pune and KubeCon India representation" }
+category = "Developer relations and community"
+[case_studies.jozu.angles.devrel]
+value = "Public events"
+label = "DevFest Pune and KubeCon India representation"
+line = "Booth presence, talks and meetups, and the Jozu Champions ambassador program."
+[case_studies.jozu.angles.community]
+value = "Jozu Champions"
+label = "ambassador program and developer education support"
+line = "Community support for KitOps, plus partner collaboration around it."
+[case_studies.jozu.angles.content]
+value = "CNCF piece"
+label = "with partner authors on KitOps, Cog and KAITO"
+line = "Technical blogs on KitOps, AI/ML packaging and Kubernetes workflows, planned, drafted and edited."
+[case_studies.scrapegraph]
+public = true
+name = "ScrapeGraphAI"
+line = "Engineer-led demos, explainers and events, plus developer experience feedback on onboarding and docs."
+metric = { value = "265K+", label = "overall social and community reach" }
+category = "Multi-channel growth"
+[case_studies.scrapegraph.angles.distribution]
+value = "265K+"
+label = "overall social and community reach"
+line = "Social and community distribution of practical AI agent demos."
+[case_studies.scrapegraph.angles.video]
+value = "AI agent demos"
+label = "and visual explainers that showed real use cases"
+line = "Engineer-led demos and explainers made the product easier to understand."
+[case_studies.scrapegraph.angles.community]
+value = "Hyderabad AI event"
+label = "in-person developer activation, with direct conversations with builders"
+line = "Event activation sat alongside developer experience feedback on docs and onboarding."
+[case_studies.ittybit]
+public = true
+name = "Ittybit"
+line = "Technical documentation, internal cookbooks and integration guides for the Ittybit team."
+metric = { value = "Cookbooks", label = "and code examples checked against the product" }
+category = "Documentation and developer examples"
+[case_studies.ittybit.angles.docs]
+value = "Cookbooks"
+label = "and code examples checked against the product"
+line = "Team-facing cookbooks, integration guides and small docs guides."
+[families.content]
+title = "Technical content"
+# Usercentrics, Ably (founders' wording)
+proof = "We've delivered 400+ technical articles over the last 24 months for companies building developer tools, AI infrastructure, and software platforms."
+case_studies = ["copilotkit", "tensorlake", "permit"]
+# Ably, Usercentrics: "What you'll do"
+you_do = [
+  "Share initial topics, product updates, engineering insights, and content priorities.",
+  "Review and approve topic lists before we start writing.",
+  "Review article outlines and provide feedback on technical direction.",
+  "Have your engineering team validate technical accuracy and implementation details.",
+  "Share your writing style guide and relevant product documentation.",
+]
+# Ably: "How we work"
+how_we_work = [
+  { name = "Topic planning", line = "You share initial ideas. We turn them into a list of topics with proposed angles for approval." },
+  { name = "Outline review", line = "A detailed outline covering the technical arguments, structure, and implementation approach." },
+  { name = "Writing", line = "We research, write, and validate the content. For tutorials, we build and test the project." },
+  { name = "Review", line = "We share the draft for your technical and editorial feedback." },
+  { name = "Final delivery", line = "We incorporate feedback and deliver the publication-ready article and supporting assets." },
+]
+# Ably: "What you get"
+you_get = [
+  "Original research and technical writing, with a clear technical point of view.",
+  "Relevant examples, code snippets, and references.",
+  "Internal editorial and technical quality checks.",
+  "Revisions based on your feedback, and publication-ready content for your website.",
+  "For project-building tutorials, the supporting implementation and code repository.",
+]
+# Future AGI "Next Step", adapted for content.
+next_step = "If this looks aligned, we'll set up a shared Slack channel and agree the first topics together."
+testimonial = { quote = "The team delivered high-quality blogs focused on exciting projects that perfectly matched our content needs.", name = "Nathan Tarbert", role = "DevRel, CopilotKit" }
+
+[families.growth]
+title = "Developer growth"
+# Future AGI (founders' wording)
+proof = "We've grown open source AI repos like InsForge and Memori (0 to 12,000+ stars) through community-led launches, demo projects and developer distribution."
+case_studies = ["insforge", "memori", "corsair"]
+# Future AGI "What you'll do", Taku "Requirements"
+you_do = [
+  "Share the narratives and angles you want pushed, and review the topics we propose.",
+  "Give us at least one week's notice before each feature launch.",
+  "Share internal benchmarks we can turn into technical reports.",
+  "Review content and give approvals, ideally within two business days.",
+]
+# Taku "Team & Execution", Neywa "How we'll work together"
+how_we_work = [
+  { name = "One team", line = "Studio1 works as an extension of your team: strategy, day-to-day execution, content, community and reporting." },
+  { name = "Shared Slack", line = "A shared Slack channel for day-to-day questions and approvals." },
+  { name = "Weekly updates", line = "Weekly progress updates, and a short report at the end of each month." },
+  { name = "Adjust the mix", line = "Each month we review what worked and what didn't, and adjust the mix." },
+]
+# Future AGI, LakehouseBox "Tracking and Guidelines"
+tracking = [
+  "We'll use UTM links across content, demo projects, repos and posts to see which activities bring developers.",
+  "We track stars, repo traffic and pip and npm installs. Installs are the better signal of real usage.",
+  "Stars come from real developers, and projects and Discord questions follow.",
+  "We follow the rules of Reddit and every community we post in: genuine technical contributions, no spam.",
+]
+# Future AGI, LakehouseBox pricing notes
+excluded = "Creator fees, newsletter sponsorships, paid media and other third-party costs are not included. All extra spending needs your approval first."
+# Future AGI "Next Step"
+next_step = "If this looks aligned, we'll set up the shared Slack channel and discuss this further. If you need other services, such as a developer experience audit or more DevRel support, let us know."
+testimonial = { quote = "Their contributions and work has helped us drive adoption and awareness with our audience.", name = "Jesse Williams", role = "Co-Founder & COO, Jozu" }
+
+[families.launch]
+title = "Developer launch"
+# composed from the InsForge and Memori case studies
+proof = "We've run developer launches like InsForge's Launch Week (1.5M+ views on X, #1 on Product Hunt and GitHub Trending) and Memori's open-source launch."
+case_studies = ["insforge", "memori", "openlore"]
+# Future AGI "What you'll do"
+you_do = [
+  "Share the narratives and angles you want pushed, and review the launch posts we propose.",
+  "Give us at least one week's notice before each feature launch.",
+  "Record the founder's X videos from our scripts.",
+  "Share internal benchmarks we can turn into technical reports.",
+]
+how_we_work = [
+  { name = "One team", line = "Studio1 works as an extension of your team: strategy, day-to-day execution, content, community and reporting." },
+  { name = "Shared Slack", line = "A shared Slack channel for day-to-day questions and approvals." },
+  { name = "Weekly updates", line = "Weekly progress updates, and a short report after launch week." },
+  { name = "Adjust the mix", line = "After the launch we review what moved stars and signups, and agree what to double down on." },
+]
+tracking = [
+  "We'll use UTM links across content, demo projects, repos and posts to see which activities bring developers.",
+  "We track stars, repo traffic and pip and npm installs. Installs are the better signal of real usage.",
+  "We follow the rules of Reddit and every community we post in: genuine technical contributions, no spam.",
+]
+excluded = "Creator fees, newsletter sponsorships, paid media and other third-party costs are not included. All extra spending needs your approval first."
+next_step = "If this looks aligned, we'll set up the shared Slack channel and discuss this further. If you need other services, such as a developer experience audit or more DevRel support, let us know."
+testimonial = { quote = "A few Reddit posts even went viral, bringing in solid traffic.", name = "Sakshi Sen", role = "Growth & GTM, Entelligence.AI" }
+
+[families.docs]
+title = "Docs and DX audit"
+# composed from the LiteLLM, Corsair and OpenLore case studies
+proof = "We've revamped developer docs for LiteLLM and run onboarding audits for Corsair and OpenLore."
+case_studies = ["litellm", "ittybit", "corsair"]
+# composed from the Taku DX audit's working pattern
+you_do = [
+  "Share access to the docs source and any onboarding analytics you have.",
+  "Name one engineer who can answer product questions.",
+  "Review the findings and approve the rewrites before we change anything.",
+]
+# Taku DX Audit pattern
+how_we_work = [
+  { name = "First run", line = "We follow your README, docs and quickstart as a new developer and note where it slows down." },
+  { name = "Findings", line = "Each finding comes with a screenshot of today's page and a concrete rewrite." },
+  { name = "References", line = "Where it helps, a reference example of a repo or docs page that does it well." },
+  { name = "Fixes", line = "Broken links, outdated steps and missing diagrams are listed with their fixes." },
+]
+next_step = "If this looks aligned, we'll start with your README, docs home and quickstart, and share the first findings for review."
+testimonial = { quote = "Studio1 team helped us with technical documentation, internal cookbooks and integration guides.", name = "Paul Anthony Williams", role = "Founder, Ittybit" }
+
+# ---- Service map. One entry per heading in skills/studio1-context/references/services.md. ----
+# `angle` is the angle the service's snippets come from; `case_studies` are ranked best first by how
+# directly the case study shows that service (and how Studio1's past proposals cite it). The deck
+# takes the first three when the outline names none, and tops up from the family's suggestions
+# when a service has fewer than three real matches. Thin evidence is said here, never padded.
+
+[services."All Services"]
+angle = "default"
+case_studies = ["insforge", "copilotkit", "memori"]
+
+[services."GitHub Growth Agency"]
+angle = "github_growth"
+case_studies = ["insforge", "memori", "openlore", "corsair"]
+
+[services."Technical Content Marketing Agency for Developer Tools"]
+angle = "content"
+case_studies = ["copilotkit", "tensorlake", "permit", "webcrumbs", "entelligence-ai"]
+
+[services."Developer Documentation & DX Audits"]
+angle = "docs"
+case_studies = ["litellm", "corsair", "openlore", "ittybit"]
+
+# Thin: no case study is mainly about video. These show it as one part of a larger engagement.
+[services."Developer Video and Demo Production"]
+angle = "video"
+case_studies = ["insforge", "copilotkit", "scrapegraph"]
+
+# Thin: InsForge is the one launch-led case study; Memori's Reddit launch, Permit.io's and
+# Webcrumbs' Product Hunt launches are launch support inside content work.
+[services."Product Launch Service"]
+angle = "launch"
+case_studies = ["insforge", "memori", "permit", "webcrumbs"]
+
+[services."AEO Agency"]
+angle = "aeo"
+case_studies = ["tensorlake", "copilotkit", "insforge", "webcrumbs"]
+
+[services."Reddit Marketing Agency"]
+angle = "distribution"
+case_studies = ["entelligence-ai", "memori", "openlore"]
+
+[services."Developer Content Distribution"]
+angle = "distribution"
+case_studies = ["entelligence-ai", "openlore", "scrapegraph", "memori", "permit"]
+
+# Thin: only Memori lists influencer management, as creator support inside a launch. The deck
+# tops this up from the growth family.
+[services."Influencer Marketing Agency"]
+angle = "influencer"
+case_studies = ["memori"]
+
+[services."Developer Relations & Growth Campaigns"]
+angle = "devrel"
+case_studies = ["jozu", "memori", "openlore", "corsair"]

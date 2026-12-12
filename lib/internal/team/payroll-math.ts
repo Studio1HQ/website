@@ -26,6 +26,40 @@ export function isLopLine(line: PayLine) {
   return line.label.startsWith(LOP_PREFIX);
 }
 
+/**
+ * Earning lines starting with this are a one-off reimbursement (a bill paid
+ * back with this month's salary), not salary: they're left out of gross pay,
+ * loss of pay and the lines carried to later months, and the PDF lists them
+ * under Reimbursements with their note.
+ */
+export const REIMBURSEMENT_PREFIX = "Reimbursement: ";
+
+export function isReimbursementLine(line: PayLine) {
+  return line.label.startsWith(REIMBURSEMENT_PREFIX);
+}
+
+/** The salary lines alone, without one-off reimbursements. */
+export function salaryLines(earnings: readonly PayLine[]) {
+  return earnings.filter((line) => !isReimbursementLine(line));
+}
+
+/** One-off reimbursements on the slip, as { note, amount }. */
+export function reimbursementLines(earnings: readonly PayLine[]) {
+  return earnings
+    .filter(isReimbursementLine)
+    .map((line) => ({ note: line.label.slice(REIMBURSEMENT_PREFIX.length).trim(), amount: line.amount }));
+}
+
+/** A reimbursement as the earning line it's stored as (labels are capped at 60). */
+export function reimbursementLine(note: string, amount: number): PayLine {
+  return { label: `${REIMBURSEMENT_PREFIX}${note.trim() || "Expense"}`.slice(0, 60), amount };
+}
+
+/** Everything paid back on the slip: approved claims plus one-off lines. */
+export function reimbursedTotal(slip: Pick<Payslip, "earnings" | "reimbursement">) {
+  return round2((slip.reimbursement || 0) + sumLines(slip.earnings.filter(isReimbursementLine)));
+}
+
 /** "Loss of pay (2 days)", "Loss of pay (0.5 day)". */
 export function lopLabel(days: number) {
   return `${LOP_PREFIX} (${days} ${days === 1 || days === 0.5 ? "day" : "days"})`;
@@ -43,29 +77,47 @@ export function lopAmount(gross: number, month: string, lopDays: number) {
  */
 export function withLopLine(deductions: readonly PayLine[], earnings: readonly PayLine[], month: string, lopDays: number) {
   const others = deductions.filter((line) => !isLopLine(line));
-  const amount = lopAmount(sumLines(earnings), month, lopDays);
+  const amount = lopAmount(sumLines(salaryLines(earnings)), month, lopDays);
   return amount > 0 ? [...others, { label: lopLabel(lopDays), amount }] : others;
 }
 
-/** Paid days: the days in the month less the unpaid ones, never below zero. */
-export function paidDays(month: string, lopDays: number) {
-  return Math.max(0, daysInMonth(month) - Math.max(0, lopDays));
+/**
+ * The days of the month someone was employed: from their joining day if it
+ * falls in the month, to their last working day if that does. 0 when they
+ * joined after the month or left before it.
+ */
+export function employedDays(month: string, joinedOn?: string | null, leftOn?: string | null) {
+  const total = daysInMonth(month);
+  const valid = (date: string | null | undefined) => (date && /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : null);
+  const joined = valid(joinedOn);
+  const left = valid(leftOn);
+  if (joined && joined.slice(0, 7) > month) return 0;
+  if (left && left.slice(0, 7) < month) return 0;
+  const first = joined && joined.slice(0, 7) === month ? Number(joined.slice(8)) : 1;
+  const last = left && left.slice(0, 7) === month ? Number(left.slice(8)) : total;
+  return Math.max(0, last - first + 1);
+}
+
+/** Paid days: the days employed in the month (all of it by default) less the unpaid ones, never below zero. */
+export function paidDays(month: string, lopDays: number, employed = daysInMonth(month)) {
+  return Math.max(0, employed - Math.max(0, lopDays));
 }
 
 /** A new payslip from someone's salary lines, their unpaid days and approved claims. */
 export function draftFigures(
-  person: Pick<TeamPersonPay, "earnings" | "deductions">,
+  person: Pick<TeamPersonPay, "earnings" | "deductions"> & Partial<Pick<TeamPersonPay, "joined_on" | "details">>,
   month: string,
   lopDays: number,
   reimbursement: number,
 ): PayslipFigures {
-  const earnings = [...person.earnings];
+  // A reimbursement saved into someone's salary lines by mistake isn't paid again.
+  const earnings = salaryLines(person.earnings);
   const deductions = withLopLine(person.deductions, earnings, month, lopDays);
   const figures = { earnings, deductions, reimbursement: round2(reimbursement) };
   return {
     ...figures,
     lop_days: lopDays,
-    paid_days: paidDays(month, lopDays),
+    paid_days: paidDays(month, lopDays, employedDays(month, person.joined_on, person.details?.left_on)),
     net: payslipNet(figures),
   };
 }

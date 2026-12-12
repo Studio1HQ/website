@@ -204,18 +204,13 @@ export function milestoneState(date: string, now = Date.now()) {
   return "next" as const;
 }
 
-/** Every hackathon page shares this: hidden while the program is a draft. */
 /**
- * /hackathons is hidden until the program launches: in production the pages
- * 404 and registrations are refused unless HACKATHONS_PUBLIC=true is set.
- * Local development always shows them so the pages can still be built.
+ * Placeholder events are layout samples. Local development shows their pages
+ * so they can still be built; production 404s them and refuses registrations.
  */
-export const HACKATHONS_PUBLIC =
-  process.env.NODE_ENV !== "production" ||
-  process.env.HACKATHONS_PUBLIC === "true";
+const SHOW_PLACEHOLDERS = process.env.NODE_ENV !== "production";
 
-export const HACKATHON_ROBOTS = {
-  index: false,
-  follow: false,
-  googleBot: { index: false, follow: false },
-} as const;
+/** Whether a hackathon has a page on this deployment (real ones always do). */
+export function isPublished(hackathon: { placeholder: boolean }) {
+  return SHOW_PLACEHOLDERS || !hackathon.placeholder;
+}

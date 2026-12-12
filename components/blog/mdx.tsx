@@ -1,7 +1,10 @@
 import { isValidElement } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { mdxComponents } from "@/mdx-components";
+import { LARGEST_WIDTH, imageUrl } from "@/lib/image-url";
 import { CodeBlock } from "@/components/blog/code-block";
+import { NanoBananaCost } from "@/components/blog/nano-banana-cost";
+import { FIGURE_LINE, isBlogFigure, type BlogFigureName } from "@/lib/blog-figures";
 import { withNumericText } from "@/components/ui/num";
 
 const youtubeLinePattern =
@@ -86,9 +89,8 @@ function wrapFaqSection(content: string): string {
 }
 
 export function transformBlogMdxContent(content: string): string {
-  return wrapFaqSection(content).replace(
-    youtubeLinePattern,
-    (match, indent, url, shortcodeUrl) => {
+  return wrapFaqSection(content)
+    .replace(youtubeLinePattern, (match, indent, url, shortcodeUrl) => {
       const source = (url || shortcodeUrl || "").trim();
       const embedUrl = getYouTubeEmbedUrl(source);
       if (!embedUrl) return match;
@@ -96,8 +98,20 @@ export function transformBlogMdxContent(content: string): string {
       // A plain text attribute: next-mdx-remote drops {expressions}, and the
       // embed URL has no characters that need escaping.
       return `${indent}<YouTubeEmbed url="${embedUrl}" />`;
-    },
-  );
+    })
+    // `::figure[name]` lines: a listed figure renders, any other name is dropped.
+    .replace(FIGURE_LINE, (_, indent: string, name: string) =>
+      isBlogFigure(name) ? `${indent}<BlogFigure name="${name}" />` : "",
+    );
+}
+
+/** The interactive figures, by the name a post's `::figure[name]` line uses. */
+const FIGURES: Record<BlogFigureName, () => ReactNode> = {
+  "nano-banana-cost": () => <NanoBananaCost />,
+};
+
+function BlogFigure({ name }: { name?: string }) {
+  return isBlogFigure(name) ? FIGURES[name]() : null;
 }
 
 function BlogFaq({ children }: { children: ReactNode }) {
@@ -199,7 +213,9 @@ function BlogImage({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           {...props}
-          src={src}
+          // The CDN's WebP, at the image's own size up to 1920px: no srcset,
+          // which would change the size these natural-size images show at.
+          src={imageUrl({ src, width: LARGEST_WIDTH })}
           alt={alt ?? ""}
           title={title ?? undefined}
           loading="lazy"
@@ -275,7 +291,11 @@ function BlogPre({ children }: ComponentPropsWithoutRef<"pre">) {
 
 function YouTubeEmbed({ url }: { url?: string }) {
   // Only ever a YouTube embed, whatever the post says.
-  if (!url || !/^https:\/\/www\.youtube\.com\/embed\/[A-Za-z0-9_-]{6,}$/.test(url)) return null;
+  if (
+    !url ||
+    !/^https:\/\/www\.youtube\.com\/embed\/[A-Za-z0-9_-]{6,}$/.test(url)
+  )
+    return null;
   return (
     <figure className="not-prose mx-auto my-12 w-full overflow-hidden rounded-[6px] bg-white p-2 shadow-[0_1px_0_rgba(27,23,20,0.06)] ring-1 ring-inset ring-[#141414]/[0.08]">
       <div className="aspect-video w-full overflow-hidden rounded-[6px] bg-[#141414]">
@@ -369,4 +389,5 @@ export const blogMdxComponents = {
   YouTubeEmbed,
   BlogFaq,
   BlogFaqItem,
+  BlogFigure,
 };

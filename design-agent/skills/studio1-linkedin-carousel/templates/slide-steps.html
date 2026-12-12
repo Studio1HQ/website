@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Carousel steps slide</title>
+    <!-- Copy to projects/<slug>/carousel/slides/NN.html beside carousel.css. -->
+    <link rel="stylesheet" href="/workspace/brand/tokens.css" />
+    <link rel="stylesheet" href="carousel.css" />
+    <style>
+      .rows { display: flex; flex-direction: column; gap: 16px; }
+      .row { display: flex; align-items: center; gap: 28px; padding: 28px 32px; background: var(--brand-color-white); box-shadow: 0 0 0 var(--brand-stroke) var(--brand-ink-14), var(--brand-shadow-card); }
+      .row .n { flex: none; width: 80px; height: 80px; border-radius: var(--brand-radius-full); display: flex; align-items: center; justify-content: center; background: var(--brand-color-ink); color: var(--brand-color-paper); font-size: 32px; font-weight: var(--brand-weight-medium); }
+      .row .n.hot { background: var(--brand-color-print); color: var(--brand-color-ink); }
+      .row .t { font-size: 40px; line-height: 48px; font-weight: var(--brand-weight-medium); letter-spacing: var(--brand-tracking-headline); }
+    </style>
+  </head>
+  <body>
+    <section class="slide">
+      <div class="top"><img src="/workspace/brand/logos/studio1-logo-on-light.svg" alt="Studio1" /><span class="count"><b>04</b> / 07</span></div>
+      <div class="visual">
+        <div class="frame frame-top">
+          <i class="handle tl"></i><i class="handle tr"></i><i class="handle bl"></i><i class="handle br"></i>
+          <span class="layer-tag" data-brand-case="explicit">three-steps</span>
+          <div class="rows">
+            <div class="row"><span class="n">01</span><span class="t">First step, four words</span></div>
+            <div class="row"><span class="n hot">02</span><span class="t">Second step, four words</span></div>
+            <div class="row"><span class="n">03</span><span class="t">Third step, four words</span></div>
+          </div>
+          <svg class="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 2.5 21 10.2l-7.6 2.3-3.3 7.8z" fill="#141414" stroke="#ffffff" stroke-width="1.2" /></svg>
+        </div>
+      </div>
+      <div class="text">
+        <h1><span>Use Numbers Only</span><span>When <em>Order</em> Matters</span></h1>
+        <p class="sub">Parallel points get no numbers.</p>
+      </div>
+    </section>
+  </body>
+</html>

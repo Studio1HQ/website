@@ -190,7 +190,7 @@ export function Hanging({ children }: { children: ReactNode }) {
 
 /** Phrases in the hero line that get a small icon or product logo. */
 const PHRASES: [string, Icon | string][] = [
-  ["devtool and SaaS teams", UsersThree],
+  ["devtool teams", UsersThree],
   ["technical content", Article],
   ["DevRel", Megaphone],
 ];

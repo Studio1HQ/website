@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BlogEditor } from "@/components/internal/blog/editor";
-import { getPost, listEvents, sitePosts, takenSlugs } from "@/lib/internal/blog/data";
+import { getPost, listEvents, sitePosts, takenSlugs, withoutInlineImages } from "@/lib/internal/blog/data";
 import { isGithubConfigured } from "@/lib/internal/blog/github";
 import { nameFromEmail } from "@/lib/internal/blog/shared";
 import { membersWith } from "@/lib/internal/members";
-import { requireBlog } from "@/lib/internal/session";
+import { isAdmin, requireBlog } from "@/lib/internal/session";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -17,8 +17,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogPostPage({ params }: Props) {
   const staff = await requireBlog("writer");
-  const post = await getPost(staff, (await params).id);
-  if (!post) notFound();
+  const found = await getPost(staff, (await params).id);
+  if (!found) notFound();
+  // Pasted-in image files out of the text first: on one line they stall the editor.
+  const post = await withoutInlineImages(found);
 
   const [events, reviewerEmails, taken] = await Promise.all([
     listEvents(post.id),
@@ -33,7 +35,7 @@ export default async function BlogPostPage({ params }: Props) {
     <BlogEditor
       post={post}
       events={events}
-      me={{ email: staff.email, blog: staff.blog }}
+      me={{ email: staff.email, blog: staff.blog, admin: isAdmin(staff) }}
       reviewers={reviewerEmails
         .filter((email) => email !== staff.email)
         .map((email) => ({ email, name: nameFromEmail(email) }))}

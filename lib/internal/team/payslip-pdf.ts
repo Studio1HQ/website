@@ -3,15 +3,33 @@ import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { COMPANY } from "@/lib/internal/team/company";
-import { amountInWords } from "@/lib/internal/team/payroll-math";
-import { daysInMonth, monthLabel, sumLines, type PayLine, type Payslip } from "@/lib/internal/team/shared";
+import {
+  amountInWords,
+  reimbursedTotal,
+  reimbursementLines,
+  round2,
+  salaryLines,
+} from "@/lib/internal/team/payroll-math";
+import {
+  daysInMonth,
+  defaultPayDate,
+  labelWithPercent,
+  monthLabel,
+  sumLines,
+  type PayDetails,
+  type PayLine,
+  type Payslip,
+  type PersonKind,
+} from "@/lib/internal/team/shared";
 import { STUDIO1_LOGO } from "@/lib/internal/team/studio1-logo";
 
 /**
  * The payslip PDF, laid out like Zoho's free payslip generator: employer,
  * month, employee summary, net pay, earnings and deductions side by side,
  * reimbursements, total net payable and the amount in words. Studio1 Sans,
- * A4, Studio1 orange as the one accent. No bank details. Server only.
+ * A4, Studio1 orange only in the logo. Interns get an Internship Stipend
+ * slip: the same layout, worded for a stipend. Of the bank account only
+ * the last 4 digits are printed. Server only.
  *
  * The fonts are read from app/fonts at request time; next.config.ts traces
  * them into every /internal/** function (outputFileTracingIncludes).
@@ -32,8 +50,14 @@ export type PayslipPdfInput = Pick<
   | "reimbursement"
   | "net"
 > & {
-  /** When it was paid out (the day it was emailed); left off drafts. */
+  /** The day it's paid; the 1st of the next month when not set. */
   payDate?: string | null;
+  /** Interns get a stipend slip. */
+  kind?: PersonKind;
+  /** Set once per person on People: department, pay mode, bank account, PAN, leaving date. */
+  details?: Partial<PayDetails> | null;
+  /** The approved claims in `reimbursement`, listed with what each was for. */
+  claims?: { note: string; amount: number }[];
 };
 
 const PAGE = { width: 595.28, height: 841.89 };
@@ -51,9 +75,6 @@ const MUTED = hex("#78716c");
 const FAINT = hex("#a8a29e");
 const LINE = hex("#e7e5e4");
 const SUNKEN = hex("#faf9f7");
-const ACCENT = hex("#ea580c");
-const ACCENT_SOFT = hex("#fff7ed");
-const ACCENT_LINE = hex("#fed7aa");
 
 let fontFiles: Promise<{ regular: Buffer; medium: Buffer }> | null = null;
 
@@ -97,6 +118,21 @@ function shortDate(value: string | null | undefined) {
 function days(value: number | null | undefined) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+/** "XXXX4321": the last 4 digits of an account number. */
+export function maskedAccount(value: string | null | undefined) {
+  const account = (value ?? "").replace(/\s+/g, "");
+  if (!account) return "";
+  return account.length <= 4 ? account : `XXXX${account.slice(-4)}`;
+}
+
+/** "1–31 Dec 2026", or from the joining day / to the leaving day when either falls in the month. */
+export function payPeriod(month: string, joinedOn?: string | null, leftOn?: string | null) {
+  const inMonth = (date: string | null | undefined) => (date && date.slice(0, 7) === month ? Number(date.slice(8, 10)) : null);
+  const first = inMonth(joinedOn) ?? 1;
+  const last = inMonth(leftOn) ?? daysInMonth(month);
+  return `${first}–${Math.max(first, last)} ${monthLabel(month, true)}`;
 }
 
 /** The name for the download: "Payslip-Priya-Sharma-Nov-2026.pdf". */
@@ -186,7 +222,7 @@ class Canvas {
     height: number,
     options: { fill?: RGB; border?: RGB; radius?: number; borderWidth?: number },
   ) {
-    const r = Math.min(options.radius ?? 6, width / 2, height / 2);
+    const r = Math.min(options.radius ?? 0, width / 2, height / 2);
     const w = width;
     const h = height;
     const path = `M ${r} 0 H ${w - r} Q ${w} 0 ${w} ${r} V ${h - r} Q ${w} ${h} ${w - r} ${h} H ${r} Q 0 ${h} 0 ${h - r} V ${r} Q 0 0 ${r} 0 Z`;
@@ -214,11 +250,16 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   };
   const month = monthLabel(slip.month);
   const person = slip.name || slip.email;
-  pdf.setTitle(`Payslip for ${month} – ${person}`);
+  const intern = slip.kind === "intern";
+  const details = slip.details ?? {};
+  const docName = intern ? "Internship stipend" : "Payslip";
+  pdf.setTitle(`${docName} for ${month} – ${person}`);
+  pdf.setSubject(`${docName}, ${month}`);
   pdf.setAuthor(COMPANY.legalName);
-  pdf.setCreator("Studio1 dashboard");
-  pdf.setProducer("Studio1 dashboard");
+  pdf.setCreator(`${COMPANY.legalName} Payroll`);
+  pdf.setProducer(COMPANY.legalName);
   pdf.setCreationDate(new Date());
+  pdf.setModificationDate(new Date());
 
   const page = pdf.addPage([PAGE.width, PAGE.height]);
   const c = new Canvas(page, fonts);
@@ -237,122 +278,154 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
     top += 12.5;
     c.text(line, MARGIN, top, { size: 9, color: MUTED, maxWidth: CONTENT - 200 });
   }
-  c.text("Payslip for the month of", right, MARGIN + 3, { size: 9, color: MUTED, align: "right" });
-  c.text(month, right, MARGIN + 21, { size: 15, font: "medium", align: "right" });
+  if (intern) {
+    c.text("Internship Stipend", right, MARGIN + 12, { size: 15, font: "medium", align: "right" });
+    c.text(`for the month of ${month}`, right, MARGIN + 28, { size: 9, color: MUTED, align: "right" });
+  } else {
+    c.text("Payslip for the month of", right, MARGIN + 3, { size: 9, color: MUTED, align: "right" });
+    c.text(month, right, MARGIN + 21, { size: 15, font: "medium", align: "right" });
+  }
 
   top += 20;
-  c.line(MARGIN, top, right, top);
 
-  /* Employee summary, and the net pay card beside it. */
+  /* Employee summary: two matching columns of label and value. Net pay is
+     the total at the foot of the slip, so it isn't repeated up here. */
   top += 26;
-  c.text("EMPLOYEE SUMMARY", MARGIN, top, { size: 7.5, font: "medium", color: MUTED });
-  const lastDay = daysInMonth(slip.month);
-  const rows: [string, string][] = [
-    ["Employee name", person],
-    ["Employee ID", slip.employee_code || "—"],
-    ["Designation", slip.designation || "—"],
-    ["Date of joining", shortDate(slip.joined_on)],
-    ["Pay period", `1–${lastDay} ${monthLabel(slip.month, true)}`],
-    ...(slip.payDate ? ([["Pay date", shortDate(slip.payDate)]] as [string, string][]) : []),
+  c.text(intern ? "INTERN SUMMARY" : "EMPLOYEE SUMMARY", MARGIN, top, { size: 7.5, font: "medium", color: MUTED });
+  const who = intern ? "Intern" : "Employee";
+  // Left before the month was out: their last day ends the pay period.
+  const leftOn = details.left_on && details.left_on.slice(0, 7) <= slip.month ? details.left_on : null;
+  const optional = (label: string, value: string | null | undefined): [string, string][] => (value ? [[label, value]] : []);
+  const columns: [string, string][][] = [
+    [
+      [`${who} name`, person],
+      [`${who} ID`, slip.employee_code || "—"],
+      ["Designation", slip.designation || "—"],
+      ["Department", details.department || "—"],
+      ["Date of joining", shortDate(slip.joined_on)],
+      ...optional("Date of leaving", leftOn ? shortDate(leftOn) : null),
+    ],
+    [
+      ["Pay period", payPeriod(slip.month, slip.joined_on, leftOn)],
+      ["Pay date", shortDate(slip.payDate || defaultPayDate(slip.month))],
+      ["Paid days", days(slip.paid_days)],
+      ["LOP days", days(slip.lop_days)],
+      ...optional("Pay mode", details.pay_mode),
+      ...optional("Bank A/c No.", maskedAccount(details.bank_account)),
+      ...optional("PAN", details.pan),
+    ],
   ];
-  const summaryTop = top + 20;
-  const labelWidth = 96;
-  const cardWidth = 196;
-  const summaryWidth = CONTENT - cardWidth - 24;
-  rows.forEach(([label, value], index) => {
-    const rowTop = summaryTop + index * 19;
-    c.text(label, MARGIN, rowTop, { size: 9.5, color: MUTED });
-    c.text(":", MARGIN + labelWidth, rowTop, { size: 9.5, color: FAINT });
-    c.text(value, MARGIN + labelWidth + 10, rowTop, {
-      size: 9.5,
-      font: "medium",
-      maxWidth: summaryWidth - labelWidth - 10,
+  const summaryRows = Math.max(...columns.map((rows) => rows.length));
+  const summaryTop = top + 22;
+  const half = CONTENT / 2;
+  const labelWidth = 92;
+  columns.forEach((rows, column) => {
+    const left = MARGIN + column * half + (column ? 24 : 0);
+    rows.forEach(([label, value], index) => {
+      const rowTop = summaryTop + index * 19;
+      c.text(label, left, rowTop, { size: 9.5, color: MUTED });
+      c.text(":", left + labelWidth, rowTop, { size: 9.5, color: FAINT });
+      c.text(value, left + labelWidth + 10, rowTop, {
+        size: 9.5,
+        font: "medium",
+        maxWidth: half - 24 - labelWidth - 10,
+      });
     });
   });
 
-  const cardLeft = right - cardWidth;
-  const cardTop = top - 8;
-  const cardHeight = 112;
-  c.box(cardLeft, cardTop, cardWidth, cardHeight, { fill: ACCENT_SOFT, border: ACCENT_LINE, radius: 8 });
-  c.rect(cardLeft + 16, cardTop + 22, 3, 30, ACCENT);
-  c.text(rupees(slip.net), cardLeft + 27, cardTop + 40, { size: 19, font: "medium", maxWidth: cardWidth - 40 });
-  c.text("Total net pay", cardLeft + 27, cardTop + 54, { size: 9, color: MUTED });
-  c.line(cardLeft + 16, cardTop + 70, cardLeft + cardWidth - 16, cardTop + 70, ACCENT_LINE);
-  c.text("Paid days", cardLeft + 16, cardTop + 88, { size: 9, color: MUTED });
-  c.text(days(slip.paid_days), cardLeft + cardWidth / 2 - 8, cardTop + 88, { size: 9, font: "medium", align: "right" });
-  c.text("LOP days", cardLeft + cardWidth / 2 + 8, cardTop + 88, { size: 9, color: MUTED });
-  c.text(days(slip.lop_days), cardLeft + cardWidth - 16, cardTop + 88, { size: 9, font: "medium", align: "right" });
+  top = summaryTop + (summaryRows - 1) * 19 + 30;
 
-  top = Math.max(summaryTop + (rows.length - 1) * 19, cardTop + cardHeight) + 30;
-
-  /* Earnings and deductions, side by side. */
-  const half = CONTENT / 2;
+  /* Earnings and deductions, side by side. One-off reimbursements are listed
+     with the claims below, not as salary. */
+  const earnings = salaryLines(slip.earnings);
+  const repaid = [
+    ...(slip.claims ?? []).filter((claim) => claim.amount > 0),
+    ...reimbursementLines(slip.earnings),
+  ];
+  const repaidTotal = reimbursedTotal(slip);
+  // Claims the list doesn't name (an older slip) still show as one line.
+  const unnamed = round2(repaidTotal - repaid.reduce((sum, item) => sum + item.amount, 0));
+  if (unnamed > 0.005) repaid.push({ note: "Approved expense claims", amount: unnamed });
+  const shownRepaid = repaid.slice(0, 6);
+  const repaidHeight = repaidTotal > 0 ? 30 + shownRepaid.length * 15 + 12 : 0;
   const headHeight = 26;
-  const count = Math.max(slip.earnings.length, slip.deductions.length, 1);
+  const count = Math.max(earnings.length, slip.deductions.length, 1);
   // Long slips get tighter rows so everything stays above the footer rule:
   // rows share whatever the blocks under the table leave over.
   const wordsLabel = "Amount in words : ";
   const words = amountInWords(slip.net);
   const wordsWidth = fonts.regular.widthOfTextAtSize(wordsLabel, 9) + fonts.medium.widthOfTextAtSize(words, 9);
   const wordsLines = wordsWidth <= CONTENT ? [] : c.wrap(words, fonts.medium, 9, CONTENT);
-  const below = 16 + (slip.reimbursement > 0 ? 56 : 0) + 52 + 20 + 14 * wordsLines.length + 20;
+  const below = 16 + (repaidHeight ? repaidHeight + 16 : 0) + 52 + 20 + 14 * wordsLines.length + 20;
   const room = FOOTER_TOP - 18 - below - top - headHeight - 12 - 28;
   const rowHeight = Math.max(13, Math.min(22, Math.floor(room / count)));
   const tableHeight = headHeight + count * rowHeight + 12 + 28;
   const tableTop = top;
-  c.box(MARGIN, tableTop, CONTENT, headHeight + 6, { fill: SUNKEN, radius: 8 });
+  c.box(MARGIN, tableTop, CONTENT, headHeight + 6, { fill: SUNKEN, radius: 0 });
   c.rect(MARGIN + 0.5, tableTop + headHeight, CONTENT - 1, 7, hex("#ffffff"));
   c.line(MARGIN, tableTop + headHeight, right, tableTop + headHeight);
 
   const head = (label: string, x: number, align: "left" | "right" = "left") =>
     c.text(label, x, tableTop + 16.5, { size: 7.5, font: "medium", color: MUTED, align });
-  head("EARNINGS", MARGIN + 14);
+  head(intern ? "STIPEND" : "EARNINGS", MARGIN + 14);
   head("AMOUNT", MARGIN + half - 14, "right");
   head("DEDUCTIONS", MARGIN + half + 14);
   head("AMOUNT", right - 14, "right");
 
-  const column = (lines: readonly PayLine[], left: number) => {
+  // TDS and tax show their share of the gross: "TDS (5%)".
+  const gross = sumLines(earnings);
+  const column = (lines: readonly PayLine[], left: number, percent = false) => {
     lines.forEach((line, index) => {
       const rowTop = tableTop + headHeight + 16 + index * rowHeight;
-      c.text(line.label, left + 14, rowTop, { size: 9.5, color: INK_2, maxWidth: half - 120 });
+      const label = percent ? labelWithPercent(line, gross) : line.label;
+      c.text(label, left + 14, rowTop, { size: 9.5, color: INK_2, maxWidth: half - 120 });
       c.text(rupees(line.amount), left + half - 14, rowTop, { size: 9.5, align: "right" });
     });
     if (lines.length === 0) {
       c.text("None", left + 14, tableTop + headHeight + 16, { size: 9.5, color: FAINT });
     }
   };
-  column(slip.earnings, MARGIN);
-  column(slip.deductions, MARGIN + half);
+  column(earnings, MARGIN);
+  column(slip.deductions, MARGIN + half, true);
 
   const totalTop = tableTop + headHeight + count * rowHeight + 12;
   c.line(MARGIN, totalTop, right, totalTop);
-  c.text("Gross earnings", MARGIN + 14, totalTop + 18, { size: 9.5, font: "medium" });
-  c.text(rupees(sumLines(slip.earnings)), MARGIN + half - 14, totalTop + 18, { size: 9.5, font: "medium", align: "right" });
+  const grossLabel = intern ? "Gross stipend" : "Gross earnings";
+  c.text(grossLabel, MARGIN + 14, totalTop + 18, { size: 9.5, font: "medium" });
+  c.text(rupees(gross), MARGIN + half - 14, totalTop + 18, { size: 9.5, font: "medium", align: "right" });
   c.text("Total deductions", MARGIN + half + 14, totalTop + 18, { size: 9.5, font: "medium" });
   c.text(rupees(sumLines(slip.deductions)), right - 14, totalTop + 18, { size: 9.5, font: "medium", align: "right" });
   c.line(MARGIN + half, tableTop, MARGIN + half, tableTop + tableHeight);
-  c.box(MARGIN, tableTop, CONTENT, tableHeight, { border: LINE, radius: 8 });
+  c.box(MARGIN, tableTop, CONTENT, tableHeight, { border: LINE, radius: 0 });
 
   top = tableTop + tableHeight + 16;
 
-  /* Reimbursements, when there are any. */
-  if (slip.reimbursement > 0) {
-    const height = 40;
-    c.box(MARGIN, top, CONTENT, height, { border: LINE, radius: 8 });
-    c.text("Reimbursements", MARGIN + 14, top + 17, { size: 9.5, font: "medium" });
-    c.text("Approved expense claims, paid with this salary", MARGIN + 14, top + 30, { size: 8.5, color: MUTED });
-    c.text(rupees(slip.reimbursement), right - 14, top + 24, { size: 9.5, font: "medium", align: "right" });
-    top += height + 16;
+  /* Reimbursements, when there are any: each one with what it was for. */
+  if (repaidHeight) {
+    c.box(MARGIN, top, CONTENT, repaidHeight, { border: LINE, radius: 0 });
+    c.text("Reimbursements", MARGIN + 14, top + 18, { size: 9.5, font: "medium" });
+    c.text(rupees(repaidTotal), right - 14, top + 18, { size: 9.5, font: "medium", align: "right" });
+    shownRepaid.forEach((item, index) => {
+      const rowTop = top + 34 + index * 15;
+      const last = index === shownRepaid.length - 1 && repaid.length > shownRepaid.length;
+      const note = last ? `${item.note} and ${repaid.length - shownRepaid.length} more` : item.note;
+      c.text(note, MARGIN + 14, rowTop, { size: 8.5, color: INK_2, maxWidth: CONTENT - 140 });
+      const amount = last
+        ? round2(repaid.slice(index).reduce((sum, rest) => sum + rest.amount, 0))
+        : item.amount;
+      c.text(rupees(amount), right - 14, rowTop, { size: 8.5, color: MUTED, align: "right" });
+    });
+    top += repaidHeight + 16;
   }
 
   /* Total net payable and the amount in words. */
   const netHeight = 52;
-  c.box(MARGIN, top, CONTENT, netHeight, { fill: SUNKEN, border: LINE, radius: 8 });
+  c.box(MARGIN, top, CONTENT, netHeight, { fill: SUNKEN, border: LINE, radius: 0 });
   c.text("TOTAL NET PAYABLE", MARGIN + 16, top + 22, { size: 10, font: "medium" });
   c.text(
-    slip.reimbursement > 0
-      ? "Gross earnings − Total deductions + Reimbursements"
-      : "Gross earnings − Total deductions",
+    repaidTotal > 0
+      ? `${grossLabel} − Total deductions + Reimbursements`
+      : `${grossLabel} − Total deductions`,
     MARGIN + 16,
     top + 37,
     { size: 8.5, color: MUTED },
@@ -371,8 +444,7 @@ export async function payslipPdf(slip: PayslipPdfInput): Promise<Uint8Array> {
   }
 
   /* Footer. */
-  c.line(MARGIN, FOOTER_TOP - 18, right, FOOTER_TOP - 18);
-  c.text("This is a system-generated payslip and needs no signature.", PAGE.width / 2, FOOTER_TOP, {
+  c.text(`This is a system-generated ${intern ? "stipend slip" : "payslip"} and needs no signature.`, PAGE.width / 2, FOOTER_TOP, {
     size: 8.5,
     color: FAINT,
     align: "center",

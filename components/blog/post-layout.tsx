@@ -16,7 +16,7 @@ import { Num } from "@/components/ui/num";
 import Logo from "@/components/ui/svgs/logo";
 import { PaperCta } from "@/components/paper/paper-sections";
 import type { BlogPostMeta, BlogPostNavigation } from "@/lib/blog";
-import { TEAM_AUTHOR, authorPath, getAuthorByName } from "@/lib/authors";
+import { TEAM_AUTHOR, authorPath, bylinePhoto, getAuthorByName } from "@/lib/authors";
 import { LatestArticles } from "@/components/blog/latest-articles";
 import { blogCoverUrl } from "@/lib/blog-cover";
 import { tagLabel } from "@/lib/blog-tags";
@@ -197,16 +197,16 @@ export function PostLayout({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[var(--p-muted)]">
               <span className="flex -space-x-2">
                 {authorList.map((name) => {
-                  const profile = getAuthorByName(name);
+                  const photo = bylinePhoto(name);
                   return (
                     <span
                       key={name}
                       aria-hidden
                       className="relative flex size-9 items-center justify-center overflow-hidden rounded-full bg-white ring-2 ring-[#f4efe7]"
                     >
-                      {profile ? (
+                      {photo ? (
                         <Image
-                          src={profile.image}
+                          src={photo}
                           alt=""
                           fill
                           sizes="36px"

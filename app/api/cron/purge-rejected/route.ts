@@ -2,17 +2,19 @@ import { sectionsChanged } from "@/lib/internal/section-cache";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { pruneNotifications } from "@/lib/internal/notifications/data";
-import { REJECTED_RETENTION_DAYS, purgeRejectedApplications } from "@/lib/internal/retention";
+import { REJECTED_RETENTION_DAYS, dropRejectedResumes, purgeRejectedApplications } from "@/lib/internal/retention";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
  * The daily clean-up: deletes job applications that have sat in Rejected
- * for REJECTED_RETENTION_DAYS (lib/internal/retention.ts), and old bell
- * notifications (lib/internal/notifications/shared.ts). Vercel Cron calls
- * it (vercel.json) with "Authorization: Bearer $CRON_SECRET"; without that
- * env var set, or with the wrong secret, nothing runs.
+ * for REJECTED_RETENTION_DAYS (lib/internal/retention.ts), any résumé still
+ * kept for a rejected applicant (they go on rejection; this catches one that
+ * failed then), and old bell notifications
+ * (lib/internal/notifications/shared.ts). Vercel Cron calls it (vercel.json)
+ * with "Authorization: Bearer $CRON_SECRET"; without that env var set, or
+ * with the wrong secret, nothing runs.
  */
 function allowed(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -27,6 +29,10 @@ export async function GET(request: NextRequest) {
   // Old bell notifications go too (lib/internal/notifications/shared.ts),
   // whatever happens to the applications.
   const [result, notices] = await Promise.all([purgeRejectedApplications(), pruneNotifications()]);
+  // After the purge, so entries it deletes aren't touched (and kept) first.
+  const resumes = await dropRejectedResumes();
+  if (resumes.ok) console.log(`[retention] deleted ${resumes.files} leftover rejected résumé(s)`);
+  else console.error(`[retention] deleting leftover rejected résumés failed after ${resumes.files}: ${resumes.message}`);
   sectionsChanged();
   if (notices.ok) console.log(`[retention] deleted ${notices.deleted} old notification(s)`);
   else console.error(`[retention] clearing old notifications failed: ${notices.message}`);

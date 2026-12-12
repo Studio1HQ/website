@@ -120,7 +120,7 @@ export function CommunityHero({
               </span>
             </div>
             <h1 className="w-full max-w-[540px] text-balance text-[clamp(2.25rem,3.8vw,3.75rem)] font-medium leading-[1.1] tracking-[-0.045em]">
-              Where developers
+              Where developers{" "}
               <span className="block">
                 <span style={{ color: PRINT }}>show up</span> and build.
               </span>

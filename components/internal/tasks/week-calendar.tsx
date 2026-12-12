@@ -1,11 +1,41 @@
 "use client";
 
-import { startTransition, useMemo, useOptimistic, useRef, useState, useTransition, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
+import {
+  startTransition,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+  type ClipboardEvent,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { DndContext, DragOverlay, useDraggable, useDroppable, type DragEndEvent } from "@dnd-kit/core";
-import { CalendarRange, CaretDown, CheckCircle, Plus, Prohibit, Sparkle, UsersThree, X } from "@/components/internal/icons";
-import { StatusPicker, StatusPill, TonePill } from "@/components/internal/tasks/status-pill";
+import {
+  DndContext,
+  DragOverlay,
+  useDraggable,
+  useDroppable,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  CalendarRange,
+  CaretDown,
+  CheckCircle,
+  Plus,
+  Prohibit,
+  Sparkle,
+  UsersThree,
+  X,
+} from "@/components/internal/icons";
+import {
+  StatusPicker,
+  StatusPill,
+  TonePill,
+} from "@/components/internal/tasks/status-pill";
 import {
   addTasks as addTasksAction,
   editTask as editTaskAction,
@@ -14,19 +44,48 @@ import {
   setDeliverableDay as setDeliverableDayAction,
 } from "@/app/internal/(dashboard)/tasks/actions";
 import { cn } from "@/lib/utils";
-import { buttonClass, inputClass, textareaClass } from "@/components/internal/ui";
+import {
+  buttonClass,
+  inputClass,
+  textareaClass,
+} from "@/components/internal/ui";
 import { DateField } from "@/components/internal/pickers";
 import { Select } from "@/components/internal/select";
-import { Label, Segmented, TeamDialog, useTeamAction } from "@/components/internal/team/kit";
+import {
+  Label,
+  Segmented,
+  TeamDialog,
+  useTeamAction,
+} from "@/components/internal/team/kit";
 import { forSelectOptions } from "@/components/internal/tasks/for-options";
 import { TaskNote } from "@/components/internal/tasks/task-note";
-import { PriorityMark, PriorityPicker } from "@/components/internal/tasks/priority";
+import {
+  PriorityMark,
+  PriorityPicker,
+} from "@/components/internal/tasks/priority";
 import { WithPicker } from "@/components/internal/tasks/with-picker";
-import { cardAnnouncements, dragHandlers, underPointer, useCardSensors } from "@/components/internal/tasks/drag";
-import { addDays, daysApart, earliestCardDay, movedSpan, spanLabel, type CalendarCard, type Span } from "@/lib/internal/tasks/calendar";
+import {
+  cardAnnouncements,
+  dragHandlers,
+  underPointer,
+  useCardSensors,
+} from "@/components/internal/tasks/drag";
+import {
+  addDays,
+  cardOrder,
+  daysApart,
+  doneSpan,
+  earliestCardDay,
+  movedSpan,
+  onDay,
+  spanLabel,
+  type CalendarCard,
+  type Span,
+} from "@/lib/internal/tasks/calendar";
 import {
   DEFAULT_PRIORITY,
   MAX_RANGE_DAYS,
+  NEW_TASK_STATUS,
   STUDIO_LINK,
   TASK_PRIORITIES,
   TASK_STATUSES,
@@ -46,31 +105,53 @@ const removeTask = guarded(removeTaskAction);
 const setDeliverableDay = guarded(setDeliverableDayAction);
 
 /* The week calendar: a column per day, a card per task, the way the old
-   tracker looked. Your own cards: "+ New" on a day, click the pill to
+   tracker looked. Your own cards: "+ New task" on a day, click the pill to
    change the status, click the card to edit, drag it to another day (it
    lands there at once; the save follows). A task that runs over several
-   days sits on each of them, and dragging any of its copies moves the
-   whole run. Your open client deliverables drag too: the day they land on
+   days is one card across them, in a strip under the dates (above the
+   days, on narrower screens); dragging it moves the whole run by as many
+   days as it's dragged. Your open client deliverables drag too: the day they land on
    becomes their due date. On someone else's week, the same for whoever may
    give them tasks and change their cards (lib/internal/tasks/access.ts). */
 
-const weekdayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
-const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" });
-const fullFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const weekdayFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  timeZone: "UTC",
+});
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  timeZone: "UTC",
+});
+const fullFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
 /** "17 Nov" */
-const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const shortFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const shortDay = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const shortFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
 
 function at(day: string) {
   return new Date(`${day}T00:00:00Z`);
 }
 
-
 /** "- item", "• item", "1. item", "[x] item" → "item". */
 function cleanPasted(text: string) {
   return text
     .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*(?:[-*•–]|\d+[.)]|\[[ xX]?\])\s*/, "").trim())
+    .map((line) =>
+      line.replace(/^\s*(?:[-*•–]|\d+[.)]|\[[ xX]?\])\s*/, "").trim(),
+    )
     .filter(Boolean);
 }
 
@@ -108,49 +189,122 @@ export function WeekCalendar({
   const [lifted, setLifted] = useState<CalendarCard | null>(null);
   /** The "No day yet" strip, folded away or open. */
   const [trayOpen, setTrayOpen] = useState(true);
-  /** Cards dropped on another day and still saving (their new days): they show there already; a failed save puts them back. */
-  const [moved, move] = useOptimistic<Record<string, Moved>, { key: string; to: Moved }>({}, (state, next) => ({
+  /**
+   * Cards changed here and still saving: dropped on other days, or given a
+   * status (Done can move a card too: to the day it was finished). They show
+   * so at once; a failed save puts them back.
+   */
+  const [changed, change] = useOptimistic<
+    Record<string, Change>,
+    { key: string; change: Change }
+  >({}, (state, next) => ({
     ...state,
-    [next.key]: next.to,
+    [next.key]: { ...state[next.key], ...next.change },
   }));
+  /** The day a task over several days was picked up on, while it's dragged. */
+  const picked = useRef<string | null>(null);
   const earliest = earliestCardDay(today);
-  const all = [...cards, ...tray];
-  const movable = all.some((card) => canMove(card, own));
-  const isMoved = (card: CalendarCard) => keyOf(card) in moved;
-  // A moved card goes on each of its new days in this week (one, unless it runs over several).
-  const placed = [
-    ...cards.filter((card) => !isMoved(card)),
-    ...all
-      .filter((card, index) => isMoved(card) && all.findIndex((other) => keyOf(other) === keyOf(card)) === index)
-      .flatMap((card) => {
-        const { from, to } = moved[keyOf(card)];
-        const range = from ? { from, to } : null;
-        return days
-          .filter((day) => day >= (from ?? to) && day <= to)
-          .map((day): CalendarCard => (card.kind === "task" ? { ...card, day, range } : { ...card, day }));
-      }),
-  ];
-  const waiting = tray.filter((card) => !isMoved(card));
+  const first = days[0];
+  const last = days[days.length - 1];
+  const movable = [...cards, ...tray].some((card) => canMove(card, own));
+  const isMoved = (card: CalendarCard) => Boolean(changed[keyOf(card)]?.days);
+
+  /** A card as it is with its unsaved changes: a task over several days sits on its first day in the week. */
+  const current = (card: CalendarCard): CalendarCard => {
+    const { days: to, status } = changed[keyOf(card)] ?? {};
+    let next = card;
+    if (status && next.kind === "task") next = { ...next, status };
+    if (to) {
+      const start = to.from ?? to.to;
+      next =
+        next.kind === "task"
+          ? {
+              ...next,
+              range: to.from ? { from: to.from, to: to.to } : null,
+              day: start < first ? first : start,
+            }
+          : { ...next, day: to.to };
+    }
+    return next;
+  };
+  const inWeek = (card: CalendarCard) =>
+    card.kind === "task" && card.range
+      ? card.range.from <= last && card.range.to >= first
+      : !!card.day && card.day >= first && card.day <= last;
+  // A tray card moved onto a day (or ticked Done) leaves the tray for the week.
+  const shown = [...cards, ...tray.filter(isMoved)]
+    .map(current)
+    .filter(inWeek)
+    .sort(cardOrder);
+  const waiting = tray.filter((card) => !isMoved(card)).map(current);
+  /** Tasks over several days: one card across their days, in the strip. */
+  const runs = shown.filter((card) => card.kind === "task" && card.range);
+  const single = shown.filter((card) => !(card.kind === "task" && card.range));
 
   /** Where a card's days go when it's dropped on `day` (a run of days keeps its length). */
   const landing = (card: CalendarCard, day: string): Moved =>
-    card.kind === "task" ? movedSpan(card.range, card.day, day, !!card.day && days.includes(card.day)) : { from: null, to: day };
+    card.kind === "task"
+      ? movedSpan(
+          card.range,
+          card.day,
+          day,
+          !!card.day && days.includes(card.day),
+        )
+      : { from: null, to: day };
 
   /** Whether a card may go on a day: the viewer may move it, no day is too far back, and done work can't be finished ahead. */
   const fits = (card: CalendarCard | null, day: string) => {
     if (!card || !canMove(card, own) || card.day === day) return false;
     const { from, to } = landing(card, day);
-    return (from ?? to) >= earliest && !(card.kind === "task" && card.status === "done" && to > today);
+    return (
+      (from ?? to) >= earliest &&
+      !(card.kind === "task" && card.status === "done" && to > today)
+    );
+  };
+
+  /**
+   * The day a card is picked up on: for a task across several days side by
+   * side, the day under the pointer (so it moves by as many days as it's
+   * dragged); else its own day.
+   */
+  const pickedDay = (card: CalendarCard, event: Event | null) => {
+    if (card.kind !== "task" || !card.range || !card.day || !event)
+      return card.day;
+    const point =
+      "touches" in event
+        ? (event as TouchEvent).touches[0]
+        : (event as MouseEvent);
+    if (!point) return card.day;
+    const under = days.find((day) => {
+      const rect = document
+        .querySelector(`[data-day="${day}"]`)
+        ?.getBoundingClientRect();
+      return (
+        rect &&
+        point.clientX >= rect.left &&
+        point.clientX <= rect.right &&
+        point.clientY >= rect.top &&
+        point.clientY <= rect.bottom
+      );
+    });
+    return under && under >= card.day && under <= card.range.to
+      ? under
+      : card.day;
   };
 
   const drop = ({ active, over }: DragEndEvent) => {
     setLifted(null);
-    const card = active.data.current?.card as CalendarCard | undefined;
+    const dragged = active.data.current?.card as CalendarCard | undefined;
+    const card =
+      dragged?.kind === "task"
+        ? { ...dragged, day: picked.current ?? dragged.day }
+        : dragged;
+    picked.current = null;
     const day = typeof over?.id === "string" ? over.id : null;
     if (!card || !day || !fits(card, day)) return;
     const to = landing(card, day);
     run(() => {
-      move({ key: keyOf(card), to });
+      change({ key: keyOf(card), change: { days: to } });
       // A deliverable's day is its due date; a task's is the day it's on (its last, with its first, when it runs over several).
       return card.kind === "deliverable"
         ? setDeliverableDay(card.id, day, card.day ?? "")
@@ -161,40 +315,107 @@ export function WeekCalendar({
     });
   };
 
-  const titleOf = (id: string | number) => all.find((card) => dragId(card) === id)?.title;
-  const announcements = cardAnnouncements(titleOf, (id) => (typeof id === "string" ? fullFormat.format(at(id)) : undefined));
+  /** A status picked on a card shows at once; Done also puts it on the day it was finished, as the save will. */
+  const setStatus = (card: CalendarCard, status: TaskStatus) => {
+    if (card.kind !== "task") return;
+    const finishing = status === "done" && card.status !== "done";
+    run(() => {
+      change({
+        key: keyOf(card),
+        change: {
+          status,
+          ...(finishing ? { days: doneSpan(card.range, card.day, today) } : {}),
+        },
+      });
+      return editTask(card.id, { status });
+    });
+  };
+
+  const titleOf = (id: string | number) =>
+    [...shown, ...waiting].find((card) => dragId(card) === id)?.title;
+  const announcements = cardAnnouncements(titleOf, (id) =>
+    typeof id === "string" ? fullFormat.format(at(id)) : undefined,
+  );
+
+  const card = (item: CalendarCard, showDay = false, compact = false) => (
+    <Card
+      card={item}
+      compact={compact}
+      own={own}
+      who={who}
+      team={team}
+      options={options}
+      today={today}
+      showDay={showDay}
+      movable
+      lifted={lifted}
+      onStatus={(status) => setStatus(item, status)}
+    />
+  );
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={underPointer}
       accessibility={{ announcements }}
-      onDragStart={({ active }) => setLifted((active.data.current?.card as CalendarCard | undefined) ?? null)}
-      onDragCancel={() => setLifted(null)}
+      onDragStart={({ active, activatorEvent }) => {
+        const dragged =
+          (active.data.current?.card as CalendarCard | undefined) ?? null;
+        picked.current = dragged && pickedDay(dragged, activatorEvent);
+        setLifted(
+          dragged?.kind === "task"
+            ? { ...dragged, day: picked.current }
+            : dragged,
+        );
+      }}
+      onDragCancel={() => {
+        picked.current = null;
+        setLifted(null);
+      }}
       onDragEnd={drop}
     >
       <div className="space-y-3">
         {waiting.length ? (
-          <section aria-label="No day yet" className="rounded-xl bg-[var(--i-sunken)] ring-1 ring-[var(--i-line)]">
+          <section
+            aria-label="No day yet"
+            className="rounded-xl bg-[var(--i-sunken)] ring-1 ring-[var(--i-line)]"
+          >
             <button
               type="button"
               aria-expanded={trayOpen}
               onClick={() => setTrayOpen(!trayOpen)}
               className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[12.5px]"
             >
-              <CaretDown size={14} className={cn("shrink-0 text-[var(--i-muted)] transition-transform", !trayOpen && "-rotate-90")} />
-              <span className="font-medium text-[var(--i-ink-2)]">No day yet, or from earlier</span>
+              <CaretDown
+                size={14}
+                className={cn(
+                  "shrink-0 text-[var(--i-muted)] transition-transform",
+                  !trayOpen && "-rotate-90",
+                )}
+              />
+              <span className="font-medium text-[var(--i-ink-2)]">
+                No day yet, or from earlier
+              </span>
               <span className="rounded-full bg-[var(--i-hover)] px-1.5 text-[11px] leading-[17px] tabular-nums text-[var(--i-muted)]">
                 {waiting.length}
               </span>
-              {movable && trayOpen ? <span className="ml-auto text-[12px] text-[var(--i-faint)]">Drag one onto a day</span> : null}
+              {movable && trayOpen ? (
+                <span className="ml-auto text-[12px] text-[var(--i-faint)]">
+                  Drag one onto a day
+                </span>
+              ) : null}
             </button>
             {trayOpen ? (
-              // One row that scrolls sideways, so the week stays near the top.
-              <ul className="flex gap-2 overflow-x-auto px-2 pb-2">
-                {waiting.map((card) => (
-                  <li key={`${card.kind}:${card.id}`} className="w-[250px] shrink-0">
-                    <Card card={card} own={own} who={who} team={team} options={options} today={today} showDay movable lifted={lifted} />
+              // One row that scrolls sideways, so the week stays near the top:
+              // the cards all one height, no bar under them, and the last one
+              // in view fading out to say there are more.
+              <ul className="internal-no-bar flex gap-2 overflow-x-auto px-2 pb-2.5 [mask-image:linear-gradient(to_right,black_calc(100%-56px),transparent)]">
+                {waiting.map((item) => (
+                  <li
+                    key={keyOf(item)}
+                    className="grid w-[250px] shrink-0 last:mr-12"
+                  >
+                    {card(item, true)}
                   </li>
                 ))}
               </ul>
@@ -202,26 +423,95 @@ export function WeekCalendar({
           </section>
         ) : null}
 
-        {/* One panel for the week. Wide screens: seven columns. Narrower: a row
-            per day (the columns would be too thin to read), never sideways scrolling. */}
+        {/* One panel for the week. Wide screens: seven columns, with the tasks
+            over several days in a strip under the dates, each across its days.
+            Narrower: a row per day (the columns would be too thin to read) and
+            that strip as a row above them, never sideways scrolling. */}
         <div className="overflow-hidden rounded-xl bg-[var(--i-sunken)] ring-1 ring-[var(--i-line)]">
-          <div className="divide-y divide-[var(--i-line)] xl:grid xl:grid-cols-7 xl:divide-x xl:divide-y-0">
-            {days.map((day) => {
-              const list = placed.filter((card) => card.day === day);
+          <div className="xl:grid xl:grid-cols-7 xl:grid-rows-[auto_auto_1fr]">
+            {runs.length ? (
+              <section
+                aria-label="Over several days"
+                className="flex min-w-0 flex-col gap-1.5 p-2 sm:flex-row sm:gap-3 xl:relative xl:z-10 xl:col-[1/-1] xl:row-start-2 xl:block xl:p-0 xl:pb-1.5"
+              >
+                <h3 className="px-1.5 pt-1 text-[12px] text-[var(--i-muted)] sm:w-20 sm:shrink-0 xl:hidden">
+                  Several days
+                </h3>
+                <ul className="grid min-w-0 flex-1 items-start gap-1.5 sm:grid-cols-2 lg:grid-cols-3 xl:auto-rows-min xl:grid-flow-row-dense xl:grid-cols-7 xl:gap-x-0 xl:gap-y-1">
+                  {runs.map((item) => {
+                    const range = item.kind === "task" ? item.range : null;
+                    const from = days.indexOf(item.day ?? first);
+                    const to =
+                      range && range.to < last
+                        ? days.indexOf(range.to)
+                        : days.length - 1;
+                    return (
+                      <li
+                        key={keyOf(item)}
+                        style={
+                          {
+                            "--start": from + 1,
+                            "--span": to - from + 1,
+                          } as CSSProperties
+                        }
+                        className="min-w-0 xl:mx-1.5 xl:[grid-column:var(--start)/span_var(--span)]"
+                      >
+                        {card(item, false, true)}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+            {days.map((day, index) => {
+              const list = single.filter((item) => item.day === day);
               const canAdd = mayAdd && day >= earliest;
               return (
-                <DayColumn key={day} day={day} today={today} lifted={lifted} fits={fits(lifted, day)}>
+                <DayColumn
+                  key={day}
+                  day={day}
+                  index={index}
+                  below={runs.length > 0}
+                  today={today}
+                  lifted={lifted}
+                  fits={fits(lifted, day)}
+                >
                   {list.length ? (
                     <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
-                      {list.map((card) => (
-                        <li key={dragId(card)}>
-                          <Card card={card} own={own} who={who} team={team} options={options} today={today} movable lifted={lifted} />
-                        </li>
+                      {list.map((item) => (
+                        <li key={dragId(item)}>{card(item)}</li>
                       ))}
                     </ul>
                   ) : null}
-                  {canAdd ? <AddCard day={day} today={today} options={options} person={person} who={who} team={team} /> : null}
-                  {!list.length && !canAdd ? <p className="px-1.5 py-1 text-[12px] text-[var(--i-faint)]">Nothing.</p> : null}
+                  {/* The day's cards, then the slot for a new one under them.
+                      With a mouse, on the wide week, the slot shows on today
+                      and on the day being pointed at (or typed in), so seven
+                      of them don't line up across the week. */}
+                  {canAdd ? (
+                    <div
+                      className={cn(
+                        "transition-opacity duration-150",
+                        day !== today &&
+                          "xl:[@media(hover:hover)]:opacity-0 xl:[@media(hover:hover)]:focus-within:opacity-100 xl:[@media(hover:hover)]:has-[textarea]:opacity-100 xl:[@media(hover:hover)]:group-hover/day:opacity-100",
+                      )}
+                    >
+                      <AddCard
+                        day={day}
+                        today={today}
+                        options={options}
+                        person={person}
+                        who={who}
+                        team={team}
+                      />
+                    </div>
+                  ) : null}
+                  {!list.length &&
+                  !canAdd &&
+                  !runs.some((item) => onDay(item, day)) ? (
+                    <p className="px-1.5 py-1 text-[12px] text-[var(--i-faint)]">
+                      Nothing.
+                    </p>
+                  ) : null}
                 </DayColumn>
               );
             })}
@@ -230,20 +520,32 @@ export function WeekCalendar({
       </div>
 
       {/* The lifted card follows the pointer; its place stays faded until it's dropped. */}
-      <DragOverlay dropAnimation={null}>{lifted ? <LiftedCard card={lifted} /> : null}</DragOverlay>
+      <DragOverlay dropAnimation={null}>
+        {lifted ? <LiftedCard card={lifted} /> : null}
+      </DragOverlay>
     </DndContext>
   );
 }
 
-/** A day of the week, and a place to drop cards while one is dragged. */
+/**
+ * A day of the week, and a place to drop cards while one is dragged. On wide
+ * screens it's a column whose three rows line up with the others': the date,
+ * the strip of tasks over several days (drawn across the columns), its cards.
+ */
 function DayColumn({
   day,
+  index,
+  below,
   today,
   lifted,
   fits,
   children,
 }: {
   day: string;
+  /** Its place in the week, from 0 (Monday). */
+  index: number;
+  /** The strip of tasks over several days sits above it, on narrower screens. */
+  below: boolean;
   today: string;
   lifted: CalendarCard | null;
   /** The dragged card may land here. */
@@ -256,18 +558,31 @@ function DayColumn({
   return (
     <section
       ref={setNodeRef}
+      data-day={day}
       aria-label={fullFormat.format(at(day))}
       aria-current={isToday ? "date" : undefined}
+      style={{ "--column": index + 1 } as CSSProperties}
       className={cn(
-        "flex min-w-0 flex-col gap-1.5 p-2 transition-[background-color,opacity,box-shadow] duration-150 sm:flex-row sm:gap-3 xl:min-h-[18rem] xl:flex-col xl:gap-1.5 xl:p-1.5",
+        "group/day flex min-w-0 flex-col gap-1.5 border-[var(--i-line)] p-2 transition-[background-color,opacity,box-shadow] duration-150 sm:flex-row sm:gap-3",
+        "xl:row-[1/4] xl:grid xl:min-h-[18rem] xl:gap-0 xl:p-0 xl:[grid-column:var(--column)] xl:[grid-template-rows:subgrid]",
+        (index > 0 || below) && "border-t xl:border-t-0",
+        index > 0 && "xl:border-l",
         isToday && !target && "bg-orange-50/60 dark:bg-orange-500/[0.05]",
-        target && "bg-[var(--i-accent-soft)] shadow-[inset_0_0_0_1px_var(--i-accent)]",
+        target &&
+          "bg-[var(--i-accent-soft)] shadow-[inset_0_0_0_1px_var(--i-accent)]",
         // While a card is dragged, days it can't go on step back.
         lifted && !fits && lifted.day !== day && "opacity-45",
       )}
     >
-      <h3 className="flex items-center gap-2 px-1.5 pt-1 sm:w-20 sm:shrink-0 sm:self-start xl:w-auto xl:self-auto xl:justify-between">
-        <span className={cn("text-[12px]", isToday ? "font-medium text-[var(--i-accent-text)]" : "text-[var(--i-muted)]")}>
+      <h3 className="flex items-center gap-2 px-1.5 pt-1 sm:w-20 sm:shrink-0 sm:self-start xl:w-auto xl:self-auto xl:justify-between xl:px-3 xl:pb-1.5 xl:pt-2.5">
+        <span
+          className={cn(
+            "text-[12px]",
+            isToday
+              ? "font-medium text-[var(--i-accent-text)]"
+              : "text-[var(--i-muted)]",
+          )}
+        >
           {weekdayFormat.format(at(day))}
         </span>
         {/* Every date sits in the same round slot, so all the days line up. */}
@@ -280,13 +595,17 @@ function DayColumn({
           {dateFormat.format(at(day))}
         </span>
       </h3>
-      <div className="min-w-0 flex-1 space-y-1.5">{children}</div>
+      {/* Wide screens: as tall as the strip of tasks over several days, which is drawn over it. */}
+      <div aria-hidden className="hidden xl:block" />
+      <div className="min-w-0 flex-1 space-y-1.5 xl:px-1.5 xl:pb-1.5">
+        {children}
+      </div>
     </section>
   );
 }
 
 /**
- * "+ New" at the bottom of a day: the task, an optional note for whoever
+ * "+ New task" at the bottom of a day: the task, an optional note for whoever
  * checks it, anyone it's shared with, more days for work that runs over
  * several (the day is the first), what it's for and its priority, then
  * Save, which closes the box. Enter in the task moves to the
@@ -334,6 +653,8 @@ export function AddCard({
   const [link, setLink] = useState(STUDIO_LINK);
   const [picked, setPicked] = useState(false);
   const [priority, setPriority] = useState<TaskPriority>(DEFAULT_PRIORITY);
+  /** What the new tasks save as: Not started unless another is picked (giving someone a task, always Not started). */
+  const [status, setStatus] = useState<TaskStatus>(NEW_TASK_STATUS);
   /** Who the tasks are shared with: on their lists too. */
   const [sharedWith, setSharedWith] = useState<string[]>([]);
   /** Work that runs over several days: the last of them ("" for just the one). */
@@ -355,13 +676,17 @@ export function AddCard({
   const box = useRef<HTMLInputElement>(null);
   const noteBox = useRef<HTMLTextAreaElement>(null);
   const choices = useMemo(() => forSelectOptions(options), [options]);
-  const suggestion = !picked && text.trim().length > 3 ? suggestLink(text, options) : null;
+  const suggestion =
+    !picked && text.trim().length > 3 ? suggestLink(text, options) : null;
   const ahead = on > today;
   const spans = until > on;
   /** A last day picked that's no longer after the first (the day changed some other way, e.g. Back): Save waits for a fix. */
   const stale = until !== "" && !spans;
-  /** What a new card saves as (the action's own rule): ahead or given, Not started; running through today, In progress. */
-  const saveAs = person || ahead ? "Not started" : spans && until >= today ? "In progress" : "Done";
+  /** Done is for work that's finished: not on a day (or a last day) still ahead. */
+  const doneAhead = status === "done" && (spans ? until : on) > today;
+  const saveAs =
+    TASK_STATUSES.find((option) => option.value === status)?.label ??
+    "Not started";
   const firstName = person ? person.name.split(/[\s@]/)[0] : "";
   const several = list.length > 0;
   const empty = !several && !text.trim() && !note.trim();
@@ -374,6 +699,7 @@ export function AddCard({
     setLink(STUDIO_LINK);
     setPicked(false);
     setPriority(DEFAULT_PRIORITY);
+    setStatus(NEW_TASK_STATUS);
     setSharedWith([]);
     setUntil("");
   };
@@ -388,11 +714,12 @@ export function AddCard({
     const items = several
       ? list.map((title) => ({ title, link, priority }))
       : [{ title: text.trim(), notes: note.trim(), link, priority }];
-    if (!items.some((item) => item.title) || stale) return;
+    if (!items.some((item) => item.title) || stale || doneAhead) return;
     run(
       () =>
         addTasks(on, items, {
           ...(person ? { email: person.email } : {}),
+          status: person ? NEW_TASK_STATUS : status,
           ...(sharedWith.length ? { with: sharedWith } : {}),
           ...(spans ? { until } : {}),
         }),
@@ -431,9 +758,9 @@ export function AddCard({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[12.5px] text-[var(--i-faint)] hover:bg-[var(--i-hover)] hover:text-[var(--i-ink)]"
+        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--i-line)] px-2 py-1.5 text-[12.5px] text-[var(--i-faint)] transition-colors hover:border-[var(--i-muted)] hover:bg-[var(--i-hover)] hover:text-[var(--i-ink)]"
       >
-        <Plus size={13} /> New
+        <Plus size={13} /> New task
       </button>
     );
   }
@@ -456,9 +783,14 @@ export function AddCard({
   const movedNote = moved ? (
     <>
       <span>
-        {shortFormat.format(at(on))}, not {home === today ? "today" : shortFormat.format(at(home))}
+        {shortFormat.format(at(on))}, not{" "}
+        {home === today ? "today" : shortFormat.format(at(home))}
       </span>
-      <button type="button" onClick={() => setOn(home)} className="text-[var(--i-faint)] underline hover:text-[var(--i-ink)]">
+      <button
+        type="button"
+        onClick={() => setOn(home)}
+        className="text-[var(--i-faint)] underline hover:text-[var(--i-ink)]"
+      >
         Back to {home === today ? "today" : shortFormat.format(at(home))}
       </button>
     </>
@@ -503,10 +835,19 @@ export function AddCard({
         setText("");
       }}
       maxLength={200}
-      placeholder={person ? `A task for ${firstName}` : ahead ? "What's planned?" : "What did you do?"}
+      placeholder={
+        person
+          ? `A task for ${firstName}`
+          : ahead
+            ? "What's planned?"
+            : "What did you do?"
+      }
       title="Paste a list to add several at once."
       aria-label={`New task on ${fullFormat.format(at(on))}`}
-      className={cn(inputClass("sm"), inline && "min-w-[12rem] flex-1 basis-52")}
+      className={cn(
+        inputClass("sm"),
+        inline && "min-w-[12rem] flex-1 basis-52",
+      )}
     />
   );
 
@@ -522,7 +863,10 @@ export function AddCard({
       maxLength={4000}
       placeholder="Context for whoever checks it"
       aria-label="Note"
-      className={cn(textareaClass, "resize-none px-2 py-1.5 text-[12.5px] leading-snug")}
+      className={cn(
+        textareaClass,
+        "resize-none px-2 py-1.5 text-[12.5px] leading-snug",
+      )}
     />
   ) : (
     <button
@@ -549,7 +893,15 @@ export function AddCard({
     />
   );
 
-  const peoplePicker = <WithPicker team={team} value={sharedWith} onChange={setSharedWith} exclude={[who]} disabled={pending} />;
+  const peoplePicker = (
+    <WithPicker
+      team={team}
+      value={sharedWith}
+      onChange={setSharedWith}
+      exclude={[who]}
+      disabled={pending}
+    />
+  );
 
   // Work that runs over several days sits on each of them: nothing to move along day by day.
   const daysField = until ? (
@@ -594,7 +946,28 @@ export function AddCard({
     </button>
   );
 
-  const priorityPicker = <PriorityPicker value={priority} onChange={setPriority} size={inline ? "sm" : "xs"} disabled={pending} />;
+  const priorityPicker = (
+    <PriorityPicker
+      value={priority}
+      onChange={setPriority}
+      size={inline ? "sm" : "xs"}
+      disabled={pending}
+    />
+  );
+
+  // Giving someone a task: it's theirs to start, so no status to pick.
+  const statusPicker = person ? null : (
+    <span
+      className="inline-flex shrink-0 items-center"
+      title={doneAhead ? "Done work can't be on a day still ahead" : undefined}
+    >
+      <StatusPicker
+        status={status}
+        onChange={setStatus}
+        label={`New task status: ${saveAs}`}
+      />
+    </span>
+  );
 
   const suggestionChip =
     suggestion && suggestion.value !== link ? (
@@ -622,7 +995,10 @@ export function AddCard({
         <button
           type="button"
           onClick={close}
-          className={cn(buttonClass("ghost", inline ? "md" : "sm"), !startOpen && "flex-1 px-1")}
+          className={cn(
+            buttonClass("ghost", "sm"),
+            !startOpen && "flex-1 px-1",
+          )}
         >
           {startOpen ? "Clear" : "Cancel"}
         </button>
@@ -630,9 +1006,18 @@ export function AddCard({
       <button
         type="button"
         onClick={save}
-        disabled={pending || stale || (!several && !text.trim())}
-        title={stale ? "Pick a last day after the first" : `Saves as ${saveAs}`}
-        className={cn(buttonClass("primary", inline ? "md" : "sm"), !startOpen && "flex-1 px-1")}
+        disabled={pending || stale || doneAhead || (!several && !text.trim())}
+        title={
+          stale
+            ? "Pick a last day after the first"
+            : doneAhead
+              ? "Done work can't be on a day still ahead"
+              : `Saves as ${saveAs}`
+        }
+        className={cn(
+          buttonClass("primary", "sm"),
+          !startOpen && "flex-1 px-1",
+        )}
       >
         {pending ? "Saving…" : several ? `Save ${list.length}` : "Save"}
       </button>
@@ -647,12 +1032,15 @@ export function AddCard({
         <div className="flex flex-wrap items-center gap-1.5">
           {several ? <span className="flex-1" /> : textBox}
           {linkPicker}
+          {statusPicker}
           {priorityPicker}
           {dayPicker}
           {buttons}
         </div>
         {movedNote ? (
-          <p className="flex flex-wrap items-center gap-x-2 px-0.5 text-[12px] text-[var(--i-muted)]">{movedNote}</p>
+          <p className="flex flex-wrap items-center gap-x-2 px-0.5 text-[12px] text-[var(--i-muted)]">
+            {movedNote}
+          </p>
         ) : null}
         {several ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -731,10 +1119,11 @@ export function AddCard({
       )}
       {linkPicker}
       {suggestionChip}
-      <div className="flex items-center justify-end gap-1">
+      <div className="flex items-center justify-between gap-1">
+        {statusPicker ?? <span />}
         {priorityPicker}
-        {buttons}
       </div>
+      <div className="flex items-center gap-1">{buttons}</div>
     </div>
   );
 }
@@ -752,6 +1141,9 @@ function dragId(card: CalendarCard) {
 /** A card's days after a move: its last (`to`), and its first when it runs over several. */
 type Moved = { from: string | null; to: string };
 
+/** A card's unsaved change on the week: new days, a new status, or both. */
+type Change = { days?: Moved; status?: TaskStatus };
+
 /** Whether the viewer may edit, move or delete a card: the page says, else your own week's tasks. */
 function canEdit(card: CalendarCard, own: boolean) {
   return card.kind === "task" && (card.editable ?? own);
@@ -759,7 +1151,9 @@ function canEdit(card: CalendarCard, own: boolean) {
 
 /** Whether the viewer may drag a card to another day: tasks they may edit, and client deliverables the page marked. */
 function canMove(card: CalendarCard, own: boolean) {
-  return card.kind === "deliverable" ? card.editable === true : canEdit(card, own);
+  return card.kind === "deliverable"
+    ? card.editable === true
+    : canEdit(card, own);
 }
 
 /**
@@ -779,9 +1173,16 @@ function CardMeta({
   editable: boolean;
   onStatus: (status: TaskStatus) => void;
 }) {
-  const taskStatus = card.kind === "task" ? TASK_STATUSES.find((option) => option.value === card.status) : undefined;
+  const taskStatus =
+    card.kind === "task"
+      ? TASK_STATUSES.find((option) => option.value === card.status)
+      : undefined;
   const status = done ? null : card.kind === "task" && editable ? (
-    <StatusPicker status={card.status} onChange={onStatus} label={`Status of ${card.title}`} />
+    <StatusPicker
+      status={card.status}
+      onChange={onStatus}
+      label={`Status of ${card.title}`}
+    />
   ) : (
     <span className="text-[11.5px] text-[var(--i-muted)]">
       {card.kind === "task" ? (
@@ -798,7 +1199,9 @@ function CardMeta({
         title={card.kind === "task" ? card.forLabel : card.tag}
         className={cn(
           "max-w-full truncate rounded px-1.5 py-0.5 text-[11px]",
-          card.client ? "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300" : "bg-[var(--i-sunken)] text-[var(--i-muted)]",
+          card.client
+            ? "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300"
+            : "bg-[var(--i-sunken)] text-[var(--i-muted)]",
         )}
       >
         {card.tag}
@@ -810,7 +1213,10 @@ function CardMeta({
         <Prohibit size={13} />
       </span>
     ) : null;
-  const priority = card.kind === "task" && card.priority !== "medium" ? <PriorityMark priority={card.priority} /> : null;
+  const priority =
+    card.kind === "task" && card.priority !== "medium" ? (
+      <PriorityMark priority={card.priority} />
+    ) : null;
   if (!status && !tag && !blocked && !priority) return null;
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
@@ -826,7 +1232,13 @@ function CardMeta({
 function CardTitle({ title, done }: { title: string; done: boolean }) {
   return (
     <>
-      {done ? <CheckCircle size={14} weight="fill" className="mt-px shrink-0 text-emerald-600 dark:text-emerald-400" /> : null}
+      {done ? (
+        <CheckCircle
+          size={14}
+          weight="fill"
+          className="mt-px shrink-0 text-emerald-600 dark:text-emerald-400"
+        />
+      ) : null}
       <span className="line-clamp-3 min-w-0 break-words">{title}</span>
     </>
   );
@@ -840,7 +1252,9 @@ function LiftedCard({ card }: { card: CalendarCard }) {
       <p className="flex items-start gap-1.5 text-[13px] font-medium leading-snug">
         <CardTitle title={card.title} done={done} />
       </p>
-      {card.kind === "task" && card.notes ? <TaskNote text={card.notes} className="mt-1" /> : null}
+      {card.kind === "task" && card.notes ? (
+        <TaskNote text={card.notes} className="mt-1" />
+      ) : null}
       <CardMeta card={card} done={done} editable={false} onStatus={() => {}} />
     </article>
   );
@@ -856,7 +1270,12 @@ function Card({
   showDay = false,
   movable = false,
   lifted = null,
+  onStatus,
+  className,
+  compact = false,
 }: {
+  /** A slim one-line bar, for the strip of tasks over several days; the rest opens with the card. */
+  compact?: boolean;
   card: CalendarCard;
   own: boolean;
   /** Whose week or day it's on (lowercase email). */
@@ -869,11 +1288,17 @@ function Card({
   movable?: boolean;
   /** The card being dragged: every copy of a task over several days fades with it. */
   lifted?: CalendarCard | null;
+  /** A status picked on the card, when the page shows it (the week: Done can move the card); else the card shows it itself. */
+  onStatus?: (status: TaskStatus) => void;
+  /** Sizing from the list it's in (My day's rows stretch it to the row). */
+  className?: string;
 }) {
   const { run } = useTeamAction();
   /** A status picked on the card shows at once, while it saves. */
-  const [card, showStatus] = useOptimistic(saved, (current, status: TaskStatus) =>
-    current.kind === "task" ? { ...current, status } : current,
+  const [card, showStatus] = useOptimistic(
+    saved,
+    (current, status: TaskStatus) =>
+      current.kind === "task" ? { ...current, status } : current,
   );
   const [editing, setEditing] = useState(false);
   /** Bumped on each open: the editor starts again from the card, not a cancelled draft. */
@@ -881,10 +1306,18 @@ function Card({
   const editable = canEdit(card, own);
   const draggable = movable && canMove(card, own);
   const done = card.kind === "task" ? card.status === "done" : card.done;
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: dragId(card), data: { card }, disabled: !draggable });
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: dragId(card),
+    data: { card },
+    disabled: !draggable,
+  });
   const range = card.kind === "task" ? card.range : null;
   /** In the tray: the day (or days) it was for, red once they're past and it's still owed. */
-  const overdue = !!card.day && card.day < today && !done && !(card.kind === "task" && card.status === "review");
+  const overdue =
+    !!card.day &&
+    card.day < today &&
+    !done &&
+    !(card.kind === "task" && card.status === "review");
 
   return (
     <article
@@ -893,12 +1326,18 @@ function Card({
       // Search results open the week at this card (FocusCard finds it by this).
       data-card={keyOf(card)}
       className={cn(
-        "group rounded-lg border bg-[var(--i-panel)] px-2.5 py-2 shadow-[var(--i-shadow-sm)] transition-[border-color,opacity]",
-        card.kind === "task" && card.blocked ? "border-rose-200 dark:border-rose-500/30" : "border-[var(--i-line)]",
+        "group rounded-lg border bg-[var(--i-panel)] shadow-[var(--i-shadow-sm)] transition-[border-color,opacity]",
+        compact ? "flex items-center gap-2 px-2.5 py-1.5" : "px-2.5 py-2",
+        card.kind === "task" && card.blocked
+          ? "border-rose-200 dark:border-rose-500/30"
+          : "border-[var(--i-line)]",
         (editable || draggable) && "hover:border-[var(--i-line-strong)]",
         // Hold to drag on a phone: no text selection or callout getting in the way.
-        draggable && "touch-manipulation select-none [-webkit-touch-callout:none] md:cursor-grab",
-        (isDragging || (lifted && keyOf(lifted) === keyOf(card))) && "opacity-40",
+        draggable &&
+          "touch-manipulation select-none [-webkit-touch-callout:none] md:cursor-grab",
+        (isDragging || (lifted && keyOf(lifted) === keyOf(card))) &&
+          "opacity-40",
+        className,
       )}
     >
       {editable ? (
@@ -910,13 +1349,17 @@ function Card({
           }}
           className={cn(
             "flex w-full items-start gap-1.5 text-left text-[13px] font-medium leading-snug hover:text-[var(--i-accent-text)]",
+            compact && "min-w-0 flex-1 [&_.line-clamp-3]:line-clamp-1",
             draggable && "md:cursor-grab",
           )}
         >
           <CardTitle title={card.title} done={done} />
         </button>
       ) : card.kind !== "task" && card.href ? (
-        <Link href={card.href} className="flex items-start gap-1.5 text-[13px] font-medium leading-snug hover:text-[var(--i-accent-text)]">
+        <Link
+          href={card.href}
+          className="flex items-start gap-1.5 text-[13px] font-medium leading-snug hover:text-[var(--i-accent-text)]"
+        >
           <CardTitle title={card.title} done={done} />
         </Link>
       ) : (
@@ -924,43 +1367,97 @@ function Card({
           <CardTitle title={card.title} done={done} />
         </p>
       )}
-      {card.kind === "task" && card.notes ? <TaskNote text={card.notes} className="mt-1" /> : null}
-      <CardMeta
-        card={card}
-        done={done}
-        editable={editable}
-        onStatus={(status) =>
-          run(() => {
-            showStatus(status);
-            return editTask(card.id, { status });
-          })
-        }
-      />
-      {/* One quiet line: the days it runs over, the day it was for, who gave it, who else is on it. */}
-      {range || (showDay && card.day) || (card.kind === "task" && (card.from || card.withNames.length)) ? (
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--i-faint)]">
-          {range ? (
+      {compact ? (
+        <>
+          {card.kind === "task" ? (
             <span
-              title={`${done ? "Ran" : "Runs"} ${shortFormat.format(at(range.from))} to ${shortFormat.format(at(range.to))}`}
-              className={cn("inline-flex items-center gap-1 tabular-nums", showDay && overdue && "text-rose-600 dark:text-rose-400")}
-            >
+              aria-label={
+                TASK_STATUSES.find((option) => option.value === card.status)
+                  ?.label
+              }
+              title={
+                TASK_STATUSES.find((option) => option.value === card.status)
+                  ?.label
+              }
+              className={cn(
+                "size-2 shrink-0 rounded-full",
+                card.status === "done"
+                  ? "bg-emerald-500"
+                  : card.status === "doing"
+                    ? "bg-sky-500"
+                    : card.status === "review"
+                      ? "bg-violet-500"
+                      : "bg-[var(--i-faint)]",
+              )}
+            />
+          ) : null}
+          {range ? (
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-[var(--i-faint)]">
               <CalendarRange size={11} className="shrink-0" />
               {spanLabel(range)}
             </span>
-          ) : showDay && card.day ? (
-            <span className={overdue ? "text-rose-600 dark:text-rose-400" : undefined}>
-              {card.day < today ? "Was for" : "For"} {shortDay.format(at(card.day))}
-            </span>
           ) : null}
-          {card.kind === "task" && card.from ? <span>From {card.from}</span> : null}
-          {card.kind === "task" && card.withNames.length ? (
-            <span title="Shared: it's on each of their lists" className="inline-flex min-w-0 items-center gap-1">
-              <UsersThree size={11} className="shrink-0" />
-              <span className="truncate">{card.withNames.join(", ")}</span>
-            </span>
-          ) : null}
-        </p>
+        </>
       ) : null}
+      {!compact && card.kind === "task" && card.notes ? (
+        <TaskNote text={card.notes} className="mt-1" />
+      ) : null}
+      {compact ? null : (
+        <CardMeta
+          card={card}
+          done={done}
+          editable={editable}
+          onStatus={(status) =>
+            onStatus
+              ? onStatus(status)
+              : run(() => {
+                  showStatus(status);
+                  return editTask(card.id, { status });
+                })
+          }
+        />
+      )}
+      {/* One quiet line: the days it runs over, the day it was for, who gave it, who else is on it. */}
+      {!compact &&
+        (range ||
+        (showDay && card.day) ||
+        (card.kind === "task" && (card.from || card.withNames.length)) ? (
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--i-faint)]">
+            {range ? (
+              <span
+                title={`${done ? "Ran" : "Runs"} ${shortFormat.format(at(range.from))} to ${shortFormat.format(at(range.to))}`}
+                className={cn(
+                  "inline-flex items-center gap-1 tabular-nums",
+                  showDay && overdue && "text-rose-600 dark:text-rose-400",
+                )}
+              >
+                <CalendarRange size={11} className="shrink-0" />
+                {spanLabel(range)}
+              </span>
+            ) : showDay && card.day ? (
+              <span
+                className={
+                  overdue ? "text-rose-600 dark:text-rose-400" : undefined
+                }
+              >
+                {card.day < today ? "Was for" : "For"}{" "}
+                {shortDay.format(at(card.day))}
+              </span>
+            ) : null}
+            {card.kind === "task" && card.from ? (
+              <span>From {card.from}</span>
+            ) : null}
+            {card.kind === "task" && card.withNames.length ? (
+              <span
+                title="Shared: it's on each of their lists"
+                className="inline-flex min-w-0 items-center gap-1"
+              >
+                <UsersThree size={11} className="shrink-0" />
+                <span className="truncate">{card.withNames.join(", ")}</span>
+              </span>
+            ) : null}
+          </p>
+        ) : null)}
       {editable && card.kind === "task" ? (
         <EditCard
           key={opened}
@@ -1010,7 +1507,10 @@ function EditCard({
   });
   const [form, setForm] = useState(start);
   const [confirming, setConfirming] = useState(false);
-  const choices = useMemo(() => forSelectOptions(options, { value: card.link, label: card.forLabel }), [options, card.link, card.forLabel]);
+  const choices = useMemo(
+    () => forSelectOptions(options, { value: card.link, label: card.forLabel }),
+    [options, card.link, card.forLabel],
+  );
 
   const close = () => {
     setConfirming(false);
@@ -1024,7 +1524,8 @@ function EditCard({
     if (form.link !== card.link) patch.link = form.link;
     if (form.status !== card.status) patch.status = form.status;
     if (form.priority !== card.priority) patch.priority = form.priority;
-    if ([...form.people].sort().join() !== [...card.people].sort().join()) patch.with = form.people;
+    if ([...form.people].sort().join() !== [...card.people].sort().join())
+      patch.with = form.people;
     // `day` is the last day (the one it's due, or was finished), `from` the first when there are several.
     const was: Span | null = card.range;
     const last = was?.to ?? card.day;
@@ -1050,23 +1551,46 @@ function EditCard({
       footer={
         <>
           {leaving ? (
-            <button type="button" className={buttonClass("ghost")} disabled={pending} onClick={() => run(() => leaveTask(card.id), close)}>
+            <button
+              type="button"
+              className={buttonClass("ghost")}
+              disabled={pending}
+              onClick={() => run(() => leaveTask(card.id), close)}
+            >
               Take me off
             </button>
           ) : confirming ? (
-            <button type="button" className={buttonClass("danger")} disabled={pending} onClick={() => run(() => removeTask(card.id), close)}>
+            <button
+              type="button"
+              className={buttonClass("danger")}
+              disabled={pending}
+              onClick={() => run(() => removeTask(card.id), close)}
+            >
               {card.people.length ? "Delete it for everyone" : "Delete it"}
             </button>
           ) : (
-            <button type="button" className={buttonClass("ghost")} onClick={() => setConfirming(true)}>
+            <button
+              type="button"
+              className={buttonClass("ghost")}
+              onClick={() => setConfirming(true)}
+            >
               Delete…
             </button>
           )}
           <span className="flex-1" />
-          <button type="button" className={buttonClass("ghost")} onClick={close}>
+          <button
+            type="button"
+            className={buttonClass("ghost")}
+            onClick={close}
+          >
             Cancel
           </button>
-          <button type="button" className={buttonClass("primary")} disabled={pending || !form.title.trim()} onClick={save}>
+          <button
+            type="button"
+            className={buttonClass("primary")}
+            disabled={pending || !form.title.trim()}
+            onClick={save}
+          >
             Save
           </button>
         </>
@@ -1075,7 +1599,13 @@ function EditCard({
       {/* A done card sits on the day it was finished: change it here, even once that week is over.
           A task over several days has a first and a last (for a done one, the day it was finished). */}
       {form.until ? (
-        <Label label={form.status === "done" ? "Worked on" : "Days"} hint={form.status === "done" ? "to the day it was finished" : undefined} group>
+        <Label
+          label={form.status === "done" ? "Worked on" : "Days"}
+          hint={
+            form.status === "done" ? "to the day it was finished" : undefined
+          }
+          group
+        >
           <div className="flex flex-wrap items-center gap-2">
             <DateField
               value={form.day}
@@ -1091,7 +1621,13 @@ function EditCard({
               value={form.until}
               onChange={(until) => setForm({ ...form, until })}
               min={form.day ? addDays(form.day, 1) : earliestCardDay(today)}
-              max={form.status === "done" ? today : form.day ? addDays(form.day, MAX_RANGE_DAYS - 1) : undefined}
+              max={
+                form.status === "done"
+                  ? today
+                  : form.day
+                    ? addDays(form.day, MAX_RANGE_DAYS - 1)
+                    : undefined
+              }
               required
               aria-label={form.status === "done" ? "Finished on" : "Last day"}
               className="w-auto"
@@ -1154,14 +1690,23 @@ function EditCard({
         />
       </Label>
       <Label label="For" group>
-        <Select aria-label="For" value={form.link} onChange={(link) => setForm({ ...form, link })} options={choices} className="w-full" />
+        <Select
+          aria-label="For"
+          value={form.link}
+          onChange={(link) => setForm({ ...form, link })}
+          options={choices}
+          className="w-full"
+        />
       </Label>
       <Label label="Status" group>
         <Segmented
           label="Status"
           value={form.status}
           onChange={(status) => setForm({ ...form, status })}
-          options={TASK_STATUSES.map((option) => ({ value: option.value, label: option.label }))}
+          options={TASK_STATUSES.map((option) => ({
+            value: option.value,
+            label: option.label,
+          }))}
         />
       </Label>
       <Label label="Priority" group>
@@ -1169,12 +1714,21 @@ function EditCard({
           label="Priority"
           value={form.priority}
           onChange={(priority) => setForm({ ...form, priority })}
-          options={TASK_PRIORITIES.map((option) => ({ value: option.value, label: option.label }))}
+          options={TASK_PRIORITIES.map((option) => ({
+            value: option.value,
+            label: option.label,
+          }))}
         />
       </Label>
       {team.length && !leaving ? (
         <Label label="With" hint="shared: on their lists too" group>
-          <WithPicker team={team} value={form.people} onChange={(people) => setForm({ ...form, people })} exclude={[card.owner]} variant="field" />
+          <WithPicker
+            team={team}
+            value={form.people}
+            onChange={(people) => setForm({ ...form, people })}
+            exclude={[card.owner]}
+            variant="field"
+          />
         </Label>
       ) : null}
     </TeamDialog>
@@ -1214,10 +1768,39 @@ export function DayList({
     if (next === today) params.delete("day");
     else params.set("day", next);
     const query = params.toString();
-    startMoving(() => router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false }));
+    startMoving(() =>
+      router.replace(query ? `${pathname}?${query}` : pathname, {
+        scroll: false,
+      }),
+    );
   };
   // The box on top, the cards under it; in a card with a set height (My day
-  // on a wide screen) the cards scroll on their own.
+  // on a wide screen) the cards scroll on their own. Open cards come first,
+  // each row as tall as its tallest card; done ones (a title line each) go
+  // under them, so a done card never sits beside an open one.
+  const open = cards.filter(
+    (card) => !(card.kind === "task" ? card.status === "done" : card.done),
+  );
+  const finished = cards.filter((card) =>
+    card.kind === "task" ? card.status === "done" : card.done,
+  );
+  const grid = (list: CalendarCard[]) => (
+    <ul className="grid gap-1.5 sm:grid-cols-2">
+      {list.map((card) => (
+        <li key={`${card.kind}:${card.id}`} className="min-w-0">
+          <Card
+            card={card}
+            own
+            who={who}
+            team={team}
+            options={options}
+            today={today}
+            className="h-full"
+          />
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 border-b border-[var(--i-line)] p-3">
@@ -1234,16 +1817,26 @@ export function DayList({
       </div>
       <div
         aria-busy={moving || undefined}
-        className={cn("min-h-0 flex-1 overflow-y-auto p-3 transition-opacity", moving && "opacity-50")}
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto p-3 transition-opacity",
+          moving && "opacity-50",
+        )}
       >
         {cards.length ? (
-          <ul className="grid gap-1.5 sm:grid-cols-2">
-            {cards.map((card) => (
-              <li key={`${card.kind}:${card.id}`}>
-                <Card card={card} own who={who} team={team} options={options} today={today} />
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-4">
+            {open.length ? grid(open) : null}
+            {finished.length ? (
+              <section>
+                {open.length ? (
+                  <h3 className="px-1 pb-1.5 text-[12px] font-medium text-[var(--i-faint)]">
+                    Done{" "}
+                    <span className="tabular-nums">· {finished.length}</span>
+                  </h3>
+                ) : null}
+                {grid(finished)}
+              </section>
+            ) : null}
+          </div>
         ) : (
           <p className="px-1 py-2 text-[12.5px] text-[var(--i-faint)]">
             {day === today

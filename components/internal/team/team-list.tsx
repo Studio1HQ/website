@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Crown, UserPlus } from "@/components/internal/icons";
 import {
+  addPastEmployeeAction as addPastEmployeeActionRaw,
   addTeammateAction as addTeammateActionRaw,
   saveTeammateAction as saveTeammateActionRaw,
   setTeammateAccess as setTeammateAccessAction,
@@ -30,11 +32,13 @@ import { PERSON_KINDS, displayName, photoUrl, type PersonKind } from "@/lib/inte
 import type { Teammate } from "@/lib/internal/team/teammates";
 import { cn } from "@/lib/utils";
 import { guarded } from "@/components/internal/guarded";
+import { SalaryEditor } from "@/components/internal/team/salary-editor";
 
 // A save that never reached the server answers { ok: false } here, so the open form stays (guarded).
 const addTeammateAction = guarded(addTeammateActionRaw);
 const saveTeammateAction = guarded(saveTeammateActionRaw);
 const setTeammateAccess = guarded(setTeammateAccessAction);
+const addPastEmployeeAction = guarded(addPastEmployeeActionRaw);
 
 const FOUNDERS = "Arindam or Amitesh";
 /** "Outreach, Influencers and Social growth": the areas Admin doesn't open. */
@@ -70,6 +74,9 @@ export function TeamList({
   reviewers: string[];
 }) {
   const [open, setOpen] = useState<Teammate | "new" | null>(null);
+  const [addingPast, setAddingPast] = useState(false);
+  // What was typed in Add person, carried into Add past employee.
+  const [pastStart, setPastStart] = useState({ email: "", name: "" });
   const waiting = teammates.filter((teammate) => teammate.status === "pending").length;
 
   return (
@@ -80,9 +87,16 @@ export function TeamList({
             Everyone here gets {EVERYONE}. Click someone to change their details or what else they can open.
             {waiting ? ` ${waiting === 1 ? "One person is" : `${waiting} people are`} waiting at the top.` : ""}
           </p>
-          <button type="button" onClick={() => setOpen("new")} className={buttonClass("accent", "sm")}>
-            <UserPlus size={14} /> Add person
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {owner ? (
+              <button type="button" onClick={() => setAddingPast(true)} className={buttonClass("ghost", "sm")}>
+                Add past employee
+              </button>
+            ) : null}
+            <button type="button" onClick={() => setOpen("new")} className={buttonClass("accent", "sm")}>
+              <UserPlus size={14} /> Add person
+            </button>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-[12.5px]">
@@ -148,6 +162,16 @@ export function TeamList({
           stays with the founders.
         </p>
       </Card>
+      {addingPast ? (
+        <PastEmployeeDialog
+          key={`${pastStart.email}-${pastStart.name}`}
+          start={pastStart}
+          onClose={() => {
+            setAddingPast(false);
+            setPastStart({ email: "", name: "" });
+          }}
+        />
+      ) : null}
       {/* A fresh dialog per person, so nothing typed for one carries over. */}
       {open ? (
         <TeammateDialog
@@ -158,6 +182,11 @@ export function TeamList({
           owner={owner}
           reviewers={reviewers}
           onClose={() => setOpen(null)}
+          onPast={(start) => {
+            setOpen(null);
+            setPastStart(start);
+            setAddingPast(true);
+          }}
         />
       ) : null}
     </>
@@ -167,6 +196,7 @@ export function TeamList({
 function typeOf(teammate: Teammate) {
   if (teammate.status === "owner") return "Founder";
   if (teammate.outside) return "Outside writer";
+  if (teammate.past) return teammate.person?.kind === "intern" ? "Past intern" : "Past employee";
   return teammate.person ? PERSON_KINDS[teammate.person.kind] : "Employee";
 }
 
@@ -179,6 +209,7 @@ function AccessChips({ teammate, clients }: { teammate: Teammate; clients: Clien
       </span>
     );
   }
+  if (teammate.past) return <span className="text-[12px] text-[var(--i-faint)]">Records only · no access</span>;
   const grid = gridFromRoles(teammate.roles);
   if (teammate.roles.includes("admin")) {
     // Admin, plus any of the areas given one by one.
@@ -249,6 +280,7 @@ function TeammateDialog({
   owner,
   reviewers,
   onClose,
+  onPast,
 }: {
   teammate: Teammate | null;
   clients: ClientChoice[];
@@ -256,6 +288,8 @@ function TeammateDialog({
   owner: boolean;
   reviewers: string[];
   onClose: () => void;
+  /** Switch to "Add past employee" with what's typed so far (founders, a new outside address). */
+  onPast?: (start: { email: string; name: string }) => void;
 }) {
   const { pending, run } = useTeamAction();
   const person = teammate?.person ?? null;
@@ -282,6 +316,8 @@ function TeammateDialog({
   const address = email.trim().toLowerCase();
   const isNew = teammate === null;
   const outside = teammate ? teammate.outside : address.includes("@") && !isStaffEmail(address);
+  // Kept for the records under their own address: details and salary, never access.
+  const past = teammate?.past ?? false;
   const self = teammate?.email === me;
   const founder = teammate?.status === "owner";
   // A founder's own details are theirs and the other founder's to change.
@@ -318,7 +354,7 @@ function TeammateDialog({
   };
   const turn = (on: boolean) => run(() => setTeammateAccess(teammate?.email, on), onClose);
 
-  const canTurn = owner && teammate && !self && !founder;
+  const canTurn = owner && teammate && !self && !founder && !past;
   const title = isNew ? "Add person" : teammate.name;
 
   return (
@@ -331,7 +367,9 @@ function TeammateDialog({
       description={
         isNew
           ? `They get ${EVERYONE}, plus whatever you pick below, and an email saying they're in.`
-          : [teammate.email, teammate.lastSeen ? `last seen ${relativeDate(teammate.lastSeen)}` : "hasn't signed in yet"].join(" · ")
+          : past
+            ? `${teammate.email} · past ${kind === "intern" ? "intern" : "employee"}, kept for the records. No sign-in, no emails.`
+            : [teammate.email, teammate.lastSeen ? `last seen ${relativeDate(teammate.lastSeen)}` : "hasn't signed in yet"].join(" · ")
       }
       footer={
         <>
@@ -409,8 +447,12 @@ function TeammateDialog({
                     ]}
                   />
                 </Label>
-                {kind === "intern" ? (
-                  <Label label="Reviewer" hint="logs their days">
+                {past ? (
+                  <p className="self-end pb-2 text-[12px] text-[var(--i-faint)]">
+                    Interns&apos; slips say Internship Stipend. Set the leaving date under Salary.
+                  </p>
+                ) : kind === "intern" ? (
+                  <Label label="Reviewer" hint="can also log their days">
                     <SuggestInput
                       value={reviewer}
                       onChange={setReviewer}
@@ -450,12 +492,49 @@ function TeammateDialog({
         </fieldset>
       </Section>
 
+      {owner && !isNew && !outside && teammate.person ? (
+        <Section title="Salary" note="Monthly lines every new payslip starts from. Founders only.">
+          <SalaryEditor email={teammate.email} />
+        </Section>
+      ) : owner && !isNew && !outside && teammate.status === "off" ? (
+        <Section title="Salary">
+          <p className="rounded-lg bg-[var(--i-sunken)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--i-muted)]">
+            Save their details once to keep their salary and payslips here. Their access stays off.
+          </p>
+        </Section>
+      ) : null}
+
+      {past ? (
+        <Section title="Payslips">
+          <p className="rounded-lg bg-[var(--i-sunken)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--i-muted)]">
+            Make their payslips on{" "}
+            <Link href="/money/payroll" className="font-medium text-[var(--i-accent-text)] underline underline-offset-2">
+              Payroll
+            </Link>
+            : open the month they worked, or use <strong className="font-medium text-[var(--i-ink-2)]">Add old payroll</strong>{" "}
+            to make a month&apos;s slips for everyone at once. They have no access to the dashboard.
+          </p>
+        </Section>
+      ) : (
       <Section title="What they can open" note={outside ? undefined : `Everyone gets ${EVERYONE}.`}>
         {outside ? (
           <p className="rounded-lg bg-[var(--i-sunken)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--i-muted)]">
             Someone outside Studio1 can only have <strong className="font-medium text-[var(--i-ink-2)]">Blog: Own work</strong>
             : they write their own posts and ask for a review, and see nothing else.
             {isNew && !owner ? ` Only ${FOUNDERS} can invite them.` : ""}
+            {isNew && owner && onPast ? (
+              <span className="mt-2 block border-t border-[var(--i-line)] pt-2">
+                Adding someone who has left, for payroll and compliance records?{" "}
+                <button
+                  type="button"
+                  onClick={() => onPast({ email: address, name })}
+                  className="font-medium text-[var(--i-accent-text)] underline underline-offset-2"
+                >
+                  Add as a past employee instead
+                </button>
+                : no invite, no email, no sign-in.
+              </span>
+            ) : null}
           </p>
         ) : (
           <>
@@ -509,6 +588,7 @@ function TeammateDialog({
           </>
         )}
       </Section>
+      )}
     </TeamDialog>
   );
 }
@@ -703,5 +783,87 @@ function AdminRow({
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * Someone who has already left, added for the payroll records only: they're
+ * on the team list as left, can't sign in and get no email. The founders only.
+ */
+function PastEmployeeDialog({ onClose, start }: { onClose: () => void; start?: { email: string; name: string } }) {
+  const { pending, run } = useTeamAction();
+  const [email, setEmail] = useState(start?.email ?? "");
+  const [name, setName] = useState(start?.name ?? "");
+  const [code, setCode] = useState("");
+  const [designation, setDesignation] = useState("");
+  const [joined, setJoined] = useState("");
+  const [left, setLeft] = useState("");
+  const [department, setDepartment] = useState("");
+  const [intern, setIntern] = useState(false);
+  const address = email.trim().toLowerCase();
+  const save = () =>
+    run(
+      () =>
+        addPastEmployeeAction({
+          email: address,
+          name,
+          kind: intern ? "intern" : "employee",
+          employee_code: code,
+          designation,
+          joined_on: joined,
+          left_on: left,
+          department,
+          reviewer: "",
+        }),
+      onClose,
+    );
+  return (
+    <TeamDialog
+      open
+      onOpenChange={(next) => (next || pending ? null : onClose())}
+      title="Add past employee"
+      description="For their payslips and records. Any email works, Gmail too: they're added as left, can't sign in, and get no invite or email."
+      footer={
+        <>
+          <button type="button" disabled={pending} onClick={onClose} className={buttonClass("ghost")}>
+            Cancel
+          </button>
+          <button type="button" disabled={pending || !address.includes("@")} onClick={save} className={buttonClass("accent")}>
+            {pending ? "Adding…" : "Add"}
+          </button>
+        </>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Label label="Email">
+          <input type="email" value={email} autoFocus onChange={(event) => setEmail(event.target.value)} placeholder="name@gmail.com" className={inputClass()} />
+        </Label>
+        <Label label="Name">
+          <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="Priya Sharma" className={inputClass()} />
+        </Label>
+        <Label label="Designation">
+          <input value={designation} maxLength={80} onChange={(event) => setDesignation(event.target.value)} placeholder="DevRel Engineer" className={inputClass()} />
+        </Label>
+        <Label label="Employee ID" hint="optional">
+          <input value={code} maxLength={24} onChange={(event) => setCode(event.target.value)} placeholder="S1-001" className={inputClass()} />
+        </Label>
+        <Label label="Department" hint="optional">
+          <input value={department} maxLength={60} onChange={(event) => setDepartment(event.target.value)} placeholder="Engineering" className={inputClass()} />
+        </Label>
+        <Label label="Joined on">
+          <DateField value={joined} onChange={setJoined} />
+        </Label>
+        <Label label="Left on" hint="last working day">
+          <DateField value={left} onChange={setLeft} />
+        </Label>
+      </div>
+      <label className="flex cursor-pointer items-center gap-2 text-[13px]">
+        <input type="checkbox" checked={intern} onChange={(event) => setIntern(event.target.checked)} className="size-4 accent-[var(--i-accent)]" />
+        Was an intern (their slips say Internship Stipend)
+      </label>
+      <p className="text-[12px] text-[var(--i-muted)]">
+        Then open them here to set their salary, and pick the months on Payroll to make their payslips.
+      </p>
+    </TeamDialog>
   );
 }

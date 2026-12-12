@@ -137,6 +137,30 @@ export async function upsertRows(
   }
 }
 
+/** Calls a Postgres function (POST /rest/v1/rpc/<name>) and returns its JSON. */
+export async function callRpc<T = unknown>(
+  name: string,
+  args: Record<string, unknown>,
+  timeoutMs = 30_000,
+): Promise<{ ok: true; data: T } | Failure> {
+  const supabase = config();
+  if (!supabase) return { ok: false, message: "Supabase isn't configured" };
+  try {
+    const response = await fetch(`${supabase.url}/rest/v1/rpc/${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { ...authHeaders(supabase.key), "content-type": "application/json" },
+      body: JSON.stringify(args),
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const raw = await response.text().catch(() => "");
+    if (!response.ok) return { ok: false, message: `${response.status} ${raw.slice(0, 300)}` };
+    return { ok: true, data: (raw ? JSON.parse(raw) : null) as T };
+  } catch (error) {
+    return { ok: false, message: String(error) };
+  }
+}
+
 /** A PostgREST `in.(…)` filter value, each item quoted. */
 export function inList(values: string[]) {
   return `in.(${values.map((value) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`).join(",")})`;

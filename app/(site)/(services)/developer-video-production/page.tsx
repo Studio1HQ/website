@@ -163,7 +163,7 @@ const videoFaqItems: FAQItem[] = [
   {
     question: "What does a developer video and demo agency do?",
     answer:
-      "It plans, builds, and produces the videos developers use to judge a tool: product demos, coding tutorials, walkthroughs of a working demo project, and Shorts for launches. Studio1 does this for devtool and AI teams with engineers who build the demo app first, then script, record, and edit around it. For Memori that meant 12 hands-on demo agents and a launch video, and for Corsair two open-source demo apps with a walkthrough video.",
+      "It plans, builds, and produces the videos developers use to judge a tool: product demos, coding tutorials, walkthroughs of a working demo project, and Shorts for launches. Studio1 does this for devtool teams with engineers who build the demo app first, then script, record, and edit around it. For Memori that meant 12 hands-on demo agents and a launch video, and for Corsair two open-source demo apps with a walkthrough video.",
   },
   {
     question: "Why hire a developer video agency instead of a general video studio?",
@@ -201,7 +201,7 @@ export default function Page() {
   const serviceSchema = serviceJsonLd({
     name: "Developer Video and Demo Production",
     description:
-      "Developer video and demo production for AI and devtool startups: product demo videos, coding tutorials, demo projects, scripts, edits, thumbnails, Shorts, and upload-ready assets.",
+      "Developer video and demo production for devtool teams: product demo videos, coding tutorials, demo projects, scripts, edits, thumbnails, Shorts, and upload-ready assets.",
     path: "/developer-video-production",
     serviceType: "Developer Video Production",
   });

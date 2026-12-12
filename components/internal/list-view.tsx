@@ -380,7 +380,7 @@ export function ListView({
       const team = text(value);
       return team === "team" ? text(row.team_name) || "Team" : (column.labels?.[team] ?? team);
     }
-    return text(value);
+    return column.labels?.[text(value)] ?? text(value);
   };
   const cell = (row: Row & { _id: string }, column: ColumnSpec) => {
     const value = row[column.key];
@@ -479,14 +479,16 @@ export function ListView({
         const label = team === "team" ? text(row.team_name) || "Team" : (column.labels?.[team] ?? team);
         return label ? <span className="text-[var(--i-ink-2)]">{label}</span> : <span className="text-[var(--i-faint)]">—</span>;
       }
-      default:
-        return text(value) ? (
-          <span title={text(value)} className="block truncate text-[var(--i-ink-2)]">
-            {text(value)}
+      default: {
+        const shown = column.labels?.[text(value)] ?? text(value);
+        return shown ? (
+          <span title={shown} className="block truncate text-[var(--i-ink-2)]">
+            {shown}
           </span>
         ) : (
           <span className="text-[var(--i-faint)]">—</span>
         );
+      }
     }
   };
 

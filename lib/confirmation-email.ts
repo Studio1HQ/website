@@ -16,6 +16,9 @@ const TABLES: Record<FormKey, string> = {
   jobs: "job_applications",
   hackathons: "hackathon_registrations",
   cohort: "devrel_cohort_applications",
+  campus: "campus_applications",
+  waitlist: "hackathon_waitlist",
+  partners: "hackathon_partner_applications",
 };
 
 /**

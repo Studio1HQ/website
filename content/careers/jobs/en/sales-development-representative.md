@@ -2,7 +2,7 @@
 id: sales-development-representative
 title: Sales Development Representative
 description: >-
-  Start the conversations that become Studio1's next clients: find devtool and AI teams at the moment they need developer marketing, write outreach worth replying to, and book first calls with the founders.
+  Start the conversations that become Studio1's next clients: find devtool teams that need developer marketing, write outreach, and book calls with the founders.
 department: Sales
 location: Remote (India)
 type: Full-time

@@ -38,7 +38,7 @@ const blogFaqItems: FAQItem[] = [
     question:
       "What does a technical content marketing agency for developer tools do?",
     answer:
-      "It plans, writes, and distributes the content developers use to evaluate a tool: tutorials, integration guides, comparison posts, deep dives, and SEO articles that answer the questions developers search for. Studio1 does this for devtool, AI, and open-source teams with engineers and technical writers matched to your stack, and can distribute each piece on Reddit, X, LinkedIn, Dev.to, and daily.dev. For Permit.io, that meant authorization guides ranking on page one of Google.",
+      "It plans, writes, and distributes the content developers use to evaluate a tool: tutorials, integration guides, comparison posts, deep dives, and SEO articles that answer the questions developers search for. Studio1 does this for devtool teams with engineers and technical writers matched to your stack, and can distribute each piece on Reddit, X, LinkedIn, Dev.to, and daily.dev. For Permit.io, that meant authorization guides ranking on page one of Google.",
   },
   {
     question:
@@ -211,7 +211,7 @@ export default function Page() {
   const serviceSchema = serviceJsonLd({
     name: "Technical Content Marketing Agency for Developer Tools",
     description:
-      "Technical content marketing agency for developer tools, AI, and open-source teams: engineer-written tutorials, integration guides, comparisons, and SEO articles that build trust and drive adoption.",
+      "Technical content marketing agency for developer tools: engineer-written tutorials, integration guides, comparisons, and SEO articles that build trust and drive adoption.",
     path: "/technical-content-marketing",
     serviceType: "Technical Content Marketing",
   });

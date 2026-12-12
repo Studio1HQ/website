@@ -270,19 +270,134 @@ export const EMAIL_TEMPLATES: Partial<Record<SectionKey, EmailTemplate[]>> = {
     },
     CUSTOM,
   ],
+  // Studio1 Across the Campus (/community/campus): communities asking for support.
+  // We support mostly with people and resources; "Support without funding"
+  // answers funding requests kindly.
+  campus: [
+    {
+      key: "call",
+      label: "Set up a call",
+      group: "Move forward",
+      subject: "Studio1 Across the Campus: let's talk about {program}",
+      body: `Hi {first_name},\n\nThanks for telling us about {program} and the event you're planning. We'd like to hear more.\n\nCould you pick a time for a short call with our community team, using the button below? We'd love to hear more about your community and the event, and share how we could help.\n\n${SIGN_OFF}`,
+      call: true,
+      status: "in_talks",
+    },
+    {
+      key: "in-kind",
+      label: "Support without funding",
+      group: "Move forward",
+      subject: "How Studio1 can help {program}",
+      body: `Hi {first_name},\n\nThanks for applying with {program}. We usually support events with people and resources rather than funding, and we'd love to help with yours. Here's what we can bring:\n\n- [what Studio1 can give: speaker, mentors, swag, promotion, sponsor intros]\n\nIf that sounds good, reply to this email and we'll plan the details together.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "in_talks",
+    },
+    {
+      key: "accept",
+      label: "Support confirmed",
+      group: "Move forward",
+      subject: "Studio1 is supporting {program}",
+      body: `Hi {first_name},\n\nGood news: Studio1 will support your event. Here's what we'll bring:\n\n- [what Studio1 will provide]\n\nAnd how we'll partner, as we discussed:\n\n- [what you agreed: a talk slot, partner logo, a post, a recap]\n\nNext steps: [dates, who to contact, what to send us]. Reply to this email with any questions.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "accepted",
+    },
+    {
+      key: "more-info",
+      label: "Need more details",
+      group: "Follow up",
+      subject: "A few questions about {program}",
+      body: `Hi {first_name},\n\nThanks for applying with {program}. Before we decide, could you tell us a little more?\n\n- [your question]\n\nReply to this email and we'll pick it up from there.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "reviewing",
+    },
+    {
+      key: "not-now",
+      label: "Not this time",
+      group: "Close out",
+      subject: "Your Studio1 Across the Campus application",
+      body: `Hi {first_name},\n\nThanks for applying with {program}. We can't support this event: [the reason, e.g. the dates clash with another event we're running].\n\nWe'd still like to work with your community. Apply again for your next event, and we'll take another look.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "on_hold",
+    },
+    {
+      key: "decline",
+      label: "Rejected",
+      group: "Close out",
+      subject: "Your Studio1 Across the Campus application",
+      body: `Hi {first_name},\n\nThanks for applying with {program}. After reading it, we can't support this event. We get more requests than we can take on, so we pick the ones where our help fits best.\n\nYou're welcome to apply again for a future event.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "rejected",
+    },
+    CUSTOM,
+  ],
+  // Builder House waitlist (/api/hackathons/waitlist): one email when registrations open.
+  waitlist: [
+    {
+      key: "registrations-open",
+      label: "Registrations are open",
+      group: "Move forward",
+      subject: "Registrations are open for {program}",
+      body: `Hi {first_name},\n\nGood news: registrations for {program} are now open. You're getting this first because you joined the waitlist.\n\nRegister here: [registration link]\n\n- When: [dates]\n- Where: [venue]\n- Register by: [closing date]\n\nSpots are limited, so register soon. If you have a question, reply to this email.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "notified",
+    },
+    // Buildathon 2026 (www.buildathon.studio1hq.com), offered while Builder House is still to come.
+    // Opens with the Buildathon banner (public/email/buildathon-2026.png), linked to the form.
+    {
+      key: "buildathon-invite",
+      label: "Buildathon invite",
+      group: "Other",
+      subject: "While you wait for Builder House: a quick buildathon this December",
+      body: `Hi {first_name},\n\nThanks a lot for joining the Builder House waitlist. We're still putting it together, and you'll be one of the first to hear when registrations open.\n\nMeanwhile, we're running something smaller this month: Buildathon 2026 by Studio1. It's a free hackathon for teams of two, partly online and partly in person.\n\n- Online round, 12–19 Dec: build an open-source project from anywhere and submit it by 19 Dec.\n- Final day, 26 Dec: shortlisted teams build and demo live. We'll share the venue soon.\n- Over ₹20K worth of prizes, credits and swag.\n\nIf you'd like to join, register your team here: [Register for Buildathon](https://forms.gle/XpffuAsXmFkRS7FW7)\n\nAll the details are on [the Buildathon site](https://www.buildathon.studio1hq.com), and you can say hello on [our Discord](https://discord.gg/cCbjnxVhzx).\n\nIt's completely optional, and your place on the Builder House waitlist stays as it is. If you have any questions, just reply to this email.\n\nCheers,\n${SIGN_OFF}`,
+      call: false,
+    },
+    CUSTOM,
+  ],
+  // Sponsors and community partners (/api/hackathons/partners).
+  partners: [
+    {
+      key: "call",
+      label: "Set up a call",
+      group: "Move forward",
+      subject: "Partnering on {program}: let's talk",
+      body: `Hi {first_name},\n\nThanks for reaching out about partnering on {program}. We'd like to hear more.\n\nCould you pick a time for a short call with our team, using the button below? We'll go through what you have in mind and how we could work together.\n\n${SIGN_OFF}`,
+      call: true,
+      status: "in_talks",
+    },
+    {
+      key: "more-info",
+      label: "Need more details",
+      group: "Follow up",
+      subject: "A few questions about partnering on {program}",
+      body: `Hi {first_name},\n\nThanks for reaching out about partnering on {program}. Before we go further, could you tell us a little more?\n\n- [your question]\n\nReply to this email and we'll pick it up from there.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "contacted",
+    },
+    {
+      key: "decline",
+      label: "Not this time",
+      group: "Close out",
+      subject: "Partnering on {program}",
+      body: `Hi {first_name},\n\nThanks for reaching out about partnering on {program}. We can't take it forward this time: [the reason, e.g. the sponsor slots are full].\n\nWe run events regularly, and we'd be glad to hear from you again for the next one.\n\n${SIGN_OFF}`,
+      call: false,
+      status: "declined",
+    },
+    CUSTOM,
+  ],
 };
 
 /** The forms that send an automatic confirmation when someone submits. */
-export type FormKey = "jobs" | "hackathons" | "cohort";
+export type FormKey = "jobs" | "hackathons" | "cohort" | "campus" | "waitlist" | "partners";
 
 /** `sent_by` in internal_email_log for emails nobody sent by hand. */
 export const AUTOMATIC_SENDER = "automatic";
 
 /** One light "while you wait" line per form: applicants, not clients. */
-const WHILE_YOU_WAIT: Record<"jobs" | "cohort" | "hackathons", string> = {
+const WHILE_YOU_WAIT: Record<"jobs" | "cohort" | "hackathons" | "campus", string> = {
   jobs: `While you wait, have a read of [our blog](${baseUrl}/blog), or see our other [open roles](${baseUrl}/careers).`,
   cohort: `While you wait, have a read of [our blog](${baseUrl}/blog), or pick up an issue in [our open-source projects](${baseUrl}/oss).`,
   hackathons: `While you wait, you could warm up on [our open-source projects](${baseUrl}/oss).`,
+  campus: `While you wait, see the [meetups and hackathons we've been part of](${baseUrl}/community).`,
 };
 
 /**
@@ -302,6 +417,22 @@ export const CONFIRMATION_EMAILS: Record<FormKey, { subject: string; body: strin
     subject: "We've received your registration for {program}",
     body: `Hi {first_name},\n\nThanks a lot for registering for {program}. One of our team members will review your registration shortly, and we'll email you to confirm your spot. The schedule, the brief and the joining details follow before the start.\n\n${WHILE_YOU_WAIT.hackathons}\n\nIf you have a question before then, reply to this email.\n\nThe Studio1 team`,
   },
+  campus: {
+    subject: "We've received your Studio1 Across the Campus application",
+    // No {program}: it would be the community name the applicant typed, and
+    // this goes out before anyone has checked the address or the entry.
+    body: `Hi {first_name},\n\nThanks for applying to Studio1 Across the Campus. Our community team reads every application and will be in touch soon to learn more.\n\nGood to know: we usually support events with people and resources, like talks, mentors, swag, promotion and introductions to devtool teams. Financial support is something we can offer only now and then.\n\n${WHILE_YOU_WAIT.campus}\n\nIf you have a question before then, reply to this email.\n\nThe Studio1 team`,
+  },
+  // {program} is the event's name from the site's own list (lib/hackathon-forms.ts),
+  // never text the person typed.
+  waitlist: {
+    subject: "You're on the {program} waitlist",
+    body: `Hi {first_name},\n\nThanks for joining the {program} waitlist. Registrations aren't open yet. We'll email you the moment they open, along with the dates and venue.\n\nThere's nothing else you need to do for now.\n\nThe Studio1 team`,
+  },
+  partners: {
+    subject: "Thanks for reaching out about {program}",
+    body: `Hi {first_name},\n\nThanks for getting in touch about partnering on {program}. We've got your note, and someone from the Studio1 team will reply within a few working days.\n\nIf there's anything you'd like to add, just reply to this email.\n\nThe Studio1 team`,
+  },
 };
 
 export type EmailVars = { first_name: string; program: string; sender: string };
@@ -311,6 +442,9 @@ export const SAMPLE_VARS: Record<FormKey, { first_name: string; program: string 
   jobs: { first_name: "Priya", program: "Growth Lead" },
   cohort: { first_name: "Priya", program: "DevRel Cohort 01" },
   hackathons: { first_name: "Priya", program: "the Studio1 Hackathon" },
+  campus: { first_name: "Priya", program: "GDG on Campus JU" },
+  waitlist: { first_name: "Priya", program: "Builder House 2027" },
+  partners: { first_name: "Priya", program: "Builder House 2027" },
 };
 
 /** A pipeline's emails as the templates page lists them: the automatic confirmation first. */
@@ -374,6 +508,10 @@ export function unfilledParts(text: string) {
 
 /** The footer line saying why someone got the email. */
 export function reasonFor(form: string, program: string) {
+  // Fixed wording: a campus entry's program is text the applicant typed.
+  if (form === "campus") return "You're getting this because you applied to Studio1 Across the Campus.";
+  if (form === "waitlist") return "You're getting this because you joined the Studio1 hackathon waitlist.";
+  if (form === "partners") return "You're getting this because you reached out to Studio1 about partnering on a hackathon.";
   return `You're getting this because you ${form === "hackathons" ? "registered for" : "applied for"} ${program} at Studio1.`;
 }
 
@@ -514,7 +652,7 @@ export function renderEmail({
 <td align="right" style="font:13px/20px ${FONT};color:${MUTED};">${escapeHtml(program ?? "studio1hq.com")}</td>
 </tr></table>
 </td></tr>
-${hideBanner ? "" : `<tr><td style="padding:0 0 8px;"><a href="${escapeHtml(siteUrl)}" style="text-decoration:none;"><img src="${escapeHtml(assets)}${bannerPath(header.key)}" width="600" alt="${escapeHtml(header.banner.title)}" style="display:block;width:100%;max-width:600px;height:auto;border:1px solid ${HAIRLINE};border-radius:6px;background:${PAPER};"></a></td></tr>`}
+${hideBanner ? "" : `<tr><td style="padding:0 0 8px;"><a href="${escapeHtml(header.banner.href ?? siteUrl)}" style="text-decoration:none;"><img src="${escapeHtml(assets)}${header.banner.image ?? bannerPath(header.key)}" width="600" alt="${escapeHtml(header.banner.title)}" style="display:block;width:100%;max-width:600px;height:auto;border:1px solid ${HAIRLINE};border-radius:6px;background:${PAPER};"></a></td></tr>`}
 <tr><td style="background:${CELL};border:1px solid ${HAIRLINE};border-radius:6px;padding:34px 36px 18px;">
 ${content}
 </td></tr>

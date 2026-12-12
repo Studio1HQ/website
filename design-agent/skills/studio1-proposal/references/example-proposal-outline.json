@@ -1,0 +1,70 @@
+{
+  "company": "Acme Cloud",
+  "deck_title": "Studio1 and Acme Cloud",
+  "slides": [
+    {
+      "n": "01",
+      "kind": "cover",
+      "purpose": "Name both companies and mark the draft",
+      "headline": "Studio1 and Acme Cloud",
+      "body": ["A proposal for the DevRel team", "Draft for review"],
+      "notes": "Remove the draft line when every gap is filled by a founder."
+    },
+    {
+      "n": "02",
+      "kind": "generic",
+      "purpose": "The goal, in their words",
+      "headline": "Get Your Next Launch Found by Developers",
+      "body": [
+        "You want launch tutorials that rank, not only announcements",
+        "[target: founder to fill]"
+      ],
+      "proof": [],
+      "notes": "Source: call notes, goal. The target is a gap until a founder types it."
+    },
+    {
+      "n": "03",
+      "kind": "plan",
+      "purpose": "The pilot in one sentence",
+      "headline": "A Pilot in Two Tracks",
+      "body": ["Launch tutorials for your next release", "A docs and quickstart review"],
+      "notes": "Source: brief, section 7, and the call notes."
+    },
+    {
+      "n": "04",
+      "kind": "generic",
+      "purpose": "Pricing, from a founder only",
+      "headline": "Pricing",
+      "body": [
+        "Launch tutorials: [price: founder to fill]",
+        "Docs and quickstart review: [price: founder to fill]",
+        "Payment terms: [payment terms: founder to fill]",
+        "Third-party costs are not included"
+      ],
+      "notes": "Every value comes from the founder answers on this thread, via proposal/facts.md."
+    },
+    {
+      "n": "05",
+      "kind": "proof",
+      "purpose": "Closest work",
+      "headline": "Work Like Yours",
+      "proof": [
+        {
+          "claim": "CopilotKit: 4 #1 Google rankings for CopilotKit tutorials, checked November 2026",
+          "source": "studio1-context, case-studies/copilotkit.md"
+        },
+        {
+          "claim": "LiteLLM: New Learn section with focused SDK and Gateway quickstarts, zero to first working request in minutes",
+          "source": "studio1-context, case-studies/litellm.md"
+        }
+      ]
+    },
+    {
+      "n": "06",
+      "kind": "next",
+      "purpose": "One ask",
+      "headline": "Reply to Start the Pilot",
+      "body": ["A founder will confirm the start date [start date: founder to fill]"]
+    }
+  ]
+}

@@ -3,9 +3,14 @@
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import {
+  Archive,
   CaretRight,
+  CheckCircle,
+  PaperPlaneTilt,
+  Users,
   type Icon,
   Nav,
+  RocketLaunch,
 } from "@/components/internal/icons";
 import { useSidebarCollapsed } from "@/components/internal/mobile-nav";
 import { useHiddenSections } from "@/components/internal/sidebar-prefs";
@@ -19,6 +24,9 @@ const ICONS: Record<SectionKey, Icon> = {
   jobs: Nav.UserSearch,
   hackathons: Nav.Trophy,
   cohort: Nav.GraduationCap,
+  campus: Nav.ClipboardList,
+  waitlist: Nav.ListChecks,
+  partners: Nav.Handshake,
   subscribers: Nav.Mail,
   "partner-pool": Nav.Handshake,
 };
@@ -42,7 +50,15 @@ const InSubNav = createContext(false);
  * A row's count: a small solid circle with the number (wider for 10+),
  * the same orange as the bell's unread dot. Still, no glow.
  */
-function Count({ children, title, className }: { children: number; title: string | null; className?: string }) {
+function Count({
+  children,
+  title,
+  className,
+}: {
+  children: number;
+  title: string | null;
+  className?: string;
+}) {
   return (
     <span
       title={title ?? undefined}
@@ -59,6 +75,7 @@ function Count({ children, title, className }: { children: number; title: string
 function NavLink({
   href,
   label,
+  tip,
   icon: IconComponent,
   badge,
   badgeTitle,
@@ -67,6 +84,11 @@ function NavLink({
 }: {
   href: string;
   label: string;
+  /**
+   * The name in the folded sidebar's tooltip and in search, when the label
+   * alone says too little there ("GTM overview" for GTM's Overview).
+   */
+  tip?: string;
   icon: Icon;
   badge?: number;
   badgeTitle?: string;
@@ -75,12 +97,13 @@ function NavLink({
   open?: boolean;
 }) {
   const count = badge ? badgeTitle || `${badge} new` : null;
+  const name = tip ?? label;
   const sub = useContext(InSubNav);
   if (sub) {
     return (
       <HoverLink
         href={href}
-        data-tip={label}
+        data-tip={name}
         aria-current={active ? "page" : undefined}
         className={cn(
           "group/sub relative ml-[14px] flex h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg pl-2 pr-2 text-[14px] transition-colors",
@@ -107,13 +130,13 @@ function NavLink({
           aria-hidden
           className={cn(
             "shrink-0 transition-colors",
-            active ? "text-[var(--i-ink)]" : "text-[var(--i-faint)] group-hover/sub:text-[var(--i-muted)]",
+            active
+              ? "text-[var(--i-ink)]"
+              : "text-[var(--i-faint)] group-hover/sub:text-[var(--i-muted)]",
           )}
         />
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        {badge ? (
-          <Count title={count}>{badge}</Count>
-        ) : null}
+        {badge ? <Count title={count}>{badge}</Count> : null}
       </HoverLink>
     );
   }
@@ -121,7 +144,7 @@ function NavLink({
     <HoverLink
       href={href}
       aria-current={active ? "page" : undefined}
-      data-tip={count ? `${label} · ${count}` : label}
+      data-tip={count ? `${name} · ${count}` : name}
       className={cn(
         "group flex h-10 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg px-[9px] text-[15px] transition-colors md:h-9 md:text-[14.5px]",
         open
@@ -198,12 +221,17 @@ function GroupTitle({
           aria-expanded={open}
           className="group/title mb-1 flex h-7 w-full items-center gap-2.5 whitespace-nowrap rounded-md px-[10px] text-left text-[12px] font-medium tracking-[0.01em] text-[var(--i-faint)] transition-colors hover:text-[var(--i-muted)]"
         >
-          {GroupIcon ? <GroupIcon size={14} aria-hidden className="shrink-0" /> : null}
+          {GroupIcon ? (
+            <GroupIcon size={14} aria-hidden className="shrink-0" />
+          ) : null}
           <span className="flex-1">{children}</span>
           <CaretRight
             size={13}
             aria-hidden
-            className={cn("shrink-0 transition-transform duration-200", open && "rotate-90")}
+            className={cn(
+              "shrink-0 transition-transform duration-200",
+              open && "rotate-90",
+            )}
           />
         </button>
       </div>
@@ -232,14 +260,20 @@ function FoldedRule({ className }: { className: string }) {
 /** Each section's icon, on its heading row. */
 const GROUP_ICONS: Record<string, Icon> = {
   Work: Nav.CalendarClock,
+  GTM: RocketLaunch,
   Clients: Nav.Briefcase,
   Marketing: Nav.Radio,
   Community: Nav.HeartHandshake,
+  Mail: Nav.Mail,
   Team: Nav.Network,
+  Archive: Archive,
   Settings: Nav.Cog,
 };
 
-/** The sections someone has closed, kept in this browser ("|"-separated titles). */
+/**
+ * The sections someone has closed, kept in this browser ("|"-separated
+ * titles). A section that starts closed (Archive) is listed once it's opened.
+ */
 const CLOSED_KEY = "studio1-sidebar-closed";
 const closedListeners = new Set<() => void>();
 
@@ -260,9 +294,9 @@ function readClosed() {
   }
 }
 
-function setClosed(title: string, closed: boolean) {
+function setListed(title: string, listed: boolean) {
   const titles = new Set(readClosed().split("|").filter(Boolean));
-  if (closed) titles.add(title);
+  if (listed) titles.add(title);
   else titles.delete(title);
   try {
     localStorage.setItem(CLOSED_KEY, [...titles].join("|"));
@@ -274,13 +308,22 @@ function setClosed(title: string, closed: boolean) {
 
 function NavGroup({
   title,
+  startClosed = false,
+  current = false,
   children,
 }: {
   title: string;
+  /** Closed until someone opens it (Archive): pages hardly anyone needs. */
+  startClosed?: boolean;
+  /** One of its pages is showing: open, whatever was saved. */
+  current?: boolean;
   children: React.ReactNode;
 }) {
-  // Open on the server and on first paint; a closed one folds once the browser says so.
-  const closed = useSyncExternalStore(subscribeClosed, readClosed, () => "").split("|").includes(title);
+  // As it starts on the server and on first paint; a saved choice applies once the browser says so.
+  const listed = useSyncExternalStore(subscribeClosed, readClosed, () => "")
+    .split("|")
+    .includes(title);
+  const closed = (startClosed ? !listed : listed) && !current;
   const folded = useSidebarCollapsed();
   // Switched off in Customise sidebar: kept in the page (hidden), so the
   // dialog can still list it to switch back on.
@@ -288,7 +331,11 @@ function NavGroup({
   return (
     <div className="mt-5" data-group={title} hidden={off}>
       <FoldedRule className="-top-2.5" />
-      <GroupTitle icon={GROUP_ICONS[title]} open={!closed} onToggle={() => setClosed(title, !closed)}>
+      <GroupTitle
+        icon={GROUP_ICONS[title]}
+        open={!closed}
+        onToggle={() => setListed(title, !listed)}
+      >
         {title}
       </GroupTitle>
       {/* Folded to icons, every section shows: there are no titles to reopen them by. */}
@@ -348,6 +395,21 @@ function SubNav({
 /** The blog pages with a link of their own; Posts covers the list and every post's editor. */
 const BLOG_PAGES = ["/blog/stats", "/blog/external"];
 
+/**
+ * Community's parts, each with the pages it opens in place. Overview, Tasks
+ * and Analytics cover all of Community, so they're links of their own.
+ */
+const COMMUNITY_PAGES = {
+  events: ["/community/events", "/community/sponsors", "/community/budget"],
+  hackathons: [
+    SECTIONS.hackathons.path,
+    SECTIONS.waitlist.path,
+    SECTIONS.partners.path,
+    "/community/referrals",
+  ],
+  campus: [SECTIONS.campus.path, "/community/campus"],
+};
+
 export type TeamNav = {
   /** On the team list: My day. */
   me: boolean;
@@ -374,6 +436,16 @@ export type CommunityNav = {
   partners: number;
 };
 
+/**
+ * GTM: winning work, from Inbound and Outreach. Shown to anyone with either
+ * area; Approvals and Reports are the founders' only.
+ */
+export type GtmNav = {
+  founders: boolean;
+  /** Drafts waiting for a founder (the Approvals badge). */
+  drafts: number;
+};
+
 export type ClientsNav = {
   access: "manager" | "member";
   /** My deliverables past due. */
@@ -393,9 +465,12 @@ export function InternalNav({
   community,
   clients = null,
   outreach = null,
+  inbound = null,
+  gtm = null,
   influencers = false,
   socials = false,
   jobBoard = false,
+  mail = false,
   home: _home,
   overview,
 }: {
@@ -413,12 +488,18 @@ export function InternalNav({
   clients?: ClientsNav | null;
   /** Outreach, with my follow-ups due; null without access (given one by one, Admin alone isn't enough). */
   outreach?: { due: number } | null;
+  /** Inbound, with the held mail waiting for a decision; null without access. Settings is for the founders. */
+  inbound?: { held: number; settings: boolean } | null;
+  /** The GTM group (Overview, Inbound, Outreach, and the founders' Approvals and Reports); null without Inbound or Outreach. */
+  gtm?: GtmNav | null;
   /** Influencers: given one by one, like Outreach. */
   influencers?: boolean;
   /** Social growth: given one by one, like Outreach. */
   socials?: boolean;
   /** The public DevRel jobs board's listings: given on People, or Admin. */
   jobBoard?: boolean;
+  /** Mail (people and campaigns): the founders and the community roles. */
+  mail?: boolean;
   /** Where this person's dashboard starts; the sections link back to it. */
   home: string;
   /** Show the Overview link: everyone whose home is the Overview. */
@@ -442,19 +523,26 @@ export function InternalNav({
       />
     ) : null;
 
-  // Community, Clients, Money and Blog open their pages in place, under
-  // their link, while you're inside them. Hackathon registrations belong
-  // to Community.
-  const section =
-    (isActive("/community") || isActive(SECTIONS.hackathons.path)) && community
-      ? "community"
-      : isActive("/clients") && clients
-        ? "clients"
-        : isActive("/money") && team.money
-          ? "money"
-          : isActive("/blog") && blog
-            ? "blog"
-            : null;
+  // Community's parts (Events, Hackathons, Campus), Clients, Money and Blog
+  // open their pages in place, under their link, while you're inside them.
+  // Hackathon registrations belong to Community's Hackathons.
+  const inCommunity = (paths: string[]) =>
+    community !== null && paths.some(isActive);
+  const section = inCommunity(COMMUNITY_PAGES.events)
+    ? "events"
+    : inCommunity(COMMUNITY_PAGES.hackathons)
+      ? "hackathons"
+      : inCommunity(COMMUNITY_PAGES.campus)
+        ? "campus"
+        : isActive("/clients") && clients
+          ? "clients"
+          : isActive("/inbound") && inbound
+            ? "inbound"
+            : isActive("/money") && team.money
+              ? "money"
+              : isActive("/blog") && blog
+                ? "blog"
+                : null;
   const moneyBadge = team.payrollBadge + team.paymentsBadge;
   const clientsBadge = clients ? clients.late + clients.toReview : 0;
   // A project's month (/clients/<company>/<YYYY-MM>) is under Projects;
@@ -466,9 +554,36 @@ export function InternalNav({
       ? "projects"
       : "companies";
   const hackathonsNew = community ? (awaiting.hackathons ?? 0) : 0;
-  const communityBadge = community
-    ? community.tasks + community.sponsors + community.partners + hackathonsNew
-    : 0;
+  const campusNew = community ? (awaiting.campus ?? 0) : 0;
+  // The waitlist has nothing to review, so only partner applications count.
+  const partnersNew = community ? (awaiting.partners ?? 0) : 0;
+  const hackathonsTitle = [
+    hackathonsNew
+      ? `${hackathonsNew} new ${hackathonsNew === 1 ? "registration" : "registrations"} to review`
+      : null,
+    partnersNew
+      ? `${partnersNew} new partner ${partnersNew === 1 ? "application" : "applications"}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const campusFollowUps = community?.partners ?? 0;
+  const campusTitle = [
+    campusNew
+      ? `${campusNew} new campus ${campusNew === 1 ? "application" : "applications"}`
+      : null,
+    campusFollowUps
+      ? `${campusFollowUps} campus ${campusFollowUps === 1 ? "follow-up" : "follow-ups"} due`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  // The Archive opens by itself on one of its pages.
+  const inArchive = [
+    SECTIONS.cohort.path,
+    SECTIONS["partner-pool"].path,
+    "/job-board",
+  ].some(isActive);
 
   return (
     <nav aria-label="Dashboard" className="flex flex-col">
@@ -511,59 +626,64 @@ export function InternalNav({
           ) : null}
         </NavGroup>
       ) : null}
-      {/* Clients: winning and delivering paid work. */}
-      {clients || outreach ? (
-        <NavGroup title="Clients">
-          {clients ? (
+      {/* GTM: winning work, from leads that come to us (Inbound) and
+          companies we go after (Outreach). */}
+      {gtm ? (
+        <NavGroup title="GTM">
+          <NavLink
+            href="/gtm"
+            label="Overview"
+            tip="GTM overview"
+            icon={Nav.LayoutList}
+            active={pathname === "/gtm"}
+          />
+          {inbound ? (
             <>
               <NavLink
-                href="/clients"
-                label="Clients"
-                icon={Nav.Building2}
-                badge={clientsBadge}
-                badgeTitle={[
-                  clients.late
-                    ? `${clients.late} of your deliverables late`
-                    : null,
-                  clients.toReview
-                    ? `${clients.toReview} waiting for your review`
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                href="/inbound"
+                label="Inbound"
+                icon={Nav.MailOpen}
+                badge={inbound.held}
+                badgeTitle={`${inbound.held} mail${inbound.held === 1 ? "" : "s"} waiting for a decision`}
                 active={false}
-                open={section === "clients"}
+                open={section === "inbound"}
               />
-              <SubNav open={section === "clients"}>
+              <SubNav open={section === "inbound"}>
                 <NavLink
-                  href="/clients"
-                  label="Companies"
-                  icon={Nav.Building}
-                  active={clientPage === "companies"}
-                />
-                <NavLink
-                  href="/clients/projects"
-                  label="Projects"
+                  href="/inbound"
+                  label="Board"
                   icon={Nav.FolderKanban}
-                  badge={clientsBadge}
-                  badgeTitle={[
-                    clients.late
-                      ? `${clients.late} of your deliverables late`
-                      : null,
-                    clients.toReview
-                      ? `${clients.toReview} waiting for your review`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  active={clientPage === "projects"}
+                  active={
+                    isActive("/inbound") &&
+                    ![
+                      "/inbound/review",
+                      "/inbound/stats",
+                      "/inbound/settings",
+                    ].some(isActive)
+                  }
                 />
                 <NavLink
-                  href="/clients/stats"
+                  href="/inbound/review"
+                  label="Review"
+                  icon={Nav.ListChecks}
+                  badge={inbound.held}
+                  badgeTitle={`${inbound.held} mail${inbound.held === 1 ? "" : "s"} waiting for a decision`}
+                  active={isActive("/inbound/review")}
+                />
+                <NavLink
+                  href="/inbound/stats"
                   label="Stats"
                   icon={Nav.ChartColumn}
-                  active={clientPage === "stats"}
+                  active={isActive("/inbound/stats")}
                 />
+                {inbound.settings ? (
+                  <NavLink
+                    href="/inbound/settings"
+                    label="Settings"
+                    icon={Nav.Cog}
+                    active={isActive("/inbound/settings")}
+                  />
+                ) : null}
               </SubNav>
             </>
           ) : null}
@@ -577,6 +697,77 @@ export function InternalNav({
               active={isActive("/outreach")}
             />
           ) : null}
+          {gtm.founders ? (
+            <>
+              <NavLink
+                href="/gtm/approvals"
+                label="Approvals"
+                icon={CheckCircle}
+                badge={gtm.drafts}
+                badgeTitle={`${gtm.drafts} ${gtm.drafts === 1 ? "draft" : "drafts"} waiting for approval`}
+                active={isActive("/gtm/approvals")}
+              />
+              <NavLink
+                href="/gtm/reports"
+                label="Reports"
+                tip="GTM reports"
+                icon={Nav.FileChartColumn}
+                active={isActive("/gtm/reports")}
+              />
+            </>
+          ) : null}
+        </NavGroup>
+      ) : null}
+      {/* Clients: delivering paid work. */}
+      {clients ? (
+        <NavGroup title="Clients">
+          <NavLink
+            href="/clients"
+            label="Clients"
+            icon={Nav.Building2}
+            badge={clientsBadge}
+            badgeTitle={[
+              clients.late ? `${clients.late} of your deliverables late` : null,
+              clients.toReview
+                ? `${clients.toReview} waiting for your review`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            active={false}
+            open={section === "clients"}
+          />
+          <SubNav open={section === "clients"}>
+            <NavLink
+              href="/clients"
+              label="Companies"
+              icon={Nav.Building}
+              active={clientPage === "companies"}
+            />
+            <NavLink
+              href="/clients/projects"
+              label="Projects"
+              icon={Nav.FolderKanban}
+              badge={clientsBadge}
+              badgeTitle={[
+                clients.late
+                  ? `${clients.late} of your deliverables late`
+                  : null,
+                clients.toReview
+                  ? `${clients.toReview} waiting for your review`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              active={clientPage === "projects"}
+            />
+            <NavLink
+              href="/clients/stats"
+              label="Stats"
+              icon={Nav.ChartColumn}
+              active={clientPage === "stats"}
+            />
+          </SubNav>
         </NavGroup>
       ) : null}
       {/* Marketing: Studio1's own brand. */}
@@ -649,6 +840,14 @@ export function InternalNav({
               active={isActive("/socials")}
             />
           ) : null}
+          {socials ? (
+            <NavLink
+              href="/website"
+              label="Website"
+              icon={Nav.AppWindow}
+              active={isActive("/website")}
+            />
+          ) : null}
           {influencers ? (
             <NavLink
               href="/influencers"
@@ -660,106 +859,170 @@ export function InternalNav({
           {sectionLink("subscribers")}
         </NavGroup>
       ) : null}
-      {/* Community: our programs and the people in them. */}
-      {community ||
-      showSection("cohort") ||
-      showSection("partner-pool") ||
-      jobBoard ? (
+      {/* Community: our programs and the people in them, in three parts
+          (Events, Hackathons, Campus) that open their pages in place. */}
+      {community ? (
         <NavGroup title="Community">
-          {community ? (
+          <NavLink
+            href="/community"
+            label="Overview"
+            tip="Community overview"
+            icon={Nav.LayoutList}
+            active={pathname === "/community"}
+          />
+          <NavLink
+            href="/community/events"
+            label="Events"
+            icon={Nav.CalendarDays}
+            badge={community.sponsors}
+            badgeTitle={`${community.sponsors} sponsor ${community.sponsors === 1 ? "follow-up" : "follow-ups"} due`}
+            active={false}
+            open={section === "events"}
+          />
+          <SubNav open={section === "events"}>
+            <NavLink
+              href="/community/events"
+              label="All events"
+              icon={Nav.CalendarRange}
+              active={isActive("/community/events")}
+            />
+            <NavLink
+              href="/community/sponsors"
+              label="Sponsors"
+              icon={Nav.HandCoins}
+              badge={community.sponsors}
+              badgeTitle={`${community.sponsors} ${community.sponsors === 1 ? "follow-up" : "follow-ups"} due`}
+              active={isActive("/community/sponsors")}
+            />
+            {/* Money stays with the manager: interns have no Budget page. */}
+            {community.access === "manager" ? (
+              <NavLink
+                href="/community/budget"
+                label="Budget"
+                tip="Event budget"
+                icon={Nav.PiggyBank}
+                active={isActive("/community/budget")}
+              />
+            ) : null}
+          </SubNav>
+          <NavLink
+            href={SECTIONS.hackathons.path}
+            label="Hackathons"
+            icon={Nav.Trophy}
+            badge={hackathonsNew + partnersNew}
+            badgeTitle={hackathonsTitle}
+            active={false}
+            open={section === "hackathons"}
+          />
+          <SubNav open={section === "hackathons"}>
+            <NavLink
+              href={SECTIONS.hackathons.path}
+              label="Sign-ups"
+              tip="Hackathon sign-ups"
+              icon={Nav.ClipboardList}
+              badge={awaiting.hackathons}
+              badgeTitle={`${awaiting.hackathons ?? 0} new ${awaiting.hackathons === 1 ? "registration" : "registrations"} to review`}
+              active={isActive(SECTIONS.hackathons.path)}
+            />
+            <NavLink
+              href={SECTIONS.waitlist.path}
+              label="Waitlist"
+              tip={SECTIONS.waitlist.nav}
+              icon={ICONS.waitlist}
+              active={isActive(SECTIONS.waitlist.path)}
+            />
+            <NavLink
+              href={SECTIONS.partners.path}
+              label={SECTIONS.partners.nav}
+              tip="Hackathon partner applications"
+              icon={ICONS.partners}
+              badge={awaiting.partners}
+              badgeTitle={`${awaiting.partners ?? 0} new ${awaiting.partners === 1 ? "application" : "applications"} to review`}
+              active={isActive(SECTIONS.partners.path)}
+            />
+            <NavLink
+              href="/community/referrals"
+              label="Referral links"
+              icon={Nav.Megaphone}
+              active={isActive("/community/referrals")}
+            />
+          </SubNav>
+          <NavLink
+            href={SECTIONS.campus.path}
+            label="Campus"
+            icon={Nav.School}
+            badge={campusNew + campusFollowUps}
+            badgeTitle={campusTitle}
+            active={false}
+            open={section === "campus"}
+          />
+          <SubNav open={section === "campus"}>
+            <NavLink
+              href={SECTIONS.campus.path}
+              label="Applications"
+              tip={SECTIONS.campus.nav}
+              icon={ICONS.campus}
+              badge={awaiting.campus}
+              badgeTitle={`${awaiting.campus ?? 0} new ${awaiting.campus === 1 ? "application" : "applications"} to review`}
+              active={isActive(SECTIONS.campus.path)}
+            />
+            <NavLink
+              href="/community/campus"
+              label="Partners"
+              tip="Campus partners"
+              icon={Nav.Handshake}
+              badge={campusFollowUps}
+              badgeTitle={`${campusFollowUps} ${campusFollowUps === 1 ? "follow-up" : "follow-ups"} due`}
+              active={isActive("/community/campus")}
+            />
+          </SubNav>
+          <NavLink
+            href="/community/tasks"
+            label="Tasks"
+            tip="Community tasks"
+            icon={Nav.ListChecks}
+            badge={community.tasks}
+            badgeTitle={`${community.tasks} of your tasks due or late`}
+            active={isActive("/community/tasks")}
+          />
+          <NavLink
+            href="/community/analytics"
+            label="Analytics"
+            tip="Community analytics"
+            icon={Nav.ChartColumn}
+            active={isActive("/community/analytics")}
+          />
+        </NavGroup>
+      ) : null}
+      {/* Mail: everyone we email, tagged, and the campaigns sent to them,
+          with the pipelines' email templates. */}
+      {mail || role || community?.access === "manager" ? (
+        <NavGroup title="Mail">
+          {mail ? (
             <>
               <NavLink
-                href="/community"
-                label="Community"
-                icon={Nav.UsersRound}
-                badge={communityBadge}
-                badgeTitle={[
-                  community.tasks
-                    ? `${community.tasks} of your tasks due or late`
-                    : null,
-                  community.sponsors + community.partners
-                    ? `${community.sponsors + community.partners} follow-ups due`
-                    : null,
-                  hackathonsNew
-                    ? `${hackathonsNew} new hackathon ${hackathonsNew === 1 ? "registration" : "registrations"}`
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                active={false}
-                open={section === "community"}
+                href="/mail"
+                label="Campaigns"
+                icon={PaperPlaneTilt}
+                active={pathname === "/mail" || isActive("/mail/campaigns")}
               />
-              <SubNav open={section === "community"}>
-                <NavLink
-                  href="/community"
-                  label="Overview"
-                  icon={Nav.LayoutList}
-                  active={pathname === "/community"}
-                />
-                <NavLink
-                  href="/community/events"
-                  label="Events"
-                  icon={Nav.CalendarDays}
-                  active={isActive("/community/events")}
-                />
-                <NavLink
-                  href={SECTIONS.hackathons.path}
-                  label="Hackathon sign-ups"
-                  icon={Nav.Trophy}
-                  badge={awaiting.hackathons}
-                  badgeTitle={`${awaiting.hackathons ?? 0} new ${awaiting.hackathons === 1 ? "registration" : "registrations"} to review`}
-                  active={isActive(SECTIONS.hackathons.path)}
-                />
-                <NavLink
-                  href="/community/sponsors"
-                  label="Sponsors"
-                  icon={Nav.HandCoins}
-                  badge={community.sponsors}
-                  badgeTitle={`${community.sponsors} ${community.sponsors === 1 ? "follow-up" : "follow-ups"} due`}
-                  active={isActive("/community/sponsors")}
-                />
-                <NavLink
-                  href="/community/campus"
-                  label="Campus partners"
-                  icon={Nav.School}
-                  badge={community.partners}
-                  badgeTitle={`${community.partners} ${community.partners === 1 ? "follow-up" : "follow-ups"} due`}
-                  active={isActive("/community/campus")}
-                />
-                {/* Money stays with the manager: interns have no Budget page. */}
-                {community.access === "manager" ? (
-                  <NavLink
-                    href="/community/budget"
-                    label="Budget"
-                    icon={Nav.PiggyBank}
-                    active={isActive("/community/budget")}
-                  />
-                ) : null}
-                <NavLink
-                  href="/community/tasks"
-                  label="Tasks"
-                  icon={Nav.ListChecks}
-                  badge={community.tasks}
-                  badgeTitle={`${community.tasks} of your tasks due or late`}
-                  active={isActive("/community/tasks")}
-                />
-                <NavLink
-                  href="/community/analytics"
-                  label="Analytics"
-                  icon={Nav.ChartColumn}
-                  active={isActive("/community/analytics")}
-                />
-              </SubNav>
+              <NavLink
+                href="/mail/contacts"
+                label="Contacts"
+                tip="Mail contacts"
+                icon={Users}
+                active={isActive("/mail/contacts")}
+              />
             </>
           ) : null}
-          {sectionLink("cohort")}
-          {sectionLink("partner-pool")}
-          {jobBoard ? (
+          {/* Anyone who can open Mail can read its Buildathon templates. */}
+          {role || community?.access === "manager" || mail ? (
             <NavLink
-              href="/job-board"
-              label="DevRel jobs"
-              icon={Nav.BriefcaseBusiness}
-              active={isActive("/job-board")}
+              href="/templates"
+              label="Templates"
+              tip="Email templates"
+              icon={Nav.MailOpen}
+              active={isActive("/templates")}
             />
           ) : null}
         </NavGroup>
@@ -824,17 +1087,23 @@ export function InternalNav({
           ) : null}
         </NavGroup>
       ) : null}
-      {/* Settings: everyone has Connections; Email templates is for the
-          hiring roles and community managers (who email registrants). */}
+      {/* Archive: programs on hold for now, closed until someone opens it. */}
+      {showSection("cohort") || showSection("partner-pool") || jobBoard ? (
+        <NavGroup title="Archive" startClosed current={inArchive}>
+          {sectionLink("cohort")}
+          {sectionLink("partner-pool")}
+          {jobBoard ? (
+            <NavLink
+              href="/job-board"
+              label="DevRel jobs"
+              icon={Nav.BriefcaseBusiness}
+              active={isActive("/job-board")}
+            />
+          ) : null}
+        </NavGroup>
+      ) : null}
+      {/* Settings: everyone has Connections. */}
       <NavGroup title="Settings">
-        {role || community?.access === "manager" ? (
-          <NavLink
-            href="/templates"
-            label="Email templates"
-            icon={Nav.MailOpen}
-            active={isActive("/templates")}
-          />
-        ) : null}
         <NavLink
           href="/connections"
           label="Connections"

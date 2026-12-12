@@ -31,7 +31,7 @@ function facetValues(row: Row, facet: Facet): string[] {
 
 /** Still New, and received more than OVERDUE_DAYS ago. */
 export function isOverdue(row: Row, section: Section, now = Date.now()) {
-  if (!section.statuses || row.review_status !== "new") return false;
+  if (!section.statuses || section.noOverdue || row.review_status !== "new") return false;
   const received = Date.parse(String(row[section.dateColumn] ?? ""));
   return received > 0 && now - received > OVERDUE_DAYS * 24 * 60 * 60 * 1000;
 }

@@ -96,7 +96,7 @@ const MARK_ART: Art = { label: "studio1-mark", node: <PrintMark /> };
 
 /** Numbers from the homepage About section. */
 const HOME_STATS: [string, string][] = [
-  ["35", "Devtool and AI teams"],
+  ["35", "Devtool teams"],
   ["3M", "Content views"],
   ["40", "Developer events"],
 ];
@@ -163,7 +163,7 @@ export async function renderHomeCard() {
             <div style={flex({})}>for Devtools</div>
           </div>
           <div style={flex({ marginTop: 20, fontSize: 24, lineHeight: 1.4, color: MUTED })}>
-            Technical content, docs, video, launches and GitHub growth for devtool and AI teams.
+            Technical content, docs, video, launches and GitHub growth for devtool teams.
           </div>
         </div>
         <CallToAction label="Book a strategy call" />

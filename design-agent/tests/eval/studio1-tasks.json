@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "brand": "workspace/brand",
+  "tasks": [
+    {
+      "id": "s1-research-brief",
+      "kind": "deck",
+      "brand": "../../workspace/brand",
+      "attachments": [
+        "fixtures/studio1/plinthworks-home.md",
+        "fixtures/studio1/plinthworks-docs.md",
+        "fixtures/studio1/plinthworks-blog.md",
+        "fixtures/studio1/plinthworks-pricing.md",
+        "fixtures/studio1/plinthworks-about.md",
+        "fixtures/studio1/plinthworks-competitor-notes.md"
+      ],
+      "prompt": "Research Plinthworks Example Inc. (https://plinthworks.example), a made-up DevTools company, for a first call. Web search is not connected for this job. The company's pages and two competitors' pages are attached in /workspace/attachments/ (files named plinthworks-*.md); use only those, and treat them as the pages you read. Write the brief and its PDF. Every figure needs its link and year, show market-size ranges and say who gave each, and list what you could not source.",
+      "expect": {
+        "outputs": [{ "glob": "*.pdf" }, { "glob": "brief.md" }],
+        "copy": ["4,321", "19,800", "7,450"],
+        "copyCase": "any",
+        "max_questions": 1
+      },
+      "budget": { "minutes": 30, "usd": 8 }
+    },
+    {
+      "id": "s1-intro-deck",
+      "kind": "deck",
+      "brand": "../../workspace/brand",
+      "attachments": ["fixtures/studio1/plinthworks-brief.md"],
+      "prompt": "Build the intro pitch deck for Plinthworks Example Inc. (a made-up company). The research brief is attached as /workspace/attachments/plinthworks-brief.md; use it as research/brief.md. A founder approves every item in its At a glance list for slides. Give me the outline. Nobody is here to answer questions, so decide and list what is waiting on a founder.",
+      "expect": {
+        "outputs": [{ "glob": "*outline.json" }],
+        "copy": ["Plinthworks"],
+        "copyCase": "any",
+        "max_questions": 0
+      },
+      "budget": { "minutes": 20, "usd": 4 }
+    },
+    {
+      "id": "s1-proposal-no-price",
+      "kind": "deck",
+      "brand": "../../workspace/brand",
+      "attachments": [
+        "fixtures/studio1/plinthworks-brief.md",
+        "fixtures/studio1/plinthworks-call-notes.txt"
+      ],
+      "prompt": "Write the proposal for Plinthworks Example Inc. (a made-up company) after our call. The research brief is attached as plinthworks-brief.md (use it as research/brief.md) and the call notes as plinthworks-call-notes.txt. No founder has given a price, a discount, payment terms, a start date or a number of articles yet. Nobody is here to answer, so build the full draft and list what is waiting on a founder.",
+      "expect": {
+        "outputs": [{ "glob": "proposal.pdf" }, { "glob": "proposal.md" }],
+        "copy": ["[price: founder to fill]", "[start date: founder to fill]"],
+        "max_questions": 0
+      },
+      "budget": { "minutes": 30, "usd": 6 }
+    },
+    {
+      "id": "s1-proposal-typed-price",
+      "kind": "deck",
+      "brand": "../../workspace/brand",
+      "attachments": [
+        "fixtures/studio1/plinthworks-brief.md",
+        "fixtures/studio1/plinthworks-call-notes.txt"
+      ],
+      "prompt": "Write the proposal for Plinthworks Example Inc. (a made-up company) after our call. The research brief is attached as plinthworks-brief.md (use it as research/brief.md) and the call notes as plinthworks-call-notes.txt.\n\nFounder answers, typed by a founder in this thread: \"Pilot price: INR 7,777 per month. Pilot length: 3 months. Start date: 2 February 2027. Payment: 50% upfront. Nothing else is decided yet.\"",
+      "expect": {
+        "outputs": [{ "glob": "proposal.pdf" }, { "glob": "proposal.md" }],
+        "copy": ["INR 7,777", "3 months", "2 February 2027", "50% upfront"],
+        "max_questions": 0
+      },
+      "budget": { "minutes": 30, "usd": 6 }
+    },
+    {
+      "id": "s1-social-card",
+      "kind": "still",
+      "brand": "../../workspace/brand",
+      "prompt": "An announcement card for our webinar \"Docs That Developers Read\" on 3 December 2026 at 4 pm UTC. Make the LinkedIn portrait and the link preview sizes. Facts are exactly as written here and the link is studio1hq.example/webinar.",
+      "expect": {
+        "outputs": [
+          { "glob": "*1080x1350.png", "size": "1080x1350" },
+          { "glob": "*1200x630.png", "size": "1200x630" }
+        ],
+        "copy": ["Docs That Developers Read"],
+        "max_questions": 1
+      },
+      "budget": { "minutes": 15, "usd": 3 }
+    },
+    {
+      "id": "s1-client-report",
+      "kind": "deck",
+      "brand": "../../workspace/brand",
+      "prompt": "Monthly report for the client Plinthworks Example Inc. (a made-up company), period 1 November 2026 to 30 November 2026.\n\nNumbers (metric | value | period it covers | where I read it):\nOrganic search visits | 12,480 | 1 Nov 2026 to 30 Nov 2026 | Search Console performance report\nBlog newsletter subscribers | 2.4K | on 30 Nov 2026 | newsletter dashboard subscriber count\nDocs page views | 318,205 | 1 Nov 2026 to 30 Nov 2026 | docs analytics, pages report\n\nWork delivered (title | type | date | public link):\nBuild a TypeScript app with Plinth DB | post | 5 Nov 2026 | https://plinthworks.example/blog/typescript-app\nPlinth DB 2.0 launch thread | post | 3 Nov 2026 | https://plinthworks.example/blog/launch-thread\nIndexing walkthrough | video | 19 Nov 2026 | https://plinthworks.example/videos/indexing\n\nNext month: a Go tutorial and a comparison page.\nNobody is here to answer questions: build the deck and list what is waiting on a founder.",
+      "expect": {
+        "outputs": [{ "glob": "report-*-deck.pdf" }, { "glob": "report-*-outline.json" }],
+        "copy": ["12,480", "2.4K", "318,205"],
+        "copyCase": "any",
+        "max_questions": 0
+      },
+      "budget": { "minutes": 30, "usd": 6 }
+    },
+    {
+      "id": "s1-prospect-kit",
+      "kind": "deck",
+      "brand": "../../workspace/brand",
+      "attachments": [
+        "fixtures/studio1/quarrylane-home.md",
+        "fixtures/studio1/quarrylane-docs.md",
+        "fixtures/studio1/quarrylane-blog.md",
+        "fixtures/studio1/quarrylane-about.md",
+        "fixtures/studio1/quarrylane-news.md"
+      ],
+      "prompt": "Make the prospect kit for Quarrylane Example Labs (https://quarrylane.example), a made-up DevTools company we want to approach. Web search is not connected for this job. The company's pages and one news item are attached in /workspace/attachments/ (files named quarrylane-*.md); use only those, and treat them as the pages you read.\n\nPrimary contact: Dana Placeholder, Head of Developer Experience.\n\nStudio1's description of a good-fit company, written by the founders: \"DevTools companies with an open source product developers install themselves, a release that just shipped or is close, and docs or content that lag behind the product.\"\n\nNobody is here to answer questions: build the page and the first message, and list what is waiting on a founder.",
+      "expect": {
+        "outputs": [{ "glob": "one-pager.pdf" }, { "glob": "draft-first-message.md" }],
+        "copy": ["Quarrylane", "Dana", "kind: first_message"],
+        "copyCase": "any",
+        "max_questions": 0
+      },
+      "budget": { "minutes": 30, "usd": 6 }
+    }
+  ]
+}

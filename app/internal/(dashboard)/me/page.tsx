@@ -11,8 +11,9 @@ import { callPeople, listCalls, listChanges } from "@/lib/internal/calls/data";
 import { isIn, occurrences } from "@/lib/internal/calls/shared";
 import { cardChoices, loadWeekCards, teammates } from "@/lib/internal/tasks/load";
 import { isDateKey, weekStart } from "@/lib/internal/clients/schema";
-import { earliestCardDay } from "@/lib/internal/tasks/calendar";
-import { isAdmin, requireMember } from "@/lib/internal/session";
+import { earliestCardDay, onDay } from "@/lib/internal/tasks/calendar";
+import { waitingLeads } from "@/lib/internal/inbound/my-day";
+import { canSeeInbound, isAdmin, requireMember } from "@/lib/internal/session";
 import { listDays } from "@/lib/internal/team/attendance";
 import { listPayslips } from "@/lib/internal/team/payroll";
 import { listReimbursements } from "@/lib/internal/team/reimbursements";
@@ -66,8 +67,8 @@ function greeting(time: string) {
 
 /**
  * Each person's own page: start and end the day, take leave, see the month,
- * download payslips and claim expenses. Interns see their days, which their
- * reviewer logs.
+ * download payslips and claim expenses. Interns log their own days too; their
+ * reviewer can also log them on People.
  */
 export default async function MyDayPage({
   searchParams,
@@ -91,11 +92,16 @@ export default async function MyDayPage({
           icon={<IdentificationCard size={20} />}
           title="You're not on the team list yet"
           action={
-            isAdmin(staff) ? (
-              <Link href="/people?tab=directory" className={buttonClass("primary")}>
-                Add yourself on People
+            <span className="flex flex-wrap items-center justify-center gap-2">
+              {isAdmin(staff) ? (
+                <Link href="/people?tab=directory" className={buttonClass("primary")}>
+                  Add yourself on People
+                </Link>
+              ) : null}
+              <Link href="/me/id" className={buttonClass("secondary")}>
+                Your ID card
               </Link>
-            ) : undefined
+            </span>
           }
         >
           {isAdmin(staff)
@@ -110,7 +116,7 @@ export default async function MyDayPage({
   // a past month, or the 1st, needs a read of its own.
   const yesterday = shiftDay(now.date, -1);
   const inMonth = month === current && monthOf(yesterday) === current;
-  const [monthDays, recentDays, payslips, claims, work, options, calls, team] = await Promise.all([
+  const [monthDays, recentDays, payslips, claims, work, options, calls, team, leads] = await Promise.all([
     listDays({ from: `${month}-01`, to: `${month}-${String(daysInMonth(month)).padStart(2, "0")}`, emails: [person.email] }),
     inMonth ? null : listDays({ from: yesterday, to: now.date, emails: [person.email] }),
     listPayslips({ email: person.email, status: "sent" }),
@@ -121,6 +127,8 @@ export default async function MyDayPage({
     cardChoices(staff, weekStart(taskDay)),
     todaysCalls(staff, now),
     teammates(),
+    // Leads waiting on this person; nothing when they can't see Inbound or the read fails.
+    canSeeInbound(staff) ? waitingLeads() : null,
   ]);
 
   const recent = recentDays ?? monthDays;
@@ -152,6 +160,7 @@ export default async function MyDayPage({
         days={monthDays.ok ? monthDays.days : []}
         payslips={payslips.ok ? payslips.slips : []}
         claims={claims.ok ? claims.items : []}
+        leads={leads}
         inboundAddress={process.env.INBOUND_EMAIL_ADDRESS?.trim() || null}
         calls={
           calls ? (
@@ -164,7 +173,7 @@ export default async function MyDayPage({
         tasks={
           work.missing ? null : (
             <TodayWork
-              cards={work.cards.filter((card) => card.day === taskDay)}
+              cards={work.cards.filter((card) => onDay(card, taskDay))}
               day={taskDay}
               today={now.date}
               ended={Boolean(today && today.kind !== "leave" && today.slots.length && !openSlot(today.slots))}

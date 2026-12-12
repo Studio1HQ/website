@@ -1,3 +1,4 @@
+import { TEAM, type TeamMember } from "@/data/team";
 import { baseUrl } from "@/lib/site";
 
 /** Byline for posts written as the company rather than a person. */
@@ -73,6 +74,33 @@ const authorsBySlug = new Map(AUTHORS.map((author) => [author.slug, author]));
 
 export function getAuthorByName(name: string): Author | undefined {
   return authorsByName.get(name);
+}
+
+const teamMembers = TEAM.flatMap((tier) => tier.members).filter(
+  (member): member is TeamMember & { name: string; portrait: string } =>
+    !member.open && Boolean(member.name && member.portrait),
+);
+
+/**
+ * The photo shown next to a byline name. Authors with a profile use theirs;
+ * other teammates get their team page portrait, matched on the full name or,
+ * since the dashboard often has just a first name ("Shivam"), on a first
+ * name only one teammate has. The ?v= cache key is dropped: next/image only
+ * takes local images without a query string (next.config.ts).
+ */
+export function bylinePhoto(name: string): string | undefined {
+  const profile = getAuthorByName(name);
+  if (profile) return profile.image;
+  const wanted = name.trim().toLowerCase();
+  if (!wanted) return undefined;
+  const exact = teamMembers.find(
+    (member) => member.name.toLowerCase() === wanted,
+  );
+  const byFirst = teamMembers.filter(
+    (member) => member.name.split(" ")[0].toLowerCase() === wanted,
+  );
+  const member = exact ?? (byFirst.length === 1 ? byFirst[0] : undefined);
+  return member?.portrait.split("?")[0];
 }
 
 export function getAuthorBySlug(slug: string): Author | undefined {

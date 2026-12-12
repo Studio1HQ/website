@@ -76,12 +76,11 @@ function Collaborator({
 
 /** The word in the headline, stamped onto the sheet in print orange. */
 function Stamp({ children }: { children: ReactNode }) {
-  const reduceMotion = useReducedMotion();
   return (
     <motion.span
       className="relative mx-[0.08em] inline-block px-[0.16em] text-white"
       style={{ background: PRINT }}
-      initial={reduceMotion ? false : { scale: 1.35, rotate: -8, opacity: 0 }}
+      initial={false}
       animate={{ scale: 1, rotate: -2, opacity: 1 }}
       transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.55 }}
     >
@@ -181,13 +180,14 @@ function NextTile() {
 
 export default function ProductHero() {
   const t = useTranslations("ProductPage.hero");
-  const reduceMotion = useReducedMotion();
 
   return (
     <PaperPageHeader className="pb-16 pt-32 md:pb-20 md:pt-40">
       <motion.div
         className="relative mx-auto flex max-w-[1240px] flex-col items-center px-4 text-center sm:px-6"
-        initial={reduceMotion ? false : "hidden"}
+        // Starts shown (the children inherit it): on phones a hidden hero
+        // would wait for the JavaScript, and it's what LCP times.
+        initial={false}
         animate="visible"
         variants={{ visible: { transition: { staggerChildren: 0.08 } } }}
       >

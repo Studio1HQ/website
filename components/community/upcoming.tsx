@@ -204,6 +204,7 @@ export function UpcomingEvents({
   label,
   empty,
   ticket = false,
+  extra,
 }: {
   items: CommunityItem[];
   heading: ReactNode;
@@ -212,6 +213,8 @@ export function UpcomingEvents({
   empty: ReactNode;
   /** Show the first event as a ticket with coming-soon stubs (just the stubs when there is none). */
   ticket?: boolean;
+  /** One more card after the events, such as one announced without dates yet. */
+  extra?: ReactNode;
 }) {
   const reduce = !!useReducedMotion();
   // one or two events read better as wide cards; more go into the grid
@@ -243,11 +246,23 @@ export function UpcomingEvents({
             </motion.li>
           ))}
         </ul>
-      ) : (
+      ) : extra ? null : (
         <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-[6px] bg-white/80 p-6 ring-1 ring-inset ring-[#141414]/10 sm:flex-row sm:items-center md:p-8">
           {empty}
         </div>
       )}
+      {/* a wide strip after the cards, or in place of the empty note */}
+      {!ticket && extra ? (
+        <motion.div
+          className={items.length ? "mt-4" : "mt-10"}
+          initial={reduce ? false : { opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 1, ease: EASE }}
+        >
+          {extra}
+        </motion.div>
+      ) : null}
     </>
   );
 }

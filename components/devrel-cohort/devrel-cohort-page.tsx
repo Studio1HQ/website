@@ -347,7 +347,7 @@ function CohortHero() {
           </p>
 
           <h1 className="mt-8 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[80px]">
-            Learn DevRel by
+            Learn DevRel by{" "}
             <br />
             <Underlined>doing</Underlined> the work
             <span style={{ color: PRINT }}>.</span>
@@ -683,7 +683,7 @@ const OUTCOMES: { icon: Icon; title: string; description: string }[] = [
     icon: Handshake,
     title: "Partner referrals",
     description:
-      "Studio1 works with devtool, AI and open-source companies. When they hire for DevRel, we refer participants whose work fits the role.",
+      "Studio1 works with devtool companies. When they hire for DevRel, we refer participants whose work fits the role.",
   },
   {
     icon: FolderOpen,

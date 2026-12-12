@@ -95,7 +95,7 @@ export default function Showreel() {
         </Rise>
 
         <Rise className="mt-16 md:mt-20">
-          <LinedLabel>Trusted by 35+ devtool and SaaS teams</LinedLabel>
+          <LinedLabel>Trusted by 35+ devtool teams</LinedLabel>
         </Rise>
 
         <div className="mt-10 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">

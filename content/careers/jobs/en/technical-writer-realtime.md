@@ -2,7 +2,7 @@
 id: technical-writer-realtime
 title: Technical Writer, Real-time & Backend
 description: >-
-  Contract role for JavaScript and TypeScript engineers who build webhook, real-time, and database-backed apps, then write the tutorials. Published company articles required.
+  Contract role for JavaScript and TypeScript engineers who build webhook, real-time, and database-backed apps and write tutorials. Published articles required.
 department: Engineering
 location: Remote (worldwide)
 type: Contract

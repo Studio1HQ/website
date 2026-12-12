@@ -11,7 +11,7 @@ const agentUserAgents = [...AI_AGENTS, ...AI_ROBOTS_TOKENS];
 // may follow them so they read the noindex header: a path blocked here can
 // still be listed as a bare URL if someone links to it. AI crawlers don't all
 // honour noindex, so they stay out.
-const disallowed = ["/api/", "/admin/", "/unsubscribe"];
+const disallowed = ["/api/", "/admin/", "/unsubscribe", "/id/"];
 
 export default function robots() {
   return {

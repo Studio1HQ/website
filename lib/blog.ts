@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
-import { blogCoverUrl, blogOgUrl } from "@/lib/blog-cover";
+import { blogCoverUrl, blogOgUrl, uploadedBanner } from "@/lib/blog-cover";
 
 /** Shown when a post names no author; the dashboard editor starts from it too. */
 export const DEFAULT_AUTHOR = "Amitesh Anand";
@@ -298,7 +298,11 @@ function postMetaFromFile(fileName: string): BlogPostMeta {
     bannerImageAlt: d.bannerImageAlt ?? d.imageAlt ?? title,
     coverArt: d.coverArt?.trim() || undefined,
     socialImage: blogCoverUrl(slug, normalizeDate(d.updatedDate, date)),
-    ogImage: blogOgUrl(slug, normalizeDate(d.updatedDate, date)),
+    ogImage: blogOgUrl(
+      slug,
+      normalizeDate(d.updatedDate, date),
+      uploadedBanner(bannerImage),
+    ),
     tldrSummary,
     readingTimeMinutes: estimateReadingMinutes(
       visibleReadingContent(bodySource, description, keyTakeaways, tldrSummary),
@@ -387,6 +391,14 @@ export function getListedPosts(): BlogPostMeta[] {
   return getAllPosts().filter((post) => !post.unlisted);
 }
 
+/**
+ * Published posts kept out of the /blog grid (model reviews, AI explainers).
+ * They stay indexed and are linked from their own list on /blog.
+ */
+export function getUnlistedPosts(): BlogPostMeta[] {
+  return getAllPosts().filter((post) => post.unlisted);
+}
+
 export type BlogPost = {
   slug: string;
   content: string;
@@ -469,7 +481,11 @@ export function getPostBySlug(slug: string): BlogPost | null {
     bannerImage,
     bannerImageAlt: d.bannerImageAlt ?? d.imageAlt ?? title,
     socialImage: blogCoverUrl(slug, normalizeDate(d.updatedDate, date)),
-    ogImage: blogOgUrl(slug, normalizeDate(d.updatedDate, date)),
+    ogImage: blogOgUrl(
+      slug,
+      normalizeDate(d.updatedDate, date),
+      uploadedBanner(bannerImage),
+    ),
     tldrSummary,
     readingTimeMinutes: estimateReadingMinutes(
       visibleReadingContent(content, description, keyTakeaways, tldrSummary),

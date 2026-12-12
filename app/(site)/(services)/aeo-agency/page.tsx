@@ -44,7 +44,7 @@ const aeoFaqItems: FAQItem[] = [
   {
     question: "What does an AEO agency do?",
     answer:
-      "AEO, or answer engine optimization, is the work of getting your product named and cited in AI answers from ChatGPT, Perplexity, Gemini, and Google AI Overviews. An AEO agency makes your product easier for AI tools to find and quote. Studio1 does it mainly through content for devtool, AI, and open-source teams: answer-ready pages, comparisons, tutorials, and docs, plus llms.txt and structured data, and we check AI tools to see whether your pages show up.",
+      "AEO, or answer engine optimization, is the work of getting your product named and cited in AI answers from ChatGPT, Perplexity, Gemini, and Google AI Overviews. An AEO agency makes your product easier for AI tools to find and quote. Studio1 does it mainly through content for devtool teams: answer-ready pages, comparisons, tutorials, and docs, plus llms.txt and structured data, and we check AI tools to see whether your pages show up.",
   },
   {
     question: "Why does AEO matter for developer tools?",
@@ -193,7 +193,7 @@ const aeoCaseStudyProofs: CaseStudyResultData[] = [
       { value: "55.6K", label: "from Google" },
     ],
     // DEV's traffic sources for the post, with chatgpt.com and perplexity.ai
-    art: "https://mintcdn.com/studio1/NFIzOkeC-xlQv6Ju/images/webcrumbs-traffic.png?fit=max&auto=format&n=NFIzOkeC-xlQv6Ju&q=85&s=1d5c1a660ff0cd432809c1c54f62d463",
+    art: "/case-studies/webcrumbs/webcrumbs-traffic.webp",
   },
 ];
 

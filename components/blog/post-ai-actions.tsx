@@ -48,11 +48,27 @@ export function PostAiActions({
   const prompt = `Read ${markdownUrl} so I can ask questions about "${title}".`;
 
   const copy = async () => {
+    // The article itself, from its "# Title" down. The .md file's YAML front
+    // matter is for AI tools; pasted into a chat or doc, its closing "---"
+    // turns the whole block into one big heading that hides the article.
+    const article = fetch(markdownUrl.replace(/^https?:\/\/[^/]+/, "")).then(
+      async (response) => {
+        if (!response.ok) throw new Error(`Markdown ${response.status}`);
+        return (await response.text()).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n+/, "");
+      },
+    );
     try {
-      const response = await fetch(
-        markdownUrl.replace(/^https?:\/\/[^/]+/, ""),
-      );
-      await navigator.clipboard.writeText(await response.text());
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
+        // Handing the clipboard a promise keeps the click's permission while
+        // the file loads (Safari refuses a write made after an await).
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/plain": article.then((text) => new Blob([text], { type: "text/plain" })),
+          }),
+        ]);
+      } else {
+        await navigator.clipboard.writeText(await article);
+      }
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {

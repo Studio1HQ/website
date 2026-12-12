@@ -29,12 +29,21 @@ const SECTIONS: [RegExp, OgSection][] = [
   [/^\/blog\/author(\/|$)/, { kicker: "Author", cta: "Read their posts" }],
   [/^\/blog(\/|$)/, { kicker: "Blog", cta: "Read the blog" }],
   [/^\/case-studies(\/|$)/, { kicker: "Case study", cta: BOOK }],
-  [/^\/(careers|devrel-jobs)(\/|$)/, { kicker: "Careers", cta: "See open roles" }],
+  [
+    /^\/(careers|devrel-jobs)(\/|$)/,
+    { kicker: "Careers", cta: "See open roles" },
+  ],
   [/^\/devrel-cohort(\/|$)/, { kicker: "DevRel Cohort", cta: "Apply now" }],
-  [/^\/(events|calendar|hackathons)(\/|$)/, { kicker: "Events", cta: "See what's on" }],
+  [
+    /^\/(events|calendar|hackathons)(\/|$)/,
+    { kicker: "Events", cta: "See what's on" },
+  ],
   [/^\/compare(\/|$)/, { kicker: "Compare", cta: BOOK }],
-  [/^\/best-developer-marketing-agencies(\/|$)/, { kicker: "Guide", cta: BOOK }],
-  [/^\/(team|about-us)(\/|$)/, { kicker: "About Studio1", cta: "Meet the team" }],
+  [/^\/best-[a-z0-9-]+-agencies(\/|$)/, { kicker: "Guide", cta: BOOK }],
+  [
+    /^\/(team|about-us)(\/|$)/,
+    { kicker: "About Studio1", cta: "Meet the team" },
+  ],
   [/^\/oss(\/|$)/, { kicker: "Open source", cta: "Explore the projects" }],
   [/^\/product(\/|$)/, { kicker: "Product", cta: "See the product" }],
   [/^\/(results|testimonials)(\/|$)/, { kicker: "Results", cta: BOOK }],
@@ -45,7 +54,9 @@ const SECTIONS: [RegExp, OgSection][] = [
 const DEFAULT_SECTION: OgSection = { kicker: "Services", cta: BOOK };
 
 export function ogSection(path: string): OgSection {
-  return SECTIONS.find(([pattern]) => pattern.test(path))?.[1] ?? DEFAULT_SECTION;
+  return (
+    SECTIONS.find(([pattern]) => pattern.test(path))?.[1] ?? DEFAULT_SECTION
+  );
 }
 
 /** Only site paths, so a hand-made URL can't put arbitrary text in the label. */

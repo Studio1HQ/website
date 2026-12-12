@@ -228,7 +228,8 @@ function CompanyMark({ item }: { item: Company }) {
         <span className={wide ? "relative h-5 w-[68px]" : "relative size-8"}>
           <Image
             src={item.image}
-            alt=""
+            // Wordmarks have no name text beside them, so the logo names itself
+            alt={WORDMARKS.has(item.name) ? item.name : ""}
             fill
             sizes={wide ? "80px" : "32px"}
             className={cn(
