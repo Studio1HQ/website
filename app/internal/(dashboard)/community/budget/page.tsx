@@ -24,6 +24,10 @@ import {
   type Sponsorship,
 } from "@/lib/internal/community/schema";
 import { bestAmount, budgetBreakdown } from "@/lib/internal/community/budget";
+import { needsVoucher } from "@/lib/internal/community/event-claims";
+import { loadCostClaims, type CostClaimState } from "@/lib/internal/community/event-claims-sync";
+import { listPeople } from "@/lib/internal/team/people";
+import { displayName, monthLabel } from "@/lib/internal/team/shared";
 import {
   costPerHead,
   costTotals,
@@ -74,6 +78,8 @@ export default async function BudgetPage({
     hackathonCounts,
     refs,
     owners,
+    people,
+    costClaims,
   ] = await Promise.all([
     loadEvents(staff.community),
     loadExpenses(staff.community),
@@ -83,7 +89,13 @@ export default async function BudgetPage({
     loadHackathonCounts(),
     refOptions(["event", "sponsor"]),
     canEdit ? ownerChoices() : Promise.resolve([]),
+    listPeople(),
+    loadCostClaims(),
   ]);
+  // Who paid a cost from their own pocket, by name.
+  const payerNames = Object.fromEntries(
+    (people.ok ? people.people : []).map((person) => [person.email, displayName(person)]),
+  );
   const today = todayKey();
 
   const header = (
@@ -157,6 +169,10 @@ export default async function BudgetPage({
     .filter((line) => line.status === "pledged" || line.status === "invoiced")
     .sort((a, b) => (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999"));
   const net = subtractMoney(income, spent);
+  // Every spend needs its voucher: the bill, invoice or a screenshot.
+  const noVoucher = costs
+    .filter(needsVoucher)
+    .sort((a, b) => (b.paid_on ?? b.due_on ?? "").localeCompare(a.paid_on ?? a.due_on ?? ""));
   const sponsorNames = Object.fromEntries(
     (sponsors.ok ? sponsors.rows : []).map((sponsor) => [
       sponsor.id,
@@ -420,6 +436,46 @@ export default async function BudgetPage({
         )}
       </Card>
 
+      {noVoucher.length ? (
+        <Card className="mb-5">
+          <CardTitle>
+            Missing vouchers
+            <span className="ml-2 rounded-full bg-amber-100 px-1.5 text-[11px] font-medium leading-[18px] tabular-nums text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
+              {noVoucher.length}
+            </span>
+          </CardTitle>
+          <p className="px-5 pt-1 text-[12.5px] text-[var(--i-muted)]">
+            Spent or owed with no bill, invoice or screenshot. Every spend needs one: open the cost and add it.
+          </p>
+          <ul className="divide-y divide-[var(--i-line)]">
+            {noVoucher.map((line) => (
+              <li key={line.id}>
+                <Link
+                  href={line.event_id ? `/community/events/${line.event_id}` : "/community/budget"}
+                  className="flex items-center gap-3 px-5 py-2.5 text-[13px] hover:bg-[var(--i-hover)]"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{line.description}</span>
+                    <span className="block truncate text-[12px] text-[var(--i-muted)]">
+                      {[
+                        line.event_id ? eventNames[line.event_id] : "General",
+                        line.paid_by ? `paid by ${payerNames[line.paid_by] ?? line.paid_by}` : line.vendor,
+                        line.status === "paid" ? "Paid" : "To pay",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <span className="tabular-nums">
+                    {formatTotals({ [line.currency]: bestAmount(line) ?? 0 })}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
       <div className="mb-5 grid gap-5 lg:grid-cols-3">
         <Card>
           <CardTitle>To pay</CardTitle>
@@ -434,7 +490,9 @@ export default async function BudgetPage({
                     <span className="block truncate">{line.description}</span>
                     <span className="block truncate text-[12px] text-[var(--i-muted)]">
                       {[
-                        line.vendor,
+                        line.paid_by
+                          ? `Owed to ${payerNames[line.paid_by] ?? line.paid_by} · ${payrollState(costClaims.get(line.id))}`
+                          : line.vendor,
                         line.event_id ? eventNames[line.event_id] : "General",
                       ]
                         .filter(Boolean)
@@ -536,6 +594,7 @@ export default async function BudgetPage({
           canEdit={canEdit}
           refs={refs}
           owners={owners}
+          payerNames={payerNames}
           title={`All expenses (${costs.length})`}
         />
         <SponsorshipList
@@ -549,4 +608,13 @@ export default async function BudgetPage({
       </div>
     </>
   );
+}
+
+/** Where a teammate's repayment stands in payroll. */
+function payrollState(claim: CostClaimState | undefined) {
+  if (!claim) return "not in payroll yet";
+  if (claim.status === "approved" && claim.month) return `in the ${monthLabel(claim.month)} payslip`;
+  if (claim.status === "paid") return "repaid";
+  if (claim.status === "rejected") return "claim rejected";
+  return "waiting for approval in Payroll";
 }

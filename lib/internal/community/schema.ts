@@ -267,6 +267,8 @@ export type FieldType =
   | "ref"
   | "bool"
   | "channel"
+  /** A teammate on the People list (their email), or blank. */
+  | "payer"
   /** An uploaded file (a cost's bill): set by upload only, cleared with "". */
   | "file";
 
@@ -750,6 +752,12 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
       { key: "currency", label: "Currency", type: "currency", money: true },
       { key: "vendor", label: "Paid to", type: "text", max: 120 },
       {
+        key: "paid_by",
+        label: "Paid by",
+        type: "payer",
+        help: "Blank when Studio1 paid it. A teammate who paid from their own pocket is repaid through payroll while it's To pay; mark it Paid if they were repaid another way.",
+      },
+      {
         key: "event_id",
         label: "Event",
         type: "ref",
@@ -1026,6 +1034,12 @@ export type Expense = Stamps & {
   /** The uploaded bill in team-files (bills/…); null or absent when there's none. */
   receipt_path?: string | null;
   receipt_name?: string | null;
+  /**
+   * The teammate who paid it out of their own pocket (their People email),
+   * repaid through payroll; null when Studio1 paid the vendor itself.
+   * Absent before 20261213120000_event_cost_payroll.sql.
+   */
+  paid_by?: string | null;
   notes: string;
 };
 

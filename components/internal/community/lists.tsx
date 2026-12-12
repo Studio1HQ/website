@@ -42,6 +42,7 @@ import { useToast } from "@/components/internal/toast";
 import { EmptyState, buttonClass, safeUrl } from "@/components/internal/ui";
 import { RecordDialog } from "@/components/internal/community/record-dialog";
 import { QuickSelect } from "@/components/internal/community/quick-select";
+import { needsVoucher } from "@/lib/internal/community/event-claims";
 import { DueDate, OptionPill, Owner, Pill } from "@/components/internal/community/ui";
 
 const setQuickField = guarded(setQuickFieldAction);
@@ -125,12 +126,15 @@ export function billHref(expense: Pick<Expense, "id" | "receipt_path" | "receipt
 export function ExpenseList({
   expenses,
   eventNames,
+  payerNames,
   title = "Expenses",
   canEdit,
   ...form
 }: Shared & {
   expenses: Expense[];
   eventNames?: Record<string, string>;
+  /** Teammates' names by email, for who paid a cost. */
+  payerNames?: Record<string, string>;
   title?: ReactNode;
 }) {
   const editor = useEditor<Expense>();
@@ -176,6 +180,9 @@ export function ExpenseList({
                       : eventNames
                         ? "General"
                         : "",
+                    expense.paid_by
+                      ? `paid by ${payerNames?.[expense.paid_by] ?? expense.paid_by}`
+                      : "",
                     expense.status === "paid" && expense.paid_on
                       ? `paid ${formatDay(expense.paid_on)}`
                       : expense.due_on
@@ -184,6 +191,9 @@ export function ExpenseList({
                   ]
                     .filter(Boolean)
                     .join(" · ")}
+                  {needsVoucher(expense) ? (
+                    <span className="text-amber-700 dark:text-amber-300"> · No voucher</span>
+                  ) : null}
                 </span>
               </span>
               <span className="shrink-0 text-right tabular-nums">

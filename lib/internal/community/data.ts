@@ -18,6 +18,8 @@ import {
 import { mergedStatus, type ImportedGuest } from "@/lib/internal/community/csv";
 import { withBudgetFields } from "@/lib/internal/community/budget";
 import { deleteBills, type BillFile } from "@/lib/internal/community/bills";
+import { EVENT_PAYROLL_MIGRATION_HINT, costPayrollProblem } from "@/lib/internal/community/event-claims";
+import { releaseCostClaim, syncCostClaim } from "@/lib/internal/community/event-claims-sync";
 import {
   BILLS_MIGRATION_HINT,
   COMMUNITY_MIGRATION_HINT,
@@ -511,10 +513,10 @@ export async function ownerChoices(): Promise<string[]> {
 
 /**
  * Expense columns added by later migrations (20261204120000_expense_quantity,
- * 20261204130000_expense_bills). Until those have run, a cost still saves
- * without them.
+ * 20261204130000_expense_bills, 20261213120000_event_cost_payroll). Until
+ * those have run, a cost still saves without them.
  */
-const LATER_EXPENSE_COLUMNS = ["quantity", "receipt_path", "receipt_name"];
+const LATER_EXPENSE_COLUMNS = ["quantity", "receipt_path", "receipt_name", "paid_by"];
 
 /** The later column a failed expense write is missing, if that's why it failed. */
 function missingLaterColumn(entity: EntityKey, message: string, row: Record<string, unknown>) {
@@ -538,6 +540,8 @@ async function writeExpense<T extends { ok: true } | { ok: false; message: strin
     const column = missingLaterColumn(entity, result.message, row);
     if (!column) break;
     if (bill && column.startsWith("receipt_")) return { ok: false, message: result.message, hint: BILLS_MIGRATION_HINT };
+    // Someone to repay is never dropped either.
+    if (column === "paid_by" && row.paid_by) return { ok: false, message: result.message, hint: EVENT_PAYROLL_MIGRATION_HINT };
     delete row[column];
     result = await write(row);
   }
@@ -563,6 +567,11 @@ function writeError(entity: EntityKey, message: string): ActionResult {
             : "That one already exists.",
     };
   }
+  if (entity === "expense" && message.includes("23503") && message.includes("paid_by"))
+    return {
+      ok: false,
+      message: "Pick who paid from the list: only people on the People list can be repaid through payroll.",
+    };
   if (message.includes("23503"))
     return {
       ok: false,
@@ -601,8 +610,16 @@ export async function createRecord(
     row.completed_at = new Date().toISOString();
   if (entity === "guest" && row.status === "attended")
     row.checked_in_at = new Date().toISOString();
+  const voucher = entity === "expense" ? costPayrollProblem(row) : null;
+  if (voucher) {
+    if (bill) await deleteBills([bill.path]);
+    return { ok: false, message: voucher };
+  }
   const result = await writeExpense(entity, row, (values) => insertRow(def.table, values), bill);
-  if (result.ok) return { ok: true, id };
+  if (result.ok) {
+    if (entity === "expense") await syncCostClaim(id);
+    return { ok: true, id };
+  }
   if (bill) await deleteBills([bill.path]);
   return "hint" in result ? { ok: false, message: result.hint } : writeError(entity, result.message);
 }
@@ -688,6 +705,8 @@ async function changeRecord(
   }
   // A bill cleared from the form takes its name with it.
   if ("receipt_path" in patch && patch.receipt_path === null) patch.receipt_name = null;
+  const voucher = entity === "expense" ? costPayrollProblem({ ...before, ...patch }) : null;
+  if (voucher) return { ok: false, message: voucher };
   const result = await writeExpense(
     entity,
     patch,
@@ -700,6 +719,7 @@ async function changeRecord(
   if ("receipt_path" in patch && before.receipt_path !== patch.receipt_path) {
     await deleteBills([before.receipt_path as string | null]);
   }
+  if (entity === "expense") await syncCostClaim(id);
   return { ok: true, id };
 }
 
@@ -710,6 +730,8 @@ export async function deleteRecord(
   if (!isUuid(id))
     return { ok: false, message: "That record isn't there any more." };
   const query = () => new URLSearchParams({ id: `eq.${id}` });
+  // A cost's open payroll claim goes first; a paid one keeps the bill it shows.
+  const { keepBill } = entity === "expense" ? await releaseCostClaim(id) : { keepBill: false };
   // A cost's bill goes with it (the column only exists after the bills migration).
   let result = await deleteRows<{ receipt_path?: string | null }>(
     ENTITIES[entity].table,
@@ -720,7 +742,7 @@ export async function deleteRecord(
     result = await deleteRows(ENTITIES[entity].table, query());
   }
   if (!result.ok) return writeError(entity, result.message);
-  if (entity === "expense") await deleteBills(result.rows.map((row) => row.receipt_path));
+  if (entity === "expense" && !keepBill) await deleteBills(result.rows.map((row) => row.receipt_path));
   return { ok: true };
 }
 

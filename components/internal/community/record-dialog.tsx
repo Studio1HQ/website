@@ -15,6 +15,7 @@ import { TimeField } from "@/components/internal/team/time-field";
 import * as Dialog from "@radix-ui/react-dialog";
 import { FilePdf, Trash, X } from "@/components/internal/icons";
 import {
+  payerChoices,
   removeRecord as removeRecordAction,
   saveRecord as saveRecordAction,
   startBill as startBillAction,
@@ -246,6 +247,19 @@ function RecordForm({
   // A file picked for a "file" field (a cost's bill), uploaded on save.
   const [picked, setPicked] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  // The People list, for a "payer" field (who paid a cost); read when the form opens.
+  const wantsPayers = !readOnly && fields.some((field) => field.type === "payer");
+  const [payers, setPayers] = useState<{ value: string; label: string }[] | null>(null);
+  useEffect(() => {
+    if (!wantsPayers) return;
+    let live = true;
+    payerChoices()
+      .then((list) => live && setPayers(list))
+      .catch(() => live && setPayers([]));
+    return () => {
+      live = false;
+    };
+  }, [wantsPayers]);
 
   useEffect(
     () => () => {
@@ -436,6 +450,22 @@ function RecordForm({
                       value={text}
                       onChange={(next) => set(field.key, next)}
                       options={list}
+                    />,
+                  );
+                }
+                case "payer": {
+                  const list = payers ?? [];
+                  const known = !text || list.some((option) => option.value === text);
+                  return wrap(
+                    <Select
+                      id={id}
+                      value={text}
+                      onChange={(next) => set(field.key, next)}
+                      options={[
+                        { value: "", label: "Studio1 (paid the vendor)" },
+                        ...(known ? [] : [{ value: text, label: payers ? text : "Loading…" }]),
+                        ...list,
+                      ]}
                     />,
                   );
                 }
