@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -17,6 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from studio1_router import tools as router_tools
 from studio1_router.router import Router
 from studio1_worker import posts
 from studio1_worker.agent_cli import Spend
@@ -43,6 +45,7 @@ from studio1_worker.events import (
 )
 from studio1_worker.handback import DeckEdits, HandBack
 from studio1_worker.logo import LOGO_FILENAME
+from studio1_worker.mail_review import Guess, Search, could_be_lead, guess_company
 from studio1_worker.overrides import OverridesFile, overrides_path
 from studio1_worker.queue import (
     DbDirectory,
@@ -66,7 +69,7 @@ from studio1_worker.signals import (
     report_line,
     star_signal,
 )
-from studio1_worker.slack import LeadPoster
+from studio1_worker.slack import LeadPoster, at_a_glance
 from studio1_worker.sorter import (
     Mail,
     ModelClient,
@@ -263,6 +266,8 @@ class Delivered:
 
     research: bool = False
     decks: list[str] = field(default_factory=list)
+    #: The brief's "At a glance" lines, when a brief went up.
+    glance: list[str] = field(default_factory=list)
 
 
 def upload_new_files(
@@ -346,6 +351,8 @@ def upload_new_files(
             delivered.research |= name.lower().endswith(".md")
             if open_url:
                 delivered.decks.append(open_url)
+            if "brief" in name.lower() and name.lower().endswith(".md") and not delivered.glance:
+                delivered.glance = at_a_glance(data.decode("utf-8", "replace"))
     return uploaded
 
 
@@ -512,16 +519,25 @@ class Worker:
         # Checked before anything is written, and whether or not apply is on, so the review list
         # is truthful in silent mode too.
         bound = self._lead_hold_reason(mail, result)
+        held = bool(bound) or result.action == "hold"
+        reason = bound or result.reason
+        # A held mail that could be a lead gets a guess at its company, on the dashboard and as
+        # a question in #leads, so a founder can settle it with one reply (mail_review.py).
+        guess: Guess | None = None
+        if held and could_be_lead(result):
+            guess = guess_company(mail, result.verdict, self._mail_search(row.id))
         self.db.finish_mail(
             row.id,
             result.label.value,
             "rules" if bound else _decided_by(result),
-            bound or result.reason,
+            f"{reason}. {guess.line()}" if guess else reason,
             result.confidence,
-            bool(bound) or result.action == "hold",
+            held,
             result.lead_key,
             excerpt,
         )
+        if guess is not None and self.slack is not None:
+            self.slack.mail_review(row.id, mail, result.verdict, guess, reason)
         if bound:
             _LOGGER.info("mail %s: held, lead domain not bound to the sender", row.id)
             return
@@ -529,6 +545,18 @@ class Worker:
         if not _truthy(settings, "sorter", "apply"):
             return
         self._apply(row, mail, result, settings)
+
+    def _mail_search(self, mail_id: str) -> Search | None:
+        """One web search through the router for a held mail's company, or None when the
+        router or its search is not available. Counted under the mail, not a lead."""
+        router = self._usage_router()
+        if router is None or not router.available("web_search"):
+            return None
+
+        def search(query: str) -> list[dict[str, str]]:
+            return asyncio.run(router_tools.web_search(router, query, 6, f"mail-{mail_id}"))
+
+        return search
 
     def _lead_hold_reason(self, mail: Mail, result: SortResult) -> str | None:
         """Why a new lead must wait for a person, or None when it may be created.
@@ -645,7 +673,11 @@ class Worker:
         # channel with "nothing new".
         if self.slack is not None and not used.quiet:
             self.slack.finished(
-                event, lists, research=used.delivered.research, decks=used.delivered.decks
+                event,
+                lists,
+                research=used.delivered.research,
+                decks=used.delivered.decks,
+                glance=used.delivered.glance,
             )
         return True
 
@@ -766,6 +798,8 @@ class Worker:
             attachments.append(path)
         used.search = self._search_calls(thread)
         profile = self._profile(event)
+        if profile is not None:
+            self._post_company(event)
         logo = self._logo_file(thread)
         if logo is not None:
             attachments.append(logo)
@@ -1039,6 +1073,18 @@ class Worker:
                 "event %s: no profile for org %s (%s)", event.id, event.org_id, type(error).__name__
             )
             return None
+
+    def _post_company(self, event: QueuedEvent) -> None:
+        """The lookup's result in the lead's Slack thread, read back from the lead as saved."""
+        if self.slack is None:
+            return
+        try:
+            research = self.db.get_lead_research(event.org_id)
+        except QueueError as error:
+            _LOGGER.warning("event %s: company not posted (%s)", event.id, error)
+            return
+        if research is not None:
+            self.slack.company(event, research)
 
     # -- loop --
 

@@ -165,6 +165,10 @@ async def test_the_sweep_reports_a_cut_off_watch_once_and_keeps_it_resumable_for
     async def on_found(watch_id: str, value: dict[str, Any]) -> None:
         found.append((watch_id, value))
 
+    # A process serving another thread (a CLI ask) leaves it, untouched, for t-gone's next run.
+    assert await ledger.sweep(store, on_found=on_found, bus=bus, mine=lambda t: t == "t-x") == 0
+    assert not found and not seen and "reported_at" not in (await _records(store))["r-dead01"]
+
     assert await ledger.sweep(store, on_found=on_found, bus=bus) == 1
 
     assert [watch_id for watch_id, _ in found] == ["r-dead01"]

@@ -4,7 +4,12 @@ import {
   INBOUND_MIGRATION_HINT,
   type InboundLoad,
 } from "@/lib/internal/inbound/schema";
-import { mailCutoff } from "@/lib/internal/inbound/rules";
+import {
+  companyDomainFromEmail,
+  guessFromReason,
+  mailCutoff,
+  nameFromDomain,
+} from "@/lib/internal/inbound/rules";
 import { TABLES } from "@/lib/internal/inbound/data";
 import { selectRows } from "@/lib/supabase-server";
 
@@ -27,13 +32,31 @@ export type ReviewMail = {
   confidence: number | null;
   /** "not_lead" when a person already said so; "" otherwise. */
   correction: "" | "not_lead";
+  /**
+   * The company the Lead form starts from: the worker's guess, else the
+   * sender's own domain when the mail provider verified the sender, else
+   * nothing. A person checks it before a lead is made.
+   */
+  company: { name: string; website: string; guessed: boolean };
 };
 
 const COLUMNS =
-  "id,received_at,from_address,from_name,subject,excerpt,label,decided_by,reason,confidence,correction";
+  "id,received_at,from_address,from_name,subject,excerpt,label,decided_by,reason,confidence,correction,sender_verified";
 
 function text(value: unknown) {
   return typeof value === "string" ? value : "";
+}
+
+function companyOf(row: Record<string, unknown>): ReviewMail["company"] {
+  const guess = guessFromReason(row.reason);
+  if (guess) return { ...guess, guessed: true };
+  const domain =
+    row.sender_verified === true
+      ? companyDomainFromEmail(row.from_address)
+      : null;
+  return domain
+    ? { name: nameFromDomain(domain), website: domain, guessed: false }
+    : { name: "", website: "", guessed: false };
 }
 
 export function toReviewMail(row: Record<string, unknown>): ReviewMail {
@@ -54,6 +77,7 @@ export function toReviewMail(row: Record<string, unknown>): ReviewMail {
     confidence:
       confidence !== null && Number.isFinite(confidence) ? confidence : null,
     correction: row.correction === "not_lead" ? "not_lead" : "",
+    company: companyOf(row),
   };
 }
 

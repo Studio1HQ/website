@@ -2,19 +2,31 @@
 
 For every event the worker finishes or fails, wherever it was started:
 
-- the first time a company comes up, a parent message: the company, how it reached us (or that it
-  is an Outreach prospect) and a link to its dashboard page. The parent carries Slack message
-  metadata with the org id, so the Slack app (`slack_app.py`) can tell a lead thread from any
-  other thread without this machine's files;
-- a reply in that thread: the event's plain name and the three lists (Done, Waiting on a
-  founder, Next), or the short failure reason.
+- the first time a company comes up, a parent card: the company, its site, how it reached us (or
+  that it is an Outreach prospect), who wrote, what they asked for and a button to its dashboard
+  page. A new lead's card goes up as its run starts. The parent carries Slack message metadata
+  with the org id, so the Slack app (`slack_app.py`) can tell a lead thread from any other thread
+  without this machine's files;
+- once the company lookup is saved, a reply saying what the company does, the fit, its funding
+  and GitHub, and which sites that came from;
+- a reply per event: its plain name, the brief's "At a glance" lines, buttons to the Research
+  page and each deck in Google Slides, and the three lists (Done, Waiting on a founder, Next), or
+  the short failure reason.
 
 A lead's links go to its Inbound page, a prospect's (a prospect kit or a signal check) to its
 Outreach page. `post_message` posts one message at the top of the channel instead, for the
 Monday pipeline review (`posts.py`).
 
+`mail_review` asks about a mail the sorter held that could be a lead, in a message of its own:
+who wrote, what they asked, which company we think it is and why, and how to answer in its
+thread (`mail_review.py`). When a founder's `yes` there makes the lead, its research event
+carries that thread (`slack_thread`), and the lead's posts go there instead of a new thread: the
+question's message must be ours and must by then name the new lead in its metadata, which the
+Slack app sets when it acts on the answer.
+
 The report body is never posted: prices are founders-only and a report can quote them. Amounts in
-list items are hidden as well, for the same reason.
+every outside line (list items, what a lead asked for, the brief's lines) are hidden as well, for
+the same reason; only a company's public funding keeps its figures.
 
 Rules it keeps:
 
@@ -26,7 +38,8 @@ Rules it keeps:
 - Everything shown came from strangers or from a model that read their pages. It is cut to one
   line without control characters, capped, escaped for Slack (`&`, `<`, `>`) and sent as text
   Slack is told not to parse (`verbatim`), so it cannot become a mention, a channel ping or a
-  link. The only link is the one built here, to the dashboard.
+  link. The only links are the buttons built here: to the dashboard, and to a deck only when
+  its address is a Google Slides one.
 - It talks only to slack.com/api, through the template's `SlackClient`.
 - Which thread belongs to which lead is kept in `workspace/state/slack/leads.json` (owner-only,
   written atomically). If the file is lost, the next event starts a new parent.
@@ -47,10 +60,13 @@ from urllib.parse import urlsplit
 import httpx
 
 from design_agent.surfaces.slack.client import SlackClient, SlackError
+from studio1_worker.directory import FREE_MAIL
 from studio1_worker.drive import _read_json, _write_private
 from studio1_worker.events import HEADINGS, PROSPECT_KINDS, EventKind, plain_text
-from studio1_worker.queue import QueuedEvent
+from studio1_worker.mail_review import Guess, help_text, review_metadata
+from studio1_worker.queue import LeadResearch, QueuedEvent
 from studio1_worker.runners import REPO_ROOT
+from studio1_worker.sorter import Mail, Verdict, excerpt_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,6 +83,12 @@ CALL_SECONDS = 4.0
 EVENT_SECONDS = 10.0
 
 MAX_NAME_CHARS = 120
+MAX_ASK_CHARS = 500
+MAX_ABOUT_CHARS = 600
+MAX_GLANCE = 5
+MAX_FACTS = 10  # Slack's limit for a section's fields
+MAX_BUTTONS = 5
+MAX_SOURCE_HOSTS = 4
 MAX_ITEM_CHARS = 240
 MAX_ITEMS = 8
 MAX_REASON_CHARS = 300
@@ -142,6 +164,108 @@ def section(text: str) -> dict[str, Any]:
     return {"type": "section", "text": {"type": "mrkdwn", "text": text, "verbatim": True}}
 
 
+def header(text: str) -> dict[str, Any]:
+    """A title line. Plain text: Slack reads no links, mentions or emoji codes in it."""
+    words = plain_text(text, 150) or "Unnamed lead"
+    return {"type": "header", "text": {"type": "plain_text", "text": words, "emoji": False}}
+
+
+def facts(pairs: Sequence[tuple[str, str]]) -> dict[str, Any] | None:
+    """Label and value side by side, two to a row; values must already be escaped. None when
+    every value is empty."""
+    kept = [
+        {"type": "mrkdwn", "text": f"*{label}*\n{value}", "verbatim": True}
+        for label, value in pairs
+        if value
+    ][:MAX_FACTS]
+    return {"type": "section", "fields": kept} if kept else None
+
+
+def note(text: str) -> dict[str, Any]:
+    """Small grey text under a post."""
+    return {"type": "context", "elements": [{"type": "mrkdwn", "text": text, "verbatim": True}]}
+
+
+def button(words: str, url: str, action_id: str, *, primary: bool = False) -> dict[str, Any]:
+    """A button that opens a page. Only our own links (the dashboard, Google Slides) get one."""
+    out: dict[str, Any] = {
+        "type": "button",
+        "text": {"type": "plain_text", "text": words, "emoji": False},
+        "url": url,
+        "action_id": action_id,
+    }
+    return {**out, "style": "primary"} if primary else out
+
+
+def buttons(*items: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "actions", "elements": list(items)[:MAX_BUTTONS]}
+
+
+_GLANCE_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*)$")
+_LIST_MARK = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+")
+
+
+def at_a_glance(markdown: str, limit: int = MAX_GLANCE) -> list[str]:
+    """The lines under the brief's "At a glance" heading (the research skill's first section),
+    as plain lines: list marks, emphasis, `[n]` citations and Markdown links taken out (a link
+    keeps its words). Empty when the brief has no such heading."""
+    found: list[str] = []
+    inside = False
+    for raw in markdown.splitlines():
+        heading = _GLANCE_HEADING.match(raw)
+        if heading:
+            if inside:
+                break
+            title = re.sub(r"^\d+[.)]\s*", "", heading.group(1).strip().strip("*_")).lower()
+            inside = title.startswith("at a glance")
+            continue
+        if not inside:
+            continue
+        line = _LIST_MARK.sub("", raw).strip()
+        line = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", line)
+        line = re.sub(r"\[\d+(?:,\s*\d+)*\]", "", line)
+        line = re.sub(r"(\*\*|__|`)", "", line).strip()
+        line = re.sub(r"\s+([.,;:])", r"\1", line)  # what a removed citation left before a stop
+        if line:
+            found.append(line)
+        if len(found) == limit:
+            break
+    return found
+
+
+def site_of(event: QueuedEvent) -> str:
+    """The company's site as its host (`boat.dev`), escaped; empty when unknown."""
+    raw = event.website or event.domain or ""
+    try:
+        host = urlsplit(raw if "//" in raw else f"https://{raw}").hostname or ""
+    except ValueError:
+        host = ""
+    return shown(host.removeprefix("www."), 80, amounts=True)
+
+
+def _why_fit_parts(why_fit: str) -> tuple[str, str, list[str]]:
+    """The worker's why_fit (`enrich.lead_fields`): the fit line, the GitHub line and the
+    sources' hosts. A hand-typed why_fit gives its first line as the fit."""
+    fit, github, hosts = "", "", []
+    for line in why_fit.splitlines():
+        line = line.strip()
+        if line.startswith("Fit:") and not fit:
+            fit = line.removeprefix("Fit:").strip()
+        elif line.startswith("GitHub:"):
+            github = line.removeprefix("GitHub:").strip()
+        elif line.startswith("Sources:"):
+            for url in re.split(r",\s*(?=https?://)", line.removeprefix("Sources:").strip()):
+                try:
+                    host = (urlsplit(url).hostname or "").removeprefix("www.")
+                except ValueError:
+                    continue
+                if host and host not in hosts:
+                    hosts.append(host)
+        elif not fit and line and not line.startswith("Written by"):
+            fit = line
+    return fit, github, hosts
+
+
 def list_text(title: str, items: Sequence[object]) -> str:
     lines = [f"*{title}*"]
     kept = [line for item in items if (line := shown(item, MAX_ITEM_CHARS))]
@@ -215,6 +339,10 @@ _SLIDES = re.compile(r"https://docs\.google\.com/presentation/d/[A-Za-z0-9_-]{10
 
 #: The dashboard page the Monday pipeline review links to.
 GTM_PATH = "/gtm"
+#: The dashboard's list of held mail.
+REVIEW_PATH = "/inbound/review"
+#: The block of a mail question that says how to answer; replaced once it is answered.
+REVIEW_ASK_BLOCK = "review_ask"
 
 
 def lead_metadata(org_id: str) -> dict[str, Any]:
@@ -318,6 +446,8 @@ class LeadPoster:
         self._source_of = source_of
         self._transport = transport
         self._ready: bool | None = None
+        #: Our bot's id (auth.test), read the first time a thread's owner is checked.
+        self._bot_id: str | None = None
 
     def __repr__(self) -> str:
         return f"LeadPoster(channel={self.settings.channel!r})"
@@ -385,10 +515,38 @@ class LeadPoster:
     # -- events --
 
     def started(self, event: QueuedEvent) -> None:
-        """A new lead's first post, as its run starts, so the thread is there while it works."""
-        label = KIND_WORDS.get(event.kind, "Event")
-        words = "The research and the pitch deck link here when they are done."
-        self._post(event, [section(f"*{label}*: started. {words}")], f"{label}: started")
+        """Open a new lead's thread as its run starts: the card at the top says who wrote and
+        what they asked for, so the founders know the lead before the research is done."""
+        self._post(event, [], "")
+
+    def company(self, event: QueuedEvent, research: LeadResearch) -> None:
+        """What the company lookup found, as a reply: what they do, the fit, funding, GitHub
+        and where it read it. Nothing is posted when the lookup found nothing."""
+        about = shown(research.about, MAX_ABOUT_CHARS)
+        fit, github, hosts = _why_fit_parts(research.why_fit)
+        if not (about or fit):
+            return
+        name = shown(event.org_name, MAX_NAME_CHARS, amounts=True) or "the company"
+        blocks = [section(f"*About {name}*\n{about}" if about else f"*About {name}*")]
+        table = facts(
+            [
+                ("Fit", shown(fit, 200)),
+                # A company's public funding, not a price of ours: its amounts stay.
+                ("Funding", shown(research.funding, 200, amounts=True)),
+                ("GitHub", shown(github, 200)),
+            ]
+        )
+        if table:
+            blocks.append(table)
+        if hosts:
+            shown_hosts = ", ".join(shown(h, 60, amounts=True) for h in hosts[:MAX_SOURCE_HOSTS])
+            more = (
+                f" and {len(hosts) - MAX_SOURCE_HOSTS} more"
+                if len(hosts) > MAX_SOURCE_HOSTS
+                else ""
+            )
+            blocks.append(note(f"From public sources: {shown_hosts}{more}"))
+        self._post(event, blocks, f"About {plain_text(event.org_name, 60) or 'the company'}")
 
     def finished(
         self,
@@ -397,37 +555,54 @@ class LeadPoster:
         *,
         research: bool = False,
         decks: Sequence[str] = (),
+        glance: Sequence[str] = (),
     ) -> None:
-        """The event's lists, and links to what it delivered: the Research page when a brief or
-        run notes went up, and each deck in Google Slides. A prospect's research lives on its
-        Outreach page, which the post already links."""
+        """The event's result: the brief's "At a glance" lines, buttons to what it delivered
+        (the Research page when a brief or run notes went up, each deck in Google Slides), then
+        the three lists. A prospect's research lives on its Outreach page instead."""
         label = KIND_WORDS.get(event.kind, "Event")
         blocks = [section(f"*{label}*: done")]
-        blocks += [section(list_text(title, lists.get(title) or ())) for title in HEADINGS]
+        kept = [line for item in glance if (line := shown(item, MAX_ITEM_CHARS))][:MAX_GLANCE]
+        if kept:
+            blocks.append(section("*At a glance*\n" + "\n".join(f"• {line}" for line in kept)))
         links = []
         if research and event.kind not in PROSPECT_KINDS:
             url = research_link(self.settings.dashboard, event.org_id)
-            links.append(f"*Research:* <{url}|the brief, its sources and the run's notes>")
-        for url in list(decks)[:MAX_DECK_LINKS]:
-            if _SLIDES.fullmatch(url):
-                links.append(f"*Deck:* <{url}|open in Google Slides>")
-        if links:
-            blocks.append(section("\n".join(links)))
-        self._post(event, blocks, f"{label}: done")
+            links.append(button("Open the research", url, "open_research", primary=True))
+        slides = [url for url in decks if _SLIDES.fullmatch(url)][:MAX_DECK_LINKS]
+        for number, url in enumerate(slides, 1):
+            words = "Open the deck" if len(slides) == 1 else f"Open deck {number}"
+            links.append(button(words, url, f"open_deck_{number}"))
+        blocks += [section(list_text(title, lists.get(title) or ())) for title in HEADINGS]
+        self._post(event, blocks, f"{label}: done", links)
 
     def failed(self, event: QueuedEvent, reason: str) -> None:
         label = KIND_WORDS.get(event.kind, "Event")
         why = shown(reason, MAX_REASON_CHARS) or "no reason given"
         self._post(event, [section(f"*{label}*: failed. {why}")], f"{label}: failed")
 
-    def _post(self, event: QueuedEvent, blocks: list[dict[str, Any]], fallback: str) -> None:
+    def _post(
+        self,
+        event: QueuedEvent,
+        blocks: list[dict[str, Any]],
+        fallback: str,
+        links: Sequence[dict[str, Any]] = (),
+    ) -> None:
+        """Post `blocks` in the company's thread, opening it with its card first when there is
+        none, with the company page's button after `links`. No blocks only opens the thread."""
         try:
             if not self.check():
                 return
             link, words = company_link(self.settings.dashboard, event)
-            blocks = [*blocks, section(f"<{link}|{words}>")]
+            if blocks:
+                page = button(
+                    words, link, "open_company" if event.kind in PROSPECT_KINDS else "open_lead"
+                )
+                blocks = [*blocks, buttons(*links, page)]
             parent = self.book.get(event.org_id, self.settings.channel)
             parent_blocks = None if parent else self._parent_blocks(event, link, words)
+            if parent and not blocks:
+                return
 
             async def work(client: SlackClient) -> None:
                 await self._send(client, event, parent, parent_blocks, blocks, fallback)
@@ -466,6 +641,9 @@ class LeadPoster:
         fallback: str,
     ) -> None:
         channel = self.settings.channel
+        if parent is None and (adopted := await self._adopt(client, event)):
+            self.book.put(event.org_id, channel, adopted)
+            parent = adopted
         if parent is None:
             posted = await client.call(
                 "chat.postMessage",
@@ -481,6 +659,8 @@ class LeadPoster:
                 raise SlackError("chat.postMessage", "no_ts")
             self.book.put(event.org_id, channel, ts)
             parent = ts
+        if not blocks:
+            return
         try:
             await client.call(
                 "chat.postMessage",
@@ -491,19 +671,101 @@ class LeadPoster:
                 self.book.forget(event.org_id)
             raise
 
+    async def _adopt(self, client: SlackClient, event: QueuedEvent) -> str | None:
+        """The thread where a founder approved this new lead from a mail question, or None.
+        Only our own message whose metadata names this very lead counts (module doc)."""
+        ts = event.text("slack_thread")
+        if event.kind is not EventKind.LEAD_CREATED or not ts or not _TS.fullmatch(ts):
+            return None
+        try:
+            found = await client.call(
+                "conversations.replies",
+                {
+                    "channel": self.settings.channel,
+                    "ts": ts,
+                    "limit": 1,
+                    "include_all_metadata": True,
+                },
+            )
+            if self._bot_id is None:
+                bot = (await client.call("auth.test")).get("bot_id")
+                self._bot_id = bot if isinstance(bot, str) else ""
+        except SlackError as error:
+            _LOGGER.info("slack: approval thread of org %s not used (%s)", event.org_id, error.code)
+            return None
+        messages = found.get("messages")
+        parent = messages[0] if isinstance(messages, list) and messages else None
+        if not isinstance(parent, Mapping) or parent.get("ts") != ts:
+            return None
+        if not self._bot_id or parent.get("bot_id") != self._bot_id:
+            return None
+        return ts if org_of_metadata(parent.get("metadata")) == event.org_id else None
+
     def _parent_blocks(self, event: QueuedEvent, link: str, words: str) -> list[dict[str, Any]]:
+        """The thread's card: the company, its site and how it reached us, what they asked
+        for, and a button to its page."""
+        site = site_of(event)
         if event.kind in PROSPECT_KINDS:
-            name = shown(event.org_name, MAX_NAME_CHARS, amounts=True) or "Unnamed company"
-            return [
-                section(f"*{name}*\nAn Outreach prospect: we are the ones reaching out"),
-                section(f"<{link}|{words}>"),
-            ]
-        name = shown(event.org_name, MAX_NAME_CHARS, amounts=True) or "Unnamed lead"
+            blocks = [header(event.org_name or "Unnamed company")]
+            table = facts([("Website", site), ("Who reached out", "We did: an Outreach prospect")])
+            blocks += [table] if table else []
+            return [*blocks, buttons(button(words, link, "open_company", primary=True))]
         how = _HOW_IT_CAME.get(event.text("source") or "") or self._how_from_database(event)
-        return [
-            section(f"*{name}*\nHow it reached us: {how}"),
-            section(f"<{link}|{words}>"),
-        ]
+        contact = ", ".join(
+            shown(part, 80, amounts=True)
+            for part in (event.text("contact_name"), event.text("contact_role"))
+            if part
+        )
+        blocks = [header(event.org_name or "Unnamed lead")]
+        table = facts([("Website", site), ("How it reached us", how), ("Contact", contact)])
+        blocks += [table] if table else []
+        asked = shown(event.text("message"), MAX_ASK_CHARS)
+        if asked:
+            blocks.append(section(f"*What they asked for*\n>{asked}"))
+        blocks.append(buttons(button(words, link, "open_lead", primary=True)))
+        if event.kind is EventKind.LEAD_CREATED:
+            blocks.append(
+                note("Researching now. The company, the brief and the deck post in this thread.")
+            )
+        return blocks
+
+    # -- a held mail's question --
+
+    def mail_review(
+        self,
+        mail_id: str,
+        mail: Mail,
+        verdict: Verdict | None,
+        guess: Guess,
+        held_because: str,
+    ) -> None:
+        """Ask in the channel about a held mail that could be a lead (module doc). Never
+        raises: the mail is still on the dashboard's review list."""
+        try:
+            if not self.check():
+                return
+            blocks = review_blocks(
+                mail, verdict, guess, held_because, f"{self.settings.dashboard}{REVIEW_PATH}"
+            )
+
+            async def work(client: SlackClient) -> None:
+                await client.call(
+                    "chat.postMessage",
+                    {
+                        **_quiet(self.settings.channel),
+                        "text": "New mail: is this a lead?",
+                        "blocks": blocks,
+                        "metadata": review_metadata(mail_id, guess),
+                    },
+                )
+
+            self._run(work)
+        except SlackError as error:
+            _LOGGER.warning(
+                "slack: mail %s not asked about (%s: %s)", mail_id, error.method, error.code
+            )
+        except Exception as error:  # noqa: BLE001 - Slack is an extra; the mail is held either way
+            _LOGGER.warning("slack: mail %s not asked about (%s)", mail_id, type(error).__name__)
 
     # -- a message of its own in the channel (the Monday pipeline review) --
 
@@ -534,6 +796,45 @@ class LeadPoster:
             if found:
                 return found
         return "Not recorded"
+
+
+def review_blocks(
+    mail: Mail, verdict: Verdict | None, guess: Guess, held_because: str, review_link: str
+) -> list[dict[str, Any]]:
+    """A held mail's question: who wrote and what, our guess and why, and how to answer."""
+    sender = mail.sender_domain
+    who = " ".join(
+        part
+        for part in (shown(mail.sender_name, 80, amounts=True), shown(f"<{mail.sender_addr}>", 120))
+        if part
+    )
+    if guess.website:
+        company = f"{shown(guess.name, MAX_NAME_CHARS, amounts=True)} · {shown(guess.host, 120)}"
+    else:
+        company = "Not found"
+    blocks: list[dict[str, Any]] = [header("New mail: is this a lead?")]
+    table = facts(
+        [
+            ("From", who),
+            ("Sent from", shown(sender, 120) + (" (free mail)" if sender in FREE_MAIL else "")),
+            ("Subject", shown(mail.subject, 200)),
+            ("Our guess", company),
+            ("They want", shown(verdict.asked_for if verdict else "", 200)),
+        ]
+    )
+    if table:
+        blocks.append(table)
+    if wrote := shown(excerpt_of(mail.body, MAX_ASK_CHARS), MAX_ASK_CHARS):
+        blocks.append(section(f"*What they wrote*\n>{wrote}"))
+    why = [f"Held because {shown(held_because, MAX_REASON_CHARS)}."]
+    why.append(f"Guess: {shown(guess.why, MAX_REASON_CHARS, amounts=True)}.")
+    if guess.others:
+        why.append("Other sites in the mail: " + ", ".join(shown(h, 60) for h in guess.others))
+    blocks.append(note(" ".join(why)))
+    ask = {**section(f"*Is this a lead?* {help_text(guess)} Only a founder's answer counts.")}
+    blocks.append({**ask, "block_id": REVIEW_ASK_BLOCK})
+    blocks.append(buttons(button("Open the review list", review_link, "open_review")))
+    return blocks
 
 
 def _quiet(channel: str) -> dict[str, Any]:

@@ -132,17 +132,21 @@ async def sweep(
     on_task: OnFound,
     on_wakeup: OnFound,
     held_wakeups: Callable[[str], bool] = lambda _key: False,
+    mine: Callable[[str], bool] = lambda _thread: True,
     now: float | None = None,
 ) -> int:
     """Hand every record no live process holds to `on_task` / `on_wakeup`, and delete it.
 
     A task record is abandoned when this process doesn't hold it and its heartbeat is stale; a
-    check-in when no process holds its timer and it is past due. Returns how many were found.
+    check-in when no process holds its timer and it is past due. Records of threads that are not
+    `mine` are left for a process serving them. Returns how many were found.
     """
     now = time.time() if now is None else now
     found = 0
     for item in await store.asearch(LEDGER, limit=200):
         value = dict(item.value or {})
+        if not mine(str(value.get("thread_id") or "")):
+            continue
         held = item.key in REGISTRY and not REGISTRY[item.key].delivered
         if held or now - float(value.get("alive_at") or 0) < STALE_SECONDS:
             continue
@@ -151,6 +155,8 @@ async def sweep(
         found += 1
     for item in await store.asearch(WAKEUP_LEDGER, limit=200):
         value = dict(item.value or {})
+        if not mine(str(value.get("thread_id") or "")):
+            continue
         if held_wakeups(item.key) or float(value.get("due_at") or 0) > now - 60:
             continue
         await store.adelete(WAKEUP_LEDGER, item.key)

@@ -93,9 +93,11 @@ Each test that reaches the agent starts a real run, which costs money. Use a tes
 
 1. **A design ask.** In `#design-requests`, send `@Studio1 Design a 1200x630 card that says
    hello`. It answers in the thread.
-2. **A lead thread.** On the dashboard, queue a step for a test lead (for example **Research the
-   lead**). When the worker has finished it, `#leads` shows a message with the company, how it
-   reached us and a link to its page, and a reply with the three lists.
+2. **A lead thread.** On the dashboard, add a test lead. When the worker starts on it, `#leads`
+   shows a card with the company, how it reached us, what they asked for and an **Open the lead
+   page** button. Replies follow in its thread: what the company does once it has been looked up,
+   then, when the run is done, the brief's "At a glance" lines, **Open the research** and **Open
+   the deck** buttons and the three lists.
 3. **An ask.** In the lead's thread, reply `@Studio1 Design make the cover headline shorter`. The
    bot answers "Queued: your ask. The result will post here." When the worker is done, the result
    appears in the same thread.
@@ -133,6 +135,49 @@ is:
 - Each message is sent once. Editing it later does not send it again. Attached files are not
   read: paste the text into the message.
 - Messages that do not mention the bot are ignored, so founders can talk in the thread.
+
+## Mail the sorter is not sure about
+
+The sorter makes a lead on its own only when the mail asks for our work and comes from the
+company's own domain. If such a mail doesn't name the company, the company is named after its
+website. Any other mail that could be a lead waits for a founder. That covers:
+
+- a sender on Gmail or another free mail service;
+- a mail that names a different website from the one it was sent from;
+- a company name that doesn't look like the sender's domain, such as an agency writing for a
+  client;
+- a mail the model couldn't decide on.
+
+For each one the worker works out which company it most likely is. It checks the website the mail
+names or links, then the sender's own domain. If the mail gives only a name, it runs one web
+search. It then posts a question of its own in `#leads`: who wrote, what they asked for, the guess
+and why, and any other sites the mail shows. The guess is also added to the mail's reason on the
+dashboard's review list.
+
+Answer in that message's thread. No mention is needed:
+
+```text
+yes                      make the guessed company a lead and start its research
+acme.dev                 the company is this one instead (or: Acme Labs, acmelabs.io)
+no                       not a lead
+```
+
+- After `yes` or a website, the lead is made, its research starts, and the research posts in the
+  same thread. The question's message changes to show who decided.
+- If that company is already a lead, the mail is added to it and nothing new starts. If it is in
+  Outreach or Clients, nothing changes and the bot says so.
+- `no` puts the mail in the dashboard's skipped mail, where it stays for 15 days.
+- Only the founders in `STUDIO1_SLACK_FOUNDERS` can answer. Other replies in the thread are left
+  alone, so founders can talk it over first. A question (anything with `?`), two websites, or a
+  long message is not read as an answer. Mention the bot to see how to answer.
+- The same mail is on the dashboard's review list. Whichever answer comes first decides it, and a
+  later one is told it was already decided. There, **Lead** opens a short form with the company's
+  name and website, filled in from the guess (or a verified sender's own domain), to check before
+  the lead is made. Research then starts only if "start research for mail" is on in the agent
+  settings; a founder's `yes` in Slack always starts it.
+
+Sales pitches, job asks, sponsorship asks and unproven replies from a lead's address stay on the
+dashboard's review list, without a question in Slack.
 
 ## Outreach prospects
 
@@ -190,6 +235,8 @@ Posted in `#leads`:
   lists: Done, Waiting on a founder, Next. Amounts of money in the lists show as `[amount hidden]`.
 - For every failed step: its name and the short reason.
 - On Mondays, the pipeline review (above).
+- For a held mail that could be a lead: who wrote, the subject, a short excerpt with amounts
+  hidden, and the guess at the company (above).
 
 Never posted:
 
@@ -200,7 +247,8 @@ Never posted:
   Studio1, so they are shown as plain text: an `@channel` or a link inside them does nothing.
 
 The Slack app never runs the agent in `#leads` itself. It only queues the asks, notes and answers
-a founder sends, and the worker runs them one at a time, as it does for the dashboard.
+a founder sends, and a founder's answer to a mail question, and the worker runs them one at a
+time, as it does for the dashboard.
 
 The worker remembers which thread belongs to which lead in `workspace/state/slack/leads.json`. If
 that file is deleted, or the channel id changes, the next step for each lead starts a new thread.

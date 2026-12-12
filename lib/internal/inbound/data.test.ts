@@ -542,6 +542,130 @@ describe("a person's decision on sorted mail", () => {
     expect(db.rows("outreach_orgs")).toHaveLength(1);
   });
 
+  describe("for the company a person named", () => {
+    const gmail = {
+      ...held,
+      from_address: "sam.rivera@gmail.com",
+      sender_verified: true,
+    };
+
+    it("makes that company the lead, with the sender as its contact", async () => {
+      db.add("inbound_mail", gmail);
+      const result = await resolveHeldMail(MAIL, "lead", PERSON, {
+        name: " Orbit Labs ",
+        website: "https://www.orbit.example/pricing",
+      });
+      expect(result).toMatchObject({ ok: true });
+      const [org] = db.rows("outreach_orgs");
+      expect(org).toMatchObject({
+        name: "Orbit Labs",
+        domain: "orbit.example",
+        website: "https://orbit.example",
+        source: "inbound_email",
+        stage: "lead",
+      });
+      expect(db.rows("outreach_contacts")[0]).toMatchObject({
+        org_id: org.id,
+        email: "sam.rivera@gmail.com",
+      });
+      expect(db.rows("inbound_mail")[0]).toMatchObject({
+        correction: "lead",
+        org_id: org.id,
+      });
+    });
+
+    it("names the company after its website when no name is given", async () => {
+      db.add("inbound_mail", gmail);
+      await resolveHeldMail(MAIL, "lead", PERSON, {
+        name: "",
+        website: "orbit-cloud.example",
+      });
+      expect(db.rows("outreach_orgs")[0]).toMatchObject({
+        name: "Orbit Cloud",
+        domain: "orbit-cloud.example",
+      });
+    });
+
+    it("uses the named company even when the sender's own domain is another", async () => {
+      db.add("inbound_mail", held);
+      await resolveHeldMail(MAIL, "lead", PERSON, {
+        name: "Orbit",
+        website: "orbit.example",
+      });
+      expect(db.rows("outreach_orgs")[0]).toMatchObject({
+        name: "Orbit",
+        domain: "orbit.example",
+      });
+    });
+
+    it("ties the mail to the inbound lead already using that website", async () => {
+      db.add("inbound_mail", gmail);
+      db.add("outreach_orgs", {
+        id: ORG,
+        name: "Orbit",
+        domain: "orbit.example",
+        stage: "lead",
+        source: "inbound_email",
+      });
+      const result = await resolveHeldMail(MAIL, "lead", PERSON, {
+        name: "Orbit",
+        website: "orbit.example",
+      });
+      expect(result).toMatchObject({ ok: true, id: ORG });
+      expect(db.rows("outreach_orgs")).toHaveLength(1);
+      expect(db.rows("inbound_mail")[0]).toMatchObject({ org_id: ORG });
+    });
+
+    it("refuses a website that belongs to an outreach prospect or a client, and writes nothing", async () => {
+      db.add("inbound_mail", gmail);
+      db.add("outreach_orgs", {
+        id: ORG,
+        name: "Orbit",
+        domain: "orbit.example",
+        stage: "lead",
+        source: "outbound",
+      });
+      const before = { ...everything(), mail: snapshot("inbound_mail") };
+      const result = await resolveHeldMail(MAIL, "lead", PERSON, {
+        name: "Orbit",
+        website: "orbit.example",
+      });
+      expect(result.ok).toBe(false);
+      expect({ ...everything(), mail: snapshot("inbound_mail") }).toEqual(
+        before,
+      );
+    });
+
+    for (const [website, why] of [
+      ["gmail.com", "a mail provider"],
+      ["not a website", "no host"],
+      ["javascript://orbit.example", "another scheme"],
+    ]) {
+      it(`refuses ${why} as the website, and writes nothing`, async () => {
+        db.add("inbound_mail", gmail);
+        const before = { ...everything(), mail: snapshot("inbound_mail") };
+        const result = await resolveHeldMail(MAIL, "lead", PERSON, {
+          name: "Orbit",
+          website,
+        });
+        expect(result.ok).toBe(false);
+        expect({ ...everything(), mail: snapshot("inbound_mail") }).toEqual(
+          before,
+        );
+      });
+    }
+
+    it("asks for a name or a website when both are empty", async () => {
+      db.add("inbound_mail", gmail);
+      const result = await resolveHeldMail(MAIL, "lead", PERSON, {
+        name: " ",
+        website: "",
+      });
+      expect(result).toMatchObject({ ok: false });
+      expect(db.rows("outreach_orgs")).toEqual([]);
+    });
+  });
+
   it("leaves mail that isn't sorted yet alone", async () => {
     db.add("inbound_mail", { ...held, held: false, status: "new" });
     expect((await resolveHeldMail(MAIL, "lead", PERSON)).ok).toBe(false);

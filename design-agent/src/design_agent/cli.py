@@ -115,7 +115,10 @@ async def _ask(
             mcp_servers=servers,
             mcp_tools=loaded.tools,
         )
-        await runtime.waker.restore(thread)  # check-ins this thread missed while nothing ran
+        # This command serves one thread: its missed check-ins and the helpers a restart cut off
+        # on it, never another thread's (that thread's next run picks those up).
+        await runtime.waker.restore(thread)
+        runtime.services.only_thread = thread
         if files:
             placed = await runtime.attach(thread, [(f.name, f.read_bytes()) for f in files])
             request = request + "\n\nAttached: " + ", ".join(placed)

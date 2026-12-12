@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -133,7 +133,11 @@ async def test_scrapegraph_v2_extract_read_and_search() -> None:
     assert body["url"] == "https://a.test" and "the price" in body["prompt"]
     assert body["schema"]["properties"]["price"]["description"] == "the price"
     assert _json(seen[1])["formats"] == [{"type": "markdown"}]
-    assert _json(seen[2]) == {"query": "q", "numResults": 2}
+    assert _json(seen[2]) == {
+        "query": "q",
+        "numResults": 2,
+        "fetchConfig": {"mode": "fast", "timeout": scrapegraph.SEARCH_PAGE_MS},
+    }
 
 
 async def test_exa_search_and_read_build_the_documented_requests() -> None:
@@ -415,6 +419,52 @@ async def test_a_capped_provider_is_skipped_and_only_this_month_counts(tmp_path:
     assert (await _search(router2))[0] == "a" and a2.calls == 1
 
 
+async def test_a_lead_over_its_daily_budget_asks_no_provider(tmp_path: Path) -> None:
+    toml = "[defaults]\nlead_daily_calls = 3\n" + ORDER
+    router, a, b = await _with_fakes(tmp_path, toml)
+    now = datetime(2026, 11, 27, tzinfo=UTC)
+    log = router.usage
+
+    def logged(provider: str, context: str | None, when: datetime) -> None:
+        log.record(
+            tool="web_search",
+            provider=provider,
+            error=None,
+            duration_ms=1,
+            context=context,
+            subject="q",
+            now=when,
+        )
+
+    logged("a", "lead-acme", now - timedelta(hours=25))  # older than a day: not counted
+    logged("a", "lead-other", now)  # another lead's: not counted
+    logged("http", "lead-acme", now)  # a free page fetch: not counted
+    a.fail = True  # a failed call counts, as it may still have been charged
+    assert (await _search(router))[0] == "b"  # a failed (1), b served (2)
+    a.fail = False
+    assert (await _search(router))[0] == "a"  # 3
+    with pytest.raises(AllProvidersFailed) as info:
+        await _search(router)
+    assert "used its 3 search calls for the last 24 hours" in str(info.value)
+    assert (a.calls, b.calls) == (2, 1)
+
+    # Another lead still searches; the refusal itself is not logged as a call.
+    async def invoke(provider: Provider, call: Call) -> Any:
+        return await provider.search(call, "q", 1)
+
+    assert (await router.dispatch("web_search", "q", "lead-other", invoke))[0] == "a"
+    assert log.context_calls("lead-acme", now - timedelta(days=1), {"a", "b"}) == 3
+
+
+def test_the_daily_budget_must_be_a_positive_whole_number(tmp_path: Path) -> None:
+    from studio1_router.config import DEFAULT_LEAD_DAILY_CALLS, ConfigError, parse
+
+    assert parse({}).lead_daily_calls == DEFAULT_LEAD_DAILY_CALLS
+    for bad in (0, -1, 2.5, True, "300"):
+        with pytest.raises(ConfigError):
+            parse({"defaults": {"lead_daily_calls": bad}})
+
+
 async def test_all_failing_gives_one_error_without_secrets(tmp_path: Path) -> None:
     router, a, b = await _with_fakes(
         tmp_path, ORDER + "[providers.b]\nenabled = false\n", env={"A_KEY": SECRET, "B_KEY": SECRET}
@@ -470,7 +520,7 @@ def test_the_shipped_example_config_parses_and_disables_unverified_capabilities(
 
     data = tomllib.loads((ROOT / "config" / "router.studio1.example.toml").read_text())
     config = parse(data)
-    assert config.order["web_search"] == ("exa", "scrapegraph", "brightdata", "olostep")
+    assert config.order["web_search"] == ("scrapegraph", "exa", "brightdata", "olostep")
     assert config.order["read_page"] == ("scrapegraph", "exa", "olostep", "brightdata")
     assert config.order["extract_fields"] == ("scrapegraph", "olostep")
     assert config.order["company_profile"] == ("brightdata",)

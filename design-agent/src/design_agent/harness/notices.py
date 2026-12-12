@@ -21,7 +21,7 @@ from design_agent.harness.tasks import minutes
 
 #: A wake-up reply that is exactly this is not posted anywhere.
 QUIET = "[quiet]"
-#: Set by the adapter: text a helper's report carries when it stopped at the graph's step limit.
+#: Set by the adapter: text a helper's report carries when it stopped at its step limit.
 PARTIAL_MARKER: str | None = None
 
 #: Sources of "still running" lines, one callable per kind of background work (helpers, watches,
@@ -52,7 +52,7 @@ def _line(event: ev.Event) -> str:
     if kind == ev.TASK_DONE:
         report = event.text.strip() or "(no report)"
         ended = (
-            "stopped early at the graph's step limit"
+            "stopped early at its step limit"
             if PARTIAL_MARKER and PARTIAL_MARKER in report
             else "done"
         )

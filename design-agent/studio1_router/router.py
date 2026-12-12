@@ -1,4 +1,5 @@
-"""Ordered fallback across providers, with monthly caps counted from the usage log."""
+"""Ordered fallback across providers, with monthly caps counted from the usage log, and a daily
+budget per lead so one run cannot spend the month."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ import logging
 import os
 import time
 from collections.abc import Awaitable, Callable, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import TypeVar
@@ -98,9 +99,20 @@ class Router:
         context: str | None,
         invoke: Callable[[Provider, Call], Awaitable[T]],
     ) -> tuple[str, T]:
-        """Try the tool's providers in order; return (provider name, result)."""
+        """Try the tool's providers in order; return (provider name, result). A lead that has
+        used its daily budget (`lead_daily_calls`, counted per `context`) asks no provider."""
         config = self.config
         log = self.usage
+        if context:
+            since = self._clock() - timedelta(days=1)
+            used = log.context_calls(context, since, self._providers.keys())
+            if used >= config.lead_daily_calls:
+                _LOGGER.warning("%s refused for %s: daily budget of %d used", tool, context, used)
+                raise AllProvidersFailed(
+                    f"{tool} could not be served: this lead used its {config.lead_daily_calls} "
+                    "search calls for the last 24 hours, so no provider was asked. Work with "
+                    "what you have found, and say in your report what is still missing."
+                )
         problems: list[str] = []
         async with httpx.AsyncClient(transport=self._transport) as client:
             for name in config.order[tool]:

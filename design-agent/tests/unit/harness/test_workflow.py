@@ -153,6 +153,9 @@ async def test_a_run_a_restart_ended_is_reported_once_and_replays_its_finished_s
         woken.append(record.thread_id)
 
     later = time.time() + STALE_SECONDS + 1
+    # A process serving another thread leaves the run for this thread's next run.
+    assert await restarted.sweep(on_found=wake_here, mine=lambda t: t != THREAD, now=later) == []
+    assert woken == [] and not [e for e in seen if e.kind == ev.TASK_INTERRUPTED]
     stale = await restarted.sweep(on_found=wake_here, now=later)
     assert [(record.id, record.status) for record in stale] == [(run_id, "interrupted")]
     assert woken == [THREAD]

@@ -8,6 +8,7 @@ import asyncio
 import json
 import logging
 import stat
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,8 @@ import pytest
 from design_agent.testing.fake_slack import FakeSlack
 from studio1_worker import slack as slack_module
 from studio1_worker.events import EventKind
-from studio1_worker.queue import QueuedEvent
+from studio1_worker.mail_review import Guess, review_metadata
+from studio1_worker.queue import LeadResearch, QueuedEvent
 from studio1_worker.runners import RunnerError
 from studio1_worker.slack import (
     DEFAULT_DASHBOARD,
@@ -26,6 +28,7 @@ from studio1_worker.slack import (
     LeadPoster,
     LeadsSettings,
     ThreadBook,
+    at_a_glance,
     dashboard_base,
     hide_amounts,
     lead_metadata,
@@ -34,13 +37,18 @@ from studio1_worker.slack import (
     org_of_metadata,
     shown,
 )
+from studio1_worker.sorter import Mail, Verdict
 from tests.unit.test_studio1_queue import (
     EVENT,
+    MAIL,
     ORG,
     REPLY,
+    FakeModel,
     FakeRunner,
     FakeSupabase,
     event_row,
+    lead_verdict,
+    mail_row,
     worker_for,
 )
 
@@ -97,10 +105,27 @@ LISTS = {
 }
 
 
+def block_text(block: dict[str, Any]) -> list[str]:
+    """What one block shows; a button as `<url|words>`, the way a link reads in mrkdwn."""
+    if block["type"] == "actions":
+        return [f"<{e['url']}|{e['text']['text']}>" for e in block["elements"]]
+    if block["type"] == "context":
+        return [e["text"] for e in block["elements"]]
+    shown = [block["text"]["text"]] if "text" in block else []
+    return shown + [f["text"] for f in block.get("fields", [])]
+
+
+def mrkdwn(block: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every mrkdwn text object in a block."""
+    found = [block["text"]] if "text" in block else []
+    found += block.get("fields", []) + [e for e in block.get("elements", []) if "verbatim" in e]
+    return [t for t in found if t.get("type") == "mrkdwn"]
+
+
 def texts(fields: dict[str, Any]) -> str:
     """Everything a post shows: its fallback text and every block's text."""
     blocks = fields.get("blocks") or []
-    return "\n".join([fields.get("text", ""), *(b["text"]["text"] for b in blocks)])
+    return "\n".join([fields.get("text", ""), *(t for b in blocks for t in block_text(b))])
 
 
 # ---------- text ----------
@@ -297,7 +322,11 @@ def test_the_first_event_opens_the_thread_and_later_ones_reply_in_it(tmp_path: P
         "event_payload": {"org_id": ORG},
     }
     shown_parent = texts(parent)
-    assert "*Acme Cloud*" in shown_parent and "How it reached us: Booked a call" in shown_parent
+    assert parent["blocks"][0] == {
+        "type": "header",
+        "text": {"type": "plain_text", "text": "Acme Cloud", "emoji": False},
+    }
+    assert "*How it reached us*\nBooked a call" in shown_parent
     assert f"<{DASH}/inbound/{ORG}|Open the lead page>" in shown_parent
     parent_ts = next(p.ts for p in fake.posted.values() if not p.thread_ts)
     assert first["thread_ts"] == second["thread_ts"] == parent_ts
@@ -309,7 +338,7 @@ def test_the_first_event_opens_the_thread_and_later_ones_reply_in_it(tmp_path: P
     assert f"Confirm the {HIDDEN_AMOUNT} pilot price" in texts(second)
     for post in fake.posts():
         assert post["unfurl_links"] == "false" and post["link_names"] == "false"
-        assert all(b["text"]["verbatim"] is True for b in post["blocks"])
+        assert all(t["verbatim"] is True for b in post["blocks"] for t in mrkdwn(b))
         assert "secret call notes" not in json.dumps(post)
     assert fake.hosts == {"https://slack.com/api/"}
 
@@ -337,7 +366,13 @@ def test_outside_text_in_a_post_stays_plain(tmp_path: Path) -> None:
     everything = "\n".join(texts(p) for p in fake.posts())
     assert "<!channel>" not in everything and "<!here>" not in everything
     assert "<@U0TESTUSER1>" not in everything and "<https://evil.example" not in everything
-    assert "&lt;!channel&gt; Acme" in everything and "&lt;@U0TESTUSER1&gt; ping &amp;" in everything
+    assert "&lt;@U0TESTUSER1&gt; ping &amp;" in everything
+    # The header is plain text, which Slack never reads as a mention or a link.
+    assert fake.posts()[0]["blocks"][0]["text"] == {
+        "type": "plain_text",
+        "text": "Acme",
+        "emoji": False,
+    }
     # The one link is ours.
     assert everything.count("<") == everything.count(f"<{DASH}/inbound/{ORG}|")
 
@@ -361,7 +396,7 @@ def test_how_it_reached_us_falls_back_to_the_database(tmp_path: Path) -> None:
 
     fake = LeadsSlack()
     poster_for(fake, tmp_path, source_of=source_of).finished(queued("proposal_sent"), LISTS)
-    assert "How it reached us: Wrote to us by email" in texts(fake.posts()[0])
+    assert "*How it reached us*\nWrote to us by email" in texts(fake.posts()[0])
     assert asked == [ORG]
 
     def broken(org_id: str) -> str | None:
@@ -369,7 +404,7 @@ def test_how_it_reached_us_falls_back_to_the_database(tmp_path: Path) -> None:
 
     fake = LeadsSlack()
     poster_for(fake, tmp_path / "2", source_of=broken).finished(queued("won"), LISTS)
-    assert "How it reached us: Not recorded" in texts(fake.posts()[0])
+    assert "*How it reached us*\nNot recorded" in texts(fake.posts()[0])
 
 
 def test_a_lost_state_file_starts_a_new_parent(tmp_path: Path) -> None:
@@ -483,8 +518,8 @@ def test_a_done_post_links_the_research_page_and_the_deck(tmp_path: Path) -> Non
     poster = poster_for(fake, tmp_path)
     poster.finished(queued(), LISTS, research=True, decks=[SLIDES])
     shown = texts(fake.posts()[-1])
-    assert f"<{DASH}/inbound/{ORG}/research|" in shown
-    assert f"*Deck:* <{SLIDES}|open in Google Slides>" in shown
+    assert f"<{DASH}/inbound/{ORG}/research|Open the research>" in shown
+    assert f"<{SLIDES}|Open the deck>" in shown
 
 
 @pytest.mark.parametrize(
@@ -498,14 +533,14 @@ def test_a_done_post_links_the_research_page_and_the_deck(tmp_path: Path) -> Non
 def test_only_a_google_slides_link_is_posted(tmp_path: Path, deck: str) -> None:
     fake = LeadsSlack()
     poster_for(fake, tmp_path).finished(queued(), LISTS, decks=[deck])
-    assert "Deck:" not in texts(fake.posts()[-1])
+    assert "Open the deck" not in texts(fake.posts()[-1])
 
 
 def test_without_research_or_a_deck_nothing_more_is_linked(tmp_path: Path) -> None:
     fake = LeadsSlack()
     poster_for(fake, tmp_path).finished(queued(), LISTS)
     shown = texts(fake.posts()[-1])
-    assert "/research" not in shown and "Deck:" not in shown
+    assert "/research" not in shown and "Open the deck" not in shown
 
 
 def test_a_prospect_gets_no_research_link(tmp_path: Path) -> None:
@@ -517,17 +552,261 @@ def test_a_prospect_gets_no_research_link(tmp_path: Path) -> None:
 def test_a_new_lead_opens_its_thread_when_the_run_starts(tmp_path: Path) -> None:
     fake = FakeSupabase()
     fake.events = [event_row(message="hi")]
-    runner = FakeRunner(tmp_path / "out", files={"brief.md": b"# Brief\n", "deck.pptx": b"PK"})
+    brief = b"# Brief\n\n## At a glance\n\n- Sandboxes for coding agents [1]\n\n## More\n- x\n"
+    runner = FakeRunner(tmp_path / "out", files={"brief.md": brief, "deck.pptx": b"PK"})
     worker = worker_for(fake, tmp_path, runner=runner)
     worker.deck_link = lambda path, title: SLIDES
     slack = LeadsSlack()
     worker.slack = poster_for(slack, tmp_path)
     assert worker.run_next_event()
-    parent, started, done = slack.posts()
-    assert "thread_ts" not in parent
-    assert started["thread_ts"] == done["thread_ts"]
-    assert "*Research the lead*: started" in texts(started)
+    parent, done = slack.posts()
+    assert "thread_ts" not in parent and done["thread_ts"]
+    assert "Researching now" in texts(parent)
+    assert "*What they asked for*\n>hi" in texts(parent)
     shown = texts(done)
     assert "*Research the lead*: done" in shown
-    assert f"{DASH}/inbound/{ORG}/research" in shown
-    assert f"<{SLIDES}|open in Google Slides>" in shown
+    assert "*At a glance*\n• Sandboxes for coding agents" in shown
+    assert f"<{DASH}/inbound/{ORG}/research|Open the research>" in shown
+    assert f"<{SLIDES}|Open the deck>" in shown
+
+
+# ---------- the card, the company and the brief's lines ----------
+
+BRIEF = """# boat.dev: research brief
+
+## 1. At a glance
+
+- **What they do:** a [hosted sandbox](https://boat.dev/docs) for coding agents [1]
+* Who buys it: platform teams at AI startups [2, 3]
+1. Why now: raised a seed round in May [4].
+- Fit: `strong` for technical blogs
+
+## 2. What they asked for
+
+- Blogs, four a month
+"""
+
+
+def test_the_brief_gives_its_at_a_glance_lines_in_plain_words() -> None:
+    assert at_a_glance(BRIEF) == [
+        "What they do: a hosted sandbox for coding agents",
+        "Who buys it: platform teams at AI startups",
+        "Why now: raised a seed round in May.",
+        "Fit: strong for technical blogs",
+    ]
+    assert at_a_glance(BRIEF, limit=2) == at_a_glance(BRIEF)[:2]
+    assert at_a_glance("# Brief\n\n## Company\n\n- one\n") == []
+    # A bold heading counts too.
+    assert at_a_glance("### **At a glance**\n- one\n") == ["one"]
+
+
+def test_the_done_post_shows_the_glance_lines_with_amounts_hidden(tmp_path: Path) -> None:
+    fake = LeadsSlack()
+    glance = ["Budget: $8,000 a month", "<!channel> a sandbox", *[f"line {n}" for n in range(9)]]
+    poster_for(fake, tmp_path).finished(queued(), LISTS, glance=glance)
+    shown_done = texts(fake.posts()[-1])
+    assert f"*At a glance*\n• Budget: {HIDDEN_AMOUNT} a month\n• &lt;!channel&gt; a sandbox" in (
+        shown_done
+    )
+    assert "line 2" in shown_done and "line 3" not in shown_done  # five lines at most
+
+
+def test_the_card_says_who_wrote_and_what_they_asked_without_amounts(tmp_path: Path) -> None:
+    fake = LeadsSlack()
+    event = queued(
+        contact_name="Ada <@U0TESTUSER1>",
+        contact_role="CTO",
+        message="Blogs please, budget $5k/month. <https://evil.example|see>",
+        source="inbound_email",
+    )
+    poster_for(fake, tmp_path).started(event)
+    [card] = fake.posts()
+    shown_card = texts(card)
+    assert "*Contact*\nAda &lt;@U0TESTUSER1&gt;, CTO" in shown_card
+    assert f"budget {HIDDEN_AMOUNT}/month" in shown_card and "$5k" not in json.dumps(card)
+    assert "&lt;https://evil.example|see&gt;" in shown_card
+    assert "Researching now" in shown_card
+    assert [b["type"] for b in card["blocks"]][0] == "header"
+    [actions] = [b for b in card["blocks"] if b["type"] == "actions"]
+    assert [e["action_id"] for e in actions["elements"]] == ["open_lead"]
+
+
+def test_the_company_post_says_what_they_do_the_fit_and_where_it_came_from(
+    tmp_path: Path,
+) -> None:
+    fake = LeadsSlack()
+    research = LeadResearch(
+        org_id=ORG,
+        source="inbound_email",
+        about="Sandboxes for coding agents. <!here> Raised $4M.",
+        funding="Seed, $4M (2026)",
+        why_fit=(
+            "Fit: strong, a devtool with a public API and docs\n"
+            "GitHub: boatdev/boat, 1.2K stars\n"
+            "Sources: https://www.boat.dev/about, https://github.com/boatdev, "
+            "https://news.example/a, https://x.example/b, https://y.example/c\n"
+            "Written by the worker"
+        ),
+    )
+    poster = poster_for(fake, tmp_path)
+    poster.started(queued())
+    poster.company(queued(), research)
+    card, company = fake.posts()
+    assert company["thread_ts"]
+    shown_company = texts(company)
+    assert "*About Acme Cloud*\nSandboxes for coding agents. &lt;!here&gt; Raised " in shown_company
+    assert HIDDEN_AMOUNT in shown_company.split("*Fit*")[0]  # amounts in the about text hidden
+    assert "*Fit*\nstrong, a devtool with a public API and docs" in shown_company
+    assert "*Funding*\nSeed, $4M (2026)" in shown_company  # public funding keeps its figure
+    assert "*GitHub*\nboatdev/boat, 1.2K stars" in shown_company
+    assert "From public sources: boat.dev, github.com, news.example, x.example and 1 more" in (
+        shown_company
+    )
+    assert "Written by" not in shown_company
+
+
+def test_a_lookup_that_found_nothing_posts_nothing(tmp_path: Path) -> None:
+    fake = LeadsSlack()
+    poster = poster_for(fake, tmp_path)
+    poster.started(queued())
+    poster.company(queued(), LeadResearch(org_id=ORG, source="inbound_email", funding="Seed"))
+    assert len(fake.posts()) == 1
+
+
+def test_a_hand_typed_fit_shows_its_first_line(tmp_path: Path) -> None:
+    fake = LeadsSlack()
+    research = LeadResearch(org_id=ORG, source="manual", why_fit="Good fit: they ship an SDK\nmore")
+    poster_for(fake, tmp_path).company(queued(), research)
+    assert "*Fit*\nGood fit: they ship an SDK" in texts(fake.posts()[-1])
+
+
+def test_the_worker_posts_the_saved_lookup_in_the_thread(tmp_path: Path) -> None:
+    fake = FakeSupabase()
+    worker = worker_for(fake, tmp_path)
+    slack = LeadsSlack()
+    worker.slack = poster_for(slack, tmp_path)
+    saved = LeadResearch(org_id=ORG, source="inbound_email", about="Sandboxes", why_fit="Fit: good")
+    worker.db.get_lead_research = lambda org_id: saved  # type: ignore[method-assign]
+    worker._post_company(queued())
+    assert "*About Acme Cloud*\nSandboxes" in texts(slack.posts()[-1])
+
+
+# ---------- a held mail's question ----------
+
+QUESTION_TS = "1712345650.000300"
+OUR_BOT = "B0TESTBOT01"
+
+
+def question_mail(subject: str = "Launch help") -> Mail:
+    return Mail(
+        sender="Sam Rivera <sam@gmail.com>",
+        subject=subject,
+        body="Hi, we are Acme (https://acme.dev) and want launch content. Budget is $8,000.",
+    )
+
+
+def test_a_held_mail_is_asked_about_with_the_guess_and_how_to_answer(tmp_path: Path) -> None:
+    slack = LeadsSlack()
+    guess = Guess("Acme", "https://acme.dev", "the mail links it", ("acme.io",))
+    verdict = Verdict.model_validate_json(lead_verdict(asked_for="launch content"))
+    poster_for(slack, tmp_path).mail_review(
+        MAIL, question_mail("<@U0EVIL> <!channel>"), verdict, guess, "the sender uses free mail"
+    )
+    (post,) = slack.posts()
+    assert "thread_ts" not in post
+    assert json.loads(post["metadata"]) == review_metadata(MAIL, guess)
+    shown = texts(post)
+    assert "New mail: is this a lead?" in shown
+    assert "*From*\nSam Rivera &lt;sam@gmail.com&gt;" in shown
+    assert "*Sent from*\ngmail.com (free mail)" in shown
+    assert "*Our guess*\nAcme · acme.dev" in shown
+    assert "*Subject*\n&lt;@U0EVIL&gt; &lt;!channel&gt;" in shown
+    assert "$8,000" not in shown and HIDDEN_AMOUNT in shown
+    assert "Held because the sender uses free mail. Guess: the mail links it." in shown
+    assert "Other sites in the mail: acme.io" in shown
+    (ask,) = [b for b in post["blocks"] if b.get("block_id") == "review_ask"]
+    assert "`yes` to make Acme (acme.dev) a lead" in ask["text"]["text"]
+    assert f"<{DASH}/inbound/review|Open the review list>" in shown
+
+
+def test_without_a_guess_the_question_asks_for_the_website(tmp_path: Path) -> None:
+    slack = LeadsSlack()
+    guess = Guess(why="the mail names no company website and was sent from gmail.com")
+    poster_for(slack, tmp_path).mail_review(MAIL, question_mail(), None, guess, "not sure")
+    shown = texts(slack.posts()[0])
+    assert "*Our guess*\nNot found" in shown and "`yes`" not in shown
+    assert "the company's website (like `acme.dev`)" in shown
+
+
+class QuestionSlack(LeadsSlack):
+    """A leads channel holding one question message, with our bot's id in `auth.test`."""
+
+    def __init__(self, metadata: dict[str, Any], bot_id: str = OUR_BOT) -> None:
+        question = {"ts": QUESTION_TS, "bot_id": bot_id, "metadata": metadata}
+        super().__init__(thread=[question])
+
+    def _answer(self, method: str, fields: dict[str, Any]) -> dict[str, Any]:
+        if method == "auth.test":
+            return {"team_id": "T0TEST", "user_id": "U0TESTBOT", "bot_id": OUR_BOT}
+        return super()._answer(method, fields)
+
+
+def test_a_lead_approved_in_its_question_posts_in_that_thread(tmp_path: Path) -> None:
+    slack = QuestionSlack(lead_metadata(ORG))
+    poster = poster_for(slack, tmp_path)
+    poster.started(queued(slack_thread=QUESTION_TS, message="hi"))
+    assert slack.posts() == []
+    assert poster.book.get(ORG, LEADS) == QUESTION_TS
+    poster.failed(queued(), "the run timed out")
+    (post,) = slack.posts()
+    assert post["thread_ts"] == QUESTION_TS
+
+
+@pytest.mark.parametrize(
+    ("metadata", "bot_id"),
+    [
+        (review_metadata(MAIL, Guess()), OUR_BOT),  # not (yet) this lead's
+        (lead_metadata("22222222-3333-4444-5555-666666666666"), OUR_BOT),  # another lead's
+        (lead_metadata(ORG), "B0TESTOTHER"),  # not ours
+    ],
+)
+def test_a_thread_that_is_not_this_leads_question_is_not_used(
+    tmp_path: Path, metadata: dict[str, Any], bot_id: str
+) -> None:
+    slack = QuestionSlack(metadata, bot_id)
+    poster = poster_for(slack, tmp_path)
+    poster.started(queued(slack_thread=QUESTION_TS, message="hi"))
+    (parent,) = slack.posts()
+    assert "thread_ts" not in parent and poster.book.get(ORG, LEADS) != QUESTION_TS
+
+
+def test_the_worker_asks_about_a_held_mail_that_could_be_a_lead(tmp_path: Path) -> None:
+    fake = FakeSupabase()
+    body = "We are Orbit Labs (orbit.example) and want launch content. What do you charge?"
+    fake.mails = [mail_row(from_address="sam@gmail.com", body_text=body)]
+    worker = worker_for(fake, tmp_path)
+    slack = LeadsSlack()
+    worker.slack = poster_for(slack, tmp_path)
+    worker.sort_waiting_mail(threading.Event())
+    (done,) = fake.calls("PATCH", "rest/v1/inbound_mail")
+    assert done["held"] is True
+    assert done["reason"] == (
+        "the sender is not at the website the mail names (orbit.example). "
+        "Our guess: Orbit Labs (orbit.example), as the mail names it."
+    )
+    (question,) = slack.posts()
+    payload = json.loads(question["metadata"])["event_payload"]
+    assert payload == {"mail_id": MAIL, "name": "Orbit Labs", "website": "https://orbit.example"}
+
+
+def test_a_low_confidence_pitch_is_held_without_a_question(tmp_path: Path) -> None:
+    fake = FakeSupabase()
+    fake.mails = [mail_row(from_address="sam@gmail.com")]
+    pitch = lead_verdict(label="selling_to_us", wants_services=False, confidence=0.3)
+    worker = worker_for(fake, tmp_path, model=FakeModel(pitch))
+    slack = LeadsSlack()
+    worker.slack = poster_for(slack, tmp_path)
+    worker.sort_waiting_mail(threading.Event())
+    (done,) = fake.calls("PATCH", "rest/v1/inbound_mail")
+    assert done["held"] is True and "Our guess" not in done["reason"]
+    assert slack.posts() == []

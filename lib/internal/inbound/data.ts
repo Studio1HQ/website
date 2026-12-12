@@ -45,6 +45,7 @@ import {
   companyDomainFromEmail,
   eventFitsCompany,
   inboundStageFor,
+  isFreeMailDomain,
   isInboundSource,
   isProspect,
   isProspectEventKind,
@@ -1061,24 +1062,94 @@ type MailForDecision = {
 };
 
 /**
- * The lead a mail becomes once a person says it is one. The sender's domain
- * is kept as the company's identity only when the receiving provider
- * verified the sender (sender_verified); a mail that only claims a domain
- * gets a lead with a name and a contact, never the domain. A sender who
- * already belongs to an inbound lead is linked to it and nothing about that
- * lead changes; one who belongs to an outreach prospect or a client is
- * refused, for a person to follow up there.
+ * A website a person typed: its domain and the address to keep. Empty text
+ * is no website; anything without a usable host, or with a scheme other
+ * than http(s), is refused.
+ */
+function typedWebsite(
+  input: unknown,
+):
+  | { ok: true; domain: string | null; website: string | null }
+  | { ok: false; message: string } {
+  const text = oneLineText(input, 300);
+  if (!text) return { ok: true, domain: null, website: null };
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(text)?.[1]?.toLowerCase();
+  const domain = domainOf(text);
+  if (
+    !domain ||
+    (scheme !== undefined && scheme !== "http" && scheme !== "https")
+  )
+    return { ok: false, message: "That website doesn't look right." };
+  return { ok: true, domain, website: scheme ? text : `https://${text}` };
+}
+
+/** The company a person names for a mail on the Review page. */
+export type MailCompany = { name: unknown; website: unknown };
+
+/**
+ * The company a person named, checked: a name, or a website (its name then
+ * read off the domain), or both. A mail provider's domain is never a
+ * company's website.
+ */
+function namedCompany(
+  input: MailCompany,
+):
+  | { ok: true; name: string; domain: string | null; website: string | null }
+  | { ok: false; message: string } {
+  const site = typedWebsite(input.website);
+  if (!site.ok) return site;
+  if (site.domain && isFreeMailDomain(site.domain))
+    return {
+      ok: false,
+      message: `${site.domain} is a mail provider, not the company's website.`,
+    };
+  const name =
+    oneLineText(input.name, 140) ||
+    (site.domain ? nameFromDomain(site.domain) : "");
+  if (!name)
+    return { ok: false, message: "Add the company's name or website." };
+  return {
+    ok: true,
+    name,
+    domain: site.domain,
+    website: site.domain ? `https://${site.domain}` : null,
+  };
+}
+
+/**
+ * The lead a mail becomes once a person says it is one. When the person
+ * named the company (the Review page's Lead form), that company is the lead:
+ * the one already using its website if it is an inbound lead, else a new
+ * one. Otherwise the sender's domain is kept as the company's identity only
+ * when the receiving provider verified the sender (sender_verified); a mail
+ * that only claims a domain gets a lead with a name and a contact, never the
+ * domain. A sender who already belongs to an inbound lead is linked to it
+ * and nothing about that lead changes. A company that is an outreach
+ * prospect or a client is refused, for a person to follow up there.
  */
 async function leadFromMail(
   mail: MailForDecision,
   staff: { email: string },
+  company?: MailCompany,
 ): Promise<
   | { ok: true; orgId: string; created: boolean; note: string }
   | { ok: false; message: string }
 > {
   const email = normalizeEmail(mail.from_address);
-  const domain = mail.sender_verified ? companyDomainFromEmail(email) : null;
-  const existing = await findOrgForPerson(email ?? "", domain);
+  const named = company ? namedCompany(company) : null;
+  if (named && !named.ok) return named;
+  const domain = named
+    ? named.domain
+    : mail.sender_verified
+      ? companyDomainFromEmail(email)
+      : null;
+  // A named company is matched by its website alone: the sender may be
+  // known elsewhere (an agency writing for a client), and the person chose.
+  const existing = named
+    ? domain
+      ? await findOrgForPerson("", domain)
+      : null
+    : await findOrgForPerson(email ?? "", domain);
   if (existing === "error") return TRY_AGAIN;
   if (existing) {
     if (!isInboundSource(existing.source))
@@ -1096,6 +1167,7 @@ async function leadFromMail(
 
   const contactName = oneLineText(mail.from_name, 120);
   const name =
+    named?.name ||
     (domain ? nameFromDomain(domain) : "") ||
     contactName ||
     oneLineText(email ?? mail.from_address, 140);
@@ -1148,7 +1220,12 @@ async function leadFromMail(
     area: "inbound",
     action: "added lead",
     subject: id,
-    detail: { name, source: "inbound_email", from: "mail" },
+    detail: {
+      name,
+      source: "inbound_email",
+      from: "mail",
+      named: Boolean(named),
+    },
   });
   return { ok: true, orgId: id, created: true, note };
 }
@@ -1157,14 +1234,16 @@ async function leadFromMail(
  * A person's decision on a sorted mail: it was a lead, or it wasn't. Mail
  * the sorter held takes either answer. Mail it skipped can only be turned
  * into a lead ("this was a lead"). Saying lead makes the lead here, at once
- * (leadFromMail), ties the mail to it and, when the founders have switched
- * on starting the agent for mail, queues its research. Call after
- * requireInbound(); `staff` is the signed-in person. Writes an audit entry.
+ * (leadFromMail), for the company the person named when they did, ties the
+ * mail to it and, when the founders have switched on starting the agent for
+ * mail, queues its research. Call after requireInbound(); `staff` is the
+ * signed-in person. Writes an audit entry.
  */
 export async function resolveHeldMail(
   id: string,
   decision: "lead" | "not_lead",
   staff: { email: string },
+  company?: MailCompany,
 ): Promise<InboundResult> {
   if (!isUuid(id)) return GONE;
   if (decision !== "lead" && decision !== "not_lead")
@@ -1193,7 +1272,7 @@ export async function resolveHeldMail(
   let created = false;
   let note = "";
   if (decision === "lead") {
-    const lead = await leadFromMail(mail, staff);
+    const lead = await leadFromMail(mail, staff, company);
     if (!lead.ok) return lead;
     ({ orgId, created, note } = lead);
   }
@@ -1521,22 +1600,9 @@ export async function createInboundLead(
     return { ok: false, message: "Say how they reached us: call or mail." };
   const source = input.source as string;
 
-  const websiteText = oneLineText(input.website, 300);
-  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i
-    .exec(websiteText)?.[1]
-    ?.toLowerCase();
-  const domain = websiteText ? domainOf(websiteText) : null;
-  if (
-    websiteText &&
-    (!domain ||
-      (scheme !== undefined && scheme !== "http" && scheme !== "https"))
-  )
-    return { ok: false, message: "That website doesn't look right." };
-  const website = domain
-    ? scheme
-      ? websiteText
-      : `https://${websiteText}`
-    : null;
+  const site = typedWebsite(input.website);
+  if (!site.ok) return site;
+  const { domain, website } = site;
 
   const emailText = oneLineText(input.contactEmail, 254);
   const email = emailText ? normalizeEmail(emailText) : null;
