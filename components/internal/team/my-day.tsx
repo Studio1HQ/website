@@ -607,7 +607,7 @@ export function MyDay({
                           <span className="truncate">
                             {[
                               claim.spent_on ? dayLabel(claim.spent_on) : null,
-                              claim.source === "email" ? "By email" : null,
+                              claim.source === "email" ? "By email" : claim.source === "event" ? "Event cost" : null,
                               claim.month && claim.status !== "rejected" ? `Paid with ${monthLabel(claim.month, true)}` : null,
                               claim.note || null,
                             ]
@@ -626,7 +626,7 @@ export function MyDay({
                               <Paperclip size={13} />
                             </a>
                           ) : null}
-                          {claim.status === "submitted" ? (
+                          {claim.status === "submitted" && claim.source !== "event" ? (
                             <button
                               type="button"
                               disabled={pending}

@@ -32,6 +32,7 @@ import {
   type PayslipPdfInput,
 } from "@/lib/internal/team/payslip-pdf";
 import { listReimbursements } from "@/lib/internal/team/reimbursements";
+import { settleCosts } from "@/lib/internal/community/event-claims-sync";
 import {
   TEAM_MIGRATION_HINT,
   cleanLines,
@@ -762,6 +763,15 @@ export async function sendPayslip(
       console.error(
         `[payroll] marking claims paid for ${email} failed: ${paid.message}`,
       );
+    // Event costs this teammate paid for are settled with it.
+    else
+      await settleCosts(
+        row.claims
+          .filter((claim) => counted.includes(claim.id))
+          .map((claim) => claim.expense_id),
+        true,
+        slip.pay_date ?? istNow().date,
+      );
   }
 
   await audit({
@@ -934,6 +944,8 @@ export async function deletePayslip(
     return { ok: false, message: "Couldn't delete it. Try again in a minute." };
   }
   if (slip.status === "sent") {
+    // The event costs those claims settled are owed again.
+    const settled = await listReimbursements({ email, status: ["paid"], month });
     const reopened = await updateRows(
       "team_reimbursements",
       new URLSearchParams({
@@ -946,6 +958,12 @@ export async function deletePayslip(
     if (!reopened.ok)
       console.error(
         `[payroll] reopening claims for ${email} ${month} failed: ${reopened.message}`,
+      );
+    else if (settled.ok)
+      await settleCosts(
+        settled.items.map((claim) => claim.expense_id),
+        false,
+        istNow().date,
       );
   }
   await audit({

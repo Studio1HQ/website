@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireCommunity } from "@/lib/internal/session";
+import { listPeople } from "@/lib/internal/team/people";
+import { displayName } from "@/lib/internal/team/shared";
 import { markHackathonNoShows } from "@/lib/internal/data";
 import { cleanField, isUuid } from "@/lib/internal/community/clean";
 import { phaseOf } from "@/lib/internal/community/stats";
@@ -79,6 +81,20 @@ export async function startBill(
   const staff = await manager();
   if (!staff) return { ok: false, message: "You can read the community pages but not change them." };
   return startBillUpload(staff.email, ext);
+}
+
+/**
+ * Who can be picked as having paid a cost: the active People list, by
+ * name. Managers only (they're the ones who can save a cost).
+ */
+export async function payerChoices(): Promise<{ value: string; label: string }[]> {
+  const staff = await manager();
+  if (!staff) return [];
+  const people = await listPeople({ activeOnly: true });
+  if (!people.ok) return [];
+  return people.people
+    .map((person) => ({ value: person.email, label: displayName(person) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 /**

@@ -499,7 +499,10 @@ export type Reimbursement = {
   currency: string;
   receipt_path: string | null;
   receipt_name: string | null;
-  source: "dashboard" | "email";
+  /** "event": an event cost they paid for (community_expenses), kept in step from the budget. */
+  source: "dashboard" | "email" | "event";
+  /** The event cost it repays, for source "event". */
+  expense_id?: string | null;
   status: ReimbursementStatus;
   /** The payslip month it's paid with: "2026-11", or null. */
   month: string | null;

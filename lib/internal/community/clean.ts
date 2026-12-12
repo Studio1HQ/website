@@ -175,6 +175,12 @@ export function cleanField(field: FieldDef, value: unknown): FieldResult {
         ? bad(`${field.label} needs a web link.`)
         : { ok: true, value: url };
     }
+    case "payer": {
+      const text = raw(value).trim();
+      if (!text) return { ok: true, value: null };
+      const email = cleanEmail(text);
+      return email ? { ok: true, value: email } : bad(`Pick who paid from the list.`);
+    }
     case "owner": {
       const text = oneLine(value, 120);
       if (!text) return { ok: true, value: null };
