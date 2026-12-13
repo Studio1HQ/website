@@ -85,7 +85,7 @@ const DEVELOPER_MARKETING: AgencyList = {
     {
       question: "How much does a developer marketing agency cost?",
       answer:
-        "Among agencies that publish prices, writers on demand start around $3,500 a month, content retainers around $5,000 to $9,000 a month, and full-service programs reach $120,000 a year. Many agencies don't publish prices. Studio1 is one of them: book a call and we'll scope the work to your product and goals.",
+        "Among agencies that publish prices, writers on demand start around $3,500 a month, content retainers around $5,000 to $9,000 a month, and full-service programs reach $120,000 a year. Many agencies don't publish prices. Studio1 scopes each engagement on a call to your product and goals.",
     },
     {
       question: "How do I choose a developer marketing agency?",

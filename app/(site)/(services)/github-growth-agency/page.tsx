@@ -15,6 +15,7 @@ import type { CaseStudyResultData } from "@/components/case-studies/case-study-r
 import { PAPER_SCOPE } from "@/lib/paper";
 import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
+import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 const TITLE = "GitHub Growth Agency for Open-Source Devtools";
 const DESCRIPTION =
@@ -230,7 +231,7 @@ export default function Page() {
         index={3}
         title="GitHub growth case studies"
         description="Open-source launches, examples repos, and community programs, with the star counts to show for them."
-        studies={githubCaseStudyProofs}
+        studies={publicCaseStudies(githubCaseStudyProofs)}
       />
       <PaperSection tone="paper">
         <Container>

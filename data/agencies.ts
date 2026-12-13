@@ -1,3 +1,4 @@
+import { STUDIO1_PRICING_LINE } from "@/lib/pricing";
 export type Agency = {
   name: string;
   url: string;
@@ -41,7 +42,7 @@ export const STUDIO1_AGENCY: Agency = {
   // need-review
   // clients: "Nebius, Memori, LiteLLM, Permit.io",
   clients: "Memori, LiteLLM, Permit.io, Jozu",
-  pricing: "No public price list. Book a call to scope it.",
+  pricing: STUDIO1_PRICING_LINE,
   source: "https://www.studio1hq.com/results",
 };
 

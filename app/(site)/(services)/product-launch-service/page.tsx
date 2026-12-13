@@ -15,6 +15,7 @@ import type { CaseStudyResultData } from "@/components/case-studies/case-study-r
 import { PAPER_SCOPE } from "@/lib/paper";
 import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
+import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 const TITLE = "Product Launch Service for Developer Tools";
 const DESCRIPTION =
@@ -235,7 +236,7 @@ export default function Page() {
         index={3}
         title="Launch case studies"
         description="Community, Hacker News, and Product Hunt launches for developer tools, with the results to show for them."
-        studies={launchCaseStudyProofs}
+        studies={publicCaseStudies(launchCaseStudyProofs)}
       />
       <PaperSection tone="paper">
         <Container>

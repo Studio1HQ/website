@@ -1,0 +1,273 @@
+---
+title: "AI Agents Now Read Your Docs More Than Developers Do: What It Means for 2027"
+seoTitle: "AI Agents Now Read Your Docs More Than Developers Do"
+slug: ai-agents-read-your-docs
+description: "2026 docs data shows AI agents now out-read developers on many docs sites. What agents fetch, how to spot them in your logs, and what devtool teams should fix."
+tldrSummary: "On Fern-hosted docs, monthly agent requests grew from 1.3M to 7.9M between January and September 2026 while human page loads slipped, and Mintlify reports the same shift. Agents read the API reference and changelog more than people, ask for Markdown almost every time, and use llms.txt as an index. People still decide what to adopt, so fix the reference, Markdown and llms.txt for agents without letting the quickstart slip for humans."
+tldrBullets:
+  - "Across Fern-hosted docs, monthly agent requests rose from 1.3M to 7.9M from January to September 2026, while human page loads fell from 5.9M to 5.1M."
+  - "On Fern-hosted docs, 93% of agent requests go to Markdown, and 74% of API reference and changelog views come from agents."
+  - "Mintlify measured agents at 66% of docs web traffic in July 2026, up from 15.2% at the start of the year."
+  - "In GitBook's State of Docs 2026 survey, 80% of decision-makers always or often review docs before buying, and 88% rate docs important to the purchase."
+date: 2026-12-13
+updatedDate: 2026-12-13
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - documentation
+  - ai-agents
+  - developer-experience
+  - aeo
+  - dx-audit
+---
+**The short answer:** On many developer docs sites, AI agents now send more requests than people load pages. Fern's data from its own hosted docs shows agent requests growing about 6x from January to September 2026, and Mintlify reports a similar curve on its platform. Agents read the API reference and changelog more than people do, almost always fetch Markdown instead of HTML, and use llms.txt as a map. People still choose which tool to adopt, so the job is to serve both readers: a complete reference and clean Markdown for agents, and a quickstart that works for the human who signs off.
+
+This post is for founders, DevRel leads and docs owners at devtool and AI companies who want to know what the new docs data actually says and what to change because of it. It covers the numbers and how much to trust them, why the shift happened, what agents need from your pages, how to see agent traffic in your own logs, a prioritized checklist, and what a DX audit should now check. I co-founded Studio1, a DevRel and developer marketing agency that has worked with 35+ devtool, AI and open-source teams, so the last sections show how we apply it.
+
+## What the 2026 docs data shows
+
+Two docs platforms published traffic data from their own hosted sites this year. Both are vendor data from their own customers, so read them as a strong signal from a specific sample, not a census of the web.
+
+[Fern's State of Docs report](https://buildwithfern.com/post/state-of-docs) counted every request to every Fern-hosted docs site from January 1 to September 30, 2026. Agent requests grew from 1.3 million a month to 7.9 million. Human page loads slipped from 5.9 million to 5.1 million. In September, agents made up 60.6% of requests across all sites.
+
+New sites joining a platform can inflate numbers like these, so Fern also compared the same 90 sites in both months, each with at least 1,000 human page loads in January and in September. On those sites, agents went from 13.5% of requests to 51.7%.
+
+| Source | Period | Agent share at start | Agent share at end |
+| --- | --- | ---: | ---: |
+| [Fern](https://buildwithfern.com/post/state-of-docs), same 90 sites | January to September 2026 | 13.5% | 51.7% |
+| [Fern](https://buildwithfern.com/post/state-of-docs), all hosted sites | September 2026 | | 60.6% |
+| [Mintlify](https://www.mintlify.com/blog/state-of-docs-traffic), all hosted sites | Start of 2026 to July 2026 | 15.2% | 66% |
+
+[Mintlify's midyear report](https://www.mintlify.com/blog/state-of-docs-traffic) counted over 213 million agent web requests and 105 million human page loads in July 2026 across docs it hosts.
+
+Fern also found that on 55% of large Fern-hosted docs sites, agents now outnumber human readers. That is where the headline comes from: on a majority of those sites, agents out-read developers.
+
+**How far to trust it.** Both companies explain their method, and both name the gaps:
+
+* **The definitions differ.** Fern treats requests its servers get for Markdown pages and llms.txt as agent traffic, and page views its browser analytics records as human traffic. Mintlify counts explicit machine routes plus requests matching known AI IP or user-agent patterns.
+* **Some "agents" are scripts.** Fern says 68% of September's agent requests carried a browser or generic user agent, so they were classed as agents by the route they hit. That count also catches scripts such as curl and Python clients, plus a few people who opened a Markdown page. Counting only requests whose user agent names an AI agent or crawler, agents were still 32.8% of September requests, up from 2.3% in January.
+* **Errors run both ways.** Ad blockers stop some human visits from being counted, which pushes the agent share up, while agents that request HTML go uncounted, which pulls it down.
+* **Requests aren't readers.** One agent task can fire many requests. A person reads one page per load.
+
+Even on that narrowest count, agent share grew from 2.3% to 32.8% in nine months. The exact share is debatable. The direction isn't.
+
+## Why agent traffic jumped in 2026
+
+The short version: developers moved their work into coding agents, and coding agents read docs every time they integrate something.
+
+Stack Overflow's [2026 Developer Survey](https://survey.stackoverflow.co/2026/ai), with 30,903 responses, puts numbers on the first half. Coding assistants and agents are now the top use of AI among respondents (66%), ahead of general chatbots (63%). 73% use coding assistants and agents daily. Claude Code (66%) and GitHub Copilot (59%) lead the coding agents respondents use.
+
+The same survey's [community results](https://survey.stackoverflow.co/2026/) show where developers look for answers. Online search is still first at 82.7%, and asking an AI agent is second at 69.9%, ahead of searching a known repository (43.7%). 64% say they visit Stack Overflow less for simple questions because of AI.
+
+Fern's data shows the second half. In September, Claude Code sent 1.03 million requests to Fern-hosted docs, 13% of all agent traffic and 3.4x the next named agent. The training crawlers, GPTBot and ClaudeBot, sat far down the list. Fern's explanation: a training crawler visits a site once, while a coding agent comes back each time a developer builds against the API.
+
+Part of the jump is measurement. Mintlify notes that a Markdown request identifies itself as machine traffic, while an unrecognized client fetching HTML may not. As agents switch to Markdown routes, measured agent share rises even if the work behind it stays flat. Mintlify saw direct `.md` requests grow from 25.1% of its machine-route volume in February to 54.4% in July.
+
+## Agents read different pages than people do
+
+People spend most of their time in guides. Agents spend much more of theirs in the reference and the changelog.
+
+| Share of reading, September 2026 | API reference | Changelog | Guides and other pages |
+| --- | ---: | ---: | ---: |
+| Agents | 31.2% | 3.4% | 65.4% |
+| People | 17.5% | 1.3% | 81.2% |
+
+*Source: [Fern State of Docs](https://buildwithfern.com/post/state-of-docs), sections inferred from URL paths.*
+
+Across Fern-hosted docs, 74% of API reference and changelog page views come from agents. Agents also keep different hours: 21% of their requests arrive on weekends, against 16% of human page loads.
+
+The mix depends heavily on the product. Among 89 Fern sites with at least 5,000 human page loads in September, agents were under 10% of traffic on some and over 90% on others. Agents make up the largest share on API docs that developers use from code, and the smallest on docs for tools people click through in a UI. A payments API and a no-code dashboard tool should not expect the same split, and shouldn't copy each other's priorities.
+
+## What agents need from your docs that people didn't
+
+A person can skim past a cookie banner, guess at a missing import and open a second tab. An agent works from what it fetched, often a single page, inside a token budget. That changes what "good docs" means at the page level.
+
+### Markdown and plain-text versions of every page
+
+On Fern-hosted docs, 93% of agent requests go to Markdown, not HTML. The cost difference explains it: Cloudflare measured its own [Markdown for Agents announcement](https://blog.cloudflare.com/markdown-for-agents/) at 16,180 tokens as HTML and 3,150 as Markdown, about 80% fewer.
+
+Agents ask for Markdown in two ways. Some fetch a `.md` URL. Others send an `Accept: text/markdown` header. Fern, citing public testing, reports a split: Claude Code, Cursor and GitHub Copilot ask for Markdown in the request header, Codex CLI finds the Markdown link in the page head, and ChatGPT, Gemini and Perplexity only take HTML. Support both. The [llms.txt proposal](https://llmstxt.org/) recommends the same `.md` URL pattern and a `rel="alternate" type="text/markdown"` link so clients can find it. Our [developer docs AEO guide](/blog/developer-docs-as-aeo-asset) covers the rest of making pages readable as clean text.
+
+Check it from a terminal:
+
+```bash
+curl -s https://docs.example.com/quickstart.md | head -20
+curl -s -H "Accept: text/markdown" https://docs.example.com/quickstart | head -20
+```
+
+If either returns HTML, navigation or a JavaScript shell, agents are paying to read your layout.
+
+### An llms.txt that works as an index and fits the size limit
+
+Whether anyone reads llms.txt is the most argued point in docs, and we cover the general debate in [llms.txt explained](/blog/llms-txt-explained-developer-tools-guide). The 2026 data adds a clearer picture of who uses it. On Fern sites, llms.txt was fetched 448,667 times in September, up from about 380,000 in January. Among agents that name themselves, Claude Code requested it most, with 32,812 requests, more than GPTBot, ClaudeBot and OAI-SearchBot combined.
+
+![Stripe's llms.txt file: a plain-text index of its documentation, with each entry linking to the Markdown version of a docs page](/blog/uploads/ai-agents-read-your-docs/stripe-docs-llms-txt.webp "Stripe's llms.txt at docs.stripe.com/llms.txt, an index of Markdown versions of its docs pages")
+
+Its share of agent requests fell from 29% to 5.7% over the same months, because Markdown page requests grew about 8x. Fern reads that as the file working like a table of contents: an agent loads it, then pulls only the Markdown pages it needs. This is about agents, not rankings: Google's [guide to generative AI search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) says Google Search ignores llms.txt files.
+
+Size is the new rule. Fern stopped generating llms-full.txt because one file holding a whole site no longer fit in most agents' context windows, and it now redirects to llms.txt. When Fern ran its own [Agent Score](https://buildwithfern.com/agent-score) benchmark on its docs, the root llms.txt failed the 50,000-character check, so Fern split it into product and version indexes. The [llms.txt proposal](https://llmstxt.org/) says the same in principle: the file stays small enough to fit in context, and the detail lives behind the links.
+
+```bash
+curl -s https://docs.example.com/llms.txt | wc -m
+```
+
+If the count is near 50,000, split the file by product or version.
+
+Truncation applies to pages too. In [GitBook's State of Docs 2026 report](https://www.stateofdocs.com/2026/ai-and-documentation-consumption), MongoDB's Dachary Carey, who works on agent-friendly docs, describes it: "A page might be 20,000 characters. But some agents have a mechanical limit of how much content they can view. Sometimes the agent knows that truncation happened. Sometimes it has no idea." Very long reference pages should be split so each fits.
+
+### Code samples an agent can copy without guessing
+
+An agent copies a sample into a real project and runs it. Samples that skip imports, rely on a variable from three sections up, or pin an old version fail quietly. Each sample should be complete on its own, show the version it targets, and be tested in CI. Our [developer documentation best practices](/blog/developer-documentation-best-practices) post covers how to keep samples running. The 2026 data adds the reason: the share of readers who copy without reading the surrounding prose has gone up.
+
+### Stable URLs for every page and heading
+
+Fern recommends a permanent URL for each page and heading, so an agent that cites your docs can point to the precise section. Stack Overflow's survey shows why that link matters: 93% of respondents said it matters that an AI answer cites its sources. If you rename a page, redirect the old URL, including its `.md` version.
+
+### Complete reference pages
+
+Agents give the reference nearly twice the share of their reading that people do, so gaps there cost more. Fern's bar for the reference is specific:
+
+* Each parameter lists its type, what it does and a sample value.
+* Each endpoint has a request and response you can run.
+* The changelog dates every change and names the endpoint it touched, so an agent knows what is new.
+
+Generate the reference from your OpenAPI spec where you can, so it matches the API you ship.
+
+### Error messages that say what to do next
+
+Fern adds one more rule for the reference: each error code should explain its cause and the fix. An agent that hits an error searches your docs for the code, and if the page only restates the message, it guesses. Our [agent experience post](/blog/agent-experience-ax) covers writing errors an agent can act on, in the API response itself as well as in the docs.
+
+## How to see agent traffic in your own analytics
+
+Your usual analytics probably can't see most of this. Fern counts human page loads with client-side analytics, which means a script that runs in a browser. An agent fetching a Markdown file runs no script, so a client-side tool counts it as nothing. You need server or CDN logs.
+
+**If your docs platform reports it,** start there. Fern's Web Analytics tab breaks down AI bot traffic by provider, and Mintlify's traffic analytics shows the human and agent split.
+
+**If you host your own docs,** count three things in your access logs:
+
+1. Requests for `.md` pages and `llms.txt`. This is close to how Fern defines an agent request.
+2. Requests whose user agent names an AI tool, such as GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User or PerplexityBot. Add any coding agents you spot in your own logs.
+3. Requests that send `Accept: text/markdown`. Most servers don't log this header by default, so add it.
+
+```nginx
+log_format docs '$remote_addr [$time_local] "$request" $status '
+                '"$http_user_agent" "$http_accept"';
+access_log /var/log/nginx/docs-access.log docs;
+```
+
+```bash
+# 1. Markdown pages and llms.txt
+grep -cE '"GET [^ ]*(\.md|llms\.txt)[ ?"]' /var/log/nginx/docs-access.log
+
+# 2. AI tools that name themselves
+grep -ciE 'gptbot|chatgpt-user|oai-searchbot|claudebot|claude-user|perplexitybot' /var/log/nginx/docs-access.log
+
+# 3. Markdown negotiation
+grep -c 'text/markdown' /var/log/nginx/docs-access.log
+```
+
+Compare the totals with human page loads from your analytics for the same week. Write down which rules you used, as Fern did, so next quarter's number means the same thing. Our [llms.txt guide](/blog/llms-txt-explained-developer-tools-guide) has a narrower log check for that one file.
+
+Then measure waste, not just volume. Mintlify makes the point that every wrong URL and irrelevant page an agent fetches logs another request. When docs get better, agent request volume can fall even as agent use grows. In Mintlify's 2,400-run benchmark across 20 docs sites, giving agents an llms.txt cut the error rate by almost 90%. Fern proposes three measures: how often an agent fetches the wrong page, how many tokens a correct answer costs, and how many steps it takes to get from the docs to a working API call.
+
+## What docs teams say they're changing
+
+[GitBook's State of Docs 2026](https://www.stateofdocs.com/2026), a survey of 1,131 documentation practitioners, shows teams reacting, unevenly.
+
+* 76% use AI regularly in their docs work, and 56% of those say their time has shifted from drafting toward editing and review.
+* 70% factor AI into information architecture decisions, up from 31% a year earlier.
+* 62% name hallucinations as their top concern about AI in docs, and only 44% have AI guidelines in place.
+* 30% name keeping docs in sync with the product as their single biggest challenge, nearly double the runner-up.
+
+On the delivery side, the report's [AI consumption section](https://www.stateofdocs.com/2026/ai-and-documentation-consumption) finds the most common optimization techniques are adding explicit context (30%), making pages self-contained (30%) and investing in structured data (26%). 26% of teams haven't shipped any AI feature in their docs yet, and MCP servers (25%) are among the most planned additions.
+
+The sync problem matters most here. A person who hits a stale page can notice it and look elsewhere. An agent will usually trust it and write code against it. With agents doing most of the reading of the reference and changelog, a stale reference page reaches more integrations than it used to.
+
+## What doesn't change: people still decide to adopt
+
+Agents read the docs. People still pick the tool, approve the spend and own the integration.
+
+GitBook's [purchase decisions section](https://www.stateofdocs.com/2026/purchase-decisions-and-business-impact) finds that 80% of decision-makers always or often review documentation before buying, and 88% rate docs extremely or somewhat important to the purchase. The report notes the review rate and importance rating haven't changed much since 2025. 72% of respondents also say their docs affect onboarding.
+
+Developers also still check the work. In Stack Overflow's survey, 48% of respondents trust AI when they can easily verify the output. When the agent's code fails, the developer opens your quickstart to see what it should have done.
+
+So keep doing the human work:
+
+* **The quickstart still decides first impressions.** A human evaluator runs it, often before any agent does. Our guide to [time to first hello world](/blog/time-to-first-hello-world) covers how to measure and cut that path.
+* **Guides are still where people spend their time.** In Fern's data, 81.2% of human reading was guides and other pages. Don't strip them down to suit agents.
+* **UI-first products are still mostly human-read.** If your logs show agents under 10% of traffic, put the agent work after the human work, not before it.
+
+The good news is that most fixes serve both readers. A complete reference, tested samples and errors that explain the fix help a tired developer as much as an agent.
+
+## A prioritized checklist for devtool teams
+
+Work through this in order. It is roughly sorted by payoff for an API or SDK product, and follows the priorities in Fern's report.
+
+1. **Measure your split.** Pull one week of logs, count agent requests and human page loads, and write down the definitions. If agents are under 10%, move item 8 to the top.
+2. **Complete the API reference.** Every parameter typed, described and shown in an example. Every endpoint with a working request and response. Every error code with a cause and a fix.
+3. **Serve Markdown for every page,** at a `.md` URL and through `Accept: text/markdown`. Link it from the page head.
+4. **Make llms.txt a short index, not the whole site.** Keep each file under 50,000 characters, split by product and version, and skip llms-full.txt.
+5. **Keep a changelog agents can parse,** with each change listed by endpoint and date.
+6. **Lock your URLs.** Stable page and heading anchors, and redirects for anything you move, including `.md` versions.
+7. **Make pages self-contained.** State prerequisites, versions and imports on the page, and split pages that run past what an agent can read in one fetch.
+8. **Test the quickstart twice:** once with a new developer and a stopwatch, once by asking a coding agent to complete it in a clean folder.
+9. **Track wasted work.** Wrong-page fetches, failed agent runs, and questions your docs assistant couldn't answer, reviewed weekly.
+
+You can check much of items 3, 4 and 7 quickly with Fern's free [Agent Score](https://buildwithfern.com/agent-score), which scores a docs site out of 100 using the Agent-Friendly Docs spec. Use it as a first pass, then read your own logs.
+
+## How this changes what a DX audit should check
+
+A DX audit used to follow one reader: a new developer going from landing page to first success. It now needs to follow two, and to weigh them by your own traffic split.
+
+**What a DX audit should add:**
+
+* **An agent pass on the quickstart.** Give a coding agent the quickstart task in an empty project, and note where it goes wrong: wrong install command, old version, invented parameter. The [agent experience post](/blog/agent-experience-ax) has a repeatable way to run this.
+* **Machine-readable checks.** Each page returns clean Markdown at `.md` and through the Accept header. llms.txt is reachable from every page, stays under the size limit, and links to Markdown pages.
+* **Reference completeness as a scored item.** Count endpoints missing examples, parameters missing types, and error codes missing fixes. With 74% of reference and changelog views coming from agents on Fern's sites, these gaps now get read more than most guides.
+* **Changelog quality.** Each change is tied to an endpoint and a date, so an agent can tell what changed since its training data.
+* **Page independence.** Each page makes sense with no other page in context, because agents often fetch one page at a time.
+* **Traffic data.** The audit report should state the agent and human split, so priorities follow your real readers.
+
+**What stays:** the stopwatch test with real developers, the friction log, the navigation review and the search check. Those still decide whether the person who evaluates your tool gets to a working result.
+
+## How Studio1 helps docs work for agents and people
+
+Studio1 is a DevRel and developer marketing agency for devtool, AI and open-source teams. When we audit docs, we check both readers and fix what blocks the first working result. In practice:
+
+* **DX audits that include an agent pass.** Our [developer documentation and DX audit](/developer-documentation-dx-audit) reviews onboarding, API and SDK docs, reference coverage and errors, then turns findings into a prioritized fix list.
+* **Docs that AI tools point to.** For LiteLLM, we revamped the docs with separate SDK and Gateway quickstarts. Asked whether to start with the LiteLLM Python SDK or the Proxy, ChatGPT with web search on links the SDK Quickstart as the official guide. The [LiteLLM case study](/case-studies/litellm) shows it.
+* **Audits that ship.** For OpenLore, a docs server for coding agents, we ran a DX audit of the README, install and docs, and the founders acted on much of it during the engagement. With talks, content and distribution alongside it, the project grew 12x to 1,700+ GitHub stars in one month. The [OpenLore case study](/case-studies/openlore) covers the full engagement.
+* **AI visibility work around the docs.** Our [AEO agency service](/aeo-agency) covers how your product shows up in ChatGPT, Claude, Perplexity and Google's AI features, and which pages those answers draw on.
+
+To talk through your own docs and traffic split, [book a strategy call](https://cal.com/studio1/collab).
+
+## FAQ
+
+### Do AI agents really read docs more than developers?
+
+On many API docs sites, yes, by request count. Fern found that agents made up 51.7% of requests on the same 90 hosted sites in September 2026, up from 13.5% in January, and Mintlify measured 66% in July. Both are vendor data from their own platforms, and one agent task can make many requests, so treat the exact share with care.
+
+### Which AI agents read developer docs the most?
+
+Coding agents, not training crawlers. On Fern-hosted docs, Claude Code sent 1.03 million requests in September 2026, 13% of all agent traffic and 3.4x the next named agent. GPTBot and ClaudeBot, which crawl to train, were far down the list because they read a site once.
+
+### How do I see AI agent traffic in Google Analytics?
+
+Mostly you can't. Client-side analytics runs as a script in a browser, and agents that fetch Markdown pages don't run it. Use server or CDN logs instead, and count requests for `.md` pages and llms.txt, requests from AI user agents, and requests sending `Accept: text/markdown`.
+
+### How big should an llms.txt file be?
+
+Small enough to fit in an agent's context. Fern's Agent Score checks that llms.txt stays under 50,000 characters, and Fern split its own file by product and version when it failed that check. Fern also stopped generating llms-full.txt, because one file holding a whole site no longer fit in most agents' context windows.
+
+### Do I need Markdown versions of my docs pages?
+
+If developers use your API from code, yes. On Fern-hosted docs, 93% of agent requests go to Markdown rather than HTML, and Cloudflare measured one of its pages at about 80% fewer tokens as Markdown. Give every page a `.md` version, and return Markdown when a request asks for `text/markdown`.
+
+### Does optimizing docs for AI agents hurt human readers?
+
+It doesn't have to. Most changes, such as a complete reference, tested samples, stable URLs and errors that explain the fix, help people too. Keep the guides and quickstart written for humans, since people still review docs before buying and still run the quickstart first.
+
+### What should a DX audit check for AI agents?
+
+Add an agent run of the quickstart, Markdown and llms.txt checks, a reference completeness score, a changelog review and a page independence check. Keep the human stopwatch test and friction log. Report the agent and human traffic split so the fixes follow your real readers.

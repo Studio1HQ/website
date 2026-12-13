@@ -15,6 +15,7 @@ import type { CaseStudyResultData } from "@/components/case-studies/case-study-r
 import { PAPER_SCOPE } from "@/lib/paper";
 import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
+import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 const TITLE = "Developer Content Distribution Agency for Devtools";
 const DESCRIPTION =
@@ -244,7 +245,7 @@ export default function Page() {
         index={3}
         title="Content distribution case studies"
         description="Reddit, X, LinkedIn, daily.dev, and video distribution for developer tools, with the numbers from each."
-        studies={distributionCaseStudyProofs}
+        studies={publicCaseStudies(distributionCaseStudyProofs)}
       />
       <PaperSection tone="paper">
         <Container>

@@ -1,0 +1,207 @@
+---
+title: "What 3.13 Quadrillion Tokens and 3 Million Models Say About Selling AI Devtools in 2027"
+seoTitle: "AI Model Usage Data for 2027: OpenRouter and Hugging Face"
+slug: ai-model-usage-2026-reports
+description: "What OpenRouter's State of AI 2026 and Hugging Face's open source reports show about agents, token prices and open models, and what AI devtools should change."
+tldrSummary: "In 2026, agents became the main users of model APIs, token prices fell 84% on OpenRouter, and open-weight models took most of the token volume while closed models kept most of the spend. For AI and devtool companies selling to developers, that means writing for agent builders and their agents, pricing for long agent requests and tight budgets, supporting many models and getting listed where developers pick them, shipping open weights in the sizes developers can run, and making docs that agents can read."
+tldrBullets:
+  - "OpenRouter processed 3.13 quadrillion tokens from December 2025 to November 2026, and agentic API keys sent 79% of tokens in November, up from 19% in December 2025."
+  - "The average price per million paid tokens on OpenRouter fell 84%, from $0.88 to $0.14, while paid tokens grew 52x and paid spend grew 8.4x."
+  - "Open-weight models handled 73% of OpenRouter tokens in the week of November 9, yet closed-weight models still took nearly three-quarters of spend."
+  - "Hugging Face now hosts over three million public models, and models under 1B parameters take 83% of all-time downloads among models that declare a size."
+date: 2026-12-13
+updatedDate: 2026-12-13
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - ai
+  - ai-agents
+  - developer-marketing
+  - strategy
+  - open-source
+  - startups
+---
+**The short answer:** In 2026, agents became the main users of model APIs. On OpenRouter, agentic API keys sent 79% of all tokens in November, the average price per million paid tokens fell 84%, and open-weight models took most of the token volume while closed models kept most of the money. Hugging Face saw the same shift from the other side: over three million public models, small models doing most of the real work, and coding agents creating a growing share of new repositories. If you sell an AI product or devtool to developers, your buyer is now often an agent builder, and your first user is often their agent.
+
+This post is for founders, heads of marketing and DevRel leads at AI and devtool companies. It pulls the numbers that matter from [OpenRouter's State of AI 2026](https://openrouter.ai/state-of-ai/2026) and Hugging Face's [Spring](https://huggingface.co/blog/huggingface/state-of-os-hf-spring-2026), [Summer](https://huggingface.co/blog/state-of-open-models-summer-2026) and [Fall](https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026) 2026 reports, then turns them into decisions on who you write for, how you price, where you list, how you distribute open source, and what your docs need. I co-founded Studio1, where we have worked with 35+ devtool, AI and open-source teams, so the last sections show how we apply this.
+
+## What changed in 2026, in numbers
+
+The OpenRouter report covers 3.13 quadrillion tokens and 209 billion requests from December 2025 through November 2026, 25 times the 127 trillion tokens of the year before. It is OpenRouter's own traffic, so it shows developers who route through one API to many models, not the whole market. The report says as much: "OpenRouter isn't the whole market." Stripe, which [acquired OpenRouter in November](https://stripe.com/blog/analyzing-quadrillions-of-tokens-processed-on-openrouter-2026), published a summary of the same data.
+
+| What changed | Start | End | Source |
+| --- | --- | --- | --- |
+| Weekly tokens on OpenRouter | 5.4 trillion (week of Dec 1, 2025) | 250 trillion (last full week of Nov 2026) | [OpenRouter](https://openrouter.ai/state-of-ai/2026) |
+| Share of tokens from agentic API keys | 19% (Dec 2025) | 79% (Nov 2026) | [OpenRouter, Fig. III.3](https://openrouter.ai/state-of-ai/2026#fig-III.3) |
+| Price per million paid tokens | $0.88 (first week of Jan) | $0.14 (week of Nov 23) | [OpenRouter, Fig. V.1](https://openrouter.ai/state-of-ai/2026#fig-V.1) |
+| Open-weight share of tokens | 31% (week of Dec 1, 2025) | 73% (week of Nov 9) | [OpenRouter, Fig. IV.1](https://openrouter.ai/state-of-ai/2026#fig-IV.1) |
+| Inference providers on OpenRouter | 78 | 131 | [OpenRouter, Fig. II.1](https://openrouter.ai/state-of-ai/2026#fig-II.1) |
+| Public models on Hugging Face | 2.43 million (Jan 2026) | over 3 million (Fall report) | [HF Summer](https://huggingface.co/blog/state-of-open-models-summer-2026), [HF Fall](https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026) |
+
+### Agents overtook humans in February
+
+Agentic tokens [passed human tokens in the week of February 2](https://openrouter.ai/state-of-ai/2026#fig-III.1), and February 6 was the first day agents used more tokens than humans. By November, agentic keys sent 79% of tokens and 54% of spend while making only 21% of request generations.
+
+![OpenRouter chart of weekly tokens by API key type in 2026: agentic keys pass human keys in the week of February 2 and reach 203T weekly tokens by November, against 24.4T for human keys](/blog/uploads/ai-model-usage-2026-reports/openrouter-agentic-tokens.webp "Weekly tokens by API key type. Source: OpenRouter, State of AI 2026")
+
+OpenRouter labels an API key "agentic" from how it behaves, using seven signals such as tool-call rate and time between requests. The gap in behavior is large. In October, agentic keys averaged 112 turns per conversation against 6 for human keys, used a tool in 80% of requests against 1%, and sent 86,200 tokens per request against about 3,500. Agents re-read their own context at every step, so input made up 99% of agentic usage, and by the week of November 9, 91% of agentic input tokens [came from cache](https://openrouter.ai/state-of-ai/2026#fig-III.5).
+
+Coding led the shift. OpenRouter found that labs whose traffic is mostly coding saw their agentic share rise faster than labs with a broader mix of tasks, and software implementation was the largest single task, at 18% of classified tokens, with classification and tagging second at 16% ([Fig. V.9](https://openrouter.ai/state-of-ai/2026#fig-V.9)). Not every category followed the cheapest model: in interactive roleplay, Claude Sonnet 4.5 still led spend at 17% more than a year after launch.
+
+### Prices fell faster than spend grew
+
+From the week of January 5 to the week of November 23, paid tokens grew 52 times, price per token fell 84%, and paid spend grew 8.4 times ([Fig. V.11](https://openrouter.ai/state-of-ai/2026#fig-V.11)). Price cuts on list prices were a small part of it. OpenRouter splits the decline into prompt caching (33 percentage points), traffic moving to open-weight models (28 points), a more input-heavy mix (16 points) and cheaper newer models (just 3 points) ([Fig. V.2](https://openrouter.ai/state-of-ai/2026#fig-V.2)).
+
+Agentic traffic went from the most expensive workload to the cheapest. Agentic keys paid $1.00 per million tokens in early January and $0.12 by November, while human keys paid $0.41 ([Fig. V.8](https://openrouter.ai/state-of-ai/2026#fig-V.8)).
+
+Spend has also slowed. Weekly paid spend flattened for six weeks after early October even as tokens kept rising, and the report suggests developers and businesses "began managing AI costs with more urgency." Among 2,734 enterprise accounts tracked from June to November, 57% sent more tokens per day, and 31% of those growing accounts spent the same or less ([Fig. VII.2](https://openrouter.ai/state-of-ai/2026#fig-VII.2)).
+
+### Open weights took the tokens, closed models kept the spend
+
+Open-weight models handled 73% of tokens in the week of November 9 and 78% by the week of November 23, up from 31% a year earlier. Closed-weight models still took nearly three-quarters of every dollar, and closed-weight spend grew nearly 6 times from January to mid-November ([Fig. IV.1](https://openrouter.ai/state-of-ai/2026#fig-IV.1)). Software implementation shows the split: DeepSeek V4.1 Flash 1017 took 33% of its tokens, while Claude Opus 5.5 took 3.5% of tokens and 27% of spend ([Fig. IV.5](https://openrouter.ai/state-of-ai/2026#fig-IV.5)).
+
+Open does not always mean cheap. In October, a million tokens on Moonshot's open-weight Kimi K3 averaged $0.66, more than OpenAI's GPT-6.1 Sol at $0.53 ([Fig. IV.2](https://openrouter.ai/state-of-ai/2026#fig-IV.2)). Developers pay more when the value is clear.
+
+### Developers run many models and switch fast
+
+About 1.8 new models went live on OpenRouter per day in 2026. By October, 82% of tokens went to models less than three months old, up from 52% in November 2025 ([Fig. IV.10](https://openrouter.ai/state-of-ai/2026#fig-IV.10)). The average paid account went from 3.2 models in January to 4.6 in November, and the top tenth of AI startups routed across 19 models from 8 labs in a month ([Fig. VII.1](https://openrouter.ai/state-of-ai/2026#fig-VII.1)). About 60% of organizations use a "hub-and-spoke" setup: one daily-driver model with others for specific workloads.
+
+Loyalty is low. Among accounts that first tried a lab between December 2025 and April 2026, no lab kept more than 41% as many active accounts in month six as in month one ([Fig. IV.11](https://openrouter.ai/state-of-ai/2026#fig-IV.11)).
+
+## What the Hugging Face reports add
+
+Hugging Face measures a different thing: what developers download, like and build on in the open. Its Spring report says the Hub reached 13 million users, more than 2 million public models and over 500,000 public datasets in 2025. The Summer report counts public models growing from 2.43 to 2.96 million between January and August 2026, datasets from 711,000 to 1 million, and Spaces from 1.00 to 1.44 million. The Fall report puts the Hub at over three million public models, one million datasets and one and a half million Spaces.
+
+![Hugging Face chart of cumulative public model repositories on the Hub, rising past 3 million in 2026](/blog/uploads/ai-model-usage-2026-reports/hf-models-on-hub.webp "Public models on the Hugging Face Hub. Source: Hugging Face, State of Open Source: Fall 2026")
+
+Usage is extremely concentrated. In the Spring report, the top 200 models, 0.01% of the total, took 49.6% of all downloads. In the Summer report, about 85.6% of models had fewer than 200 lifetime downloads.
+
+### Small models do the everyday work
+
+The Summer report found that among models that declare a parameter count, those under 1B take 83% of all-time downloads, and everything above 100B takes 1%. Its reason is plain: "small models are the only ones that run on the hardware most developers actually have." The Spring report found the median size of downloaded models rose only from 326M to 406M parameters between 2023 and 2025, while the mean jumped from 827M to 20.8B.
+
+Popularity and usage are different signals. The Summer report compared the top 25 repositories by downloads with the top 25 by likes and found exactly one repository on both lists. all-MiniLM-L6-v2 was pulled 1.55 billion times in seven months against 5,156 likes. A like says a release is exciting. Downloads show a model built into someone's pipeline, not just admired.
+
+China's labs now lead the open side. The Spring report says Chinese models accounted for 41% of downloads in the past year, and the Fall report says most of the most-liked open models now come from labs based in China. Qwen is the base the community builds on: over 180,000 derivatives in the Fall report, and Qwen3.8-27B became the most-liked model on the Hub, with almost 19,000 likes in under three months.
+
+On performance, the Fall report says open models "trail the proprietary frontier by only a few months at roughly a tenth of the cost." On DeepSWE's September leaderboard, it reports GLM-5.3 resolving 69% of tasks at $3.99 per task, against Claude Fable 5 at 70% and $13.41.
+
+![Chart of model benchmark score against output cost per million tokens, with open-source models clustered at lower cost than proprietary models of similar score](/blog/uploads/ai-model-usage-2026-reports/hf-open-vs-proprietary-cost.webp "Score vs output cost for open and proprietary models. Source: Hugging Face, State of Open Source: Fall 2026 (chart by AI World)")
+
+### Agents are now Hub users too
+
+The Summer report added a section called "Agents are the new user." In July, Claude Code sent 44.4% of agent-tagged traffic to the Hub, down from 67.8% in April, while Codex climbed from 10.4% to 20.8%. About a quarter of the agent traffic Hugging Face tagged in July came from tools it couldn't yet name. The report closes by describing agents as "the number 1 user on HF Hub for the first time."
+
+The Fall report adds that agent-tagged clients created about one in seven new repositories in September, and Spaces created through them more than doubled, from about 3,000 in April to 6,500 in September. Agents, tools and MCP infrastructure made up about 20% of classifiable new Spaces from January to September 2026, up from 3% in 2024.
+
+## Your user is now an agent builder, and often the agent
+
+Put the two reports together and the reader of your product page has changed. The person choosing your tool is usually building an agent, or working inside one such as Claude Code or Codex. Then the agent itself reads your docs, calls your API in a loop, and decides whether the result was good enough to keep going.
+
+That changes what wins. OpenRouter rebuilt its router in late October around "what does a good answer actually cost?" It now scores each endpoint on effective price including cache hits, speed, reliability, rate limits and output quality, "such as well-formed tool calls" ([Fig. VI.5](https://openrouter.ai/state-of-ai/2026#fig-VI.5)). Hugging Face built for the same reader: Markdown versions of papers, an agents.md endpoint on every Gradio Space, and an MCP tool that exposes the Hub to agents.
+
+For a devtool, this means three things in practice:
+
+- **Write for the builder's job, not a persona.** "Give my coding agent web search" or "route my agent between three models" is the query. Your landing page and quickstart should name it.
+- **Treat agent success as a product metric.** If an agent cannot finish your quickstart without a human, you miss the kind of usage that sent 79% of OpenRouter's tokens in November.
+- **Expect long, repetitive requests.** An agent re-sends context at every step. Caching, idempotent calls and clear errors matter more than a nicer dashboard.
+
+We cover how coding agents pick tools, and a checklist to make yours the pick, in [agent experience (AX)](/blog/agent-experience-ax).
+
+## Pricing and free tiers when tokens cost 84% less
+
+Falling model prices change your pricing in two ways. Your costs drop if you resell or wrap model calls, and your users compare your price against a market where a million paid tokens on OpenRouter averaged $0.14 by late November. The basics of credits, free tiers and token pricing are in our [AI startup go-to-market plan](/blog/ai-startup-developer-go-to-market). The 2026 data adds these points:
+
+**Price for agent-shaped usage.** An average agentic request carried 86,200 tokens in October, about 24 times a human request. A free tier sized for a human trying your API in a playground runs out in a few agent loops. Decide whether your free unit is requests, tokens, tasks or seats, and test it with a real agent.
+
+**Give users a spend cap before they ask.** On OpenRouter, 43% of 247,000 guardrails set a spend limit, yet in October only 2% of spend-limited keys hit it ([Fig. VII.4](https://openrouter.ai/state-of-ai/2026#fig-VII.4)). The report reads them as circuit breakers against worst-case failures. A hard cap and clear alerts make it safe for a developer to leave an agent running on your API overnight.
+
+**Offer enterprise controls early.** Accounts with zero data retention enabled made up 22% of OpenRouter spend, up from 9% a year earlier, and the report calls ZDR "a prerequisite rather than a differentiator" for enterprise workloads ([Fig. VII.5](https://openrouter.ai/state-of-ai/2026#fig-VII.5)).
+
+**Charge for value, not for tokens.** Spend flattened after October while tokens kept growing, and closed models kept most of the spend on far fewer tokens. Developers pay more when the result is worth it, as with Opus 5.5 in software implementation. If your product saves a developer a task, price the task.
+
+**Show up where founders plan their stack.** Early-stage teams stack credits before they pick providers. Our guide on [shipping a SaaS for free with startup credits](/blog/ship-saas-for-free-startup-credits) and our [startup credits directory](/startup-credits) show how founders compare programs. If you run a credits program, make its terms public and easy to find.
+
+## Support many models and get listed where developers pick them
+
+The median startup on OpenRouter ran 4 models from 3 labs in October, and the share of tokens going to models less than three months old keeps climbing. A tool that works well with one model, or needs a release to support a new one, falls behind within weeks.
+
+**Make model choice a config value.** An OpenAI-compatible API, provider-agnostic SDKs and release-day support for new models are now the baseline. LiteLLM is a clear example of how much demand there is for this layer: an open-source platform that gives teams one OpenAI-compatible interface to 100+ LLM providers, as an SDK or a shared gateway. When we [revamped LiteLLM's docs](/case-studies/litellm), the main fix was splitting the SDK and Gateway paths, each with its own quickstart, so developers knew where to start.
+
+**Get listed where models are chosen.** For inference providers and model labs, the [OpenRouter model list](https://openrouter.ai/models) is now a storefront. OpenRouter's [provider integration guide](https://openrouter.ai/docs/guides/providers/integration) asks for a models endpoint, prices in USD per SKU, and uptime it measures itself: an endpoint at 95% or higher routes normally, and one below 80% is used only as a fallback. Tool-call success rate also affects placement for requests that use tools. On the open side, Hugging Face's [Inference Providers](https://huggingface.co/docs/inference-providers/index) let developers call open models from many providers with one token, with routing "powered by OpenRouter," and the docs include setup guides for coding agents such as Claude Code and Codex.
+
+The provider market is crowded. In November, 50 providers served DeepSeek V4.1 Flash 1017 on OpenRouter, with effective prices spanning nearly 17 times, and the report says "speed, uptime, cache hit rates, and available capacity" decide where requests go ([Fig. VI.2](https://openrouter.ai/state-of-ai/2026#fig-VI.2)).
+
+**Publish the comparisons developers search for.** Benchmarks and usage diverge. Of the ten highest-scoring models on the Artificial Analysis Intelligence Index, only Claude Opus 5.5 and Claude Sonnet 5.5 took more than 1% of OpenRouter tokens in November ([Fig. IV.8](https://openrouter.ai/state-of-ai/2026#fig-IV.8)). Developers decide on cost, fit and results for their own task, so they search for head-to-head comparisons. For Tensorlake, we wrote a [Gemini 3 vs GPT-5.2 coding comparison](/case-studies/tensorlake) that ranks #1 on Google for "gemini 3 vs gpt 5.2 coding", and Google's AI Overviews cite it. Comparisons that show your tool running across several models do two jobs: they rank, and they prove you are model-agnostic.
+
+## Distribute open source on Hugging Face and GitHub
+
+Open weights won the volume in 2026, but the Hugging Face data shows that releasing is not the same as being used. With 85.6% of models under 200 downloads, a release needs a distribution plan.
+
+**Cover the sizes developers can run.** The Summer report contrasts two strategies. Moonshot's frontier-only portfolio recorded 37 million downloads over the year, while Qwen's releases across many sizes reached 2,045 million, about 55 times more. Qwen-based models had 151,448 derivatives in that report. If you only ship a model too big for a developer's machine, their first experience of you is through someone else's API.
+
+**Ship the formats people actually pull.** Repositories declaring the GGUF library rose 464% in seven months, against 16% for transformers. Yet labs publish few official GGUF conversions: of 28,531 GGUF conversions of Qwen models on the Hub, Qwen published 54. The report suggests labs publish an official conversion at release, document quantization choices, or work with community packagers such as Unsloth.
+
+**Plan for the first few weeks.** The Spring report found engagement with open models lasts about six weeks on average, and the Summer report says "a model's adoption is largely determined within its first few months." OpenRouter saw the same pattern with launch cohorts: for Kimi K3, 21% of launch-week users were still active four weeks later, against 10% of later users ([Fig. IV.12](https://openrouter.ai/state-of-ai/2026#fig-IV.12)). Have docs, examples, integrations and posts ready for launch week, and a release cadence after it.
+
+**Use GitHub for the tools around the model.** The Fall report names OpenClaw, Hermes and opencode as the most-starred open harnesses on GitHub, and says open harnesses are most used with open models. SDKs, agent examples and MCP servers still live on GitHub, and developers judge them by the README and the first run. For Memori, an open-source memory layer for AI agents, we combined community launches with 12 hands-on demo agents, and the project [grew from launch to 12,000+ GitHub stars](/case-studies/memori). Its Reddit launch post reached 85+ upvotes and 50K+ impressions.
+
+## Write docs and examples for agents
+
+If agents read your docs before a human does, your docs are part of the product's interface. OpenRouter's own report is a good model. Its page draws charts in the browser, so it also publishes an [llms.txt reading guide](https://openrouter.ai/state-of-ai/2026/llms.txt), a full Markdown version and a JSON file with every figure's data, and the top of the Markdown says "For agents:" with the links. That is the pattern to copy: give agents a plain-text path through everything a human sees.
+
+For a devtool, that usually means:
+
+- **Markdown versions of every docs page and an llms.txt index.** Agents should not have to parse your navigation.
+- **A quickstart an agent can finish alone.** Non-interactive auth, copy-paste commands and errors that say what to change.
+- **Examples that pair you with the tools builders use.** Agent frameworks, gateways, coding agents and model providers. These examples are also what agents find when they search.
+- **An MCP server or skill where it fits.** Our guide on [how to market an MCP server](/blog/how-to-market-an-mcp-server) covers listings, install links and tool descriptions.
+
+We go deeper on how agents read documentation, and how to test it, in [how AI agents read your docs](/blog/ai-agents-read-your-docs). For Olostep, which builds web data APIs for AI agents, we wrote [tutorials that pair Olostep with tools AI builders already use](/case-studies/olostep), including OpenClaw, LiveKit and Gemini. Three of them rank #1 on Google for their target searches, and Google's AI Overviews cite them.
+
+## Six moves for the next six months
+
+1. **Run your quickstart through two coding agents.** Use Claude Code and Codex, the two harnesses Hugging Face's agent data tracks most closely. Fix every step where a human had to step in.
+2. **Re-size your free tier for agent requests.** Measure what a single agent task costs you, then set limits, caps and alerts so an agent run cannot burn a free account in an hour or surprise a paid one.
+3. **Ship release-day support for new models.** With 82% of tokens going to models under three months old, set a process to test and announce support for major releases within days, not quarters.
+4. **Get listed where models and tools are picked.** OpenRouter and Hugging Face Inference Providers if you serve models, and model pages, Spaces and MCP registries if you build tools. Keep uptime and tool-call quality high, since both affect routing.
+5. **Publish one comparison a month.** Pick a real task, run it across models or approaches, and show cost, latency and results. These rank in search, get cited in AI answers, and show you are not tied to one model.
+6. **Give agents a plain-text path.** Add llms.txt, Markdown docs and agent-ready examples, then check that the facts in them match your current pricing, limits and SDK versions.
+
+## How Studio1 helps AI and devtool companies sell to developers
+
+Studio1 is a DevRel and developer marketing agency for devtool, AI and open-source teams. We have worked with 35+ companies, our content has passed 3M+ views, and we run [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps), our open-source collection of AI apps with 17,000+ GitHub stars. For AI and devtool teams, the work usually looks like this:
+
+- Auditing docs and quickstarts for both humans and agents, then fixing the steps where they stall, through our [developer documentation and DX audit](/developer-documentation-dx-audit).
+- Writing model comparisons, integration tutorials and sample apps that rank in Google and get cited in AI answers.
+- Launching open-source projects and models on GitHub and Hugging Face, with demos and community launches, through our [GitHub growth service](/github-growth-agency).
+- Building the examples and integrations that show your product working across models and frameworks.
+
+To talk through your plan, [book a call](https://cal.com/studio1/collab).
+
+## FAQ
+
+### How much AI model usage comes from agents in 2026?
+
+On OpenRouter, agentic API keys sent 79% of all tokens in November 2026, up from 19% in December 2025. Agents first used more tokens than humans on February 6, 2026. By November, agentic keys also made up 54% of spend while sending only 21% of request generations. These figures cover OpenRouter's own traffic, not the whole market.
+
+### How much did AI token prices fall in 2026?
+
+OpenRouter's State of AI 2026 report says the average price per million paid tokens fell 84%, from $0.88 in the first week of January to $0.14 in the week of November 23. Most of the decline came from prompt caching, traffic moving to cheaper open-weight models and more input-heavy agent traffic. Cheaper new models explained only about 3 percentage points of it.
+
+### Are open-source AI models catching up with closed models?
+
+On volume, yes: open-weight models handled 73% of OpenRouter tokens in the week of November 9, 2026, up from 31% a year earlier. Closed models still took nearly three-quarters of spend. Hugging Face's Fall 2026 report says open models trail the proprietary frontier by only a few months at roughly a tenth of the cost, though the gap is wider on scientific research benchmarks.
+
+### What is the OpenRouter State of AI report?
+
+It is OpenRouter's annual report on how AI models are used, measured through the tokens routed through its API. The 2026 edition covers 3.13 quadrillion tokens and 209 billion requests from December 2025 through November 2026. It reports on agentic usage, model share, token prices, inference providers and how organizations limit AI use, and it publishes Markdown and JSON versions for agents.
+
+### Should an AI startup list its model or API on OpenRouter or Hugging Face?
+
+If you serve models, yes: OpenRouter's model list and Hugging Face's Inference Providers are where many developers compare and call models, and the average paid OpenRouter account used 4.6 models in November 2026. OpenRouter asks providers for a models endpoint, clear pricing and high uptime, and it weighs speed, reliability and tool-call quality in routing. If you build tools rather than models, focus on integrations, examples and agent-readable docs instead.
+
+### How should a devtool company price for AI agents?
+
+Start from the shape of agent usage: in October 2026, an average agentic request on OpenRouter carried 86,200 tokens, about 24 times a human request. Size free tiers for agent tasks rather than single playground calls, and give users spend caps and alerts. Enterprise buyers increasingly expect controls such as zero data retention: accounts with it enabled made up 22% of OpenRouter spend.

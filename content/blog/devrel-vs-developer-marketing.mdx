@@ -2,15 +2,43 @@
 title: "DevRel vs Developer Marketing: What's the Difference and Why It Matters"
 seoTitle: "DevRel vs Developer Marketing: What's the Difference?"
 slug: "devrel-vs-developer-marketing"
-description: "DevRel and developer marketing are often confused. The real differences, when to use each, and how the best developer teams combine both for growth."
+description: "DevRel vs developer marketing: goals, reporting lines, metrics, budgets, handoffs along the developer journey, and which to hire first at each stage."
+tldrSummary: "Developer marketing gets a developer tool found, tried and paid for. DevRel helps developers succeed with it and carries their feedback to the product team. They share content and events but answer to different numbers: signups and pipeline versus active users and retention."
+tldrBullets:
+  - "In the State of DevRel 2024 report, 33.1% of DevRel teams reported to marketing, 21.7% to product, 20.3% to the CEO and 19.9% to engineering."
+  - "Active users (44.3%) and content engagement (37.8%) were DevRel's top success metrics in that report; only 6.5% measured revenue generated."
+  - "Among DevRel teams that knew their budget, events took the largest average share (41.1%) and marketing, promotion and ads the smallest (13%)."
+  - "When developers don't trust an AI answer, 75% say they would ask another person, according to Stack Overflow's 2025 survey."
 date: "2026-02-19"
-tags: ["devrel", "developer-marketing", "strategy"]
+updatedDate: 2026-12-12
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - devrel
+  - developer-marketing
+  - strategy
+  - startups
 bannerImage: /blog/uploads/devrel-vs-developer-marketing/cover.png
 ---
 
-If you're building a developer product, you've probably heard both "DevRel" and "developer marketing" thrown around, sometimes interchangeably. They aren't the same thing, and treating them as one often leads to misallocated budgets, frustrated teams, and weak developer engagement.
+**The short answer:** Developer marketing gets your product found, tried and bought by developers. DevRel (developer relations) earns their trust, helps them succeed with the product, and carries what they say back to your product team. The two share a lot of tools, such as content, events and community, but they answer to different numbers: marketing to traffic, signups and pipeline, DevRel to active users, retention and feedback that ships. At seed stage one technical person usually does both. Split them once strangers succeed with your product without your help.
 
-Here's how they differ, where they overlap, and why the companies seeing real growth in 2026 are investing in both.
+This guide is for founders and marketing or DevRel leads at devtool, AI and open-source companies deciding how to staff, fund and measure the two. For each function on its own, read our [developer relations guide](/blog/developer-relations-guide) and [what developer marketing is](/blog/what-is-developer-marketing). I co-founded Studio1, where we have worked with 35+ devtool, AI and open-source teams on both.
+
+## DevRel vs developer marketing at a glance
+
+| | Developer marketing | DevRel |
+| --- | --- | --- |
+| **Main goal** | Get the product found, tried and paid for | Help developers succeed and earn their trust |
+| **Who it serves** | Developers who haven't found you yet, plus the buyers who sign off | Developers already trying or using the product, plus your product team |
+| **Typical work** | Positioning, launches, SEO and comparison pages, newsletter and paid placements, conversion pages | Tutorials, sample apps, docs fixes, talks, community answers, feedback reports |
+| **Usually reports to** | Marketing (CMO or head of growth) | Marketing, product, the CEO or engineering, depending on the company |
+| **Core metrics** | Traffic and signups by channel, activation by channel, pipeline, cost per signup | Active users, content engagement, community health, feedback shipped |
+| **Time to signal** | Days to weeks for a campaign | One to two quarters for most programs |
+| **Budget is mostly** | Media, sponsorships, tools, content production | Salaries, events, travel, content, community tools |
+
+The rows on reporting lines, metrics and budget draw on the survey data below. The rest is how we see it across client teams.
 
 ## What is Developer Relations?
 
@@ -24,16 +52,17 @@ Day-to-day work includes:
 - Supporting developers through onboarding and debugging
 - Advocating internally for developer experience improvements
 
-The 2026 Draft.dev Developer Marketing Survey found that **73% of teams are increasing investment in community and events** this year, up from prior years. That reflects a broader recognition that trust-based relationships drive the most durable adoption.
+A guide on DevRel's first day, written for Dell Technologies Capital, sets the tone for the content side: DevRel content [should not market or sell but explain](https://www.delltechnologiescapital.com/resources/devrel-day-one) how the technology works, and create value for developers before capturing any.
 
 ## What is Developer Marketing?
 
-Developer marketing uses structured campaigns and paid channels to reach developers with targeted messages. Think:
+Developer marketing is the work of reaching developers who don't know your product yet, and turning their interest into signups, activation and revenue. Think:
 
-- Paid search and social ads targeting technical audiences
-- Newsletter and podcast sponsorships
-- In-IDE advertising
-- Landing pages optimized for developer sign-ups
+- Positioning and messaging that says, in a developer's words, what the product does
+- Launches on Product Hunt, Hacker News and X
+- Search content, comparison pages and alternatives pages
+- Newsletter and podcast sponsorships, and paid search and social ads aimed at technical audiences
+- Landing pages and signup flows built for developer sign-ups
 - Retargeting campaigns
 
 Developer marketing delivers measurable reach quickly. You can test messaging, track conversions, and scale spend once you find what works.
@@ -42,17 +71,89 @@ Developer marketing delivers measurable reach quickly. You can test messaging, t
 
 DevRel builds trust. Developer marketing builds awareness.
 
-DevRel is a long game. It typically takes six to twelve months before you can clearly attribute pipeline or adoption to community work. Developer marketing can show results in days or weeks, but it cannot replicate the organic word-of-mouth that a trusted community generates.
+DevRel is a long game. In our experience it takes one to two quarters before you can tie adoption to community and content work with any confidence. Developer marketing can show results in days or weeks, but it cannot replicate the organic word-of-mouth that a trusted community generates.
 
-The [Stack Overflow 2025 Developer Survey](https://survey.stackoverflow.co/2025/) highlights this dynamic: when developers don't trust AI-generated answers, **75% said they would ask another person** rather than rely on automated output. Developers value human expertise and peer recommendations over promotional messaging.
+The [Stack Overflow 2025 Developer Survey](https://survey.stackoverflow.co/2025/ai) highlights this dynamic: when developers don't trust AI-generated answers, **75% said they would ask another person** rather than rely on automated output. Developers value human expertise and peer recommendations over promotional messaging.
+
+In Stack Overflow's [2026 survey](https://survey.stackoverflow.co/2026/community), 82.7% of developers go to online search first when they hit a problem and 69.9% ask an AI agent. So the docs and tutorials DevRel writes are now what search engines and AI assistants quote to marketing's audience.
+
+## Who does each team serve?
+
+The cleanest test is to ask who each team is trying to help this week.
+
+**Developer marketing serves the developer who hasn't found you yet.** Its job is to show up where that developer searches, reads and scrolls, and to make the next step obvious. It also serves whoever signs the purchase order, often an engineering manager reading the pricing and security pages.
+
+**DevRel serves the developer who already has your product open.** It answers their questions, writes the tutorial they need next, and shows up in their Discord and GitHub issues. Its second customer is internal: the product team, who need to hear where developers get stuck.
+
+So the same tutorial can belong to either team. Written to rank for a search term, it's a marketing asset. Written because ten developers asked the same question in Discord, it's a DevRel asset. The best tutorials are both.
+
+## Where does each team report?
+
+Developer marketing nearly always sits inside marketing, under a CMO, VP of marketing or head of growth, because its numbers roll up into the same pipeline as the rest of marketing.
+
+DevRel moves around. The [State of DevRel 2024 report](https://www.stateofdeveloperrelations.com/2024devrelreport) asked practitioners which department their team formally reports to:
+
+| DevRel reports to | Share of respondents |
+| --- | --- |
+| Marketing | 33.1% |
+| Product | 21.7% |
+| CEO | 20.3% |
+| Engineering | 19.9% |
+| Sales | 3.2% |
+
+Marketing has been the most common answer every year, but the CEO line has grown from 12% in 2020 to 20.3%. The same report found that smaller companies, mostly in developer tools, tend to have DevRel report straight to the CEO. Phil Leggetter, writing as PostHog's first DevRel hire, described the same pattern: DevRel [typically reports into marketing, product or engineering](https://posthog.com/blog/seed-grow-scale-devrel), and in smaller companies to a founder. His own manager was the CEO.
+
+Each line pulls the work in a different direction. The Dell Technologies Capital guide puts the tradeoff plainly: [reporting into marketing can undermine DevRel's credibility](https://www.delltechnologiescapital.com/resources/devrel-day-one) with internal technical teams, while sitting under engineering or product can move it further from sales goals.
+
+Wherever DevRel sits, it works across the line. In the State of DevRel report, about 85% of respondents collaborated with product, marketing and engineering at least monthly, and 35% worked with marketing every day. Our rule, explained in the [DevRel guide](/blog/developer-relations-guide), is that DevRel should report to whoever owns the adoption number.
+
+## How do the metrics differ?
+
+Developer marketing is measured like the rest of marketing, with a developer twist: count the developers who reach a working result, not only the ones who sign up. DevRel is measured on whether developers are using the product and coming back.
+
+| Funnel stage | Developer marketing measures | DevRel measures |
+| --- | --- | --- |
+| Discovery | Visits by channel, search rankings, mentions in AI answers | Talk and video reach, community growth |
+| Evaluation | Signups, comparison and pricing page views | Docs and tutorial engagement |
+| First success | Activation rate by channel | Quickstart completion, time to first API call, questions answered |
+| Building | Conversion to paid, pipeline influenced | Active users, retention, community members helping each other |
+| Advocacy | Referral signups, review volume | Content created by users, feedback shipped |
+
+The survey data backs the split. In the State of DevRel 2024 report, DevRel teams measured success mostly by active users (44.3%) and content engagement (37.8%). Revenue influenced came in at 17.5%, tied with developer satisfaction, and only 6.5% measured revenue generated. Proving business impact was the second-biggest challenge, named by 28.5%.
+
+Marketing gets judged on conversion, and those numbers are small. ChartMogul's [2026 conversion report](https://chartmogul.com/reports/saas-conversion-report/) put the median free-to-paid rate across 200 software products at 8%. Marketing brings in the signups. DevRel's docs and answers decide how many reach a working result, which is why Postman calls [time to first call the most important metric for a public API](https://blog.postman.com/the-most-important-api-metric-is-time-to-first-call/).
+
+For the DevRel side in depth, read [how to measure DevRel ROI](/blog/how-to-measure-devrel-roi). For content, see [measuring developer content beyond pageviews](/blog/developer-tool-content-roi-beyond-pageviews).
+
+## Who owns the budget?
+
+Developer marketing owns a media and production budget: sponsorships, paid placements, tools and content. For a sense of scale across B2B software, SaaS Capital's [2026 spending survey](https://www.saas-capital.com/blog-posts/spending-benchmarks-for-private-b2b-saas-companies/) of more than 1,000 private SaaS companies found a median of 8% of ARR spent on marketing and 15% on sales. It covers all B2B SaaS, not only devtools.
+
+DevRel budgets are smaller and fuzzier. In the State of DevRel 2024 report:
+
+- **51.3% had no set budget (17.8%) or weren't sure of it (33.5%).**
+- **60% of programs leave DevRel salaries out of the DevRel budget**, so the people cost sits somewhere else.
+- **Events take the biggest share.** Among the 47 respondents who knew their budget, events averaged 41.1%, staff salaries 30.9%, content 19.5%, and marketing, promotion and ads the least at 13%.
+- **Budgets were recovering.** 29% saw an increase over the past year, up from 16% in 2023, and 24% saw a cut, down from 37%.
+
+A DevRel team without its own line gets judged on marketing's numbers. The Dell Technologies Capital guide is direct: ["Developer relations should have its own budget and its own success metrics."](https://www.delltechnologiescapital.com/resources/devrel-day-one) A clean setup is one budget owner per line item. Marketing owns paid placements and launch spend. DevRel owns events, community tools and sample apps. Content production is shared, with one person deciding the calendar.
+
+## How do they hand off along the developer journey?
+
+The handoff is where most companies lose developers. Marketing celebrates a signup spike, DevRel inherits a Discord full of people stuck on step three, and nobody owns the gap. We map the stages in [the developer journey](/blog/developer-journey). Here is who leads each one and what passes to the other team.
+
+| Journey stage | Who leads | What they hand off |
+| --- | --- | --- |
+| Discover | Developer marketing | The search terms, channels and messages that bring in developers who activate |
+| Evaluate | Developer marketing, with DevRel on comparison and docs pages | Objections heard in sales calls and comments, passed to DevRel for docs and tutorials |
+| First success | DevRel | Where new users stall, passed to product; which quickstart steps to promote, passed to marketing |
+| Build | DevRel | Use cases and sample apps that marketing can turn into case studies and launch content |
+| Production and team adoption | Marketing and sales, with DevRel support | Accounts with team or security signals, passed to sales |
+| Advocacy | DevRel | Champions and user-written content that marketing can amplify |
+
+Two habits make this work: one shared weekly number, usually activation, and one shared [content calendar](/blog/devtool-content-calendar), so DevRel's tutorials ship in time for marketing's launches.
 
 ## Why the Best Teams Combine Both
-
-The data from the 2026 Developer Marketing Survey makes the case:
-
-- **62%** of developer marketing teams are increasing budgets this year
-- **64%** say community and events deliver their highest ROI
-- **51%** are investing more in content marketing and SEO
 
 Companies that rely only on DevRel grow slowly. Companies that rely only on ads burn through budgets without building lasting loyalty. The winning pattern combines DevRel's authenticity with marketing's reach and measurement.
 
@@ -62,13 +163,20 @@ Here's what that looks like in practice:
 2. **Marketing amplifies the substance.** Paid promotion, SEO, and distribution put that content in front of developers who haven't discovered the product yet.
 3. **Both feed the product.** DevRel surfaces qualitative feedback ("this API is confusing"), marketing surfaces quantitative signals (which pages convert, which campaigns drive sign-ups).
 
-## Common Mistakes
+## Which should you hire first?
 
-**Mistake 1: Calling it all "DevRel" when you mean marketing.** If your developer advocates are spending most of their time on campaign metrics and lead gen, you have a marketing team with a DevRel title. That's fine, but call it what it is so you can hire and measure correctly.
+Hire for the stage that leaks most. If nobody finds you, that is a marketing problem. If people find you and leave before a working result, that is a DevRel problem, and more traffic will only make it more expensive. Here is how we usually see it by stage. It is our recommendation, not survey data.
 
-**Mistake 2: No measurement for DevRel.** DevRel is hard to measure, but "hard" doesn't mean "impossible." Track community growth, content engagement, support ticket volume, and developer NPS alongside traditional marketing KPIs.
+| Stage | What to hire | Why |
+| --- | --- | --- |
+| Pre-seed | Nobody. A founder or engineer does both, part-time | You need strangers to succeed with the product before anything scales |
+| Seed | One technical generalist who writes, codes and posts, or a fractional lead | Early developers need answers and tutorials more than campaigns |
+| Series A | A DevRel lead plus a first developer marketer, or an agency for one side | Activation works, so reach starts paying off |
+| Series B and later | Separate teams with a shared activation goal | Each side needs its own budget, metrics and specialists |
 
-**Mistake 3: Running ads before you have developer trust.** Paid campaigns pointing to a product with poor documentation, no community presence, and no social proof will underperform. Build the foundation first.
+The first hire at seed is usually closer to DevRel than to marketing, because the first problem is nearly always getting developers to a working result. PostHog's seed-stage model starts the same way: ["The go-to hire is frequently a Developer Advocate."](https://posthog.com/blog/seed-grow-scale-devrel) The exception is a product with strong onboarding and no audience, where a developer marketer who can write technical content comes first.
+
+For the timing and profile of a first DevRel hire, see [DevRel for startups](/blog/devrel-for-startups). If you want hours before headcount, [fractional DevRel](/blog/fractional-devrel) and [an agency versus an in-house hire](/blog/devrel-agency-vs-in-house-devrel-hire) cover the costs.
 
 ## How to Decide What Your Team Needs
 
@@ -81,9 +189,42 @@ Ask these questions:
 
 Most developer-focused companies need both functions by the time they reach Series A. The question isn't "DevRel or marketing?" but "what ratio, and when?"
 
+## Common Mistakes
+
+**Mistake 1: Calling it all "DevRel" when you mean marketing.** If your developer advocates are spending most of their time on campaign metrics and lead gen, you have a marketing team with a DevRel title. That's fine, but call it what it is so you can hire and measure correctly.
+
+**Mistake 2: No measurement for DevRel.** DevRel is hard to measure, but "hard" doesn't mean "impossible." Track active users, quickstart completion, community answers and feedback shipped alongside traditional marketing KPIs. In the State of DevRel report, the share of teams that don't measure their program at all fell to 7.3%.
+
+**Mistake 3: Running ads before you have developer trust.** Paid campaigns pointing to a product with poor documentation, no community presence, and no social proof will underperform. Build the foundation first.
+
 ## What We've Seen at Studio1
 
-We work with 35+ developer tool companies on [technical content](/technical-content-marketing) and [DevRel](/developer-relations-growth-campaigns). The pattern is consistent: teams that invest in authentic technical content *and* smart distribution outperform those that lean entirely on one side.
+Studio1 is a DevRel and developer marketing agency for devtool, AI and open-source teams. We work with 35+ developer tool companies on [technical content](/technical-content-marketing) and [DevRel](/developer-relations-growth-campaigns). The pattern is consistent: teams that invest in authentic technical content *and* smart distribution outperform those that lean entirely on one side.
 
-The companies driving real developer adoption in 2026 aren't choosing between relationships and reach. They're building both.
+- **DevRel and launch in one plan.** For [Memori](/case-studies/memori), community-led launches, demo agents, live talks and feedback loops took the project from launch to 12,000+ GitHub stars.
+- **A one-month push across both.** [OpenLore](/case-studies/openlore) ran a one-month engagement covering a DX audit, positioning, talks and hackathons, and daily distribution. Its stars went from about 135 to 1,700+.
+- **Long-term DevRel.** We have worked with [Jozu](/case-studies/jozu) since October 2024 on developer advocacy, community work for KitOps, technical content and events.
 
+Our [content distribution service](/developer-content-distribution) covers the marketing side, and our [case studies](/case-studies) show results by team. To talk through which side your team needs first, [book a call](https://cal.com/studio1/collab).
+
+## FAQ
+
+### What is the difference between DevRel and developer marketing?
+
+Developer marketing gets a developer product found, tried and bought, and is measured on signups and pipeline. DevRel helps developers succeed with the product and carries their feedback to the product team, and is measured on active users and retention.
+
+### Is DevRel part of marketing?
+
+Often, but not always. In the State of DevRel 2024 report, 33.1% of DevRel teams reported to marketing, 21.7% to product, 20.3% to the CEO and 19.9% to engineering. Reporting to marketing keeps DevRel close to pipeline, but it can cost credibility with engineers.
+
+### Should a startup hire DevRel or a developer marketer first?
+
+Most seed-stage devtools should hire a technical generalist who leans toward DevRel, because the first problem is usually getting developers to a working result. Hire a developer marketer first only if onboarding already works and the problem is that nobody has heard of you.
+
+### What metrics should DevRel and developer marketing share?
+
+Share one activation metric, such as the share of new signups who make a first successful API call within a week. Beyond that, marketing tracks signups and pipeline by channel, and DevRel tracks active users and feedback shipped.
+
+### Who should own the developer content budget?
+
+Give each line item one owner. Marketing usually owns paid placements, sponsorships and launch spend, and DevRel owns events, community tools and sample apps. Content production can be shared if one person decides the calendar.

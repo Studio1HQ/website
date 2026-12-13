@@ -1,0 +1,66 @@
+import { AGENCY_LISTS, agencyListPath } from "@/data/agency-lists";
+import { COMPARISONS } from "@/data/comparisons";
+import {
+  CREDITS,
+  CREDITS_PATH,
+  categoryPageSlugs,
+  categoryPath,
+  getCreditCategory,
+} from "@/lib/startup-credits";
+
+/**
+ * /link: the pages that aren't in the nav or footer, for LinkedIn and other
+ * bios. Generated from the data behind each page, so new ones show up here.
+ */
+export type HiddenLink = {
+  label: string;
+  href: string;
+  note?: string;
+  /** Smaller links shown as chips under this one. */
+  children?: { label: string; href: string }[];
+};
+export type HiddenLinkGroup = { title: string; links: HiddenLink[] };
+
+export const BOOK_CALL_URL = "https://cal.com/studio1/collab";
+
+export function hiddenLinkGroups(): HiddenLinkGroup[] {
+  return [
+    {
+      title: "Free resources",
+      links: [
+        {
+          label: "Free startup & AI credits",
+          href: CREDITS_PATH,
+          note: `${CREDITS.programs.length} open programs, filtered by use case`,
+          children: categoryPageSlugs(CREDITS.programs).map((slug) => ({
+            label: getCreditCategory(slug)!.label,
+            href: categoryPath(slug),
+          })),
+        },
+      ],
+    },
+    {
+      title: "Agency guides",
+      links: AGENCY_LISTS.map((list) => ({
+        label: list.title,
+        href: agencyListPath(list),
+      })),
+    },
+    {
+      title: "Comparisons",
+      links: COMPARISONS.map((comparison) => ({
+        label: comparison.title,
+        href: `/compare/${comparison.slug}`,
+      })),
+    },
+    {
+      title: "Studio1",
+      links: [
+        { label: "Case studies", href: "/case-studies" },
+        { label: "Results", href: "/results" },
+        { label: "Services", href: "/services" },
+        { label: "Book a call", href: BOOK_CALL_URL },
+      ],
+    },
+  ];
+}

@@ -1449,6 +1449,662 @@ function Hackathon() {
   );
 }
 
+/** DevRel's four pillars standing on one foundation: developer adoption. */
+function Pillars() {
+  const pillars = ["Advocacy", "Education", "Community", "Engineering"];
+  return (
+    <div style={card({ width: 660, padding: "28px 30px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>DEVELOPER RELATIONS</Caption>
+        <Tag dark>4 pillars</Tag>
+      </div>
+      <div style={flex({ gap: 12, marginTop: 22, alignItems: "flex-end" })}>
+        {pillars.map((name, index) => {
+          const hero = index === 1;
+          return (
+            <div
+              key={name}
+              style={flex({
+                flexDirection: "column",
+                width: 141,
+                height: [230, 270, 250, 210][index],
+                justifyContent: "space-between",
+                padding: "16px 14px",
+                background: hero ? PRINT : CREAM,
+                color: hero ? "#fff" : INK,
+              })}
+            >
+              <div style={flex({ width: 34, height: 34, borderRadius: 999, background: hero ? "#fff" : INK })} />
+              <div style={flex({ flexDirection: "column", gap: 10 })}>
+                <Bar width="80%" height={8} color={hero ? "rgba(255,255,255,0.5)" : "rgba(20,20,20,0.18)"} />
+                <span style={{ fontSize: 21, fontWeight: 500 }}>{name}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={flex({ justifyContent: "center", marginTop: 10, padding: "14px 0", background: INK, color: CREAM, fontSize: 20, fontWeight: 500, letterSpacing: "0.08em" })}>
+        DEVELOPER ADOPTION
+      </div>
+    </div>
+  );
+}
+
+/** A developer advocate's job card: the role, the skills it asks for, the portfolio that wins it. */
+function RoleCard() {
+  return (
+    <div style={flex({ position: "relative" })}>
+      <div style={card({ width: 580, padding: "30px 32px" })}>
+        <Caption>OPEN ROLE</Caption>
+        <div style={flex({ marginTop: 10, fontSize: 40, fontWeight: 500, letterSpacing: "-0.03em" })}>Developer Advocate</div>
+        <div style={flex({ gap: 8, marginTop: 14 })}>
+          <Tag dark>remote</Tag>
+          <Tag dark>full-time</Tag>
+        </div>
+        <div style={flex({ gap: 10, marginTop: 22, flexWrap: "wrap" })}>
+          {["Code", "Write", "Speak", "Community"].map((skill, index) => (
+            <div
+              key={skill}
+              style={flex({ padding: "8px 14px", fontSize: 19, border: `2px solid ${index === 0 ? PRINT : LINE}`, color: index === 0 ? PRINT : INK })}
+            >
+              {skill}
+            </div>
+          ))}
+        </div>
+        <div style={flex({ flexDirection: "column", gap: 10, marginTop: 24, paddingTop: 18, borderTop: `1px solid ${LINE}` })}>
+          <Caption>PORTFOLIO</Caption>
+          {["repo / demo-app", "talk / 20 min", "tutorial / 2,400 words"].map((item, index) => (
+            <div key={item} style={flex({ alignItems: "center", gap: 12, fontSize: 19 })}>
+              <div style={flex({ width: 10, height: 10, background: index === 0 ? PRINT : INK })} />
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div
+        style={flex({
+          position: "absolute",
+          right: -46,
+          top: -30,
+          padding: "10px 18px",
+          border: `3px solid ${PRINT}`,
+          background: CREAM,
+          color: PRINT,
+          fontSize: 24,
+          fontWeight: 500,
+          transform: "rotate(9deg)",
+        })}
+      >
+        HIRED
+      </div>
+    </div>
+  );
+}
+
+/** The developer journey as a track, from first search to telling others. */
+function Journey() {
+  const stages = ["Discover", "Try", "Build", "Ship", "Advocate"];
+  const current = 2;
+  return (
+    <div style={card({ width: 720, padding: "30px 32px 34px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>DEVELOPER JOURNEY</Caption>
+        <Tag>stage 3 of 5</Tag>
+      </div>
+      <div style={flex({ position: "relative", marginTop: 40, justifyContent: "space-between" })}>
+        <div style={flex({ position: "absolute", left: 30, right: 30, top: 28, height: 4, background: LINE })} />
+        <div style={flex({ position: "absolute", left: 30, width: 300, top: 28, height: 4, background: PRINT })} />
+        {stages.map((stage, index) => {
+          const done = index < current;
+          const here = index === current;
+          return (
+            <div key={stage} style={flex({ flexDirection: "column", alignItems: "center", gap: 14, width: 120 })}>
+              <div
+                style={flex({
+                  width: 60,
+                  height: 60,
+                  borderRadius: 999,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: here ? PRINT : done ? INK : "#fff",
+                  border: here ? `6px solid #fdd9b5` : `3px solid ${done ? INK : LINE}`,
+                  color: here || done ? "#fff" : MUTED,
+                  fontSize: 20,
+                  fontWeight: 500,
+                })}
+              >
+                {index + 1}
+              </div>
+              <span style={{ fontSize: 20, fontWeight: 500, color: here ? PRINT : done ? INK : MUTED }}>{stage}</span>
+              <Bar width={76} height={8} color={here ? "rgba(20,20,20,0.35)" : undefined} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** A first API call that succeeds, and the weekly curve of new callers behind it. */
+function ApiAdoption() {
+  const weeks = [18, 24, 22, 34, 46, 58, 80, 104];
+  return (
+    <div style={card({ width: 620 })}>
+      <div style={flex({ flexDirection: "column", gap: 12, padding: "24px 28px", background: INK, color: CREAM })}>
+        <div style={flex({ alignItems: "center", gap: 12, fontSize: 21 })}>
+          <span style={{ color: "#fdb27a", fontWeight: 500 }}>POST</span>
+          <span>/v1/generate</span>
+        </div>
+        <div style={flex({ alignItems: "center", gap: 12, fontSize: 19 })}>
+          <div style={flex({ padding: "4px 10px", background: PRINT, color: "#fff", fontWeight: 500 })}>200 OK</div>
+          <span style={{ color: "rgba(244,239,231,0.6)" }}>first call · 312 ms</span>
+        </div>
+      </div>
+      <div style={flex({ flexDirection: "column", padding: "22px 28px 26px" })}>
+        <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+          <Caption>NEW DEVELOPERS / WEEK</Caption>
+          <Tag>↑ adoption</Tag>
+        </div>
+        <div style={flex({ alignItems: "flex-end", gap: 12, height: 150, marginTop: 18 })}>
+          {weeks.map((height, index) => (
+            <div key={index} style={flex({ width: 52, height: height * 1.4, background: index === weeks.length - 1 ? PRINT : index > 4 ? INK : "rgba(20,20,20,0.16)" })} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A credits voucher: programs stacked by category, with a perforated stub. */
+function Credits() {
+  const rows: [string, number][] = [
+    ["Cloud", 240],
+    ["AI APIs", 190],
+    ["Database", 130],
+    ["Email", 90],
+  ];
+  return (
+    <div style={flex({ boxShadow: "0 30px 60px -30px rgba(90,30,0,0.55)" })}>
+      <div style={flex({ flexDirection: "column", width: 470, padding: "30px 32px", background: "#fff" })}>
+        <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+          <Caption>STARTUP CREDITS</Caption>
+          <Tag dark>stacked</Tag>
+        </div>
+        <div style={flex({ flexDirection: "column", marginTop: 16 })}>
+          {rows.map(([label, width], index) => (
+            <div key={label} style={flex({ alignItems: "center", gap: 16, padding: "14px 0", borderBottom: `2px dashed ${LINE}` })}>
+              <span style={{ width: 120, fontSize: 21 }}>{label}</span>
+              <Bar width={width} height={14} color={index === 0 ? PRINT : "rgba(20,20,20,0.25)"} />
+            </div>
+          ))}
+        </div>
+        <div style={flex({ justifyContent: "space-between", marginTop: 18, fontSize: 26, fontWeight: 500 })}>
+          <span>Free to apply</span>
+          <span style={{ color: PRINT }}>$0</span>
+        </div>
+      </div>
+      <div style={flex({ flexDirection: "column", width: 0, borderLeft: `3px dashed ${LINE}` })} />
+      <div
+        style={flex({
+          width: 130,
+          alignItems: "center",
+          justifyContent: "center",
+          background: PRINT,
+          color: "#fff",
+          fontSize: 26,
+          fontWeight: 500,
+          letterSpacing: "0.1em",
+        })}
+      >
+        <div style={flex({ transform: "rotate(-90deg)" })}>APPLY</div>
+      </div>
+    </div>
+  );
+}
+
+/** A forum thread where a useful post earns its upvotes and replies. */
+function Thread() {
+  return (
+    <div style={card({ width: 620 })}>
+      <div style={flex({ alignItems: "center", gap: 12, padding: "16px 24px", borderBottom: `1px solid ${LINE}`, background: CREAM })}>
+        <div style={flex({ width: 30, height: 30, borderRadius: 999, background: PRINT })} />
+        <span style={{ fontSize: 19, fontWeight: 500 }}>r/yourstack</span>
+        <span style={{ fontSize: 17, color: MUTED }}>· 4h</span>
+      </div>
+      <div style={flex({ gap: 20, padding: "22px 24px 24px" })}>
+        <div style={flex({ flexDirection: "column", alignItems: "center", gap: 6 })}>
+          <svg width={30} height={30} viewBox="0 0 24 24">
+            <path d={UPVOTE_PATH} fill={PRINT} />
+          </svg>
+          <span style={{ fontSize: 22, fontWeight: 500, color: PRINT }}>412</span>
+        </div>
+        <div style={flex({ flexDirection: "column", gap: 12, flex: 1 })}>
+          <div style={flex({ fontSize: 24, fontWeight: 500, letterSpacing: "-0.02em" })}>How we cut our build time in half</div>
+          <Bar width="94%" />
+          <Bar width="80%" />
+          <div style={flex({ padding: "10px 14px", background: INK, color: CREAM, fontSize: 17 })}>$ git clone example-repo</div>
+          {[300, 240].map((width, index) => (
+            <div key={width} style={flex({ alignItems: "center", gap: 12, marginLeft: 24 + index * 24 })}>
+              <div style={flex({ width: 4, height: 30, background: LINE })} />
+              <Bar width={width} height={10} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Three agencies scored on the same questions, one shortlisted. */
+function Shortlist() {
+  const rows = ["Real bylines", "Code that runs", "Tracks signups", "Pilot month"];
+  const marks = [
+    [true, true, false],
+    [true, false, false],
+    [true, true, false],
+    [true, false, true],
+  ];
+  return (
+    <div style={card({ width: 640, padding: "28px 30px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>AGENCY SHORTLIST</Caption>
+        <Tag dark>scored</Tag>
+      </div>
+      <div style={flex({ marginTop: 18, paddingBottom: 10, borderBottom: `3px solid ${INK}`, fontSize: 19, fontWeight: 500 })}>
+        <span style={{ width: 250 }} />
+        {["A", "B", "C"].map((name, index) => (
+          <div key={name} style={flex({ width: 110, justifyContent: "center", color: index === 0 ? PRINT : INK })}>
+            Agency {name}
+          </div>
+        ))}
+      </div>
+      {rows.map((row, r) => (
+        <div key={row} style={flex({ alignItems: "center", padding: "13px 0", borderBottom: `1px solid ${LINE}`, fontSize: 20 })}>
+          <span style={{ width: 250 }}>{row}</span>
+          {marks[r].map((ok, c) => (
+            <div key={c} style={flex({ width: 110, justifyContent: "center" })}>
+              <div
+                style={flex({
+                  width: 30,
+                  height: 30,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: ok ? (c === 0 ? PRINT : INK) : "transparent",
+                  border: ok ? "none" : `2px solid ${LINE}`,
+                  color: "#fff",
+                  fontSize: 18,
+                  fontWeight: 500,
+                })}
+              >
+                {ok ? "✓" : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+      <div style={flex({ justifyContent: "flex-end", marginTop: 16, fontSize: 20, fontWeight: 500, color: PRINT })}>Book the pilot →</div>
+    </div>
+  );
+}
+
+/** A results page for a developer's search, with the tool's docs ranked first. */
+function SearchResults() {
+  return (
+    <div style={card({ width: 640, padding: "26px 28px" })}>
+      <div style={flex({ alignItems: "center", gap: 12, padding: "14px 20px", borderRadius: 999, border: `2px solid ${INK}`, fontSize: 20 })}>
+        <svg width={22} height={22} viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="6.5" fill="none" stroke={INK} strokeWidth="2.5" />
+          <path d="M15 15l6 6" stroke={INK} strokeWidth="2.5" />
+        </svg>
+        <span>how to add auth to a next.js app</span>
+      </div>
+      <div style={flex({ flexDirection: "column", gap: 10, marginTop: 20 })}>
+        <div style={flex({ flexDirection: "column", gap: 9, padding: "16px 18px", background: "#fdf0e4", border: `2px solid ${PRINT}` })}>
+          <div style={flex({ alignItems: "center", justifyContent: "space-between" })}>
+            <span style={{ fontSize: 16, color: MUTED }}>docs.yourtool.dev › guides › nextjs</span>
+            <Tag>#1</Tag>
+          </div>
+          <div style={flex({ fontSize: 22, fontWeight: 500, color: PRINT })}>Add auth to Next.js in 5 minutes</div>
+          <Bar width="88%" height={10} color="rgba(20,20,20,0.3)" />
+        </div>
+        {[2, 3].map((rank) => (
+          <div key={rank} style={flex({ flexDirection: "column", gap: 9, padding: "12px 18px" })}>
+            <Bar width={[220, 260][rank - 2]} height={9} color="rgba(20,20,20,0.2)" />
+            <Bar width={[380, 330][rank - 2]} height={14} color="rgba(20,20,20,0.35)" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A sample-app repo, ready to copy and deploy. */
+function Template() {
+  const files = ["app/page.tsx", "lib/client.ts", ".env.example", "README.md"];
+  return (
+    <div style={card({ width: 600 })}>
+      <div style={flex({ alignItems: "center", justifyContent: "space-between", padding: "18px 24px", borderBottom: `1px solid ${LINE}` })}>
+        <div style={flex({ alignItems: "center", gap: 12 })}>
+          <svg width={26} height={26} viewBox="0 0 24 24">
+            <path d={GITHUB_PATH} fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span style={{ fontSize: 21, fontWeight: 500 }}>examples / chat-app</span>
+        </div>
+        <Tag dark>template</Tag>
+      </div>
+      <div style={flex({ flexDirection: "column", padding: "8px 24px" })}>
+        {files.map((file, index) => (
+          <div key={file} style={flex({ alignItems: "center", gap: 14, padding: "11px 0", borderBottom: index < files.length - 1 ? `1px solid ${LINE}` : "none", fontSize: 19 })}>
+            <div style={flex({ width: 14, height: 16, background: index === 0 ? PRINT : "rgba(20,20,20,0.2)" })} />
+            <span>{file}</span>
+          </div>
+        ))}
+      </div>
+      <div style={flex({ gap: 12, padding: "16px 24px 24px" })}>
+        <div style={flex({ padding: "12px 18px", background: INK, color: CREAM, fontSize: 19, fontWeight: 500 })}>Use this template</div>
+        <div style={flex({ padding: "12px 18px", background: PRINT, color: "#fff", fontSize: 19, fontWeight: 500 })}>▲ Deploy</div>
+      </div>
+    </div>
+  );
+}
+
+/** Two teams' working days on one clock, with the overlap and the async handoff marked. */
+function TimeZones() {
+  const hours = Array.from({ length: 24 }, (_, hour) => hour);
+  const row = (city: string, start: number, accent: boolean) => (
+    <div style={flex({ alignItems: "center", gap: 16 })}>
+      <span style={{ width: 180, fontSize: 20, fontWeight: 500, whiteSpace: "nowrap" }}>{city}</span>
+      <div style={flex({ gap: 3 })}>
+        {hours.map((hour) => {
+          const working = (hour - start + 24) % 24 < 9;
+          const overlap = hour >= 14 && hour < 16;
+          return (
+            <div
+              key={hour}
+              style={flex({
+                width: 15,
+                height: 40,
+                background: working ? (overlap ? PRINT : accent ? INK : "rgba(20,20,20,0.45)") : "rgba(20,20,20,0.08)",
+              })}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+  return (
+    <div style={card({ width: 680, padding: "28px 30px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>ONE TEAM, TWO TIME ZONES</Caption>
+        <Tag>overlap</Tag>
+      </div>
+      <div style={flex({ flexDirection: "column", gap: 14, marginTop: 24 })}>
+        {row("Bengaluru", 7, true)}
+        {row("San Francisco", 14, false)}
+      </div>
+      <div style={flex({ justifyContent: "space-between", marginTop: 20, paddingTop: 14, borderTop: `1px solid ${LINE}`, fontSize: 17, color: MUTED })}>
+        <span>Draft overnight</span>
+        <span style={{ color: PRINT, fontWeight: 500 }}>Live review</span>
+        <span>Ship by morning</span>
+      </div>
+    </div>
+  );
+}
+
+/** Your tool in the middle of the frameworks and platforms developers already use. */
+function Integrations() {
+  const tiles: [number, number][] = [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [0, 1],
+    [2, 1],
+    [0, 2],
+    [1, 2],
+    [2, 2],
+  ];
+  const size = 150;
+  const gap = 30;
+  const at = (n: number) => n * (size + gap);
+  return (
+    <div style={flex({ position: "relative", width: at(2) + size, height: at(2) + size })}>
+      <svg width={at(2) + size} height={at(2) + size} style={{ position: "absolute", left: 0, top: 0 }}>
+        {tiles.map(([x, y], index) => (
+          <line
+            key={index}
+            x1={at(1) + size / 2}
+            y1={at(1) + size / 2}
+            x2={at(x) + size / 2}
+            y2={at(y) + size / 2}
+            stroke={INK}
+            strokeOpacity="0.4"
+            strokeWidth="3"
+            strokeDasharray="6 8"
+          />
+        ))}
+      </svg>
+      {tiles.map(([x, y], index) => {
+        const listed = index === 2;
+        return (
+          <div
+            key={index}
+            style={flex({
+              position: "absolute",
+              left: at(x),
+              top: at(y),
+              width: size,
+              height: size,
+              flexDirection: "column",
+              justifyContent: "space-between",
+              padding: 16,
+              background: listed ? "#fdf0e4" : "#fff",
+              border: listed ? `3px solid ${PRINT}` : "none",
+              boxShadow: "0 18px 30px -20px rgba(90,30,0,0.55)",
+            })}
+          >
+            <div style={flex({ width: 40, height: 40, borderRadius: index % 2 ? 999 : 8, background: listed ? PRINT : [INK, CREAM, "rgba(20,20,20,0.25)"][index % 3] })} />
+            {listed ? <span style={{ fontSize: 18, fontWeight: 500, color: PRINT }}>listed ✓</span> : <Bar width={80} height={9} />}
+          </div>
+        );
+      })}
+      <div
+        style={flex({
+          position: "absolute",
+          left: at(1),
+          top: at(1),
+          width: size,
+          height: size,
+          alignItems: "center",
+          justifyContent: "center",
+          background: INK,
+        })}
+      >
+        <Mark size={78} color={PRINT} />
+      </div>
+    </div>
+  );
+}
+
+/** A sponsored post in a developer feed, with the numbers that judge it. */
+function AdSlot() {
+  return (
+    <div style={flex({ flexDirection: "column", gap: 14, width: 600 })}>
+      <div style={card({ padding: "22px 26px", gap: 14, border: `3px solid ${PRINT}` })}>
+        <div style={flex({ alignItems: "center", justifyContent: "space-between" })}>
+          <div style={flex({ alignItems: "center", gap: 12 })}>
+            <div style={flex({ width: 36, height: 36, background: INK })} />
+            <Bar width={130} height={12} color="rgba(20,20,20,0.45)" />
+          </div>
+          <Tag>sponsored</Tag>
+        </div>
+        <div style={flex({ fontSize: 25, fontWeight: 500, letterSpacing: "-0.02em" })}>Ship auth in one command</div>
+        <div style={flex({ padding: "12px 16px", background: INK, color: CREAM, fontSize: 19 })}>$ npm i your-sdk</div>
+        <div style={flex({ fontSize: 19, fontWeight: 500, color: PRINT })}>Try the quickstart →</div>
+      </div>
+      <div style={flex({ gap: 14 })}>
+        {[
+          ["CTR", 0.6],
+          ["CPC", 0.4],
+          ["Signups", 0.85],
+        ].map(([label, fill]) => (
+          <div key={label as string} style={card({ flex: 1, padding: "14px 16px", gap: 10 })}>
+            <Caption>{(label as string).toUpperCase()}</Caption>
+            <div style={flex({ height: 10, background: LINE })}>
+              <div style={flex({ width: `${(fill as number) * 100}%`, background: label === "Signups" ? PRINT : INK })} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Open core: a free self-hosted tier, then the paid lines teams and companies cross. */
+function OpenCore() {
+  const tiers: [string, string, string[]][] = [
+    ["Open source", "free", ["Self-host", "Core features"]],
+    ["Team", "cloud", ["Hosted", "Seats", "Support"]],
+    ["Enterprise", "contract", ["SSO + SCIM", "Audit logs", "SLA"]],
+  ];
+  return (
+    <div style={flex({ gap: 14, alignItems: "flex-end" })}>
+      {tiers.map(([name, kind, items], index) => {
+        const hero = index === 1;
+        return (
+          <div
+            key={name}
+            style={card({
+              width: 220,
+              padding: "24px 22px",
+              gap: 14,
+              background: hero ? INK : "#fff",
+              color: hero ? CREAM : INK,
+              border: hero ? `3px solid ${PRINT}` : "none",
+              height: [300, 360, 330][index],
+            })}
+          >
+            <Caption color={hero ? "#fdb27a" : MUTED}>{kind.toUpperCase()}</Caption>
+            <div style={flex({ fontSize: 28, fontWeight: 500, letterSpacing: "-0.02em" })}>{name}</div>
+            <div style={flex({ flexDirection: "column", gap: 10, marginTop: 6 })}>
+              {items.map((item) => (
+                <div key={item} style={flex({ alignItems: "center", gap: 10, fontSize: 18 })}>
+                  <div style={flex({ width: 9, height: 9, background: hero ? PRINT : INK })} />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+            {index === 0 ? (
+              <div style={flex({ alignItems: "center", gap: 8, marginTop: "auto", fontSize: 18 })}>
+                <svg width={20} height={20} viewBox="0 0 24 24">
+                  <path d={STAR_PATH} fill={PRINT} />
+                </svg>
+                <span>12.4k</span>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A rate card for technical content: what each format costs, per piece or per month. */
+function RateCard() {
+  const rows: [string, string, number][] = [
+    ["Tutorial", "$$", 0],
+    ["Sample app + post", "$$$", 1],
+    ["Docs page", "$", 0],
+    ["Demo video", "$$$", 0],
+  ];
+  return (
+    <div style={flex({ position: "relative" })}>
+      <div style={card({ width: 540, padding: "30px 34px" })}>
+        <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+          <Caption>RATE CARD</Caption>
+          <Tag dark>per piece</Tag>
+        </div>
+        <div style={flex({ flexDirection: "column", marginTop: 14 })}>
+          {rows.map(([label, price, hero]) => (
+            <div
+              key={label}
+              style={flex({
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "15px 0",
+                borderBottom: `2px dashed ${LINE}`,
+                fontSize: 23,
+                fontWeight: hero ? 500 : 400,
+              })}
+            >
+              <span>{label}</span>
+              <span style={{ fontWeight: 500, color: PRINT, letterSpacing: "0.08em" }}>{price}</span>
+            </div>
+          ))}
+        </div>
+        <div style={flex({ justifyContent: "space-between", alignItems: "center", marginTop: 18, paddingTop: 16, borderTop: `3px solid ${INK}` })}>
+          <span style={{ fontSize: 24, fontWeight: 500 }}>Retainer</span>
+          <div style={flex({ gap: 8 })}>
+            {[0, 1, 2, 3].map((index) => (
+              <div key={index} style={flex({ width: 26, height: 26, background: index < 3 ? INK : "rgba(20,20,20,0.15)" })} />
+            ))}
+          </div>
+        </div>
+      </div>
+      <div
+        style={flex({
+          position: "absolute",
+          right: -44,
+          top: -30,
+          padding: "10px 16px",
+          border: `3px solid ${PRINT}`,
+          background: CREAM,
+          color: PRINT,
+          fontSize: 22,
+          fontWeight: 500,
+          transform: "rotate(8deg)",
+        })}
+      >
+        COST / OUTCOME
+      </div>
+    </div>
+  );
+}
+
+/** Token share by month: agents (orange) overtaking people (ink) on model APIs. */
+function TokenShare() {
+  const months = [19, 24, 31, 38, 46, 52, 58, 63, 68, 72, 76, 79];
+  return (
+    <div style={card({ width: 680, padding: "28px 30px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>SHARE OF TOKENS</Caption>
+        <div style={flex({ gap: 14, fontSize: 15, color: MUTED })}>
+          <div style={flex({ alignItems: "center", gap: 6 })}>
+            <div style={flex({ width: 12, height: 12, background: PRINT })} />
+            agents
+          </div>
+          <div style={flex({ alignItems: "center", gap: 6 })}>
+            <div style={flex({ width: 12, height: 12, background: "rgba(20,20,20,0.18)" })} />
+            people
+          </div>
+        </div>
+      </div>
+      <div style={flex({ alignItems: "flex-end", gap: 10, height: 230, marginTop: 22 })}>
+        {months.map((agents, index) => (
+          <div key={index} style={flex({ flexDirection: "column", width: 40, height: 230 })}>
+            <div style={flex({ height: `${100 - agents}%`, background: "rgba(20,20,20,0.12)" })} />
+            <div style={flex({ height: `${agents}%`, background: index === months.length - 1 ? PRINT : index > 5 ? "#f79a52" : "#fbc79a" })} />
+          </div>
+        ))}
+      </div>
+      <div style={flex({ justifyContent: "space-between", marginTop: 16, paddingTop: 14, borderTop: `1px solid ${LINE}`, fontSize: 16, color: MUTED })}>
+        <span>Dec 2025</span>
+        <span style={{ color: PRINT, fontWeight: 500 }}>79% agents</span>
+        <span>Nov 2026</span>
+      </div>
+    </div>
+  );
+}
+
 export function PrintMark() {
   return (
     <div style={flex({ width: 380, height: 380, alignItems: "center", justifyContent: "center", background: CREAM })}>
@@ -1603,6 +2259,21 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   "launch-week": () => ({ label: "launch-week.fig", node: <LaunchWeek />, scale: 1.25 }),
   newsletter: () => ({ label: "issue.fig", node: <Newsletter /> }),
   hackathon: () => ({ label: "hackathon.fig", node: <Hackathon /> }),
+  pillars: () => ({ label: "devrel.fig", node: <Pillars /> }),
+  "token-share": () => ({ label: "tokens.fig", node: <TokenShare />, scale: 1.3 }),
+  "role-card": () => ({ label: "role.fig", node: <RoleCard /> }),
+  journey: () => ({ label: "journey.fig", node: <Journey />, scale: 1.6 }),
+  "api-adoption": () => ({ label: "first-call.fig", node: <ApiAdoption />, scale: 1.5 }),
+  "rate-card": () => ({ label: "rate-card.fig", node: <RateCard /> }),
+  credits: () => ({ label: "credits.fig", node: <Credits /> }),
+  thread: () => ({ label: "thread.fig", node: <Thread /> }),
+  shortlist: () => ({ label: "shortlist.fig", node: <Shortlist /> }),
+  "search-results": () => ({ label: "search.fig", node: <SearchResults /> }),
+  template: () => ({ label: "template.fig", node: <Template /> }),
+  "time-zones": () => ({ label: "time-zones.fig", node: <TimeZones /> }),
+  integrations: () => ({ label: "integrations.fig", node: <Integrations />, scale: 1.3 }),
+  "ad-slot": () => ({ label: "ad.fig", node: <AdSlot /> }),
+  "open-core": () => ({ label: "open-core.fig", node: <OpenCore /> }),
   mark: () => ({ label: "studio1-mark", node: <PrintMark /> }),
 };
 

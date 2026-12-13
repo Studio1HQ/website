@@ -1,0 +1,312 @@
+---
+title: "SEO for Developer Tools: Keyword Research, Docs and Pages That Rank"
+seoTitle: "SEO for Developer Tools: Keywords, Docs and Pages"
+slug: seo-for-developer-tools
+description: "SEO for developer tools: how developers search, keyword research when tools show zero volume, page types that rank, docs SEO, Search Console and refreshes."
+tldrSummary: "Developers search with error messages, how-to tasks, tool comparisons and integration names, so devtool SEO starts with their exact words, not keyword-tool volume. Mine support tickets, GitHub issues, Discord, Stack Overflow and Search Console for those phrases, answer them with integration, error, tutorial, comparison, glossary and template pages, and make sure your docs are crawlable, canonical and linked. Then measure in Search Console and refresh pages on every release."
+tldrBullets:
+  - "In a Microsoft Research study of Bing logs, debugging was the most common software engineering search intent (21.53%), ahead of how-to tasks (19.01%), learning and comparisons (18.46%) and API lookups (17.74%)."
+  - "In Stack Overflow's 2026 Developer Survey, 83% of respondents search online for answers and 70% ask an AI agent. At work, 60% look in documentation."
+  - "Google says it can only discover links that are <a> elements with an href attribute, and that every page you care about should have a link from at least one other page on your site."
+  - "Studio1's CopilotKit tutorials rank #1 on Google for four searches, and search engines sent them 7.5K+ visits, 32% of all tutorial views."
+date: 2026-12-12
+updatedDate: 2026-12-12
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - seo
+  - developer-marketing
+  - technical-content
+  - documentation
+  - content-marketing
+---
+**The short answer:** SEO for a developer tool means ranking for the things developers actually type: error messages, "how to do X in framework Y", "tool A vs tool B" and integration names. Keyword tools often show zero volume for these phrases, so find them in your support tickets, GitHub issues, Discord, Stack Overflow and Search Console instead. Answer each one with the page type that fits it: an integration page, an error page, a tutorial, a comparison, a glossary entry or a template. Then make sure Google can crawl, render and index your docs, and refresh the pages that matter every time you ship.
+
+This guide is for founders, marketers and DevRel leads at devtool and AI companies whose blog gets little traffic. It covers how developers search, keyword research when tools show nothing, the page types that rank, docs SEO, Search Console, refresh cadence and how this connects to AI answers. I co-founded Studio1, where we have worked with 35+ devtool, AI and open-source teams, and the examples come from that work and from devtool sites you can open yourself.
+
+## Why developers don't find your product
+
+When a devtool team tells me "developers don't know we exist and the blog gets no traffic", the cause is usually one of five things. None of them is "we need more posts."
+
+| Symptom | Likely cause | How to check |
+| --- | --- | --- |
+| Blog posts get a spike on launch day, then nothing | Posts are announcements, not answers to searches | In Search Console, look at a post's queries. If it has almost none, nobody searches for its topic |
+| Impressions but almost no clicks | The page ranks on page two or three, or the title doesn't match the query | Performance report, sorted by impressions, with average position beside it |
+| Docs get traffic only from people who already signed up | Docs pages aren't indexed, or have identical titles | Page indexing report and a `site:` search for a few docs URLs |
+| Old docs versions outrank current ones | No canonical, or a canonical Google ignores | Page indexing report: "Duplicate, Google chose different canonical than user" |
+| Competitors and forum threads answer your users' questions | You never wrote the page for that question | Search your top support questions in Google and note who ranks |
+
+The fix is the same in each case: find the questions developers already ask, publish the page that answers each one best, and make sure Google can reach it. The rest of this guide is how.
+
+## How do developers search?
+
+Developers search for problems, not for products. The best large-scale evidence is a Microsoft Research study, [Analyzing Web Search Behavior for Software Engineering Tasks](https://arxiv.org/abs/1912.09519), which analyzed Bing search logs from the US English locale. It found six main intents for software engineering searches:
+
+| Intent | Share of SE queries | Example queries from the paper | Page that answers it |
+| --- | --- | --- | --- |
+| Debug | 21.53% | "gpg error no usable configuration", "error code 126 dll cannot be loaded" | Error and troubleshooting pages |
+| HowTo | 19.01% | "how to copy formula down the column", "ping a server" | Tutorials and how-to guides |
+| Learn | 18.46% | "keras vs pytorch", "access database tutorial" | Concept pages, comparisons |
+| API | 17.74% | "reshape pandas", "microsoft graph api" | API reference |
+| Installation | 11.99% | "npm install" | Quickstarts and install docs |
+| Navigational | 11.27% | "azure portal" | Your homepage and docs index |
+
+Debugging was the most common intent, and many of those queries were long because they contained "extremely descriptive error messages". The data comes from one search engine in one locale, so treat the shares as a shape, not a law.
+
+Developers still start with search, even with AI assistants in the mix. In Stack Overflow's [2026 Developer Survey](https://stackoverflow.blog/2026/10/06/the-results-of-the-2026-developer-survey-are-here/), 83% of respondents said they search online for answers and 70% ask an AI agent. When looking for answers at work, 60% go to documentation.
+
+Put together, four query shapes cover most of what a devtool can rank for:
+
+1. **Error strings.** The exact text of an error, often with the framework name: "Text content does not match server-rendered HTML", "429 rate limit exceeded openai".
+2. **"X vs Y" and "X alternative".** Developers comparing tools they already know: "keras vs pytorch", "v0 alternative".
+3. **"How to do Z in framework".** A task plus the stack: "add auth to next.js app router", "stream llm responses fastapi".
+4. **Integration names.** Your category plus a tool they already use: "postgres stripe sync", "langgraph react ui".
+
+Notice what is missing: your product's name and your category's marketing term. A developer who has never heard of you searches for the problem, in the words of their stack.
+
+## How do you do keyword research when tools show zero volume?
+
+Most of the phrases above show zero or near-zero volume in keyword tools. They are long, specific and often new: an error from last month's framework release has no history in any tool. You need other evidence of demand, and your users have already written it down. Five places to mine:
+
+**1. Support tickets.** Export the last 90 days. Copy every error string verbatim and tag each ticket with the task the developer was attempting ("deploy to Vercel", "migrate from v1"). An error that shows up in ten tickets is a page, whatever a keyword tool says.
+
+**2. GitHub issues.** Search your own repo, your competitors' repos and the frameworks your users build on. Issue titles are written like search queries because developers paste the error into both. Sort by comments or reactions to find the ones many people hit.
+
+**3. Discord and Slack.** Search your community server for "how do I", "error", "doesn't work" and "vs". Repeated questions in #help come with the follow-up questions a good page must answer.
+
+**4. Stack Overflow tags.** Stack Overflow's [search syntax](https://stackoverflow.com/help/searching) lets you search inside a tag with square brackets, filter by `answers:0` or `hasaccepted:no`, and limit dates with `created:1y`. A query like `[nextjs] [prisma] hasaccepted:no created:1y` shows recent questions in your space that nobody answered well. Those are pages waiting to be written.
+
+**5. Search Console queries.** Once a site has some impressions, the Performance report shows the exact queries you already appear for. A query with impressions and no page written for it is a topic. Our [content calendar guide](/blog/devtool-content-calendar) has the regex filters for question and comparison queries, plus GitHub search strings, so I won't repeat them here.
+
+Then validate each phrase without volume data:
+
+- **Count it across sources.** A phrase that appears in tickets, a GitHub issue and a Discord thread has real demand.
+- **Search it in Google.** If the top results are forum threads, closed GitHub issues or outdated blog posts, a complete page can win. If the results are official docs from a large company, pick a narrower phrase.
+- **Check product fit.** Drop any phrase your product doesn't help answer, however popular it looks.
+
+**Template: devtool keyword sheet**
+
+| Column | What to fill in |
+| --- | --- |
+| Phrase | The developer's exact words, error text included |
+| Sources | Links to the ticket, issue, thread or query |
+| Count | How many times it appeared across sources |
+| Intent | Debug, how-to, compare, integration, concept or install |
+| Page type | Error page, tutorial, comparison, integration page, glossary entry or template |
+| What ranks now | The top three results and why each is weak or strong |
+| Product fit | 0 if your product isn't part of the answer, 2 if it is the answer |
+
+How you turn the sheet into topics, stages and a publishing plan is covered in our [technical content marketing guide](/blog/technical-content-marketing-for-devtools). This post stays on the search side.
+
+## Which page types rank for developer tools?
+
+Each query shape has a page type that answers it best. Here are six, with live examples.
+
+| Page type | Query shape it wins | Live example |
+| --- | --- | --- |
+| Integration page | Your category plus a tool they use | Supabase's partner catalog |
+| Error and troubleshooting page | Exact error strings | Next.js's hydration error page, Stripe's error codes |
+| "How to X with Y" tutorial | Task plus framework | Supabase's framework quickstarts |
+| Comparison page | "X vs Y", "X alternative" | Studio1's Webcrumbs vs v0 comparison |
+| Glossary and concept page | "What is X" | Twilio's glossary, Pinecone's vector database explainer |
+| Template | "X starter", "X boilerplate" | Vercel's template gallery |
+
+### Integration pages
+
+Developers search for the tools they already use. An integration page puts your product next to that name. Supabase's [partner catalog](https://supabase.com/partners/integrations) groups integrations into categories such as AI, Auth, DevTools and Observability, and each one gets its own page. The [Stripe integration page](https://supabase.com/partners/integrations/stripe) has an overview, a SQL query that reads `stripe.customers` with its sample output, an install button and a link to the docs.
+
+That code sample is what makes it useful. An integration page that only says "Works with Stripe" and shows a logo gives searchers nothing to stay for. Give each page a task, working code, the output and a link to a full tutorial.
+
+### Error and troubleshooting pages
+
+Error pages match the biggest search intent, debugging, with the most specific query there is: the error text itself. Next.js's [hydration error page](https://nextjs.org/docs/messages/react-hydration-error) is titled with the error message, "Text content does not match server-rendered HTML", and is split into "Why This Error Occurred", common causes and "Possible Ways to Fix It", each fix with code.
+
+Stripe goes a step further. Its [error codes page](https://docs.stripe.com/error-codes) is a table of error codes, most with a description and what to do next, and when an API error has a code, its `doc_url` attribute links straight to that entry. The error itself sends developers to the page that fixes it, which is also a strong internal link.
+
+Write one page per frequent error. Put the exact error string in the title and the first line, explain the cause, then give fixes in order of how often they work. Our [documentation best practices guide](/blog/developer-documentation-best-practices#write-error-messages-that-say-what-to-do-next) covers how to write the error messages themselves.
+
+### "How to X with Y" tutorials
+
+Tutorials win the how-to intent, and the framework in the title is what makes them findable. Supabase's [getting started section](https://supabase.com/docs/guides/getting-started) has 20 framework quickstarts, from Next.js and Nuxt to Flutter and Spring Boot. Each one is a separate page for a separate search: "Use Supabase with Next.js" is a different query from "Use Supabase with Flutter". The next section covers how to write tutorials that rank.
+
+### Comparison pages
+
+Comparison pages catch developers at the moment they choose. For Webcrumbs, Studio1 wrote a comparison against v0 that has [74.7K views on DEV, 55.6K of them from Google](/case-studies/webcrumbs). Our [comparison and alternatives pages guide](/blog/comparison-alternatives-pages-for-developers) has the four page types, a template and how to keep them honest, so I won't repeat it here.
+
+### Glossary and concept pages
+
+Concept pages answer "what is X" for the terms your buyers learn on the way to your product. Twilio's [developer glossary](https://www.twilio.com/docs/glossary) gives each term its own page, such as "what is a webhook" and "what is an API". Pinecone's [vector database explainer](https://www.pinecone.io/learn/vector-database/) is a long concept page that links to related pages on embeddings, FAISS and HNSW, and offers a way to start with Pinecone.
+
+Concept pages work when the concept leads to your product. A database company explaining vector search makes sense. A database company explaining "what is JavaScript" gets traffic that never converts.
+
+### Templates
+
+Template pages rank for "starter", "boilerplate" and "template" searches, and they are the shortest path from search to a running app. Vercel's [template gallery](https://vercel.com/templates) gives each template its own page with a description, a link to the source repository and a way to deploy it. Ship templates for your most common stacks, and make each page say what's inside and what it's for.
+
+### A warning about generating these at scale
+
+Integration, error and template pages are tempting to generate from a spreadsheet. Google's [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) define scaled content abuse as "when many pages are generated for the primary purpose of manipulating search rankings and not helping users". A shared template is fine. Each page still needs its own code, its own output and its own errors. If two pages read the same with one word swapped, publish one.
+
+## How do you write tutorials that rank on Google for a developer tool?
+
+Pick a search developers already make, then make your tutorial the most complete answer to it. Our [developer tutorial guide](/blog/developer-tutorial) covers the writing itself: one outcome, a fast first win, tested code and expected output. On the search side, five rules:
+
+1. **Start from a real query.** Use the keyword sheet above. "Next.js AI scheduling app" beats "Exploring CopilotKit's capabilities", because developers type the first.
+2. **Put the task and the stack in the title.** The framework name is part of the query, so it belongs in the title, the URL and the first paragraph.
+3. **Build a complete, working app.** A tutorial that ends with code a reader can clone and run is a better answer than a snippet, and readers stay to finish it.
+4. **Publish where your domain gets the credit.** Your own blog or docs, or your company's organisation on a platform like DEV, so the rankings count for you.
+5. **Link it from your docs and link your docs from it.** The tutorial sends readers to the reference, and the reference sends searchers to the tutorial.
+
+This is what we did for CopilotKit. We picked each topic and title around a search developers already make, and built a real app behind every tutorial. Four of the five tutorials [rank #1 on Google](/case-studies/copilotkit) for their searches, two are the first source in Google's AI Overview, and search engines sent them 7.5K+ visits, 32% of all tutorial views. A tutorial from October 2024 still ranks #1 and has brought 4.1K+ visits from search on its own.
+
+Who this is not for: if your product has no public signup or free tier, a tutorial reader has nowhere to go next. Fix that path first, or point tutorials at a sandbox or a demo.
+
+## How do you make developer docs rank?
+
+Your docs are often your best SEO asset, because they answer the API, install and how-to intents directly. They are also where most technical SEO problems hide. Five areas to check, each with what Google says.
+
+### Versioned docs and canonicals
+
+Versioned docs create near-duplicate pages: `/v2/auth`, `/v3/auth` and `/latest/auth` may say almost the same thing. Without a clear signal, an old version can outrank the current one. Read the Docs puts it plainly in its [canonical URL docs](https://docs.readthedocs.com/platform/en/stable/canonical-urls.html): without a canonical URL, "it's easy for outdated documentation to be the top search result". It sets the canonical to the project's default version, usually "latest" or "stable", automatically.
+
+Google's [canonicalization guide](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) ranks the signals. Redirects are a strong signal, `rel="canonical"` is a strong signal, and inclusion in a sitemap is a weak one. It also says:
+
+- Include a `rel="canonical"` on the canonical page itself.
+- Don't use robots.txt for canonicalization, because Google may still index blocked URLs without their content.
+- Don't use `noindex` to choose a canonical within a site, because it blocks the page from Search completely.
+- Don't give one page different canonicals through different methods.
+
+In practice: give the current version a stable URL that doesn't change on each release, point old versions' near-duplicate pages at it with `rel="canonical"`, and redirect pages you have removed. Keep old versions reachable for the users who need them. How to version the docs themselves is covered in our [documentation best practices](/blog/developer-documentation-best-practices).
+
+### JavaScript rendering
+
+Google's [JavaScript SEO basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) says JavaScript pages wait in a render queue for "a few seconds, but it can take longer than that", and still calls server-side or pre-rendering "a great idea" because "not all bots can run JavaScript". It also lists the traps that hit client-rendered docs:
+
+- **Hash routes.** Use the History API for routing. Google may not reliably resolve URLs that use fragments (`/#/auth`) to load different content.
+- **Links in click handlers.** Google can only discover links that are `<a>` elements with an `href`.
+- **Soft 404s.** A client-rendered "page not found" that returns a 200 status looks like a real page. Redirect to a URL that returns 404, or add a `noindex` robots meta tag with JavaScript.
+
+To check a page, run it through the URL Inspection tool's live test in Search Console and look at the screenshot. If your code samples or headings are missing there, Google isn't seeing them either.
+
+### Titles
+
+Docs generators often produce titles like "Overview | Docs" on dozens of pages. Google's [title link guidance](https://developers.google.com/search/docs/appearance/title-link) asks for titles that are descriptive, concise and distinct for each page, and warns that identical boilerplate titles make it "impossible for users to distinguish between two pages". Google can also rewrite your title from the `<h1>`, anchor text on the page or text in links pointing to it.
+
+Write titles the way developers search: "Authentication with Next.js App Router" rather than "Auth > Guides > Overview". Include the framework when the page is framework-specific.
+
+### Internal linking
+
+Google's [link guidance](https://developers.google.com/search/docs/crawling-indexing/links-crawlable) says "every page you care about should have a link from at least one other page on your site", and that good anchor text is "descriptive, reasonably concise, and relevant". For devtools, that means:
+
+- Link every blog tutorial to the docs pages it uses, with the page name as anchor text, not "click here".
+- Link docs pages back to the tutorials and integration pages that show them in a real app.
+- Link error pages from the error output itself, as Stripe does with `doc_url`.
+- Check for orphans: integration and template pages built from a CMS often have no links from anywhere but a filtered index.
+
+### Sitemaps
+
+Google's [sitemaps overview](https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview) says a sitemap "doesn't guarantee" every URL is crawled and indexed, but it helps large sites and new sites with few external links. Google's [sitemap build guide](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) sets the rules:
+
+- A single sitemap is limited to 50MB uncompressed or 50,000 URLs.
+- Use fully qualified, absolute URLs.
+- Google uses `<lastmod>` only if it's "consistently and verifiably" accurate, and ignores `<priority>` and `<changefreq>`.
+
+List only canonical URLs, so the current docs version is what you submit. Set `lastmod` from the real content change date, not the build time, or Google learns to ignore it.
+
+## How do you set up Search Console and measure devtool SEO?
+
+Search Console is free, and it is Google's own record of the queries your pages appeared for. Set it up before you write anything else.
+
+**1. Add a Domain property.** Per Google's [property guide](https://support.google.com/webmasters/answer/34592), a Domain property includes all subdomains and protocols, so `www`, `docs` and `blog` show up in one place. It requires DNS record verification.
+
+**2. Submit your sitemaps.** One for the marketing site and blog, one for the docs, both listing canonical URLs only.
+
+**3. Read the Page indexing report weekly at first.** The [Page indexing report](https://support.google.com/webmasters/answer/7440203) shows which URLs are indexed and why others aren't. For docs, watch three reasons:
+
+- "Duplicate, Google chose different canonical than user": Google disagrees with your version canonicals.
+- "Crawled - currently not indexed": Google fetched the page and chose not to index it. Often thin or near-duplicate pages.
+- Soft 404: a missing page that returns a success status.
+
+**4. Use URL Inspection for new and important pages.** The [URL Inspection tool](https://support.google.com/webmasters/answer/9012289) shows the indexed version of a page, runs a live test with a screenshot, and lets you request indexing. Google notes that a request "does not guarantee" indexing, and that daily limits apply.
+
+**5. Track the Performance report.** The [Performance report](https://support.google.com/webmasters/answer/7576553) gives clicks, impressions, CTR and average position, and shows the last three months by default.
+
+What to look at, and how often:
+
+| Question | Where in Search Console | How often |
+| --- | --- | --- |
+| Are new pages indexed? | Page indexing report, URL Inspection | Weekly for the first two months, then monthly |
+| Which queries do we appear for without a page? | Performance, Queries tab, sorted by impressions | Monthly |
+| Which pages rank on page two? | Performance, Pages tab, with average position shown | Monthly |
+| Which titles don't earn clicks? | Pages with high impressions and low CTR | Monthly |
+| Which pages are slipping? | Compare this month with last month, sorted by difference | Monthly |
+| How do we show up in AI Overviews and AI Mode? | Generative AI performance report | Monthly |
+
+Search traffic is the start of the funnel, not the goal. Tie each page to what readers do next, such as docs visits, signups or first API calls. The monthly review in our [content calendar guide](/blog/devtool-content-calendar) shows how to turn these numbers into cut, refresh and double-down decisions.
+
+## How often should you refresh devtool content?
+
+Developer content goes stale fast because the products under it change, and a tutorial that pins last year's SDK will break. Refresh each page type on its own schedule.
+
+| Page type | Refresh trigger | Minimum cadence |
+| --- | --- | --- |
+| Error pages | New error text, new cause, or a fix that stops working | Every release that touches the error |
+| Tutorials and quickstarts | New major version of your SDK or the framework | Every release; full re-run quarterly |
+| Integration pages | The partner changes its API or auth | When the partner ships; check quarterly |
+| Comparison pages | Competitor pricing, limits or features change | Monthly |
+| Glossary and concept pages | The concept itself shifts | Twice a year |
+| Templates | Dependency updates or a failing deploy | Monthly automated deploy test |
+
+Three signals in Search Console also trigger a refresh: a page's clicks falling month over month, a page sliding from the top five to page two, and new queries appearing for a page that it doesn't answer yet. The last one is the most useful. It tells you exactly which section to add.
+
+When you refresh, change the content first and the date second. Google's [byline date guidance](https://developers.google.com/search/docs/appearance/publication-dates) asks for a visible date labelled "Published" or "Last updated", plus `datePublished` and `dateModified` in structured data. Its [helpful content guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) asks whether you are "changing the date of pages to make them seem fresh when the content has not substantially changed". Rerun the code, update the versions, then update the date.
+
+## How does SEO relate to AI answers?
+
+Mostly, it is the same work. Google's [guide to AI features](https://developers.google.com/search/docs/appearance/ai-features) says a page must be indexed and eligible to show with a snippet to appear in AI Overviews and AI Mode, and that "the best practices for SEO continue to be relevant". A page Google can't crawl, render or index won't be cited there either.
+
+What changes is the shape of the answer and how you measure it. Search Console's [Generative AI performance report](https://support.google.com/webmasters/answer/16984139) shows impressions and clicks from AI Overviews and AI Mode. We cover the rest in separate guides:
+
+- [Answer engine optimization (AEO)](/blog/answer-engine-optimization-guide): how answer engines pick a page to quote, and answer templates.
+- [Generative engine optimization (GEO)](/blog/generative-engine-optimization-guide): what the research shows and how to track citations.
+- [Developer docs as an AEO asset](/blog/developer-docs-as-aeo-asset): structuring docs so AI assistants cite them.
+
+Start with SEO. A team that fixes indexing, titles and internal links and publishes the pages above has done most of the groundwork for AI answers too.
+
+## How Studio1 helps devtools rank
+
+Studio1 is a DevRel and developer marketing agency for devtool, AI and open-source teams. When a team tells us developers can't find them, we start with the questions their users already ask and the pages that should answer them. In practice that means:
+
+- Building the keyword sheet from your tickets, GitHub issues, Discord and Search Console, and checking what ranks for each phrase today.
+- Writing tutorials, integration pages and comparisons with working code, as we did for CopilotKit and Webcrumbs.
+- Auditing docs for canonicals, rendering, titles and internal links as part of a [developer documentation and DX audit](/developer-documentation-dx-audit).
+- Setting up Search Console reporting that ties pages to docs visits and signups.
+
+Our [technical content marketing](/technical-content-marketing) service covers the writing and SEO side. To talk through your site and what it would take, [book a call](https://cal.com/studio1/collab).
+
+## FAQ
+
+### Why does our developer tool blog get no traffic?
+
+Usually because the posts answer questions nobody searches for, such as launch announcements and feature overviews. Developers search for errors, tasks, comparisons and integrations in their own words. Check a post's queries in Search Console: if it has almost none, rewrite it around a real query or replace it with a page that answers one.
+
+### How do you write tutorials that rank on Google for a developer tool?
+
+Start from a query developers already type, and put the task and framework in the title, URL and first paragraph. Build a complete app readers can run, publish it where your domain gets the credit, and link it to and from your docs. Refresh it whenever your SDK or the framework ships a breaking change.
+
+### How do you do keyword research when tools show zero search volume?
+
+Use the places developers already write their questions: support tickets, GitHub issues, Discord and Slack, Stack Overflow tags, and Search Console queries. Count how often a phrase appears across sources, then search it in Google and see whether the current results answer it well. A phrase that shows up in several sources has demand, whatever a keyword tool says.
+
+### Should old versions of our docs be indexed?
+
+Keep old versions available for the users who need them, but tell Google which version is canonical. Point near-duplicate pages in old versions at the current version with `rel="canonical"`, and list only current URLs in your sitemap. Google advises against using robots.txt or `noindex` to choose a canonical.
+
+### Is programmatic SEO safe for integration and template pages?
+
+A shared template is fine, but each page needs its own working code, output and details. Google's spam policies treat generating many pages "without adding value for users" as scaled content abuse. If two pages would read the same with one word swapped, publish only one.
+
+### Does SEO still matter if developers ask ChatGPT instead of Google?
+
+Yes. In Stack Overflow's 2026 survey, 83% of developers still search online for answers, and Google says SEO best practices still apply to its AI Overviews and AI Mode. Pages that are indexed, clear and well linked are also the pages AI assistants can find and cite.

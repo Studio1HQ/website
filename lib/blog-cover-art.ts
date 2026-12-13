@@ -50,6 +50,21 @@ export const COVER_ARTS = [
   { key: "newsletter", name: "Newsletter sponsor slot" },
   { key: "hackathon", name: "Hackathon board" },
   { key: "nano-banana", name: "Gemini image model" },
+  { key: "pillars", name: "DevRel pillars" },
+  { key: "token-share", name: "Token share chart" },
+  { key: "rate-card", name: "Content rate card" },
+  { key: "role-card", name: "Job card" },
+  { key: "journey", name: "Developer journey" },
+  { key: "api-adoption", name: "First API call" },
+  { key: "credits", name: "Credits voucher" },
+  { key: "thread", name: "Forum thread" },
+  { key: "shortlist", name: "Agency shortlist" },
+  { key: "search-results", name: "Search results" },
+  { key: "template", name: "Sample app repo" },
+  { key: "time-zones", name: "Time zones" },
+  { key: "integrations", name: "Integrations hub" },
+  { key: "ad-slot", name: "Sponsored ad" },
+  { key: "open-core", name: "Open core tiers" },
   { key: "mark", name: "Studio1 mark" },
 ] as const;
 
@@ -84,6 +99,22 @@ const RULES: Rule[] = [
   ["hackathon", (t) => /\brun(?:ning)? a hackathon\b/i.test(t)],
   // Google's image model, above "versus" and "benchmarks": its own lockup, not the chart card.
   ["nano-banana", (t) => /nano banana/i.test(t)],
+  // Posts from 12 December 2026. Narrow, and above the broad rules, so older posts keep their art.
+  ["pillars", (t) => /complete guide/i.test(t) && /devrel|developer relations/i.test(t)],
+  ["role-card", (t) => /become an? (developer advocate|devrel)/i.test(t)],
+  ["journey", (t) => /developer journey/i.test(t)],
+  ["api-adoption", (t) => /go-to-market/i.test(t)],
+  ["credits", (t) => /\bcredits\b/i.test(t)],
+  ["token-share", (t) => /quadrillion tokens|ai model usage/i.test(t)],
+  ["llms-txt", (t) => /read your docs/i.test(t)],
+  ["rate-card", (t) => /\bcosts?\b/i.test(t) && /technical content|tutorial/i.test(t)],
+  ["shortlist", (t) => /choose an? .*agency/i.test(t)],
+  ["search-results", (t) => /\bseo\b/i.test(t)],
+  ["template", (t) => /sample apps?|demo projects?/i.test(t)],
+  ["time-zones", (t) => /\bindia/i.test(t)],
+  ["integrations", (t) => /\bintegration/i.test(t)],
+  ["ad-slot", (t) => /paid ads|advertis/i.test(t)],
+  ["open-core", (t) => /paying customers|monetiz/i.test(t)],
   ["versus", (t) => /\bvs\b/i.test(titleLead(t))],
   ["benchmarks", (t) => /\breviews?\b/i.test(t)],
   ["readme", (t) => /\breadme\b/i.test(t)],
@@ -120,6 +151,7 @@ const RULES: Rule[] = [
   ["viral-launch", (t) => /\bviral\b/i.test(t) && /\blaunch/i.test(t)],
   ["launch-post", (t) => /\blaunch/i.test(t) && /\bon x\b|twitter/i.test(t)],
   ["launch-plan", (t) => /\blaunch/i.test(t)],
+  ["thread", (t) => /reddit/i.test(t)],
 ];
 
 /** The illustration the title picks, or the Studio1 mark when nothing matches. */

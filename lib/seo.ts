@@ -492,7 +492,9 @@ export function organizationJsonLd() {
     "@id": ORGANIZATION_ID,
     name: "Studio1",
     legalName: "STUDI01HQ PRIVATE LIMITED",
-    alternateName: "Studio1HQ",
+    alternateName: ["Studio1HQ", "Studio1 HQ"],
+    disambiguatingDescription:
+      "The DevRel and developer marketing agency at studio1hq.com, incorporated in India as STUDI01HQ PRIVATE LIMITED. Not related to PreSonus Studio One or to other companies named Studio1.",
     url: baseUrl,
     logo: {
       "@type": "ImageObject",
@@ -510,7 +512,15 @@ export function organizationJsonLd() {
       "Developer experience audits",
       "Developer video production",
       "Product launches for developer tools",
+      "Answer engine optimization (AEO)",
+      "Generative engine optimization (GEO)",
+      "Developer community programs",
+      "Hackathons",
+      "Reddit marketing for developer tools",
+      "Developer influencer marketing",
     ],
+    areaServed: "Worldwide",
+    address: { "@type": "PostalAddress", addressCountry: "IN" },
     founder: AUTHORS.map((author) => ({
       "@type": "Person",
       "@id": authorPersonId(author),

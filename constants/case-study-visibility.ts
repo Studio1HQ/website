@@ -7,10 +7,20 @@
 export const HIDDEN_CASE_STUDIES: ReadonlySet<string> = new Set([
   "nebius",
   "brightdata",
+  // need-review
+  "velt",
 ]);
 
 /** True when `/case-studies/<slug>` is a live page that can be linked. */
 export function isCaseStudyPublic(slugOrHref: string) {
   const slug = slugOrHref.split("/").filter(Boolean).pop() ?? "";
   return !HIDDEN_CASE_STUDIES.has(slug);
+}
+
+/**
+ * Drops hidden case studies on the server, so their names and numbers never
+ * reach the page source (client components get their props serialized into it).
+ */
+export function publicCaseStudies<T extends { href: string }>(studies: readonly T[]): T[] {
+  return studies.filter((study) => isCaseStudyPublic(study.href));
 }

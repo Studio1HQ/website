@@ -21,6 +21,7 @@ import type { CaseStudyResultData } from "@/components/case-studies/case-study-r
 import { PaperCta } from "@/components/paper/paper-sections";
 import { getTranslations } from "next-intl/server";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
+import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations({
@@ -242,7 +243,7 @@ export default function Page() {
         index={3}
         title="Developer video and demo case studies"
         description="Videos, demo agents, and launch clips built around products developers could run."
-        studies={videoCaseStudyProofs}
+        studies={publicCaseStudies(videoCaseStudyProofs)}
       />
       <Packaging index={4} />
       <Formats index={5} />

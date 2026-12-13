@@ -30,7 +30,7 @@ import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
 import { PARTNERING } from "@/lib/campus-application";
 import { cn } from "@/lib/utils";
 
-const CONTACT = "contact@studio1hq.com";
+const CONTACT = "community@studio1hq.com";
 const P = (path: string) => `/assets/events/${path}.webp`;
 
 /**

@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Online applications aren't connected yet. Email contact@studio1hq.com instead.",
+          "Online applications aren't connected yet. Email community@studio1hq.com instead.",
       },
       { status: 503 },
     );

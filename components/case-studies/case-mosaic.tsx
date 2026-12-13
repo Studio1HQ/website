@@ -56,6 +56,7 @@ const TILE: Record<string, { bg: string; scale?: number }> = {
   webcrumbs: { bg: "#fa5b31", scale: 1.14 },
   corsair: { bg: "#fbf9f5", scale: 0.66 },
   openlore: { bg: "#574191" },
+  olostep: { bg: "#1369e6" },
   tensorlake: { bg: "#1d1f1c" },
 };
 

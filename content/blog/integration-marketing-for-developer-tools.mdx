@@ -1,0 +1,305 @@
+---
+title: "Integration Marketing for Developer Tools: Partner Tutorials, Integration Pages and Marketplaces"
+seoTitle: "Integration Marketing for Developer Tools: A Playbook"
+slug: integration-marketing-for-developer-tools
+description: "Integration marketing for devtools: pick partners, build integration pages, get listed on Vercel, Stripe, Slack and GitHub, run co-marketing and measure it."
+tldrSummary: "Developers rarely adopt a tool on its own. They adopt it as part of a stack, and they search for pairs: your product with the framework, platform or database they already use. Integration marketing turns those pairs into distribution: pick partners your users already run, give every integration its own page that answers the pair search, get listed in the partner's marketplace or docs, and ship joint tutorials and launches with the partner. Then measure listing views, installs and activation by integration, and keep every integration tested, or the platforms will delist it."
+tldrBullets:
+  - "In Stack Overflow's 2025 Developer Survey, 35,897 developers ranked an easy-to-use API first and a complete API second among the things that make them endorse a technology."
+  - "Vercel lists a connectable account integration on its public Integrations page only after it reaches 500 active installations and passes review."
+  - "Slack treats apps on fewer than 10 active workspaces with fewer than 20 monthly active users as unsuitable for its Marketplace, and expects support replies within 2 business days."
+  - "Stripe reviews App Marketplace submissions in about 4 business days, and paid GitHub Marketplace apps need at least 100 installations (GitHub Apps) or 200 users (OAuth apps)."
+date: 2026-12-12
+updatedDate: 2026-12-12
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - developer-marketing
+  - devrel
+  - distribution
+  - strategy
+  - launches
+---
+**The short answer:** Integration marketing gets developers to try your tool through the products they already use. Developers search for pairs, such as "your tool with Next.js" or "your API in LangChain", so every integration is a search entry point, a borrowed slice of trust and a route into a partner's audience. Pick partners your users already run, give each integration its own page that answers the pair search, get listed in the partner's marketplace or docs, and ship joint tutorials and launches with them. Then measure installs and activation per integration, and keep each one tested, because marketplaces delist integrations that look abandoned.
+
+This guide is for founders, heads of marketing and DevRel leads at devtool, API and AI companies who want more developers to try their product, or who are launching soon and need other people talking about it. It covers picking partners, integration pages, marketplace listings, co-marketing, partner asks, measurement and upkeep. I co-founded Studio1, where we have worked with 35+ devtool, AI and open-source teams, so the last section shows how we approach it.
+
+## Why are integrations a growth channel for developer tools?
+
+Developers don't evaluate tools in isolation. They evaluate whether your tool fits the stack they already have, and the first thing many of them type is the pair: "auth for Next.js", "Postgres with Cloudflare Workers", "vector store for LlamaIndex", "Stripe to Slack".
+
+You can see the pattern in how the biggest integration directory is built. Zapier, which says it [connects 10,716+ apps](https://zapier.com/apps), publishes a page for each app pair. The [GitHub and Slack page](https://zapier.com/apps/github/integrations/slack) is titled "GitHub + Slack Integrations" and lists 20 GitHub triggers and 13 GitHub actions alongside 25 Slack actions. Each pair gets its own page because each pair is its own search.
+
+The survey data points the same way. Stack Overflow's [2025 Developer Survey](https://survey.stackoverflow.co/2025/work) asked what attracts developers to a technology or makes them endorse it. Across 35,897 respondents, an easy-to-use API ranked first and a complete API second, ahead of reputation for quality, reliability and cost. The same survey found that 48% of developers endorsed or influenced the purchase of new technology at work in the past year. The developer searching for your integration is often the one who recommends the tool at work.
+
+AI agents add a new kind of pair. Among the 5,797 respondents who use AI agents, [38.3% use them for integration with external agents and APIs and 34.5% for MCP servers](https://survey.stackoverflow.co/2025/ai). Your integrations now get read and picked by tools as well as people.
+
+An integration gives you three things a standalone launch can't:
+
+1. **A search entry point you couldn't rank for alone.** You will struggle to rank for your category's head term against bigger companies. "Your tool with LangGraph" has a fraction of the volume and far fewer pages competing for it.
+2. **Trust transfer.** A listing in Vercel's or Stripe's marketplace, or a row in LangChain's docs, tells a developer that another company they trust has reviewed or at least accepted you.
+3. **A route into someone else's audience.** A joint tutorial or a slot in a partner's launch week puts you in front of developers who have never heard of you, at the moment they are building.
+
+**Who this is not for yet:** if a developer can't reach a working result with your core product in a few minutes, fix that first. An integration sends new people to the same first run, and a broken first run wastes the partner's goodwill as well as your own traffic.
+
+## How to pick integration partners
+
+Most teams pick partners by logo. The better question is which pairs your users already run and search for. Start with evidence you already have:
+
+- **Ask at signup.** Add one optional question: "What are you building with?" with a short list and an "other" field.
+- **Read your support threads and Discord.** Count which frameworks and platforms appear in questions.
+- **Check what people import.** If your SDK is open source, public repositories that depend on it show what sits next to it in real projects.
+- **Search the pairs.** Type "your category + partner" into Google and an AI assistant, and see whether anyone answers it well.
+
+Then score each candidate. Here is a simple scorecard, with each criterion rated 1 to 3:
+
+| Criterion | What a 3 looks like | Where to check |
+| --- | --- | --- |
+| User overlap | Many of your active users already run the partner | Signup answers, support threads, dependency data |
+| Pair search demand | People search the pair, and the results are weak or outdated | Google, AI assistants, the partner's forum |
+| Distribution surface | The partner has a marketplace, a catalog or an integrations list in its docs | Their site and docs |
+| Partner program | They publish a way to apply, and list co-marketing as a benefit | Their partners page |
+| Build and upkeep cost | A thin package or OAuth app, with a stable API | Their developer docs and changelog |
+| Audience size match | Their audience is big enough to matter, small enough to notice you | Their newsletter, blog and community activity |
+
+Two patterns usually come out of this:
+
+**Platforms give you listings. Peers give you co-marketing.** Vercel, Stripe, Slack and GitHub run marketplaces with written rules, so you can get in without a relationship. They will rarely write a blog post about a seed-stage startup. A company of similar size with an overlapping audience is far more likely to co-write a tutorial, swap newsletter slots or share a launch day.
+
+**Frameworks give you code-level placement.** Being in LangChain's or LlamaIndex's integration docs means developers find you while writing code, not while browsing. Our [AI go-to-market guide](/blog/ai-startup-developer-go-to-market) covers which framework integrations an AI startup should build first and why release-day timing matters, so I won't repeat it here.
+
+Pick three to start: one platform marketplace, one framework, and one peer company for co-marketing. More than that and nobody maintains them.
+
+## What should an integration page on your own site include?
+
+Your own integration pages are the part you fully control. They catch pair searches, give partners something to link to, and are what AI assistants quote when asked how to use two tools together.
+
+Here is how five well-known devtool companies organize theirs:
+
+| Company | Where it lives | How it's organized | What to copy |
+| --- | --- | --- | --- |
+| [Supabase](https://supabase.com/partners/catalog) | Partner Catalog | 122 partners in categories such as AI, Auth and DevTools. Each partner page has an Overview and a Details sidebar (Developer, Category, Website, Documentation) | A code sample on every partner page. The [Stripe page](https://supabase.com/partners/catalog/stripe) shows a SQL query against Stripe customers |
+| [Vercel](https://vercel.com/marketplace) | Marketplace | Two sections: "Marketplace integrations", which list the products a user can add, and "External integrations", some of which point to a template, guide or docs page | Separate integrations you run end to end from ones that are a guide |
+| [PostHog](https://posthog.com/docs/libraries) | Docs | posthog.com/integrations redirects to its data pipelines page. Framework integrations live in the docs, such as the [Next.js page](https://posthog.com/docs/libraries/next-js), with a setup wizard and App Router and Pages Router instructions | Treat the integration page as a working setup guide, not a logo |
+| [Zapier](https://zapier.com/apps) | App directory | 15 categories, then one page per app and one per app pair | A page for every pair that people search |
+| [Cloudflare](https://developers.cloudflare.com/workers/databases/third-party-integrations/) | Docs and a [partners page](https://www.cloudflare.com/partners/developer-platform/) | The Workers docs list database integrations (MongoDB, Neon, PlanetScale, Prisma Postgres, Supabase, Turso, Upstash, Xata) and explain the secrets setup once | One shared setup pattern, then per-partner details |
+
+The good pages help someone finish the setup. A logo grid with "works with" labels won't rank for the pair search or help anyone.
+
+### A template for one integration page
+
+Use one page per integration, at a URL like `/integrations/<partner>`, and link it from a hub page and from your docs.
+
+1. **Title that matches the search.** "Use [Your tool] with [Partner]" or "[Partner] + [Your tool] integration". Put both names in the H1.
+2. **One sentence on what the pair does.** "Store Next.js session data in X without running a server."
+3. **Who it's for, and who it isn't for.** For example, "App Router only" or "not for self-hosted installs yet".
+4. **Install and configure.** The exact command, the environment variables and a minimal code sample that runs.
+5. **A working example.** Link a sample repo or a one-click deploy. Our guide to [sample apps for developer tools](/blog/sample-apps-for-developer-tools) covers how to build ones people actually clone.
+6. **Limits and versions.** Supported versions of both products, and known gaps.
+7. **Links both ways.** To the partner's docs, and the partner's listing of you.
+8. **A "last tested" date.** It tells developers and AI assistants the page is current.
+
+### Don't generate hundreds of thin pair pages
+
+Zapier can publish a page for every pair because each one lists real triggers and actions that work. If your integration with a tool is "call our REST API from it", that isn't a page. Google's [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) define scaled content abuse as many pages "generated for the primary purpose of manipulating search rankings and not helping users". Publish a page when there is something specific to install, configure or build.
+
+When the pair is a choice between you and a rival rather than a combination, you need a comparison page instead, covered in our guide to [comparison and alternatives pages](/blog/comparison-alternatives-pages-for-developers).
+
+## How to get listed in partner marketplaces and directories
+
+Marketplaces put you in front of developers already shopping for add-ons. Each has written entry rules, and several make you prove adoption first. From the official docs:
+
+| Marketplace | How you get in | The bar | Review |
+| --- | --- | --- | --- |
+| Vercel Marketplace | Create an integration in the Integrations Console; native integrations also apply to the provider program | Connectable account integrations need 500 active installations before a public listing | Review against Vercel's guidelines, by email request |
+| Stripe App Marketplace | Build a Stripe App, set distribution to public, write the listing, submit | Activated account, one app per account, English listings | About 4 business days |
+| Slack Marketplace | Submit the app for review | Unsuitable below 10 active workspaces and 20 monthly active users | Reviewers install and test the app; security review possible |
+| GitHub Marketplace | Create a draft listing with a pricing plan | Paid apps: verified publisher, 100 installations (GitHub Apps) or 200 users (OAuth apps) | Submit for publication |
+| Zapier App Directory | Build, then submit from Integration Home | Integration publishing requirements | A Zapier developer reaches out within a week; 90-day public beta |
+| LangChain docs | Publish your own package to PyPI, then get listed | Must be an independent package | Maintainers add the docs row |
+
+### Vercel Integrations and Marketplace
+
+Vercel offers [two types of integration](https://vercel.com/docs/integrations). Native integrations let a Vercel user subscribe to your product and pay for it through their Vercel account, without creating an account on your site. Connectable account integrations link a user's existing account with you and set environment variables in their project.
+
+The [create integration docs](https://vercel.com/docs/integrations/create-integration) set out the path. You fill in a Create Integration form (docs URL, EULA, privacy policy, public support email, 1 to 8 feature images). A new connectable account integration gets a Community badge. It can be installed from your site or a Vercel deploy button, but it doesn't appear in the marketplace. To be listed on the public Integrations page, it needs "at least 500 active installations", must follow Vercel's review guidelines, and you then email Vercel to request review. For native integrations, Vercel points providers to its [Marketplace program](https://vercel.com/marketplace/program) application.
+
+The 500-install bar means your own docs, templates and deploy buttons must drive the first installs. The marketplace rewards integrations that already work.
+
+### Stripe Apps
+
+The [Stripe publishing guide](https://docs.stripe.com/stripe-apps/publish-app) lists five steps: update the app manifest, prepare the app, write the listing, submit for review "(then wait 4 business days)", and publish. You need an activated account, you can publish one app per account, and Stripe supports English listings only.
+
+The listing rules read like a copywriting brief. The app name has a 35-character limit and can't contain "Stripe", "app", "free" or "paid", and the text should avoid "keyword stuffing, marketing jargon, and hyperbole". Reviewers need test credentials and testing steps, and [App Analytics](https://docs.stripe.com/stripe-apps/analytics) arrive as soon as 24 hours after you publish.
+
+### Slack Marketplace
+
+Slack's [guidelines and requirements](https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/) set a usage floor. Apps "installed on less than 10 active workspaces and have less than 20 monthly active users" are considered unsuitable, with active meaning used in the past 28 days. Reviewers install and test your app, a security review can happen at any point, and Slack expects support replies within 2 business days, without the user creating an account.
+
+### GitHub Marketplace
+
+GitHub [encourages free apps](https://docs.github.com/en/apps/github-marketplace/creating-apps-for-github-marketplace/requirements-for-listing-an-app) and calls out open source services as a good fit. Paid apps must be owned by a verified publisher organization, and GitHub Apps "should have a minimum of 100 installations" (OAuth apps, 200 users). The rule most likely to catch a thin integration: apps "must provide value to customers and integrate with the platform in some way beyond authentication". They also have to be publicly available, not invite-only.
+
+### Zapier
+
+Zapier's [publishing docs](https://docs.zapier.com/integrations/publish/public-integration) say a Zapier developer will reach out "in 1 week or less" after you submit. Once approved, your integration is listed with a Beta tag for 90 days, then goes public and joins the free [Partner Program](https://zapier.com/developer-platform/partner-program), where your level "depends on bug reports, feature requests, integration health, and usage".
+
+### Supabase and other platform catalogs
+
+Many platforms run their own catalog rather than a self-serve marketplace. Supabase's guide to [building a Supabase integration](https://supabase.com/docs/guides/integrations/build-a-supabase-integration) has you apply to the partner program, publish an OAuth app that requests only the permissions you need, build a landing page, and then ask your partner manager to list you in the Partner Catalog or the dashboard's Integrations tab. Expect a conversation with a person, not a form.
+
+![Supabase's partner catalog: partners such as BigQuery, ClickHouse and Cloudflare, each with a short description of what the integration does, filterable by category](/blog/uploads/integration-marketing-for-developer-tools/supabase-partner-catalog.webp "Supabase's partner catalog at supabase.com/partners")
+
+### Framework integration lists: LangChain and LlamaIndex
+
+LangChain's [integrations overview](https://docs.langchain.com/oss/python/integrations/providers/overview) lists 1000+ integrations. Its [contribution guide](https://docs.langchain.com/oss/python/contributing/integrations-langchain) says new integrations "must be published as independent packages to PyPI", so you own the package and its releases, and it lists joint co-marketing with the LangChain team as an optional step. LlamaIndex's [community integrations page](https://developers.llamaindex.ai/python/framework/community/integrations/) groups integrations by category, from data loaders and agent tools to storage and application frameworks, with data loaders shipped as one package per source.
+
+### MCP registries
+
+If you ship an MCP server, the registries and client directories are a marketplace of their own, with their own metadata rules. Our guide on [how to market an MCP server](/blog/how-to-market-an-mcp-server) covers where to list it and how to get models to pick its tools.
+
+### Which to do first
+
+Go where your users already are, then where the bar is lowest: usually one framework package and one platform where your own docs can drive installs. Leave the listings with usage floors until your own channels have pushed you past them.
+
+## Co-marketing: joint tutorials, guest posts, webinars, launch weeks and hackathons
+
+A listing makes you findable. Co-marketing gets you talked about. This is the answer to "we launch next month and need people talking about it": borrow the attention of companies whose users already need you.
+
+### Joint tutorials
+
+The most useful co-marketing asset is a tutorial that builds a real app with both products. It ranks for the pair search, it gives both teams something to share, and it outlives the launch.
+
+Our work with [CopilotKit](/case-studies/copilotkit) shows how this compounds. The brief was to show new releases such as LangGraph support, CrewAI support and MCP in a real project. Each tutorial built one complete app with CopilotKit and tools developers already use, from Cal.com and Google Maps to LangGraph, CrewAI and Composio. "Build an AI Travel Planner with CopilotKit, LangGraph & Google Maps API" ranks #1 on Google for "ai travel planner langgraph google maps". That is a pair search won by a pair tutorial. When we posted each tutorial, we tagged the other tools in the build so their teams could share it too.
+
+A few rules for joint tutorials:
+
+- **Build something a developer would want,** not a hello-world that calls both APIs once.
+- **Have both teams review the code.** The partner's engineers will catch the wrong defaults that their users would complain about.
+- **Publish where the relevant audience is bigger,** and tell the partner before it goes live so they can plan their share.
+
+### Guest posts and live builds
+
+For a partner's blog, pitch a post that solves a problem for their users, with your product as one part of the answer. They won't publish your feature list. They may publish "How to add rate limiting to a Next.js API route" if the code is good and their product is in it. For webinars, a live build with one engineer from each company beats slides: one task, built from scratch, with the repo published afterwards.
+
+### Launch-week crossovers
+
+If you run a launch week, give one day to integrations and line up partners to post that day. Our [launch week guide](/blog/how-to-run-a-launch-week) covers how to pick and order the announcements. It works in the other direction too: some platforms feature partners in their own launches. Supabase's [partner page](https://supabase.com/partners) lists "Supabase's highest-traffic moments like Launch Weeks, with blog, social, and Discord reach" as a co-marketing benefit for integration partners. Ask early, because launch weeks are planned weeks in advance.
+
+### Shared hackathons
+
+Two or three companies whose products fit together can run one hackathon, split the prize pool and require projects to use at least two of the products. Every submission becomes an integration example. Our [hackathon guide](/blog/how-to-run-a-hackathon) covers formats, prizes and the six-week plan.
+
+**When co-marketing doesn't work:** when the audiences don't overlap, or when one side has nothing to show yet. A joint webinar between a tool with 200 users and a platform with 200,000 rarely happens, and if it does, it gets little promotion from the bigger side. Start with peers.
+
+## What to ask a partner for
+
+Partners say yes more often when the ask is specific, cheap for them and clearly useful to their users. Lead with what you give: a maintained integration with a named owner, the writing work (you draft, they review), an agreed support split, and a place in your own docs and launch. Then order your asks from low to high effort.
+
+| Ask | Effort for the partner | Value to you |
+| --- | --- | --- |
+| A listing in their catalog, marketplace or integrations docs | Low, often a form or a PR | Long-lived discovery and trust |
+| A link from their docs to your integration page | Low | Referral traffic and a strong backlink |
+| A technical review of your integration code | Low to medium | Fewer support issues; an engineer who knows you |
+| A share of your launch or tutorial on their social accounts | Low | Short spike of reach |
+| A quote for your announcement | Low | Credibility on launch day |
+| A newsletter mention | Medium | Reach into their active users |
+| A joint tutorial or guest post on their blog | Medium | Ranking for the pair search, their audience |
+| A slot in their launch week or a joint live build | High | The biggest single spike |
+| Shared hackathon prizes or credits | High | Many real projects using both products |
+| A named contact or shared Slack channel | Low | Faster fixes when their API changes |
+
+The last row is worth asking for on day one. Vercel's own docs, for instance, refer native integration providers to a shared Slack channel with Vercel. A direct line to an engineer matters more over a year than any single post.
+
+### A one-page partner brief
+
+Send one page, not a deck:
+
+```
+Integration:    [Your tool] + [Partner]
+What it does:   [one sentence, in the user's words]
+Who uses it:    [how many of your users run the partner, or the signal you have]
+Status:         [shipped / in beta / planned for date]
+What we'll do:  [tutorial, page, launch-day post, support]
+What we ask:    [1-2 items from the table, with dates]
+Owner:          [name, email]
+```
+
+## How to measure integration marketing
+
+Measure each integration as its own channel. Lumping them together hides which partners send developers who stay.
+
+| Stage | What to measure | Where it comes from |
+| --- | --- | --- |
+| Discovery | Listing views and visitors | [Stripe App Analytics](https://docs.stripe.com/stripe-apps/analytics) (listing page views); [GitHub Marketplace Insights](https://docs.github.com/en/apps/github-marketplace/creating-apps-for-github-marketplace/viewing-metrics-for-your-listing) (visitors, pageviews) |
+| Discovery | Rankings and AI answers for each pair search | Manual checks or a rank tracker, monthly |
+| Install | Installs, uninstalls, net installs | Stripe's install, uninstall and churn reports; package downloads for framework packages |
+| Conversion | Listing view to install | Stripe's MoM install conversion rate; GitHub's checkout page to new subscriptions |
+| Referral | Visits and signups from partner pages, tutorials and posts | UTM-tagged links |
+| Activation | First successful call made through the integration | Your product analytics, keyed by integration |
+| Retention | Accounts still using the integration after 30 and 90 days | Your product analytics |
+
+Three practical notes:
+
+**Tag every link you control.** Google Analytics' [URL builder help](https://support.google.com/analytics/answer/10917952) says to always use utm_source, utm_medium and utm_campaign, and notes that values are case sensitive. Agree a naming scheme with the partner, for example `utm_source=partnername&utm_medium=partner&utm_campaign=integration-launch`, and use it in their docs, their posts and your listing.
+
+**Identify integration traffic in your product.** Have each integration package send its own identifier, such as a user agent string or a header, so you can see which integration made a call. Without it, a signup from a LangChain user looks the same as one from your homepage.
+
+**Expect lag.** Stripe notes its analytics can lag up to 48 hours, and recommends looking at the listing views growth rate only after at least 60 days of data. Tutorials and listings compound over months, so judge an integration after a quarter, not after launch week. For how this rolls up into a DevRel budget conversation, see our guide to [measuring DevRel ROI](/blog/how-to-measure-devrel-roi).
+
+## How to keep integrations maintained
+
+An integration is a product you ship into someone else's platform. APIs change, frameworks ship major versions, and an integration that breaks quietly does more harm than one that never existed, because the developer who hits the error blames you.
+
+The marketplaces enforce this. From their own docs:
+
+- **Slack** asks you to keep the listing accurate, add an app collaborator and resubmit after substantial changes. It may delist without notice if the install flow is broken or the app appears abandoned.
+- **Stripe** requires you to resubmit and pass review again whenever you change the app or the listing.
+- **Zapier** sets your Partner Program level partly on integration health and bug reports.
+- **Vercel** makes you solely responsible for supporting your integration, at or above its own support level.
+- **LangChain** has you publish your integration as your own package, so you own every release.
+
+What to put in place:
+
+1. **One owner per integration.** A name, not a team. They watch the partner's changelog and answer issues.
+2. **A scheduled test against the partner's latest version.** A weekly CI job that runs your sample app end to end catches most breaks before users do.
+3. **A version table on each integration page.** Which versions of both products you support, and the date you last tested.
+4. **A retirement rule.** If an integration has few active users and needs real work to fix, deprecate it with notice and redirect its page. A short list you maintain beats a long list that rots.
+5. **A refresh for every major release.** Update the integration, the tutorial and the page in the same week, and use it as the hook for a new joint post.
+
+## How Studio1 helps devtools with integration and partner marketing
+
+Studio1 is a DevRel and developer marketing agency for devtool, AI and open-source teams. With partner work, we usually start by finding the pairs your users already run and search for, then build the content and launches that win them:
+
+- Partner tutorials and sample apps that build real projects with both products, written to rank for the pair search, through our [technical content marketing](/technical-content-marketing) service. The [CopilotKit case study](/case-studies/copilotkit) shows how that played out over two years.
+- Integration pages, listing copy and partner outreach as part of [developer relations growth campaigns](/developer-relations-growth-campaigns).
+- Launches, launch-week integration days and partner crossovers through our [product launch service](/product-launch-service). We have run 40+ developer events and a Product Hunt Product of the Day launch.
+
+You can see results by team on our [case studies](/case-studies) page, or [book a call](https://cal.com/studio1/collab) to talk through your integration plan.
+
+## FAQ
+
+### What is integration marketing for developer tools?
+
+Integration marketing is getting developers to adopt your tool through the products they already use. It covers building integrations with popular frameworks and platforms, publishing a page for each integration, getting listed in partner marketplaces and docs, and co-marketing with partners through joint tutorials, guest posts, launches and hackathons.
+
+### How do we get more developers to try our API through integrations?
+
+Find the two or three tools your users already run, build a working integration with each, and publish a page per integration that shows install steps, code and a sample app. Then get listed where those tools' users look, such as the partner's marketplace or docs, and write one joint tutorial per integration that builds a real app.
+
+### Which marketplace should a developer tool list in first?
+
+List where your users already are and where the bar is lowest. A framework integration, such as a LangChain package, and a platform where you can drive installs from your own docs are usually first. Vercel's public Integrations page needs 500 active installations for connectable account integrations, and Slack treats apps under 10 active workspaces and 20 monthly active users as unsuitable, so those come later.
+
+### What should we ask an integration partner for?
+
+Start with low-effort asks: a listing in their catalog or docs, a link to your integration page, a code review and a share on launch day. Save bigger asks, such as a joint blog post, a launch-week slot or shared hackathon prizes, for partners whose users clearly overlap with yours, and offer to do the writing and maintenance yourself.
+
+### How do we get people talking about our dev tool launch through partners?
+
+Line up two or three partners whose users need your tool, and ship an integration and a joint tutorial with each before launch day. Ask each partner for a share, a quote or a newsletter mention on the day, give them an integration day if you run a launch week, and tag them in every post. Peers of a similar size are more likely to say yes than large platforms.
+
+### How do you measure integration marketing?
+
+Track each integration as its own channel: listing views, installs and uninstalls from the marketplace dashboards, UTM-tagged referrals from partner content, and activation and 30-day retention by integration in your product analytics. Judge an integration after a quarter, because listings and tutorials compound slowly.

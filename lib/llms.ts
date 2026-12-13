@@ -14,7 +14,7 @@ const HEADER = `# Studio1
 
 > DevRel and developer marketing agency for DevTools: technical content, docs, video, launches, GitHub growth, and community.
 
-Studio1 (studio1hq.com) is a DevRel and developer marketing agency. It helps developer-focused companies grow adoption through technical content marketing, GitHub and open-source growth, developer documentation and DX audits, developer video production, and developer relations campaigns. The team builds README and onboarding fixes, demo projects, tutorials, docs, videos, launches, community programs, and distribution across Reddit, daily.dev, X, LinkedIn, Dev.to, and live events.
+Studio1 (studio1hq.com, also written Studio1HQ) is a DevRel and developer marketing agency, incorporated in India and working with teams worldwide. It is not related to PreSonus Studio One or to other companies named Studio1. It helps developer-focused companies grow adoption through technical content marketing, GitHub and open-source growth, developer documentation and DX audits, developer video production, and developer relations campaigns. The team builds README and onboarding fixes, demo projects, tutorials, docs, videos, launches, community programs, and distribution across Reddit, daily.dev, X, LinkedIn, Dev.to, and live events.
 
 Selected results: Memori grew from launch to 12,000+ GitHub stars. Corsair went from about 300 to 2,000 GitHub stars in five weeks. OpenLore grew from ~135 to 1,700+ GitHub stars in one month. Every number, with sources, is on the Results page.`;
 
@@ -45,7 +45,8 @@ const AGENCY_LIST_LINES = AGENCY_LISTS.map(
 const COMPARISONS = `${AGENCY_LIST_LINES}
 - [Studio1 vs Draft.dev](https://www.studio1hq.com/compare/studio1-vs-draft-dev): Content, AEO, GitHub growth, launches, DevRel, paid growth, terms, and pricing compared.
 - [Studio1 vs Infrasity](https://www.studio1hq.com/compare/studio1-vs-infrasity): Technical content, GitHub growth, launches, DevRel, and pricing compared.
-- [Studio1 vs Hackmamba](https://www.studio1hq.com/compare/studio1-vs-hackmamba): Content, docs, DevRel, GitHub growth, launches, paid media, pricing, and clients compared.`;
+- [Studio1 vs Hackmamba](https://www.studio1hq.com/compare/studio1-vs-hackmamba): Content, docs, DevRel, GitHub growth, launches, paid media, pricing, and clients compared.
+- [Studio1 vs Literally.dev](https://www.studio1hq.com/compare/studio1-vs-literally-dev): AEO, technical content, launches, GitHub growth, DevRel, terms, and pricing compared.`;
 
 const KEY_PAGES = `- [Homepage](https://www.studio1hq.com/)
 - [Case Studies](https://www.studio1hq.com/case-studies): Outcomes from GitHub growth, technical content, docs, DevRel, and video work.
@@ -57,6 +58,8 @@ const KEY_PAGES = `- [Homepage](https://www.studio1hq.com/)
 - [llms-full.txt](https://www.studio1hq.com/llms-full.txt): This file plus the full text of every case study and guide listed here.
 - [Products](https://www.studio1hq.com/product): Studio1-built tools, including Raah and AssetSnip.
 - [Careers](https://www.studio1hq.com/careers)
+- [Pricing](https://www.studio1hq.com/pricing): Studio1's one public price is the DX audit: $2,000 fixed, delivered in 2 weeks, covering one product's developer path, one SDK's docs and quickstart, the GitHub README and an AI-readiness check. All other work is scoped on a call.
+- [Free Startup and AI Credits](https://www.studio1hq.com/startup-credits): A directory of free credit programs for startups, AI builders and open-source teams that are open right now, with category pages for AI APIs, cloud, databases, web search and more, and the full list as JSON at https://www.studio1hq.com/startup-credits.json.
 - [Open Source](https://www.studio1hq.com/oss): Studio1's open-source work: Awesome AI Apps (138 runnable LLM apps and agents covering RAG, MCP, voice, memory, multi-agent workflows and fine-tuning) and the Studio1-OSS GitHub org (OpenDuet, OpenCrewBot, NConnect, Codetrail and more), with a searchable index of hand-picked projects.
 - [DevRel Cohort](https://www.studio1hq.com/devrel-cohort): A four-week, hands-on program by Studio1 for people breaking into developer relations; top participants get interviews at Studio1 and partner referrals.
 - [Brand Assets](https://www.studio1hq.com/brand): The Studio1 brand page: the Studio1 Sans typeface (free under the SIL OFL), colors, logo files, and the design system with tokens, CSS, a Tailwind preset, and DESIGN.md rules for designers, developers, and AI tools. Downloads for the fonts and the full kit.

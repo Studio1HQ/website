@@ -91,6 +91,7 @@ const KEY_LINES: Record<string, string> = {
   "Saurav Jain":
     "write deeply technical articles that reaches to the right developer audiences",
   "Ivan Cordoba": "A key collaboration for Opire's growth.",
+  "Hamza Ali": "They know their craft and deliver great work.",
   "Gabriel L. Manor": "his work is astonishing",
   "Agita Jaunzeme": "Very fast, good-quality work, results!",
   "Marketa Cizmar": "The whole process was smooth!",

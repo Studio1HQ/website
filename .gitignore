@@ -68,3 +68,6 @@ supabase/OPERATIONS.local.md
 
 # Chrome Web Store uploads (pnpm extension:store)
 /extension/dist/
+
+# Local AI-search audit notes and drafts (never committed)
+aeo/

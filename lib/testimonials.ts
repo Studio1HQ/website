@@ -23,6 +23,7 @@ export const COMPANY_MARKS: Record<string, string> = {
   "Novita AI": "/assets/logos/novita-ai-mark-green.webp",
   Arcjet: "/assets/logos/arcjet.webp",
   "SearchApi.io": "/assets/logos/searchapi.webp",
+  Olostep: "/case-studies/olostep/olostep-logo.webp",
 };
 
 /** "CEO & Founder Opire" / "COO, Tolgee" -> the company name. */

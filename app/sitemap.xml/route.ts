@@ -2,6 +2,12 @@ import { AGENCY_LISTS, agencyListPath } from "@/data/agency-lists";
 import { COMPARISONS } from "@/data/comparisons";
 import { HACKATHONS } from "@/data/hackathons";
 import { OSS_SNAPSHOT_DATE } from "@/data/oss";
+import {
+  CREDITS,
+  CREDITS_PATH,
+  categoryPageSlugs,
+  categoryPath,
+} from "@/lib/startup-credits";
 import { AUTHORS, authorPath } from "@/lib/authors";
 import { getAllPosts } from "@/lib/blog";
 import { getAllCaseStudies } from "@/lib/case-studies";
@@ -180,6 +186,13 @@ export async function GET() {
       priority: 0.8,
     },
     { path: "/oss", lastModified: OSS_SNAPSHOT_DATE, priority: 0.8 },
+    { path: CREDITS_PATH, lastModified: CREDITS.updatedAt, priority: 0.8 },
+    { path: "/pricing", lastModified: "2026-12-13", priority: 0.7 },
+    ...categoryPageSlugs(CREDITS.programs).map((slug) => ({
+      path: categoryPath(slug),
+      lastModified: CREDITS.updatedAt,
+      priority: 0.7,
+    })),
     {
       path: "/blog",
       // The blog index changes whenever a post is published or updated.
