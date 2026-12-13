@@ -323,8 +323,8 @@ export function ComparePage({ comparison }: { comparison: Comparison }) {
             <div>
               <p className="text-[15px] font-medium">Sources</p>
               <p className={cn("mt-2 text-[14px] leading-[1.6]", MUTED)}>
-                We&apos;re Studio1, so read this with that in mind. Facts about{" "}
-                {competitor} come only from its own pages, checked {checked}. If
+                Published by Studio1. Facts about {competitor} come from its own
+                website, checked {checked}. If
                 something has changed, email{" "}
                 <a
                   href="mailto:contact@studio1hq.com"

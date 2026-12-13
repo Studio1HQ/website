@@ -15,6 +15,7 @@ import type { CaseStudyResultData } from "@/components/case-studies/case-study-r
 import { PAPER_SCOPE } from "@/lib/paper";
 import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
+import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 const TITLE = "Reddit Marketing Agency for Developer Tools";
 const DESCRIPTION =
@@ -229,7 +230,7 @@ export default function Page() {
         index={3}
         title="Reddit marketing case studies"
         description="Technical posts, launch threads, and community discussions for developer tools, with the numbers from each post."
-        studies={redditCaseStudyProofs}
+        studies={publicCaseStudies(redditCaseStudyProofs)}
       />
       <PaperSection tone="paper">
         <Container>

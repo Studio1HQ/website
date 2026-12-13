@@ -14,6 +14,7 @@ import DylanImg from "@/public/assets/people/Dylan.webp";
 import SakshiImg from "@/public/assets/people/sakshi-sen.webp";
 import TanmayImg from "@/public/assets/people/Tanmay.webp";
 import SamImg from "@/public/assets/people/sam-gale.webp";
+import HamzaImg from "@/public/assets/people/hamza-ali.webp";
 import NovitaAiMarkGreen from "@/public/assets/logos/novita-ai-mark-green.webp";
 import {
   ChartBar,
@@ -96,6 +97,13 @@ export const homeTestimonials: Testimonial[] = [
       "technical storytelling",
       "extension of our team",
     ],
+  },
+  {
+    name: "Hamza Ali",
+    role: "Co-Founder & CEO, Olostep",
+    avatar: HamzaImg.src,
+    content: `Amitesh and the team at Studio1HQ are great to collaborate with! They know their craft and deliver great work.`,
+    highlights: ["great to collaborate with", "know their craft", "great work"],
   },
   {
     name: "Paul Anthony Williams",

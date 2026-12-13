@@ -18,6 +18,7 @@ import { getTranslations } from "next-intl/server";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 import { Container } from "@/components/home/ui";
 import type { CaseStudyResultData } from "@/components/case-studies/case-study-result";
+import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations({
@@ -251,7 +252,7 @@ export default function Page() {
         index={4}
         title="Case studies from technical content work"
         description="Blogs, guides, deep dives, and developer education shaped around real technical topics."
-        studies={contentCaseStudyProofs}
+        studies={publicCaseStudies(contentCaseStudyProofs)}
       />
       <PaperSection tone="paper">
         <Container>

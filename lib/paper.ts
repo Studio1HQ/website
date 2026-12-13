@@ -70,6 +70,9 @@ const PAPER_PATHS = new Set([
   "/results",
   "/testimonials",
   "/team",
+  "/startup-credits",
+  "/pricing",
+  "/link",
 ]);
 
 /** Drops the locale prefix, so "/fr/careers" reads as "/careers". */
@@ -87,6 +90,7 @@ export function isPaperPath(pathname: string) {
     /^\/case-studies\/[^/]+\/?$/.test(path) ||
     /^\/compare\/[^/]+\/?$/.test(path) ||
     /^\/best-[a-z0-9-]+-agencies\/?$/.test(path) ||
+    /^\/startup-credits\/[^/]+\/?$/.test(path) ||
     /^\/hackathons(\/[^/]+)?\/?$/.test(path)
   );
 }

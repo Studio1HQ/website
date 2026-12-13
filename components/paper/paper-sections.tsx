@@ -9,7 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
+import NebiusInk from "@/public/assets/logos/ink/nebius-ink.png";
+import BrightDataInk from "@/public/assets/logos/ink/brightdata-ink.png";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -273,6 +275,8 @@ const LOGO_CELLS = 12;
  * empty space around the mark: wide marks sit lower, compact ones taller.
  */
 const LOGO_HEIGHT: Record<string, number> = {
+  Nebius: 19,
+  "Bright Data": 25,
   InsForge: 26.8,
   Weaviate: 18.8,
   "Maxim AI": 44,
@@ -299,6 +303,23 @@ const LOGO_HEIGHT: Record<string, number> = {
   Opire: 19,
   "Novita AI": 22,
 };
+/**
+ * Transparent wordmarks for logos whose shared file has a solid background,
+ * which would ink into a block. Home strip only; other sections keep theirs.
+ */
+const INK_SRC: Record<string, StaticImageData> = {
+  Nebius: NebiusInk,
+  "Bright Data": BrightDataInk,
+};
+
+/** Bright Data is only in the home strip, so it isn't in the shared list. */
+const BRIGHT_DATA_LOGO = {
+  name: "Bright Data",
+  image: BrightDataInk,
+  isWhite: false,
+  alt: "Bright Data",
+} as (typeof trustedbyLogo)[number];
+
 /** Logos drawn on a white square: multiplied onto the card instead of inked. */
 const ON_WHITE = new Set(["LiteLLM"]);
 
@@ -308,7 +329,7 @@ export function InkLogo({ item }: { item: (typeof trustedbyLogo)[number] }) {
   return (
     <span className="flex max-w-full items-center justify-center gap-2 [--logo-scale:0.72] sm:[--logo-scale:1]">
       <Image
-        src={item.image}
+        src={INK_SRC[item.name] ?? item.image}
         alt={item.alt ?? item.name}
         style={{ height: `calc(${height}px * var(--logo-scale))` }}
         className={cn(
@@ -329,12 +350,12 @@ export function InkLogo({ item }: { item: (typeof trustedbyLogo)[number] }) {
 
 export function PaperLogos() {
   // Logos that print as solid blocks are left out.
-  const logos = trustedbyLogo.filter(
-    (item) =>
-      !["Nebius", "Velt", "CodeRabbit", "StackQL", "Ittybit"].includes(
-        item.name,
-      ),
-  );
+  const logos = trustedbyLogo
+    .filter(
+      (item) =>
+        !["Velt", "CodeRabbit", "StackQL", "Ittybit"].includes(item.name),
+    )
+    .flatMap((item) => (item.name === "Nebius" ? [item, BRIGHT_DATA_LOGO] : [item]));
   const cells = Array.from({ length: LOGO_CELLS }, (_, cell) =>
     logos.filter((_, index) => index % LOGO_CELLS === cell),
   );
@@ -1111,6 +1132,90 @@ const WORK = [
     summary:
       "A ground-up docs revamp with clear SDK and Gateway paths and restructured integrations.",
   },
+  {
+    client: "Olostep",
+    span: "DevRel and tutorials",
+    shipped: [
+      "4 tutorials on the Olostep blog",
+      "2 partner POCs",
+      "Sample projects and n8n examples",
+      "Live demo at GDG Kolkata",
+    ],
+    outcome: {
+      kind: "stat" as const,
+      value: "#1",
+      label: "on Google for 3 Olostep tutorials",
+    },
+    outcomeNote: "Partnership talks opened with 5+ companies in the AI-native and web data ecosystem.",
+    situation:
+      "Olostep builds web data APIs for AI agents. It needed AI builders to see where it fits, working projects that show what it can do, and partners across the ecosystem.",
+    changed:
+      "We acted as Olostep's DevRel and content team: tutorials pairing Olostep with the tools AI builders use, proofs of concept with ecosystem partners, sample projects and a live demo.",
+    result:
+      "Three tutorials rank #1 on Google and are cited in AI Overviews, two partner POCs were published as tutorials, and partnership talks opened with 5+ companies.",
+    quote: {
+      text: "Amitesh and the team at Studio1HQ are great to collaborate with! They know their craft and deliver great work.",
+      author: "Hamza Ali",
+      role: "Co-Founder & CEO, Olostep",
+      avatar: "/assets/people/hamza-ali.webp",
+    },
+    headline: "Tutorials that rank #1 on Google and open partner doors",
+    mark: "rank #1 on Google",
+    logo: "/case-studies/olostep/olostep-logo.webp",
+    href: "/case-studies/olostep",
+    image: "/case-studies/olostep/google-realtime-voice-agent.webp",
+    ratio: 1070 / 480,
+    metrics: [
+      [TrendUp, "3", "tutorials ranking #1 on Google, cited in AI Overviews"],
+      [Handshake, "5+", "companies in partnership talks"],
+      [Article, "2", "partner POCs, each published as a tutorial"],
+    ],
+    tags: ["Developer Relations", "Technical Tutorials", "Ecosystem Partnerships"],
+    summary:
+      "DevRel, tutorials and ecosystem partnerships for a web data API built for AI agents.",
+  },
+  {
+    client: "CopilotKit",
+    span: "Two years of tutorials",
+    shipped: [
+      "SEO-led developer tutorials",
+      "Open-source demo apps",
+      "Developer video",
+      "Social distribution",
+    ],
+    outcome: {
+      kind: "stat" as const,
+      value: "23.8K",
+      label: "views on five CopilotKit tutorials",
+    },
+    outcomeNote: "A 2024 tutorial still ranks #1 on Google and has brought 4.1K+ search visits on its own.",
+    situation:
+      "CopilotKit is an open-source framework for putting AI copilots and agents inside apps. Developers adopt it by building, so it needed tutorials that show real apps end to end.",
+    changed:
+      "We wrote search-led tutorials that build complete apps with CopilotKit, shipped the demo apps as open source, and distributed each one across developer channels.",
+    result:
+      "Four tutorials rank #1 on Google, two lead Google AI Overviews, search brought 7.5K+ visits, and Studio1 posts sent 4.2K+ clicks to the CopilotKit repo.",
+    quote: {
+      text: "Working with Studio1 has been an excellent experience for us. The team delivered high-quality blogs focused on exciting projects that perfectly matched our content needs.",
+      author: "Nathan Tarbert",
+      role: "DevRel, CopilotKit",
+      avatar: "/assets/people/Nathan.webp",
+    },
+    headline: "Tutorials that still rank #1 on Google two years on",
+    mark: "complete apps",
+    logo: "/assets/logos/copilotkit-mark.webp",
+    href: "/case-studies/copilotkit",
+    image: "/case-studies/copilotkit/google-nextjs-ai-scheduling-app.webp",
+    ratio: 1506 / 812,
+    metrics: [
+      [Code, "4.2K+", "clicks to the CopilotKit GitHub repo"],
+      [Eye, "7.5K+", "visits from Google and other search engines"],
+      [TrendUp, "4", "tutorials ranking #1 on Google"],
+    ],
+    tags: ["Technical Tutorials", "SEO Content", "Open-Source Demo Apps"],
+    summary:
+      "Search-led developer tutorials and open-source demo apps for an AI agent framework.",
+  },
 ];
 
 /** Counts a value like "16K+" or "12,000+" up from zero once `start` is set; words stay as they are. */
@@ -1183,6 +1288,8 @@ const FEATURED = [
   // "Nebius",
   "Memori",
   "LiteLLM",
+  "Olostep",
+  "CopilotKit",
 ];
 
 /** Official GitHub and Google marks, set inline right before the word. */
@@ -1317,6 +1424,40 @@ const PROOFS: Record<
         ratio: 902 / 170,
         name: "feedback",
         alt: "Team feedback in Slack: “this is amazing work, i love it”",
+      },
+    ],
+  },
+  Olostep: {
+    note: "and cited in Google's AI Overviews",
+    prints: [
+      {
+        src: "/case-studies/olostep/google-realtime-voice-agent.webp",
+        ratio: 1070 / 480,
+        name: "google-results",
+        alt: "Google results where the AI Overview recommends the Olostep voice agent tutorial, the first organic result",
+      },
+      {
+        src: "/case-studies/olostep/olostep-blog-openclaw-card.webp",
+        ratio: 710 / 596,
+        name: "olostep-blog",
+        alt: "A Studio1 tutorial on the Olostep blog: building an OpenClaw web scraping plugin",
+      },
+    ],
+  },
+  CopilotKit: {
+    note: "4 of them #1 on Google",
+    prints: [
+      {
+        src: "/case-studies/copilotkit/google-nextjs-ai-scheduling-app.webp",
+        ratio: 1506 / 812,
+        name: "google-results",
+        alt: "Google results for nextjs ai scheduling app, with the CopilotKit tutorial as the first AI Overview source",
+      },
+      {
+        src: "/case-studies/copilotkit/chatgpt-telecom-tutorial.webp",
+        ratio: 1431 / 434,
+        name: "chatgpt-answer",
+        alt: "A ChatGPT answer listing the CopilotKit telecom tutorial among useful resources",
       },
     ],
   },

@@ -1,0 +1,290 @@
+---
+title: "Sample Apps, Cookbooks and Demo Projects: How Devtools Get Developers to Try Their API"
+seoTitle: "Sample Apps and Cookbooks: Get Developers to Try Your API"
+slug: sample-apps-for-developer-tools
+description: "How devtools use sample apps, cookbooks and demos to get developers to try an API: what to build, how Stripe and Supabase structure repos, and what to measure."
+tldrSummary: "Developers try an API when they can run something that already works and change it. Build one starter template, a few use-case apps and integration demos with the frameworks your users already pick. Give each repo a README, an .env.example, a deploy button and a license, test it in CI on a schedule, and measure clones, deploys and tagged API calls instead of stars."
+tldrBullets:
+  - "Postman's DevRel team found developers made a first successful API call 1.7 to 56 times faster when they started from a forked collection instead of from scratch."
+  - "Supabase ships the same user-management starter in 16 framework versions, and its Next.js version has a Vercel Deploy button that installs the Supabase integration and sets the environment variables."
+  - "Stripe's accept-a-payment sample runs a CI workflow per server language, tests Node on both node:latest and node:lts, and gets weekly Dependabot updates."
+  - "GitHub automatically disables scheduled workflows in a public repository after 60 days without activity, so a sample's nightly test can stop without anyone noticing."
+date: 2026-12-12
+updatedDate: 2026-12-12
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - developer-experience
+  - devrel
+  - github
+  - technical-content
+  - onboarding
+---
+**The short answer:** Developers try an API when they can run something that already works and then change it. A sample app does that; a feature page asks them to imagine it. Build one starter template, a few apps for the jobs your users actually have, and demos with the frameworks they already use. Give every repo a clear README, an `.env.example`, a one-click deploy button and a license, test it in CI on a schedule so it doesn't rot, and measure clones, deploys and API calls from the sample rather than stars.
+
+This guide is for founders, DevRel leads and marketing heads at devtool, API and AI companies who want more developers to try their product. It covers why runnable examples work, what kinds of samples to build, how Vercel, Supabase, Stripe, Twilio, LangChain, LlamaIndex and Cloudflare do it, how to structure and maintain the repo, where to distribute it, how to measure it, how it pairs with a tutorial, and who should build it. I co-founded Studio1, where we have worked with 35+ devtool, AI and open-source teams, and sample apps sit in most of our engagements.
+
+## Why do runnable sample apps convert better than feature pages?
+
+A feature page makes a claim. A sample app lets a developer check it in their own terminal, with their own key, in a few minutes. Developers decide by building, and the fastest path from "this looks interesting" to "this works for me" is a project that already runs.
+
+The best published number on this comes from Postman. In a 2023 post on [improving time to first API call by 20x](https://blog.postman.com/improve-your-time-to-first-api-call-by-20x/), Postman's senior director of developer relations compared developers who started from a ready-made, forked collection with those who started from scratch. For one API publisher, the first successful call took 17 minutes without a collection and 10 minutes with one. Across the publishers in the chart, developers made a successful call 1.7 to 56 times faster. The data came from publishers' logs and experiments, not a formal study, but the direction is clear.
+
+Where developers learn also points toward runnable code. In the [Stack Overflow 2026 Developer Survey](https://survey.stackoverflow.co/2026/community), 58.9% of respondents used technical documentation to learn in the past year, 52.6% used AI code generation tools, and 41.1% used videos. A good sample feeds all three: docs link to it, a video walks through it, and its public code can be pasted into an AI assistant.
+
+Our client work points the same way. As the [CopilotKit case study](/case-studies/copilotkit) puts it, developers decide whether to use a framework like CopilotKit by building with it, and a complete app they can clone and run convinces them where a feature list doesn't.
+
+Who this is not for: if your product can't be tried without a sales call, a procurement review or a data migration, sample apps won't fix that. Fix self-serve access first. If developers still stall on signup, keys or email verification, start with [time to first hello world](/blog/time-to-first-hello-world), which covers measuring and cutting the first-run path.
+
+## What kinds of sample apps should a devtool build?
+
+Most devtools need five kinds, in roughly this order.
+
+| Type | What it is | Who it's for | Example |
+| --- | --- | --- | --- |
+| Starter template | The smallest app that runs your product with the recommended setup | Developers starting a new project today | Supabase's `with-supabase` Next.js starter |
+| Use-case app | A complete app that solves one job your buyers have | Evaluators asking "can it do my thing?" | Stripe's subscription and checkout samples |
+| Integration demo | Your product inside a popular framework, model provider or SaaS tool | Developers already committed to that stack | LangGraph templates, Next.js `with-stripe-typescript` |
+| Cookbook | Short, runnable recipes, one task each: streaming, tool calls, batching, retries | Developers who already picked you and need the next step | OpenAI Cookbook, Claude Cookbooks |
+| Collection or gallery | A browsable index of the above, often with community entries | Developers browsing for ideas | Twilio CodeExchange, Cloudflare templates, [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps) |
+
+**Starter template.** One per primary language or framework, and no more until people use it. It should do one real thing with your API and be small enough to read in five minutes. Supabase's [Next.js quickstart](https://supabase.com/docs/guides/getting-started/quickstarts/nextjs) starts with `npx create-next-app@latest my-app -e with-supabase`, which creates an app with cookie-based auth and both Supabase clients already set up.
+
+**Use-case apps.** Pick the three to five jobs that show up most in sales calls, support tickets and community questions, such as a support agent or an invoice parser, and build a complete app for each. Evaluators forward these to their team because they show the product doing the buyer's job.
+
+**Integration demos.** Your product inside the stack people already chose: Next.js, FastAPI, LangGraph, a model provider, Slack. Developers search for the combination, these demos often rank for it, and the partner has a reason to share them.
+
+**Cookbooks.** A use-case app shows the whole job; a cookbook answers the next question. Each recipe is a short notebook or file that does one task with your API, such as streaming a response, calling a tool, running a batch job or handling rate limits, and nothing else. Developers who already picked you land on a recipe from a search for that exact task. Recipes are also easier to keep working than full apps, because each one touches a single feature. The model providers all keep one: the [OpenAI Cookbook](https://github.com/openai/openai-cookbook) has more than 75,000 GitHub stars, Anthropic's [Claude Cookbooks](https://github.com/anthropics/claude-cookbooks) more than 55,000, and Google's [Gemini API cookbook](https://github.com/google-gemini/cookbook) more than 18,000. A cookbook can also face inward: for [Ittybit](/case-studies/ittybit), we built team-facing cookbooks and code examples for its video API, each checked against real product behavior, and selected recipes later became blog and social posts.
+
+**Collections.** Once you have ten or more samples, give them a home people can browse and filter. Before that, a table in your docs and your README is enough. Studio1's [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps) is a collection like this: runnable RAG, agent and workflow projects, each one a sample a developer can clone, with more than 17,000 GitHub stars.
+
+What not to build: a "kitchen sink" demo that shows every feature at once. It is hard to read, hard to keep working, and nobody's real project looks like it.
+
+## Real examples worth copying
+
+These are public, and each one solves a different part of the problem.
+
+### Vercel templates
+
+The [Vercel template gallery](https://vercel.com/templates) lists starters by framework and use case, from a Next.js SaaS starter and an AI chatbot to e-commerce and docs sites, each deployable in a few clicks. It is also a distribution channel for other companies: a **Supabase Starter** sits in the gallery next to Vercel's own templates.
+
+![The Vercel templates gallery: starter apps from Vercel and its community, each with a preview, a description and a one-click deploy](/blog/uploads/sample-apps-for-developer-tools/vercel-templates-gallery.webp "Vercel's template gallery at vercel.com/templates")
+
+The gallery has a bar to clear. Vercel's [template submission page](https://vercel.com/templates/submit) requires a working demo deployed on Vercel, a README with a Vercel Deploy button and a high-quality design, and asks Next.js templates to use the App Router.
+
+### Supabase examples
+
+The [examples folder](https://github.com/supabase/supabase/tree/master/examples) in Supabase's main repo is organized by product area: auth, storage, realtime, edge functions, AI and more. The user-management folder shows a pattern worth copying. It holds the same app (sign up, sign in, edit a profile with an avatar) in 16 versions, from Next.js and Vue to Flutter, Swift and Expo.
+
+The [Next.js user-management README](https://github.com/supabase/supabase/tree/master/examples/user-management/nextjs-user-management) lists what the example demonstrates, explains the project structure file by file, and has a Vercel Deploy button. That button installs the Supabase integration, which walks the developer through creating a Supabase project and sets the environment variables, so the app works straight after deployment.
+
+### Stripe samples
+
+The [stripe-samples](https://github.com/stripe-samples) GitHub organization describes itself as "Sample integrations built by Stripe". Its [accept-a-payment](https://github.com/stripe-samples/accept-a-payment) repo is the most complete example of a maintained sample I know of:
+
+- The README opens by telling you which of four integrations to pick and why, then links each one to its sample code and docs.
+- A `.cli.json` file lets the Stripe CLI scaffold it. Running `stripe samples create accept-a-payment` lets you pick the integration and the client and server languages, and, if you ran `stripe login` first, writes your test keys into `server/.env`.
+- Server code exists in Ruby, Node, Python, PHP, Java, Go and .NET, with a dev container for Codespaces.
+- Each language has its own CI workflow, and the Node server is tested on both `node:latest` and `node:lts`.
+- A [Dependabot config](https://github.com/stripe-samples/accept-a-payment/blob/main/.github/dependabot.yml) checks each server's dependencies weekly, on Thursdays, and ignores patch releases to keep the noise down.
+
+### Twilio CodeExchange
+
+Twilio launched [CodeExchange](https://www.twilio.com/en-us/blog/developers/introducing-twilio-code-exchange) in January 2020 as "a searchable directory of customizable code samples, written by developers around the world, vetted by Twilio experts". It started with twelve apps across PHP, Python, JavaScript, Java and .NET. In October 2020 Twilio added [Quick Deploy](https://www.twilio.com/en-us/blog/announcing-quick-deploy), which let people fill in a few form fields and deploy about 20 apps without writing code.
+
+A current page like [Create a Video Chat Experience](https://www.twilio.com/code-exchange/basic-video-chat) shows the three paths a good sample offers: Quick Deploy to Twilio Functions with an API key, room name and passcode; download from GitHub to customize and self-host; or run it locally with the Twilio CLI before deploying.
+
+### OpenAI, Anthropic and Google cookbooks
+
+The three largest model providers each keep a public cookbook on GitHub: [OpenAI's](https://github.com/openai/openai-cookbook) is described as "examples and guides for using the OpenAI API", [Anthropic's](https://github.com/anthropics/claude-cookbooks) as "a collection of notebooks/recipes", and [Google's](https://github.com/google-gemini/cookbook) as "examples and guides for using the Gemini API". The pattern is the same in all three: one recipe per task, runnable on its own, grouped by feature, and linked from the docs page for that feature. A smaller API doesn't need hundreds of recipes. Ten that cover the questions your support team answers most often will do more than a long list nobody maintains.
+
+### LangChain and LlamaIndex templates
+
+LangChain's [ReAct agent template](https://github.com/langchain-ai/react-agent) is a GitHub template repository with a CI badge, an `.env.example`, a one-click link to open it in LangGraph Studio and a README that explains what the agent does step by step. It has 700+ forks.
+
+LlamaIndex shows the other end of a sample's life. [create-llama](https://github.com/run-llama/create-llama) was a CLI that scaffolded LlamaIndex apps in Next.js or FastAPI with `npx create-llama@latest`. The repository is now archived and read-only on GitHub. Even large AI frameworks retire their scaffolds as the product moves, which is why the deprecation section below matters.
+
+### Cloudflare templates
+
+[cloudflare/templates](https://github.com/cloudflare/templates) is an MIT-licensed collection of Workers starters. Developers can start from the dashboard without a local setup or from the CLI with `npm create cloudflare@latest`. Two things stand out:
+
+- **Every template is tested.** The repo runs a Playwright end-to-end suite across templates, and the build fails when a template with a `dev` script has no matching test file.
+- **Contribution rules are explicit.** The [contributing guide](https://github.com/cloudflare/templates/blob/main/CONTRIBUTING.md) requires a `name` and `description` in each `package.json` or CI fails, asks for a README with a getting-started section, token setup and a screenshot or live deployment, and says that in Cloudflare's testing, including a lock file sped up module resolution by 80% or more.
+
+## How should you structure a sample app repo?
+
+A developer who lands on your sample should be able to run it without asking anyone a question. This is the layout we use as a default:
+
+```text
+your-product-invoice-parser/
+├── README.md          # what it does, a screenshot, deploy button, 3-step run
+├── .env.example       # every variable, with a comment on where to get it
+├── LICENSE            # MIT or Apache-2.0
+├── package.json       # pinned versions, a lock file committed
+├── .github/
+│   ├── workflows/ci.yml   # build + test on PR, push and a schedule
+│   └── dependabot.yml     # or renovate.json
+├── .devcontainer/     # optional: Codespaces in one click
+└── src/
+```
+
+### README
+
+The README is the sample's landing page. Lead with one sentence on what the app does and a screenshot or GIF, then the deploy button, then the shortest path to run it locally. Our [GitHub README guide](/blog/github-readme-best-practices) covers the first screen, quickstart and badges. Two additions for samples:
+
+- **Say which version of your product it targets.** "Built for SDK v3.2, tested December 2026" saves a developer an hour when something has changed.
+- **Link to the tutorial that explains it**, and to the docs page for each feature it uses.
+
+### Environment setup
+
+Commit an `.env.example` with every variable the app needs and a comment on where to get each one. Use test or sandbox keys by default, and make the app fail with a clear message, not a stack trace, when a key is missing. Deploy platforms read these files too. Cloudflare's [Deploy button](https://developers.cloudflare.com/workers/platform/deploy-buttons/) prompts users for secrets declared in `.dev.vars.example` or `.env.example`, and Netlify uses placeholders in the `[template.environment]` section of [netlify.toml](https://docs.netlify.com/site-deploys/create-deploys/#deploy-to-netlify-button) as labels in its setup screen.
+
+### One-click deploy and run buttons
+
+A deploy button removes the local setup step entirely. Pick the one that matches where your users host.
+
+| Button | Link format | What it does |
+| --- | --- | --- |
+| [Vercel Deploy](https://vercel.com/docs/deploy-button) | `vercel.com/new/clone?repository-url=...` | Clones the repo into the user's GitHub, GitLab or Bitbucket and deploys it. `env`, `envDescription` and `envLink` prompt for keys; `integration-ids` can install an integration such as Supabase's |
+| [Deploy to Cloudflare](https://developers.cloudflare.com/workers/platform/deploy-buttons/) | `deploy.workers.cloudflare.com/?url=...` | Clones into GitHub or GitLab, provisions resources such as KV, D1 and R2 from the Wrangler config, then builds and deploys. The repo must be public |
+| [Deploy to Netlify](https://docs.netlify.com/site-deploys/create-deploys/#deploy-to-netlify-button) | `app.netlify.com/start/deploy?repository=...` | Clones the repo, or a subdirectory, into the user's Git account and deploys it |
+| [Open in Codespaces](https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/setting-up-your-repository/facilitating-quick-creation-and-resumption-of-codespaces) | `codespaces.new/OWNER/REPO` | Opens the repo in a GitHub-hosted cloud dev environment |
+| [Open in StackBlitz](https://developer.stackblitz.com/guides/integration/open-from-github) | `stackblitz.com/github/USER/REPO` | Runs the project in the browser; add `/fork/` for an editable copy |
+
+Vercel's button has more options than most teams use. Its [source parameters](https://vercel.com/docs/deploy-button/source) set a default project and repository name, and the [demo parameters](https://vercel.com/docs/deploy-button/demo) show a title, description, live URL and screenshot during setup.
+
+### Template repository setting
+
+Turn on GitHub's [template repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository) setting for starters. As GitHub's docs on [creating a repository from a template](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template) explain, a fork carries the parent's entire commit history, while a repository from a template starts with a single commit as a new project. A developer building on your starter wants the second.
+
+### License
+
+Always add one. GitHub's [licensing page](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) says that without a license, default copyright law applies and no one may reproduce, distribute or create derivative works from your code. That is the opposite of what a sample is for. Stripe's accept-a-payment sample and Cloudflare's templates use MIT, which lets developers copy the code into commercial projects without asking.
+
+## How do you keep sample apps working?
+
+A broken sample does more damage than no sample, because the developer who hits a failing install blames your product. Samples break for boring reasons: a dependency moved, your SDK changed, or the framework shipped a new major version.
+
+**1. Run CI on every change and on a schedule.** Build the app and run at least one test that calls your real API (sandbox mode) on every pull request, on every push to main, and nightly or weekly. The scheduled run catches breakage from your own API changes, which no pull request to the sample will trigger. One trap: GitHub's [workflow trigger docs](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule) say scheduled workflows in a public repository are automatically disabled when there has been no repository activity for 60 days. A quiet sample repo is exactly that, so check the schedule is still on, or trigger the tests from your product's release pipeline.
+
+**2. Test the runtimes your users run.** Stripe tests its Node server on both the latest and LTS versions. Do the same for the two most common versions of your main runtime and framework.
+
+**3. Automate dependency updates.** [Dependabot version updates](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/about-dependabot-version-updates) open pull requests to keep dependencies current, even without a known vulnerability. You [configure it](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuring-dependabot-version-updates) with a `dependabot.yml` in the repo's `.github` directory. The [options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference) lists intervals from daily to yearly and a `groups` option that combines matching updates into a single pull request. Dependabot also pauses if maintainers stop interacting with its pull requests, so someone has to merge them. [Renovate](https://docs.renovatebot.com/) is the common alternative; it works across GitHub, GitLab, Bitbucket and other platforms and lets you schedule its PRs.
+
+**4. Pin versions and commit the lock file.** Pin your own SDK to an exact version in samples, and let the bot bump it, so a developer cloning today gets what CI tested. Use `npm ci` in CI. The [npm docs](https://docs.npmjs.com/cli/v10/commands/npm-ci) say it requires an existing lock file, exits with an error if the lock file and `package.json` disagree, and never writes to either.
+
+**5. Give every sample an owner and a review date.** Put a "last verified" date in the README and a named owner in `CODEOWNERS`. When your product ships a breaking change, updating the samples is part of the release checklist, not a follow-up ticket.
+
+**6. Deprecate on purpose.** When a sample no longer reflects how you want people to build, say so at the top of its README, link to the replacement, then archive the repository. GitHub's [archiving docs](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories) say an archived repo becomes read-only, others can still fork or star it, and recommend closing open issues and pull requests and updating the README and description first. Supabase [points its supabase-js v1 examples](https://github.com/supabase/supabase/tree/master/examples/archive) to a separate, archived [examples-archive](https://github.com/supabase/examples-archive) repo, which keeps old code findable without mixing it with current samples.
+
+## Where should you distribute sample apps?
+
+A sample nobody finds does nothing. Put it where developers already look, roughly in this order.
+
+**Your own docs and quickstart.** Link the starter from the first page of your quickstart, and each use-case app from the docs page for the features it uses. Stripe's CLI goes further and pulls samples into the developer's terminal with `stripe samples create`.
+
+**Your GitHub organization.** One org or one `examples` folder, with a README index that groups samples by use case and framework. Add [GitHub topics](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics) for your product, language and framework; GitHub allows up to 20 per repository.
+
+**Framework and platform example folders.** The [Next.js examples folder](https://github.com/vercel/next.js/tree/canary/examples) includes vendor examples such as `with-supabase`, `with-stripe-typescript` and `with-clerk`, which is how Supabase's starter is one `create-next-app -e` flag away. Platform galleries work the same way: Vercel takes template submissions and Cloudflare accepts template pull requests, both against written requirements.
+
+**Partner repos and integration pages.** If your demo uses a partner's product, offer it to them. Partners need fresh examples too, and their audience is already the right one.
+
+**Curated lists.** The main [awesome list](https://github.com/sindresorhus/awesome) has strict rules for new lists, including being at least 30 days old, having contribution guidelines, and not listing unmaintained or archived projects. Topic-specific lists are easier to get into and often better targeted. Studio1's [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps) repository is one of these, with more than 17,000 GitHub stars: Memori's 12 demo agents were amplified through it, and CopilotKit took a sponsor slot in it.
+
+**Communities and launch posts.** Post the demo, not an announcement. For ScrapeGraphAI, demo launch posts drew technical discussion about the workflow itself rather than replies to an announcement. Our [open-source growth guide](/blog/how-to-grow-an-open-source-project) covers where and how to launch a project in more depth.
+
+## How do you measure sample apps?
+
+Stars tell you a sample was seen. They don't tell you it was run. Track a short chain of metrics, from view to working app to signup, and pick the ones you can actually collect.
+
+| Metric | Where to get it | What it tells you |
+| --- | --- | --- |
+| Repo views and referrers | GitHub traffic page or REST API | Where developers find the sample |
+| Clones and unique cloners | GitHub traffic API | How many people tried to run it locally |
+| Forks | GitHub repo page or API | Developers keeping a copy to build on |
+| Deploy-button clicks | Your own redirect link in front of the button | Intent to run it without a local setup |
+| Completed deploys | Vercel `redirect-url` callback, or your own app's first request | Deploys that finished |
+| API calls tagged by sample | Your API logs, with a sample ID in the client | Real usage, including new projects started from a template |
+| Signups with UTMs | Your analytics | Which sample, post or channel brought the account |
+
+**GitHub traffic is short-lived.** The [traffic API](https://docs.github.com/en/rest/metrics/traffic) returns clone counts and uniques, page views, and the top 10 referrers for the last 14 days only. Export it weekly with a small scheduled job, or you lose it.
+
+**Deploy clicks need your own link.** Point the button at a redirect on your domain, such as `/go/deploy-invoice-parser`, which logs the click and forwards to the platform. If you have a Vercel integration, its [callback parameters](https://vercel.com/docs/deploy-button/callback) can send the user back to your site after a successful deploy, with the project name, deployment URL and new repository URL attached.
+
+**Tag API calls from samples.** This is the most useful number, and the most often skipped. Stripe's sample servers set an `appInfo` name such as `stripe-samples/accept-a-payment/payment-element` when they create the client, with a comment that it is for sample support and debugging ([source](https://github.com/stripe-samples/accept-a-payment/blob/main/payment-element/server/node/server.js)). Add the same kind of identifier, a user agent suffix or a header, to your SDK and your samples, and you can count first calls, active accounts and paid conversions that started from each sample.
+
+**UTM every link out of the sample.** Links from the README and app to your signup page should carry `utm_source`, `utm_medium` and `utm_campaign`. Google's [UTM guidance](https://support.google.com/analytics/answer/10917952) says to always use those three, and warns that missing parameters show up as "(not set)" in reports. Use `utm_content` to tell the README link from the in-app link.
+
+Read these together, not alone. High views with low clones means the README isn't convincing. High clones with few tagged API calls means setup is failing, so run a fresh-machine test. Our [developer journey guide](/blog/developer-journey) maps which metric matters at each stage, from discovery to production.
+
+## How should a sample app pair with a tutorial?
+
+A tutorial explains; a sample runs. The tutorial brings search and social traffic and explains the decisions in the code. The sample is what readers clone at the end and come back to after they have forgotten the article. Our [developer tutorial guide](/blog/developer-tutorial) covers writing the tutorial itself.
+
+Rules we follow:
+
+- **One repo per tutorial, linked both ways.** The tutorial links to the repo at the top and the bottom; the README links back to the tutorial.
+- **Tag the commit the tutorial was written against.** Link the tutorial to that tag, so readers following step by step see matching code even after main moves on.
+- **Same versions in both.** If CI bumps the sample to a new SDK version that changes the code, update the tutorial in the same week or note the difference at the top.
+- **Show the finished app first.** A GIF or live deploy at the top of both the tutorial and the README.
+- **Title both for the search developers make.** "Build an AI travel planner with LangGraph" is a search; "Introducing our agent SDK" isn't.
+
+For CopilotKit, every tutorial we wrote had a working demo app behind it, with GIFs and demo videos. One of those, an open-source [multi-agent telecom support system](https://github.com/studio1hq/support-help) built with CopilotKit and LangGraph JS, was published on CopilotKit's DEV publication and later republished on CopilotKit's official blog. Four of the five tutorials rank #1 for their searches. Studio1 articles and posts have sent 4.2K+ tracked clicks to the CopilotKit GitHub repo. For [Corsair](/case-studies/corsair), the open-source [Brieflane](https://github.com/Studio1HQ/brieflane) demo, which turns meeting transcripts into Linear issues and Slack updates, went out with a walkthrough video, so developers had something to run and something to watch.
+
+## Who should build your sample apps?
+
+This is the practical version of "who can write technical tutorials and sample apps for our developer API". There are four common options, and many teams mix them.
+
+| Option | Best for | Watch out for |
+| --- | --- | --- |
+| Your engineers | The first starter, and anything that needs deep product knowledge | Samples slip every sprint when the roadmap wins |
+| A DevRel hire | Ongoing samples, tutorials and community, once you can fund the role | One person can't cover many languages and frameworks well |
+| Freelance developers | One-off apps in a stack your team doesn't know | Code quality varies, and nobody maintains it afterward |
+| A DevRel or developer marketing agency | A batch of samples plus tutorials, video and distribution on a deadline | Needs product access and a technical reviewer on your side |
+
+Whoever builds them should ship real apps in the target stack; developers notice a Next.js sample written by someone who doesn't use Next.js. Whoever owns them afterward needs time each month for updates and fixes. If nobody has that time, build fewer samples.
+
+Cost depends on how many samples, how many languages, and whether you need tutorials, video and distribution with them. If you are weighing outside help, [book a call](https://cal.com/studio1/collab) and we will scope it with you.
+
+## How Studio1 builds sample apps and demos
+
+Studio1 is a DevRel and developer marketing agency for devtool, AI and open-source teams. Sample apps are rarely a standalone project for us; they sit inside a launch, a tutorial series or an open-source growth push. In practice that means:
+
+- Picking the use cases from real developer questions, support tickets and search demand, then building complete apps around them, like the 12 demo agents we shipped for [Memori](/case-studies/memori) and the practical agent demos for [ScrapeGraphAI](/case-studies/scrapegraph).
+- Writing the tutorial, README and walkthrough video for each sample, so it ranks, gets shared and is easy to run.
+- Writing cookbooks and code examples, like the team-facing cookbooks we built for [Ittybit](/case-studies/ittybit)'s video API.
+- Distributing samples through developer communities, partner channels and our [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps) repository, a collection of runnable AI projects with more than 17,000 GitHub stars.
+- Feeding what we learn while building back to your team as docs and onboarding fixes.
+
+Our [technical content marketing](/technical-content-marketing) service covers tutorials and the demo apps behind them. [GitHub growth](/github-growth-agency) covers repos, READMEs and open-source launches, and [developer relations growth campaigns](/developer-relations-growth-campaigns) cover embedded DevRel and one-month demo and launch campaigns.
+
+## FAQ
+
+### What is a sample app for an API?
+
+A sample app is a small, complete application that uses an API to do one real job, published with its source code so developers can run it and change it. It differs from a code snippet because it runs end to end, with setup, configuration and a UI or output a developer can see. Good sample apps include a README, an `.env.example`, a license and often a one-click deploy button.
+
+### How many sample apps should a devtool have?
+
+Start with one starter template in your main language or framework, then add three to five use-case apps based on what your users ask about most. Add integration demos for the frameworks and tools your users already pick. Only add more when you can keep the existing ones tested and up to date.
+
+### What is the difference between a sample app, a cookbook, a starter template and a demo?
+
+A starter template is the smallest project to build on, meant to be copied and extended. A sample app is a complete example of one use case, meant to be read and run. A cookbook is a set of short recipes, one task each, for developers who already use the product. A demo is often built to be shown in a video, talk or launch post, and may not be maintained afterward. The same repo can serve as more than one if it is tested and documented.
+
+### How do you keep sample apps from breaking?
+
+Run CI on every pull request and on a schedule, test against the runtime versions your users run, and use Dependabot or Renovate to open dependency updates. Pin your own SDK version and commit the lock file. Give each sample a named owner and archive samples you no longer support, with a link to the replacement.
+
+### How do you measure whether a sample app works?
+
+Track clones, forks and repos created from the template on GitHub, deploy-button clicks through your own redirect link, and API calls tagged with an identifier for the sample. Add UTM parameters to every link from the sample to your signup page. GitHub's traffic data only covers the last 14 days, so export it weekly.
+
+### Should sample apps use MIT or Apache 2.0?
+
+Either works, as long as there is a license. Without one, default copyright law applies and developers can't legally copy your code into their projects. Stripe's accept-a-payment sample and Cloudflare's templates use MIT, which is short and familiar to most developers.
+
+### Who can write sample apps and tutorials for our developer API?
+
+Your own engineers, a DevRel hire, freelance developers or a DevRel and developer marketing agency. Pick people who ship real apps in the stack the sample targets, and make sure someone owns maintenance after launch. Agencies like Studio1 are useful when you need several samples with tutorials, video and distribution on a deadline.

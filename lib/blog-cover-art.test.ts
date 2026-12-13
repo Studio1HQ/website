@@ -15,4 +15,29 @@ describe("autoCoverArt", () => {
     expect(autoCoverArt("How to Launch a Developer Tool: A Launch Strategy From Prelaunch to Week Two")).toBe("launch-plan");
     expect(autoCoverArt("Product Launch Video: The 3 Videos Every AI and Developer Tool Launch Needs")).toBe("launch-video");
   });
+  it("gives the 12 December posts their own art", () => {
+    expect(autoCoverArt("Developer Relations (DevRel): The Complete Guide for 2027")).toBe("pillars");
+    expect(autoCoverArt("How to Become a Developer Advocate: Skills, Portfolio, Salary and Interviews")).toBe("role-card");
+    expect(autoCoverArt("The Developer Journey: From First Search to Production")).toBe("journey");
+    expect(autoCoverArt("How AI Startups Get Developers to Adopt Their Product: A Go-to-Market Plan")).toBe("api-adoption");
+    expect(autoCoverArt("Free AI API Credits and Startup Credits: How to Get and Stack Them (2026)")).toBe("credits");
+    expect(autoCoverArt("How Much Does Technical Content Cost? Rates for Tutorials, Agencies and DevRel Hires")).toBe("rate-card");
+    expect(autoCoverArt("How to Choose a DevRel or Developer Marketing Agency: Questions to Ask and Red Flags")).toBe("shortlist");
+    expect(autoCoverArt("SEO for Developer Tools: Keyword Research, Docs and Pages That Rank")).toBe("search-results");
+    expect(autoCoverArt("Sample Apps and Demo Projects: How Devtools Get Developers to Try Their API")).toBe("template");
+    expect(autoCoverArt("Hiring an India-Based DevRel or Developer Marketing Team: A Guide for US Startups")).toBe("time-zones");
+    expect(autoCoverArt("Integration Marketing for Developer Tools: Partner Tutorials, Integration Pages and Marketplaces")).toBe("integrations");
+    expect(autoCoverArt("Paid Ads for Developer Tools: What Works on Reddit, X, Google and Developer Ad Networks")).toBe("ad-slot");
+    expect(autoCoverArt("How to Turn Open-Source Users Into Paying Customers (2026 Guide)")).toBe("open-core");
+    expect(autoCoverArt("Reddit Marketing for Developer Tools: How to Post Without Getting Removed (A Playbook)")).toBe("thread");
+    expect(autoCoverArt("What 3.13 Quadrillion Tokens and 3 Million Models Say About Selling AI Devtools in 2027")).toBe("token-share");
+    expect(autoCoverArt("AI Agents Now Read Your Docs More Than Developers Do: What the 2026 Data Says")).toBe("llms-txt");
+  });
+
+  it("leaves older posts that share those words alone", () => {
+    expect(autoCoverArt("How to Distribute Technical Content to Developers on Reddit, X and YouTube (A Channel-by-Channel Playbook)")).toBe("content");
+    expect(autoCoverArt("Fractional DevRel: What It Is, What It Costs, and Who It's For")).toBe("pricing");
+    expect(autoCoverArt("How to Get More GitHub Stars for Your Open-Source Launch (A Playbook From 0 to 12,000+)")).toBe("star-history");
+    expect(autoCoverArt("DevRel for Startups: A Stage-by-Stage Plan and When to Make Your First DevRel Hire")).toBe("devrel");
+  });
 });

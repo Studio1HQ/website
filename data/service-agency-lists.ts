@@ -1,3 +1,4 @@
+import { STUDIO1_PRICING_LINE } from "@/lib/pricing";
 import type { Agency } from "@/data/agencies";
 import type { AgencyList } from "@/data/agency-lists";
 
@@ -10,7 +11,7 @@ import type { AgencyList } from "@/data/agency-lists";
 
 const CHECKED = "2026-12-08";
 const YEAR = "2027";
-const STUDIO1_PRICING = "No public price list. Book a call to scope it.";
+const STUDIO1_PRICING = STUDIO1_PRICING_LINE;
 const NOT_PUBLIC = "Not public";
 
 const logo = (id: string) => `/assets/compare/${id}.webp`;

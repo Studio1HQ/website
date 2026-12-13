@@ -1,0 +1,228 @@
+---
+title: "How to Turn Open-Source Users Into Paying Customers (2027 Guide)"
+seoTitle: "Open Source Monetization: Turn Users Into Customers"
+slug: open-source-to-paid
+description: "Open source monetization for devtool founders: the five business models, where GitLab, PostHog and Sentry put the paid line, buying signals and license risks."
+tldrSummary: "Open-source users become paying customers when their needs outgrow what one developer cares about: a team, production uptime, security reviews and someone else running the infrastructure. Pick a business model that charges for those needs, keep the free product complete for a single developer, make the hosted path the easiest one, and don't change your license after people depend on it."
+tldrBullets:
+  - "GitLab draws its paid line by buyer: if the likely buyer of a feature is an individual contributor, it stays open source. GitLab reported $955.2M in fiscal 2026 revenue."
+  - "Paid tiers start where teams and security reviews start: SAML and SCIM sit on Sentry's $89 Business plan, and SAML on PostHog's $750 Scale package."
+  - "License changes cost trust: after HashiCorp moved Terraform to the BSL in 2023, the OpenTofu fork launched with pledges from 140+ organizations and 600+ individuals."
+  - "Redis moved to source-available licenses in March 2024 and added AGPL in May 2025, saying the change had hurt its relationship with the community."
+date: 2026-12-11
+updatedDate: 2026-12-11
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - open-source
+  - strategy
+  - startups
+  - developer-marketing
+  - devrel
+---
+**The short answer:** Open-source users become paying customers when their needs grow past what one developer cares about: more teammates, production uptime, a security review, or not wanting to run the infrastructure. Pick a business model that charges for those needs, keep the free product complete for an individual developer, and make the hosted version the easiest path. Then watch for the signals that an account has crossed that line, and don't change your license after people depend on it.
+
+This guide is for founders of open-source and open-core devtool companies. It covers the five business models, where real companies put the line between free and paid, the signals that a user is ready to pay, the path from self-hosting to cloud, the trust risks of license changes, and how DevRel and content move users along. I co-founded Studio1, where we have worked with 35+ devtool, AI and open-source teams, so the last sections show how we approach it.
+
+## Five ways open-source companies make money
+
+Most commercial open-source companies use one of five models, and many combine two or three.
+
+**1. Open core.** The core is open source, and some features are proprietary and paid. GitLab's [stewardship page](https://handbook.gitlab.com/handbook/company/stewardship/) says it runs an open core model and earns almost all its revenue from subscriptions to paid tiers.
+
+**2. Hosted cloud.** The code is fully open, and you charge for running it. Sentry's [self-hosted docs](https://develop.sentry.dev/self-hosted/) suggest thinking of self-hosted Sentry as the Business plan without software limits and without a paid tier. What the SaaS sells is not having to operate it.
+
+**3. Support and enterprise subscriptions.** The code is free, and companies pay for support, patches and certifications. Red Hat's [subscription FAQ](https://www.redhat.com/en/about/subscription-model-faq) lists support, security errata, bug fixes and certifications as what a subscription includes. If it lapses, customers keep the right to use the software under its license but lose those benefits.
+
+**4. Dual licensing.** The same code ships under a copyleft license and a commercial one. Qt's [licensing page](https://www.qt.io/licensing/) offers a Community Edition under LGPL or GPL, and a commercial license for companies building proprietary products that want support and longer maintenance.
+
+**5. Usage-based cloud.** A free monthly allowance, then a per-unit price. PostHog's [pricing page](https://posthog.com/pricing) gives 1,000,000 product analytics events free each month, then charges per event, with no per-seat fees. Its handbook page on [how it makes money](https://posthog.com/handbook/how-we-make-money) explains the logic: let people try it free, then let the bill grow in small steps as usage grows.
+
+| Model | What's free | What's paid | Example | Main risk |
+| --- | --- | --- | --- | --- |
+| Open core | The core product | Features for teams, managers and compliance | GitLab | Arguments over which features are paid |
+| Hosted cloud | All the code, self-hosted | Running it for the customer | Sentry | A bigger host can sell your code as a service |
+| Support and enterprise | All the code | Support, patches, certifications | Red Hat | Lower margins, and developers try before they pay for help |
+| Dual licensing | Copyleft use | A commercial license for proprietary products | Qt | Only works if copyleft really blocks the buyer |
+| Usage-based cloud | A monthly allowance | Usage above it | PostHog, Grafana Cloud | Bills that surprise customers |
+
+PostHog has tried more than one of these. In its 2021 post [How we monetized our open source devtool](https://posthog.com/blog/open-source-business-models), the team wrote that it started with support and found developers wanted to work with the software themselves before paying for help. It launched a paid hosted edition before moving to open core and allowing self-hosting. The same post argues that executives want more features and are less price-sensitive than individual developers.
+
+Grafana Labs combines several models: open-source projects, a [Grafana Cloud](https://grafana.com/pricing/) free tier, a Pro plan with a $19 monthly platform fee plus usage, and an Enterprise plan that starts at a $25,000 annual commitment.
+
+## Where to draw the line between free and paid
+
+The hardest decision in open-core pricing is which features stay free. GitLab has the clearest public rule. Its [stewardship page](https://handbook.gitlab.com/handbook/company/stewardship/) asks who cares most about a feature. If the likely buyer is an individual contributor, the feature is open source. If it is more likely a manager, director or executive, it is source-available and paid.
+
+GitLab pairs the rule with written promises on the same page:
+
+- A feature that is open source will not move to a paid tier.
+- The open source codebase will not have artificial limits on repositories, users, size or performance.
+- Features planned for both editions ship in both at the same time, not with a delay.
+- If a feature lands in a tier that is too high, GitLab will move it down or open-source it.
+
+It works at scale. GitLab's [fiscal 2026 results](https://s204.q4cdn.com/984476563/files/doc_news/GitLab-Reports-Fourth-Quarter-and-Full-Year-Fiscal-Year-2026-Financial-Results-Board-of-Directors-Authorizes-400-million-for-Share-Re-R99JM.pdf) report $955.2 million in revenue, 1,456 customers paying more than $100,000 a year, and a dollar-based net retention rate of 118%.
+
+Here is where five companies put the line today, from their own pricing pages:
+
+| Company | Free | Where paid starts | What sits higher up |
+| --- | --- | --- | --- |
+| [GitLab](https://about.gitlab.com/pricing/) | 5 users per private top-level group, 400 compute minutes a month | Premium, $29 per user a month, billed annually | Ultimate: security testing, vulnerability management, compliance |
+| [Supabase](https://supabase.com/pricing) | 2 projects; free projects pause after a week of inactivity | Pro, from $25 a month; paid projects are never paused | Team, from $599 a month: SOC 2, platform audit logs, read-only roles |
+| [PostHog](https://posthog.com/pricing) | Monthly allowances, such as 1M analytics events | Pay as you go, no per-seat fee | Boost ($250 a month): SSO enforcement. Scale ($750): SAML |
+| [Sentry](https://sentry.io/pricing/) | Developer plan, 1 user | Team, $29 a month, unlimited members | Business, $89 a month: SAML, SCIM, advanced quota management |
+| [Grafana Cloud](https://grafana.com/pricing/) | 3 active visualization users, 10k metric series | Pro, $19 platform fee plus usage | Enterprise, from $25,000 a year: premium support, custom retention |
+
+Four patterns show up across these pages:
+
+1. **The free tier fits one developer or a side project.** One user on Sentry, two projects on Supabase, five users per private group on GitLab.
+2. **The first paid step is about the team.** More seats, more projects, no pausing, email support.
+3. **Security and compliance sit at the top.** SAML, SCIM, audit logs and SOC 2 are things a security team asks for, not a developer.
+4. **Usage limits apply to the hosted service, not the code.** GitLab says it may add usage limits to its SaaS, while its promise of no artificial limits covers the open source codebase.
+
+Some companies draw the line by company size instead. Docker Desktop is not open source, but its [license terms](https://docs.docker.com/subscription/desktop-license/) are a clear example: it is free for small businesses with fewer than 250 employees and less than $10 million in annual revenue, and larger organizations need a paid subscription. Docker says the terms for its open source projects, such as Docker Engine, are not changing.
+
+## Signals that an open-source user is ready to pay
+
+A user is ready to pay when their problem stops being "does this work?" and becomes "can my company depend on this?" These are the signals we look for, and where they show up.
+
+| Signal | Where you see it | What it tells you |
+| --- | --- | --- |
+| More people from one company | Seats near the free limit, several signups from one email domain, issues filed by different people at the same company | The tool is spreading inside a team |
+| Production use | Traffic that doesn't stop on weekends, questions about backups, upgrades and rate limits | Downtime now costs them money |
+| SSO, SCIM and audit log requests | GitHub issues, support tickets, visits to your security docs | A security review has started |
+| Growing usage or spend | Usage near the free allowance, bills rising each month | The account can justify a sales conversation |
+| Self-hosting pain | Issues about scaling, upgrades or high availability | They may prefer to pay you to run it |
+
+Two public examples show how companies act on these. PostHog's [product-led sales handbook](https://posthog.com/handbook/growth/sales/product-led-sales) tells reps to reach out and offer help when they think an account could pay more than $20,000 a year, usually with a 30-minute discovery call rather than a demo. Supabase builds a production signal into its plans: free projects [pause after a week of inactivity](https://supabase.com/pricing), and paid projects never pause, so anyone running production traffic has a reason to upgrade.
+
+How to see the signals without spying on users:
+
+- **Read your own issue tracker.** Tag issues that mention SSO, SAML, audit logs, compliance or high availability. Each one is a team telling you what it needs.
+- **Count company domains at signup.** A cluster of signups from one domain is often one team adopting the tool.
+- **Watch the pages that matter.** Pricing, security, SSO setup and self-hosting docs get read by people close to a decision.
+- **Use telemetry only with consent.** If you collect install data from self-hosted users, make it transparent and easy to turn off. Our post on [open source metrics beyond stars](/blog/open-source-metrics-beyond-stars) covers telemetry rules, downloads and dependents in detail, so I won't repeat them here.
+
+The developer who brought your tool in usually has to win approval for it. Our [developer journey guide](/blog/developer-journey) covers the production stage, including the security answers and team pricing that help that developer win the internal argument.
+
+## Product paths from self-host to cloud
+
+Most open-source users start self-hosted, or at least start by reading the self-hosting docs. The companies that convert them well do four things.
+
+### 1. Make the hosted version the fastest first run
+
+If self-hosting takes an afternoon and the cloud takes two minutes, most evaluators pick the cloud. For [Corsair](/case-studies/corsair), an open-source integration layer for AI agents, one of our onboarding audit fixes was to lead setup with the hosted app, so a developer gets a first response before facing the longer self-hosted path. The team reworked the hosted app and a quick start that reaches a working example in under a minute.
+
+### 2. Be honest about what self-hosting costs
+
+Clear limits build more trust than hidden ones. Supabase's [self-hosting guide](https://supabase.com/docs/guides/self-hosting) says self-hosted Supabase is community-supported. It lists what's missing compared with the platform, including branching, managed backups and point-in-time recovery. It also lists what you become responsible for: provisioning, security, Postgres maintenance, high availability, backups and monitoring. That list is the best sales copy the cloud plan has, and it doesn't read like sales copy.
+
+PostHog's [self-hosting docs](https://posthog.com/docs/self-host) are just as direct. The free Docker Compose deployment is MIT-licensed and unsupported, and paid features are available only on PostHog Cloud.
+
+### 3. Build a migration path before anyone asks
+
+A self-hoster who decides to move should not have to file a ticket to find out how. Sentry has a self-serve process it calls [relocation](https://docs.sentry.io/product/sentry-basics/migration/): you export an encrypted file from your self-hosted install, upload it, and your organizations, projects, teams, alerts and dashboards move to SaaS. Sentry offers a $100 credit to people who relocate. PostHog's [migration guide](https://posthog.com/docs/migrate/migrate-to-cloud) does the same with scripts for metadata and historical events.
+
+### 4. Know when to stop supporting a path
+
+In February 2023, PostHog's co-founder and CTO Tim Glaser wrote that the company was [ending paid self-hosted Kubernetes deployments](https://posthog.com/blog/sunsetting-helm-support-posthog). Hosting PostHog at scale was complex, debugging customer installs took long calls, and only about 3.5% of users ran Kubernetes. PostHog kept the free Docker Compose deployment and pointed everyone else to its cloud, including an EU region for data residency. The lesson is to support the self-hosted setup you can afford to support, and say plainly what you won't.
+
+## Community trust: license changes and the rug-pull problem
+
+The fastest way to lose open-source users is to change the license after they depend on you. To many developers, that reads as a bait-and-switch, whatever the business reason.
+
+Start with the definition. The [Open Source Definition](https://opensource.org/osd) from the Open Source Initiative (OSI) says a license must not stop anyone from using the program in a specific field of endeavor. A license that bans competing commercial services fails that test, so it is source-available, not open source. Redis said so itself in its [2024 license FAQ](https://redis.io/blog/redis-adopts-dual-source-available-licensing/): the change meant Redis was no longer open source under the OSI definition.
+
+Here is what happened when well-known companies changed course:
+
+| Year | Company | Change | What followed |
+| --- | --- | --- | --- |
+| 2019 | Sentry | [BSD-3 to the Business Source License](https://blog.sentry.io/relicensing-sentry/), converting to Apache 2.0 after 36 months | In 2023 it replaced BSL with its own [Functional Source License](https://blog.sentry.io/introducing-the-functional-source-license-freedom-without-free-riding/), which converts after two years |
+| 2021 | Elastic | [Apache 2.0 to SSPL and the Elastic License](https://www.elastic.co/blog/licensing-change), from version 7.11, to stop cloud providers offering it as a service without contributing back | Amazon kept its own fork. In 2024 Elastic [added AGPL as an option](https://www.elastic.co/blog/elasticsearch-is-open-source-again) |
+| 2021 | Grafana Labs | [Apache 2.0 to AGPLv3](https://grafana.com/blog/2021/04/20/grafana-loki-tempo-relicensing-to-agplv3/) for Grafana, Loki and Tempo | Stayed OSI-approved. Plugins, agents and some libraries kept Apache 2.0 |
+| 2023 | HashiCorp | [MPL 2.0 to the BSL](https://www.hashicorp.com/blog/hashicorp-adopts-business-source-license) for future releases | The Linux Foundation [announced OpenTofu](https://linuxfoundation.org/press/announcing-opentofu), with pledges from 140+ organizations and 600+ individuals |
+| 2024 | Redis | [BSD-3 to RSALv2 and SSPLv1](https://redis.io/blog/redis-adopts-dual-source-available-licensing/), from Redis 7.4 | The Linux Foundation launched [Valkey](https://www.linuxfoundation.org/press/linux-foundation-launches-open-source-valkey-community), backed by AWS, Google Cloud, Oracle and others. In 2025 Redis [added AGPLv3](https://redis.io/blog/agplv3/) |
+
+The reactions were strongest where a project was infrastructure other companies had built businesses on. The [OpenTofu manifesto](https://opentofu.org/manifesto/) calls the BSL a "poison pill" for Terraform and says the community got almost no warning. HashiCorp's [BSL terms](https://www.hashicorp.com/bsl) convert each version to MPL 2.0 after four years, but the fork, backed by companies that had built on Terraform, launched about six weeks after the announcement anyway. In Redis's 2025 post, Rowan Trollope wrote that the 2024 change achieved its goal, since AWS and Google now maintain their own fork, but that it hurt Redis's relationship with its community.
+
+Not every change caused a fork. Grafana stayed with an OSI-approved license. Plausible [moved to AGPL in 2020](https://plausible.io/blog/community-edition), and in 2024 said it chose not to use BSL or SSPL because the OSI does not approve them.
+
+What to take from this as a founder:
+
+1. **Pick the license before you have traction.** Changing it later costs more trust than picking a protective license on day one.
+2. **If you change, stay OSI-approved where you can.** Grafana, Elastic in 2024 and Redis in 2025 all ended up with AGPL.
+3. **Write your promises down.** GitLab's public promise that open source features won't move to paid tiers gives users something to hold you to.
+4. **Make changes forward-only.** Redis's FAQ confirmed that earlier releases stayed under BSD. HashiCorp kept its APIs and SDKs under MPL 2.0.
+5. **Give notice and explain the reason.** The lack of warning was one of the OpenTofu manifesto's main complaints.
+
+## Metrics that connect open source to revenue
+
+Our post on [open source metrics beyond stars](/blog/open-source-metrics-beyond-stars) covers adoption metrics, from downloads to dependents, and how to present them to investors. Once you sell something, add the numbers that link that adoption to revenue:
+
+- **Accounts with a team signal**: three or more users, a company domain, or an SSO request.
+- **Self-host to cloud conversions** per month, and how long they take.
+- **Time from first install to first payment**, by acquisition channel.
+- **Net revenue retention**, because open-source accounts often start small and grow. GitLab's 118% shows what expansion inside existing customers can do.
+
+For tying signups and pipeline back to DevRel work, our guide to [measuring DevRel ROI](/blog/how-to-measure-devrel-roi) covers attribution and scorecards.
+
+## How DevRel and content move users toward paid
+
+DevRel doesn't sell the paid tier. It gets developers to the point where the paid tier makes sense, and it helps the developer who wants to buy make the case internally. Each stage needs different content:
+
+| Stage | What the user needs | Content that helps |
+| --- | --- | --- |
+| Individual developer | A working result, fast | Quickstarts, tutorials for real use cases, example repos |
+| Team adoption | Proof it works for more than one person | Guides for roles and permissions, team workflows, integration guides |
+| Production | Confidence it will hold up | Deployment guides, upgrade notes, a public changelog, limits and retries |
+| Security review | Answers for the security team | SSO setup docs, audit log docs, data handling and compliance pages |
+| Self-host to cloud | A low-risk way to move | Honest comparison of self-hosted and cloud, a migration guide, cost examples |
+
+The first row is where most open-source projects start, and it decides how many people ever reach the others. Our guide to [growing an open-source project](/blog/how-to-grow-an-open-source-project) covers that stage. For running community-led adoption without a full DevRel team, see [developer adoption without a DevRel team](/blog/developer-adoption-without-devrel-team).
+
+Two things we have seen in client work:
+
+- **Adoption work can be built to convert.** For [InsForge](/case-studies/insforge), the open-source backend for AI coding agents, GitHub stars grew from 1.3K to 12.7K while we worked together. The activities we designed brought in 3,000+ of those stars and 160+ signups. The signups mattered more, because a star costs nothing and a signup puts someone on the path to a paid plan.
+- **Pricing pages are product work too.** For Corsair, we researched how comparable products present pricing to help decide how its site should show plans, alongside the onboarding audits described above.
+
+## How Studio1 works with open-source teams
+
+Studio1 is a DevRel and developer marketing agency for devtool, AI and open-source teams. With open-source founders, we usually start by finding where users stall between first install and the paid tier, then fix that stage before adding reach. In practice that means:
+
+- Auditing the path from the README to a first working result, on both the self-hosted and hosted routes.
+- Writing the tutorials, migration guides and production docs that carry users from one stage to the next.
+- Running launches, community programs and hackathons that bring developers who will actually build with the project.
+- Tracking signups and team signals alongside stars.
+
+Our [GitHub growth service](/github-growth-agency) covers the repo, launch and community side for open-source projects. Our [developer relations growth campaigns](/developer-relations-growth-campaigns) cover embedded DevRel, integrations and one-month campaigns. You can see outcomes by team on our [case studies](/case-studies) page, or [book a strategy call](https://cal.com/studio1/collab).
+
+## FAQ
+
+### What is open source monetization?
+
+Open source monetization is how a company earns revenue from software whose code is free to use. The common models are open core, hosted cloud, support and enterprise subscriptions, dual licensing, and usage-based cloud pricing. Most companies combine two or more, such as open core with a hosted cloud.
+
+### What is the open core business model?
+
+In open core, the main product is open source and some features are proprietary and paid. GitLab's version is buyer-based: features that individual contributors care about most stay open source, and features that managers, directors and executives care about most go into paid tiers.
+
+### How do you convert open-source users into paying customers?
+
+Keep the free product complete for one developer, and charge for what teams and companies need: more seats, production reliability, SSO, audit logs, compliance and hosting. Make the cloud version the fastest way to start, give self-hosters a clear migration path, and watch for team, production and security signals so you can reach out when an account is ready.
+
+### Which features should be paid in an open-core product?
+
+Features a manager, security team or executive asks for: SAML and SCIM, audit logs, advanced roles, compliance reports, uptime SLAs and premium support. Features a single developer needs to get value should stay free. Sentry, PostHog and Supabase all keep these team and security features on higher plans.
+
+### Should we switch to a source-available license like BSL or SSPL?
+
+Think hard before you do it to an existing project. HashiCorp's and Redis's changes led to forks backed by large companies, and Elastic and Redis later added AGPL. If you need protection from cloud providers, AGPL is OSI-approved and is what Grafana chose. If you do change, make it forward-only, give notice and explain why.
+
+### Should we charge for self-hosting or only for the cloud?
+
+Both can work. GitLab sells paid tiers for self-managed installs, while PostHog stopped selling paid self-hosted Kubernetes deployments in 2023 because supporting them took too much of its small infrastructure team's time. Charge for self-hosting only if you can support it well. Otherwise, keep a free self-hosted option and make the cloud the paid path.
+
+### How does DevRel help open source monetization?
+
+DevRel grows the number of developers who reach a working result, and creates the content that moves them to the next stage: team guides, production docs, security pages and migration guides. It also brings back what users ask for, such as SSO or high availability, which tells you where the paid line should sit.

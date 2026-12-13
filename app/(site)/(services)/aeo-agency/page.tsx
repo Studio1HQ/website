@@ -15,6 +15,7 @@ import type { CaseStudyResultData } from "@/components/case-studies/case-study-r
 import { PAPER_SCOPE } from "@/lib/paper";
 import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
+import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 const TITLE = "AEO Agency for Developer Tools";
 const DESCRIPTION =
@@ -237,7 +238,7 @@ export default function Page() {
         index={3}
         title="AI answers that already cite our work"
         description="What ChatGPT and Google's AI Overviews said when we asked developer questions in November 2026. Answers change between runs, so we check again every month."
-        studies={aeoCaseStudyProofs}
+        studies={publicCaseStudies(aeoCaseStudyProofs)}
       />
       <PaperSection tone="paper">
         <Container>

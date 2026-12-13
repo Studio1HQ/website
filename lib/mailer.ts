@@ -26,7 +26,7 @@ const DEFAULT_FROM = "Studio1 <contact@studio1hq.com>";
 const HACKATHONS_STREAM = {
   env: "EMAIL_FROM_HACKATHONS",
   from: "Studio1 Hackathons <team@hackathons.studio1hq.com>",
-  replyTo: "contact@studio1hq.com",
+  replyTo: "community@studio1hq.com",
 };
 
 const STREAMS: Record<MailStream, { env: string; from?: string; replyTo: string }> = {
@@ -43,7 +43,7 @@ const STREAMS: Record<MailStream, { env: string; from?: string; replyTo: string 
   // studio1hq.com.
   cohort: { env: "EMAIL_FROM_COHORT", replyTo: "contact@studio1hq.com" },
   // Studio1 Across the Campus: the same, from studio1hq.com.
-  campus: { env: "EMAIL_FROM_CAMPUS", replyTo: "contact@studio1hq.com" },
+  campus: { env: "EMAIL_FROM_CAMPUS", replyTo: "community@studio1hq.com" },
 };
 
 function fallbackFrom() {

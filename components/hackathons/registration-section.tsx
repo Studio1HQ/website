@@ -41,7 +41,7 @@ import { PRINT } from "@/lib/paper";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 
-const CONTACT_EMAIL = "contact@studio1hq.com";
+const CONTACT_EMAIL = "community@studio1hq.com";
 
 /** The task that ticks itself when the form goes through. */
 const REGISTER_TASK = "register";

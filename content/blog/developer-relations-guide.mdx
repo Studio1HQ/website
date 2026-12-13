@@ -1,0 +1,293 @@
+---
+title: "Developer Relations (DevRel): The Complete Guide for 2027"
+seoTitle: "Developer Relations (DevRel): The 2027 Guide"
+slug: developer-relations-guide
+description: "What developer relations is, its four pillars, what a DevRel team owns, team structure by stage, the first hire's 90 days, and when to bring in outside help."
+tldrSummary: "Developer relations (DevRel) is the team that helps developers succeed with your product and carries what they learn back into the company. It runs on four pillars: advocacy, education and docs, community, and DevRel engineering. Define what the team owns and what it doesn't, shape the team to your stage, give the first hire a charter and two numbers, and bring in outside help for the pillars you can't staff yet."
+tldrBullets:
+  - "Docs are still the first stop: 58.9% of developers used technical documentation to learn in the past year, ahead of AI tools at 52.6% (Stack Overflow 2026 survey)."
+  - "Twilio's DevRel began with generalist evangelists who wrote code, docs and talks, and grew into five teams, one of which owns docs, training and demos."
+  - "Google's Developer Experts program counts over 1,000 people who are not Google employees, yet speak, teach and give feedback to product teams."
+  - "Where DevRel reports shapes what it optimizes. Dell Technologies Capital says it most often reports to marketing, which can cost credibility with engineers."
+date: 2026-12-10
+updatedDate: 2026-12-10
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - devrel
+  - developer-experience
+  - community
+  - strategy
+  - hiring
+---
+**The short answer:** Developer relations (DevRel) is the work of helping developers succeed with your product and bringing what they learn back into the company. A DevRel team teaches through docs, tutorials, talks and sample code, looks after the developer community, and turns developer feedback into product fixes. It is measured by whether developers adopt the product, not by how many people saw it.
+
+I co-founded Studio1, where we have done this work for 35+ devtool, AI and open-source teams. This guide covers what DevRel is, its four pillars, what a DevRel team should and shouldn't own, how to structure the team at each stage, what the first hire should do week by week, and when outside help makes sense.
+
+## What is developer relations?
+
+Developer relations is a two-way job. Outward, DevRel helps developers learn, try and build with a product. Inward, it tells product and engineering what developers struggle with, ask for, and complain about.
+
+GitLab's public handbook puts it well. It describes its [Developer Relations team](https://handbook.gitlab.com/handbook/marketing/developer-relations/) as the company's "voice and ears" in the wider tech world. It lists the work as educational content, events and workshops, community programs, and feeding community input into product development. That is a fair summary of the job anywhere.
+
+Three things make DevRel different from other customer-facing teams:
+
+1. **The audience judges by doing.** A developer decides whether your product works by running it. DevRel's output has to survive that test: code that runs, docs that match the product, answers that are correct.
+2. **Trust is the asset.** Developers follow people who helped them before. A DevRel team that sells hard spends that trust fast.
+3. **The feedback is the product.** The questions developers ask are a free, constant usability study. A DevRel team that doesn't route them to the people who can fix things is only doing half the job.
+
+DevRel is often confused with developer marketing. In short, developer marketing creates and converts demand, while DevRel builds trust and carries feedback. Our post on [DevRel vs developer marketing](/blog/devrel-vs-developer-marketing) covers the difference and how the two teams share work.
+
+## The four pillars of DevRel
+
+Most DevRel programs split the work into four pillars. Small teams cover all four with one or two people. Large teams give each pillar its own sub-team.
+
+| Pillar | What it produces | Sign it's working | Typical role |
+| --- | --- | --- | --- |
+| Developer advocacy | Talks, posts, videos, replies in external communities, product feedback | Developers you never met recommend you | Developer advocate |
+| Education and docs | Quickstarts, tutorials, guides, reference docs, courses | Developers reach a working result without help | Technical writer, developer educator |
+| Community | A home for questions, programs for top users, events | Users answer other users | Community manager |
+| DevRel engineering and DX | SDKs, sample apps, integrations, demos, friction fixes | Time to first success drops | DevRel or DX engineer |
+
+### 1. Developer advocacy
+
+Advocacy means showing up where developers already are, teaching something useful there, and bringing back what you hear. The output is talks, posts, streams, videos and thoughtful replies in other people's communities.
+
+Advocacy doesn't have to stay inside the payroll. Google's [Developer Experts program](https://developers.google.com/community/experts/faq) has over 1,000 members who are not Google employees. They speak at events, write technical content, run workshops and mentor others, and they work with Google product teams to give feedback. Smaller companies run the same idea as a champions or ambassador program. For [Jozu](/case-studies/jozu), Studio1 supports the Jozu Champions program alongside talks and community work for the open-source project KitOps.
+
+The risk in advocacy is drift. Without a target developer and a feedback route, it turns into a travel and content budget with no link to adoption.
+
+### 2. Developer education and docs
+
+Education is the pillar developers touch most. In the [Stack Overflow 2026 Developer Survey](https://survey.stackoverflow.co/2026/community), 58.9% of respondents used technical documentation to learn in the past year, ahead of AI code generation tools at 52.6%. Docs are also where teams struggle. Postman's [2025 State of the API Report](https://www.postman.com/state-of-api/2025/), which surveyed over 5,700 developers, architects and executives, found 55% struggle with inconsistent documentation.
+
+Who owns docs varies. At Twilio, docs moved into DevRel: its [Developer Network](https://www.twilio.com/en-us/blog/company/inside-twilio/developer-relations-at-twilio) has a Developer Enablement team that produces documentation, training, the TwilioQuest game and demos. At other companies, docs sit with product or engineering and DevRel contributes tutorials and guides. Either works if one person is accountable for the quickstart.
+
+Our [documentation best practices](/blog/developer-documentation-best-practices) guide covers how to write and test the docs themselves. For [LiteLLM](/case-studies/litellm), Studio1 rebuilt the docs with separate SDK and Gateway quickstarts, a change LiteLLM's CEO announced publicly.
+
+### 3. Community
+
+Community is the place developers go when the docs don't answer their question, and the programs that let your best users help others. A healthy community answers more questions than your team can, and it shows you what people actually build.
+
+Mature programs measure community by contribution, not membership. GitLab's handbook says it engages more than 3,000 developers a month on GitLab.com and receives more than 250 contributions a month. One of its listed KPIs is unique wider-community contributors per month, with a target above 200. That number fits GitLab because it is an open-core product built with outside contributors. Your community number should fit your model the same way.
+
+We cover why community drives early adoption in [why developer communities matter](/blog/why-developer-communities-matter). Choosing between Discord, Slack, GitHub Discussions and forums is covered in our [developer journey guide](/blog/developer-journey).
+
+### 4. DevRel engineering and developer experience (DX)
+
+This pillar writes code. It builds and maintains SDKs, sample apps, integrations, starter templates and demos, and it finds and fixes friction in the first hour of use. Some companies call it developer experience engineering.
+
+Small changes here move adoption a lot. Postman's developer relations lead [measured time to first API call](https://blog.postman.com/improve-your-time-to-first-api-call-by-20x/) across API publishers. Developers who started from a forked Postman collection made their first successful call 1.7 to 56 times faster than those who started without one.
+
+For [Memori](/case-studies/memori), this pillar meant 12 hands-on demo agents that showed the product in real workflows. For [OpenLore](/case-studies/openlore), it started with a DX audit of the path from README to first result.
+
+### How the pillars feed each other
+
+The pillars are not separate jobs that happen to share a team. Advocacy hears a repeated question. Education turns it into a tutorial. Engineering builds the sample app the tutorial needs. Community tells you whether it helped, and surfaces the next question. When one pillar is missing, the others weaken. Advocacy without docs sends developers to a wall. Docs without community never hear what is still unclear.
+
+## What DevRel owns, and what it doesn't
+
+Most DevRel failures we see start with a vague scope. The team ends up as overflow for support, a demo team for sales, or booth staff for marketing, and nobody can say what it achieved. Write the scope down. This is how we usually split it:
+
+| Work | DevRel's role | Usual owner |
+| --- | --- | --- |
+| Quickstart, tutorials, sample apps | Owns | DevRel |
+| Developer community home and programs | Owns | DevRel |
+| Talks, workshops, hackathons | Owns | DevRel |
+| Developer feedback report to product | Owns | DevRel |
+| Reference docs | Contributes or owns, by company | Product, engineering or DevRel |
+| SDKs and integrations | Owns samples; shares SDKs with engineering | Engineering |
+| Launch content | Writes the technical parts | Product marketing |
+| Product roadmap | Brings evidence; doesn't decide | Product |
+| Support tickets and SLAs | Spots patterns; doesn't run the queue | Support |
+| Sales demos and quota | Helps with technical deep dives; carries no quota | Sales |
+| Paid ads, brand, pricing | Gives input | Marketing |
+
+Two rules keep this honest. First, everything DevRel owns has a named person and a number attached. Second, anything DevRel "helps with" has a limit, such as four hours a week of sales support, so help doesn't eat the plan.
+
+## How DevRel works with product, engineering, marketing, sales and support
+
+DevRel sits between the developers outside and the teams inside. The table shows what each side should give the other, and how often.
+
+| Team | What DevRel gives | What DevRel needs | Rhythm |
+| --- | --- | --- | --- |
+| Product | Top developer requests, with counts and quotes | Roadmap context, early access to changes | Monthly report, weekly triage slot |
+| Engineering | Friction logs, bug reports with repro steps | Time to fix docs-blocking bugs, SDK reviews | Each release |
+| Marketing | Technical accuracy, demos, community voice | Launch dates, distribution help | Per launch |
+| Sales | Technical content for evaluations, deep-dive help | Questions prospects ask, lost-deal reasons | Monthly |
+| Support | Docs fixes for repeated tickets | Ticket tags and trends | Weekly |
+
+The product link matters most, and it works best with a formal route. GitLab uses a `~Community Interest` label: teams planning changes to the product, pricing or company that will affect the wider community apply it, so Developer Relations can represent the community in planning. A simple version of that, a label or a standing agenda item, is cheap to copy.
+
+The marketing link is where teams collide. Agree up front that DevRel writes for developers and marketing decides reach and spend. A launch then has one brief: DevRel builds the demo and the tutorial, marketing gets them in front of people.
+
+## Where should DevRel report?
+
+There is no single right answer, and the choice changes what the team optimizes. Phil Leggetter, then PostHog's head of DevRel, wrote in [How to seed, grow, and scale Developer Relations](https://posthog.com/blog/seed-grow-scale-devrel) that DevRel usually reports to marketing, product or engineering, or straight to a founder at small companies. At the time, PostHog's DevRel reported to its CEO.
+
+Ronda Scott's [guide for Dell Technologies Capital](https://www.delltechnologiescapital.com/resources/devrel-day-one) says DevRel most often reports to marketing. It names the tradeoff: reporting to engineering or product can drift away from sales goals, while reporting to marketing can weaken credibility with engineers and the developer community.
+
+Reporting lines also change as companies grow. GitLab's handbook notes its Developer Relations team has been split: Developer Advocacy now sits in Product and Technical Marketing, and Co-Create and Community Engineering sits in Growth Marketing.
+
+Our rule of thumb: DevRel should report to whoever owns the adoption number. Before Series A, that is usually the founder. Later, it is the leader who answers for activation and retention, whatever their title.
+
+## DevRel team structure by company stage
+
+The four pillars stay the same at every stage. What changes is how many people cover them, and whether each pillar has its own owner. For the earliest stages in more depth, including founder-led DevRel, see [DevRel for startups](/blog/devrel-for-startups). This table extends the picture to growth-stage teams. It is our recommendation, not survey data.
+
+| Stage | DevRel headcount | Who covers the pillars | Reports to | Main focus | Outside help |
+| --- | --- | --- | --- | --- | --- |
+| Pre-seed | 0 | Founders and engineers, part-time | CEO | Get strangers to a working result | Optional DX audit |
+| Seed | 0 to 1 | Founder plus one engineer who writes, or fractional lead | CEO | Repeatable first success, first content | Fractional lead or agency for content and launches |
+| Series A | 1 to 3 | DevRel lead plus advocate or DX engineer | CEO or head of product/marketing | Scale the channels that work | Agency for production, events, launches |
+| Series B | 4 to 10 | Sub-teams forming: education/docs, advocacy, community | VP of marketing, product or a DevRel head | Programs: champions, partner integrations, regular events | Specialists for video, regional events |
+| Growth and later | 10+ | Functional, embedded or regional sub-teams | DevRel VP or CMO/CPO | Ecosystem: partners, contributors, regions | Agencies per region or program |
+
+### How real DevRel teams grew
+
+Three public examples show the same pattern: generalists first, specialists later.
+
+- **Twilio.** Its [DevRel history](https://www.twilio.com/en-us/blog/company/inside-twilio/developer-relations-at-twilio) describes early evangelists as generalists who spoke, wrote code, wrote docs and built local communities. As the team grew, that stopped working, so Twilio formed its Developer Network with three teams: Developer Education, Evangelism and Community. By 2022 it had five: Worldwide Developer Relations, Developer Enablement, Builder Content, Community Experience and Ecosystem Evangelism.
+- **PostHog.** Leggetter's [seed, grow, scale model](https://posthog.com/blog/seed-grow-scale-devrel) starts with a generalist developer advocate. In the grow phase, the team splits into a developer experience group (docs, SDKs, sample code) and a developer education group (blog and video), with advocates moving toward talks, meetups and feedback. At the time, PostHog ran DevRel as a guild, with roles embedded in small product teams.
+- **GitLab.** Its [handbook](https://handbook.gitlab.com/handbook/marketing/developer-relations/) shows a later stage, where DevRel functions moved into separate marketing teams.
+
+### Three ways to organize a larger team
+
+Once you pass five or six people, pick a shape on purpose:
+
+| Shape | How it works | Good when | Watch out for |
+| --- | --- | --- | --- |
+| Functional | One sub-team per pillar | One product, one main developer audience | Pillars stop talking to each other |
+| Embedded | DevRel people sit inside product teams | Several products with different developers | Loses a shared voice and standards |
+| Regional | Teams own a geography end to end | Developer bases in different languages and time zones | Duplicated content across regions |
+
+Many teams mix them, such as a functional docs team plus regional advocates. Write down which one you chose so hiring follows it.
+
+## The first DevRel hire
+
+When to hire and which profile to hire first are covered in [DevRel for startups](/blog/devrel-for-startups). The short version: hire once strangers succeed without your help and the founder has become the bottleneck. For skills, interviews, portfolios and pay from the candidate's side, see [how to become a developer advocate](/blog/how-to-become-a-developer-advocate). If you are hiring, our [DevRel jobs board](/devrel-jobs) shows how other teams write the role.
+
+What gets skipped most is setup. A first hire who arrives to no budget, no access and no agreed number spends a month negotiating instead of working. Before day one, have these ready:
+
+1. **Access.** Analytics, the support tool, the repo, the docs source, community admin rights and the CRM, if sales uses one.
+2. **A sponsor.** One leader who meets the hire weekly and clears blockers. Usually the founder or the head of product.
+3. **A budget line.** The Dell Technologies Capital guide is blunt: DevRel "should have its own budget and its own success metrics." Even a small number beats borrowing from another team.
+4. **A draft scope.** The owns and doesn't-own table above, filled in for your company.
+5. **An order of work.** In the same guide, Adi Polak's advice is "first content, then community": build the learning material first, then grow a community around it.
+
+## The first 90 days, week by week
+
+The goal of the first 90 days is not output for its own sake. It is a written charter, a baseline, a few shipped fixes, and evidence about what moves adoption. This plan assumes one full-time hire at a seed or Series A company. A founder or fractional lead can run it at half speed.
+
+| Week | Focus | Done by Friday |
+| --- | --- | --- |
+| 1 | Listen | Read 90 days of tickets, issues and community threads. Meet founder, product and engineering leads. |
+| 2 | Be the new developer | Run the quickstart and three core tutorials on a clean machine, with a friction log for each. |
+| 3 | Talk to developers | Ten calls: five active users, five who signed up and went quiet. Shadow one sales call and one support shift. |
+| 4 | Write the charter | One-page charter (template below), two agreed metrics, baseline recorded, signed off by the sponsor. |
+| 5 | Fix the first wall | Top three friction points filed with engineering; the docs-only fixes shipped. |
+| 6 | Set up the feedback route | A label or weekly slot for developer requests, and the first triage held with product. |
+| 7 | First teaching piece | One tutorial answering the most repeated question, with a repo that runs. |
+| 8 | Own the community home | Reply target set and met. Start counting questions answered by users, not staff. |
+| 9 | First appearance outside | One talk, stream, workshop or guest post where target developers already are. |
+| 10 | Build one sample | A sample app or integration for the most requested use case. |
+| 11 | Midpoint check | Compare the two metrics with the baseline. Drop one activity that isn't moving them. |
+| 12 | Report to product | One page: top requests, what shipped, what is blocked, and what developers said about it. |
+| 13 | Day-90 review | Scorecard against baseline, next-quarter plan, budget ask, and a hire-or-outsource recommendation. |
+
+A few notes on the plan:
+
+- **Weeks 1 to 4 ship nothing public, on purpose.** A new hire who publishes in week one writes about what they guess developers need. One who publishes in week seven writes about what ten developers told them.
+- **The friction log comes before the blog.** Our [friction log template](/blog/devrel-for-startups) and [DX audit guide](/blog/what-a-dx-audit-covers) show how to run one.
+- **Book the day-90 review on day one,** with the sponsor and the head of product invited. Deadlines make the charter real.
+
+### Template: the one-page DevRel charter
+
+The charter is your DevRel strategy for the quarter. It fits on one page so people read it.
+
+```text
+DevRel charter: [company], [quarter]
+
+Developer we serve:   [role, stack, problem in one sentence]
+Where they get stuck: [top 3 points from the friction logs]
+Pillars this quarter: [ranked; name any pillar that is paused]
+Two numbers we move:  [e.g. quickstart completion, weekly active projects]
+                      Baseline: ___   Target: ___
+We will not do:       [e.g. sales demos over 4 h/week, conference booths]
+Feedback route:       [label or meeting, and who in product owns it]
+Budget:               [events, content, swag, tools]
+Review:               [date of next review, who attends]
+```
+
+The "we will not do" line is the most useful one. It is what lets the hire say no in week six.
+
+## How to tell whether DevRel is working
+
+Each pillar needs a number tied to adoption, not reach. Advocacy can track developers who arrive from talks and posts and then activate. Education can track quickstart completion. Community can track the share of questions answered by users. DevRel engineering can track time to first success.
+
+Pick numbers that fit your model, the way GitLab tracks outside contributors because its product depends on them. Our guide to [measuring DevRel ROI](/blog/how-to-measure-devrel-roi) covers the metric tree, attribution and a monthly scorecard. The [developer journey guide](/blog/developer-journey) maps metrics to each stage of adoption.
+
+## What changes for DevRel in 2027
+
+The biggest change is who reads your work. More developers now meet a product through an AI tool before they read its docs. In Stack Overflow's [2026 survey](https://survey.stackoverflow.co/2026/community), 69.9% of developers ask an AI agent when they need an answer, second only to online search at 82.7%.
+
+Agents also write more of the code. GitHub's [Octoverse 2026 report](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/) found that by September 2026, more than 40% of pull requests on GitHub started with an agent's first draft, up from 17% in March.
+
+For DevRel, that adds a second reader to every pillar. Docs need a version an agent can parse. Sample code needs to be complete enough for an agent to copy. And advocacy now includes being written about in the places AI models learn from. Our guide to [agent experience (AX)](/blog/agent-experience-ax) covers the checklist.
+
+What doesn't change is the core loop. A developer, human or agent, tries the product. DevRel makes that first try work, and tells the company why it didn't.
+
+## When an agency or fractional DevRel makes sense
+
+Outside help fits when you know what the program needs but can't staff it yet. Our guides on [fractional DevRel](/blog/fractional-devrel) and [DevRel agency vs in-house hire](/blog/devrel-agency-vs-in-house-devrel-hire) compare costs, timelines and contract shapes, so this section covers a different question: which parts to keep and which to hand out.
+
+| Work | Keep in-house | Good to hand out |
+| --- | --- | --- |
+| Strategy and charter | The decision and the sponsor | A fractional lead can draft and run it |
+| Product feedback loop | Always | Outside teams can collect and summarize |
+| Docs and quickstart | Accountability for accuracy | Audits, rewrites, new tutorials |
+| Advocacy | Founder and lead voices | Talks, posts, videos, creator collaborations |
+| Community | Final say on moderation and tone | Daily replies, programs, events |
+| DevRel engineering | Core SDKs | Sample apps, demos, integrations |
+| Launches and events | Dates and priorities | Production, distribution, on-site presence |
+
+The pattern: keep decisions, accounts and the feedback loop inside. Hand out production capacity. Whoever does the work, keep the repos, docs and community accounts in your own organization.
+
+Some examples from our own work:
+
+- **Long-term DevRel.** Studio1 has worked with [Jozu](/case-studies/jozu) since October 2024 on advocacy, community support for KitOps, technical blogs, the Jozu Champions program, and events including KubeCon India and DevFest Pune.
+- **A focused DX and launch push.** In a one-month engagement, [OpenLore](/case-studies/openlore) went from about 135 to 1,700+ GitHub stars after a DX audit, sharper positioning, talks, demo projects and daily distribution.
+- **Open-source growth.** [Memori](/case-studies/memori) grew from launch to 12,000+ GitHub stars with community launches, 12 demo agents, events and creators.
+
+More are on our [case studies](/case-studies) page. If you want a team to run the pillars you can't staff yet, our [developer relations service](/developer-relations-growth-campaigns) starts with an audit of your current developer programs.
+
+## FAQ
+
+### What is developer relations?
+
+Developer relations (DevRel) is the work of helping developers succeed with a product and bringing their feedback back into the company. It covers advocacy, education and docs, community, and DevRel engineering. It is measured by whether developers adopt the product, not by reach.
+
+### What does a DevRel team do day to day?
+
+A DevRel team writes tutorials and docs, builds sample apps and demos, gives talks and workshops, answers questions in the community, and reports what developers ask for to product and engineering. How the time splits depends on which pillar the company needs most that quarter.
+
+### What are the four pillars of DevRel?
+
+The four pillars are developer advocacy, developer education and docs, community, and DevRel engineering or developer experience. Small teams cover all four with one or two people. Larger teams give each pillar its own sub-team, as Twilio and PostHog did as they grew.
+
+### How should a DevRel team be structured?
+
+Start with generalists and split into specialists as you grow. At seed, one engineer who writes, or a fractional lead, covers all four pillars. Around Series B, sub-teams form for education, advocacy and community. Larger teams organize by function, by product team or by region.
+
+### Who should DevRel report to?
+
+DevRel usually reports to marketing, product or engineering, or to a founder at small companies. Each line has a tradeoff: marketing can cost credibility with engineers, while engineering or product can drift from sales goals. Our rule is to report to whoever owns the adoption number.
+
+### What should a first DevRel hire do in the first 90 days?
+
+Spend the first four weeks listening, running the product as a new developer, talking to ten users and writing a one-page charter with two metrics. Spend weeks five to twelve shipping fixes, setting up a feedback route, publishing the first tutorial and sample app, and taking over the community. Hold a day-90 review against the baseline.
+
+### When does a DevRel agency make sense?
+
+An agency makes sense when you know which pillars need work but can't hire for all of them yet, or need capacity for launches and events. Keep strategy, accounts and the product feedback loop in-house, and hand out production. Our [agency vs in-house comparison](/blog/devrel-agency-vs-in-house-devrel-hire) covers costs and timelines.

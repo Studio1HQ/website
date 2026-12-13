@@ -1,3 +1,4 @@
+import { STUDIO1_PRICING_LINE } from "@/lib/pricing";
 import type { FAQItem } from "@/components/landing/faq";
 
 export type ComparisonRow = {
@@ -35,7 +36,7 @@ export type Comparison = {
 const STUDIO1 = {
   focus: "DevRel and developer marketing for DevTools",
   team: "Studio1's own engineers and writers",
-  pricing: "No public price list. Book a call to scope it.",
+  pricing: STUDIO1_PRICING_LINE,
   term: "No lock-in",
   // need-review
   // clients: "Nebius, Memori, LiteLLM, Permit.io, Jozu",
@@ -50,7 +51,7 @@ export const COMPARISONS: Comparison[] = [
     logo: "/assets/compare/draft-dev.webp",
     title: "Studio1 vs Draft.dev: Developer Marketing Agencies Compared",
     description:
-      "Studio1 vs Draft.dev compared on content, AEO, GitHub growth, launches, DevRel, paid growth, terms, and pricing, using each company's own site.",
+      "Studio1 vs Draft.dev compared on content, AEO, GitHub growth, launches, DevRel, terms, and pricing, using each company's own site.",
     keywords: [
       "Draft.dev alternative",
       "Studio1 vs Draft.dev",
@@ -111,12 +112,6 @@ export const COMPARISONS: Comparison[] = [
           "Developers in its 7,000+ network share pieces on LinkedIn, X, dev.to, and Hacker News",
       },
       {
-        label: "Paid ads and sponsorships",
-        studio1: "Not offered; organic channels and developer creators instead",
-        competitor:
-          "Google, Reddit, ChatGPT, YouTube, and LinkedIn ads, plus newsletter and podcast sponsorships",
-      },
-      {
         label: "DevRel: talks, events, community",
         studio1: "Yes: talks, workshops, hackathons, and community programs",
         competitor: "Not listed; they write content for DevRel teams",
@@ -170,14 +165,9 @@ export const COMPARISONS: Comparison[] = [
           "Studio1 runs GitHub and open-source growth as a service: README and onboarding fixes, demo projects, and launch distribution. Results include Memori growing to 12,000+ GitHub stars and OpenLore going from about 135 to 1,700+ in one month. Draft.dev doesn't list open-source growth as a service on its site.",
       },
       {
-        question: "Does Studio1 run paid ads or sponsorships?",
-        answer:
-          "No. Studio1 works on organic channels: Reddit, X, LinkedIn, daily.dev, Dev.to, YouTube, and campaigns with developer creators on X, YouTube, LinkedIn, Instagram, and TikTok. Draft.dev offers paid ads on Google, Reddit, ChatGPT, YouTube, and LinkedIn, plus newsletter and podcast sponsorships.",
-      },
-      {
         question: "How does pricing compare?",
         answer:
-          "Draft.dev lists plans from $9K a month with an initial 3-month minimum, then month to month. Studio1 doesn't publish a price list and has no lock-in. Book a call with Studio1 and we'll scope the work around your product, channels, and goals.",
+          "Draft.dev lists plans from $9K a month with an initial 3-month minimum, then month to month. Studio1 scopes each engagement on a call and has no lock-in. Book a call with Studio1 and we'll scope the work around your product, channels, and goals.",
       },
     ],
     sources: [
@@ -306,7 +296,7 @@ export const COMPARISONS: Comparison[] = [
       {
         question: "How does pricing compare?",
         answer:
-          "Infrasity's pricing page lists Starter and Scale plans by monthly blog and video volume, without prices, and offers a 30-day proof of concept. Studio1 doesn't publish a price list. Book a call with Studio1 and we'll scope the work around your product, channels, and goals.",
+          "Infrasity's pricing page lists Starter and Scale plans by monthly blog and video volume, without prices, and offers a 30-day proof of concept. Studio1 scopes each engagement on a call. Book a call with Studio1 and we'll scope the work around your product, channels, and goals.",
       },
     ],
     sources: [
@@ -327,7 +317,7 @@ export const COMPARISONS: Comparison[] = [
     logo: "/assets/compare/hackmamba.webp",
     title: "Studio1 vs Hackmamba: Developer Marketing Agencies Compared",
     description:
-      "Studio1 vs Hackmamba compared on content, docs, DevRel, GitHub growth, launches, paid media, pricing, and clients, using each company's own site.",
+      "Studio1 vs Hackmamba compared on content, docs, DevRel, GitHub growth, launches, pricing, and clients, using each company's own site.",
     keywords: [
       "Hackmamba alternative",
       "Studio1 vs Hackmamba",
@@ -389,12 +379,6 @@ export const COMPARISONS: Comparison[] = [
         competitor: "Reddit ads, as part of paid media",
       },
       {
-        label: "Paid media",
-        studio1: "Not offered",
-        competitor:
-          "Yes: Google, Reddit, LinkedIn, YouTube, Meta, X, developer native, and ChatGPT ads",
-      },
-      {
         label: "Creator campaigns",
         studio1:
           "Yes: developer creators on X, YouTube, LinkedIn, Instagram, and TikTok",
@@ -422,7 +406,7 @@ export const COMPARISONS: Comparison[] = [
     chooseStudio1: [
       "You're growing an open-source project and want GitHub growth as its own service: README and onboarding fixes, demos, and launches. Memori grew to 12,000+ stars, and OpenLore went from about 135 to 1,700+ in one month.",
       "You want a launch run end to end. InsForge's Launch Week drew 1.5M+ views and reached #1 on Product Hunt and GitHub Trending.",
-      "You want organic reach through Reddit, developer communities, and developer creators rather than paid ads, with no lock-in.",
+      "You want reach through Reddit, developer communities, and developer creators, with no lock-in.",
     ],
     chooseCompetitor: [
       "You want paid media alongside content: Google, Reddit, LinkedIn, YouTube, and ChatGPT ads.",
@@ -448,7 +432,7 @@ export const COMPARISONS: Comparison[] = [
       {
         question: "How does pricing compare?",
         answer:
-          "Hackmamba publishes starting prices: focused engagements from $5,000, technical writers on demand from $3,500 a month, content retainers from $5,000 a month, DevRel from $12,000 a month, and connected programmes from $15,000 a month. Studio1 doesn't publish a price list and has no lock-in. Book a call with Studio1 and we'll scope the work around your product, channels, and goals.",
+          "Hackmamba publishes starting prices: focused engagements from $5,000, technical writers on demand from $3,500 a month, content retainers from $5,000 a month, DevRel from $12,000 a month, and connected programmes from $15,000 a month. Studio1 scopes each engagement on a call and has no lock-in. Book a call with Studio1 and we'll scope the work around your product, channels, and goals.",
       },
     ],
     sources: [
@@ -457,6 +441,169 @@ export const COMPARISONS: Comparison[] = [
       { label: "Hackmamba services", href: "https://hackmamba.io/services/" },
     ],
     checked: "2026-12-09",
+  },
+  {
+    slug: "studio1-vs-literally-dev",
+    competitor: "Literally.dev",
+    competitorUrl: "https://www.literally.dev/",
+    logo: "/assets/compare/literally-dev.webp",
+    title: "Studio1 vs Literally.dev: Developer Marketing Compared",
+    description:
+      "Studio1 vs Literally.dev compared on AEO, technical content, launches, GitHub growth, DevRel, terms, and pricing, using each company's own site.",
+    keywords: [
+      "Literally.dev alternative",
+      "Studio1 vs Literally.dev",
+      "Literally.dev competitors",
+      "AEO agency comparison",
+    ],
+    shortAnswer:
+      "Literally.dev is an AEO and content marketing agency for tech companies, based in Oslo. Its 90-Day AI Recommendation Sprint includes 10 engineer-written articles and a publication and newsletter feature each month, at $5,990 a month with a 3-month minimum, and it runs launches across publications, newsletters, creators, and communities. Studio1 also writes technical content and runs AEO and launches, and adds GitHub and open-source growth, docs and DX audits, and DevRel such as talks and hackathons, with no lock-in. Choose Literally.dev for a priced, measured AEO program; choose Studio1 when content has to drive open-source adoption, launches, and community.",
+    rows: [
+      {
+        label: "Focus",
+        studio1: STUDIO1.focus,
+        competitor:
+          "AEO and content marketing for tech companies building devtools, AI, infrastructure, and data products",
+      },
+      {
+        label: "Technical content",
+        studio1: "Yes",
+        competitor:
+          "Yes: 10 articles a month in the sprint, written by hand-vetted engineers",
+      },
+      {
+        label: "AI search (AEO)",
+        studio1:
+          "Yes: an AEO service. Client posts are cited in Google AI Overviews and ChatGPT",
+        competitor:
+          "Yes, its core service: a baseline of 10 to 25 buyer questions, tracked across 5 AI assistants and 3 coding agents",
+      },
+      {
+        label: "Product launches",
+        studio1:
+          "Yes: a launch service across Reddit, Hacker News, X, LinkedIn, and Product Hunt",
+        competitor:
+          "Yes: publications, newsletters, influencers, creators, Product Hunt, and communities on the same day",
+      },
+      {
+        label: "Distribution",
+        studio1:
+          "Reddit, X, LinkedIn, daily.dev, Dev.to, YouTube, and developer creators",
+        competitor:
+          "A feature every month in a top tech publication and a major tech newsletter, in the sprint",
+      },
+      {
+        label: "Creator campaigns",
+        studio1:
+          "Yes: developer creators on X, YouTube, LinkedIn, Instagram, and TikTok",
+        competitor:
+          "Yes: 20+ influencers and 400+ creators for launches; influencers in its larger programs",
+      },
+      {
+        label: "Developer video",
+        studio1: "Yes: demos, tutorials, and Shorts",
+        competitor:
+          "Explainer videos; video and UGC added in its larger programs",
+      },
+      {
+        label: "Docs and DX audits",
+        studio1: "Yes: docs, plus DX audits",
+        competitor:
+          "Docs appear in its client work; no docs service or DX audits listed",
+      },
+      {
+        label: "GitHub and open-source growth",
+        studio1: "Yes: README, onboarding, demos, and launches",
+        competitor:
+          "Not listed on their site; it publishes its own open-source AEO tool",
+      },
+      {
+        label: "DevRel: talks, events, community",
+        studio1: "Yes: talks, workshops, hackathons, and community programs",
+        competitor: "Not listed on their site",
+      },
+      {
+        label: "Who does the work",
+        studio1: STUDIO1.team,
+        competitor:
+          "A team in Oslo plus a network of hundreds of hand-vetted engineers",
+      },
+      {
+        label: "Minimum term",
+        studio1: STUDIO1.term,
+        competitor: "3 months; 10% off for 6 months and 15% off for 12 months",
+      },
+      {
+        label: "Pricing",
+        studio1: STUDIO1.pricing,
+        competitor:
+          "Sprint $5,990 a month; larger programs $35,990 and $135,990 a month; launches $4,990 plus 5% of ad spend",
+      },
+      {
+        label: "Example clients",
+        studio1: STUDIO1.clients,
+        competitor:
+          "QA.tech, AppSignal, Estuary, Superlinked, Trigger.dev, Kapa.ai",
+      },
+    ],
+    chooseStudio1: [
+      "You're growing an open-source project and want GitHub growth as its own service: README and onboarding fixes, demos, and launches. Memori grew to 12,000+ stars, and Corsair went from about 300 to 2,000 in five weeks.",
+      "You want DevRel as well as content, such as talks at KubeCon India and DevFest, workshops, hackathons, and community programs.",
+      "You want docs and DX audits, organic Reddit marketing, and developer creator campaigns from one team, with no lock-in.",
+    ],
+    chooseCompetitor: [
+      "AI search visibility is your main goal, and you want a 90-day sprint with a baseline of 10 to 25 buyer questions, an AEO dashboard, and an open-source tool you can run yourself.",
+      "You want a published price and a guarantee: $5,990 a month, and free work after day 90 if the numbers haven't moved.",
+      "You want a launch placed in tech publications, newsletters, and creator channels on the same day, at $4,990 per launch plus 5% of ad spend.",
+    ],
+    faqs: [
+      {
+        question: "What is the difference between Studio1 and Literally.dev?",
+        answer:
+          "Both write technical content, run AEO, and run launches for developer tools. Literally.dev centers on AEO: a 90-day sprint with engineer-written articles, monthly publication and newsletter features, and AI visibility tracking, at published prices. Studio1 is a DevRel and developer marketing agency for DevTools that adds GitHub and open-source growth, docs and DX audits, and DevRel such as talks, hackathons, and community programs.",
+      },
+      {
+        question: "Is Studio1 a Literally.dev alternative?",
+        answer:
+          "Yes, if you need technical content plus open-source growth, launches, or DevRel. Teams whose main goal is to be recommended by AI assistants, with a fixed-price sprint and a guarantee, may prefer Literally.dev.",
+      },
+      {
+        question: "Which is better for AI search (AEO)?",
+        answer:
+          "Both run AEO. Literally.dev makes it its core service: it baselines 10 to 25 buyer questions, measures at least 5 AI assistants and 3 coding agents, and offers a free analysis and an MIT-licensed open-source tool. Studio1 runs AEO as one service alongside content, launches, and DevRel, and client posts are cited in Google AI Overviews and ChatGPT.",
+      },
+      {
+        question: "Which is better for open-source projects?",
+        answer:
+          "Studio1 runs GitHub and open-source growth as a service: README and onboarding fixes, demo projects, and launch distribution. Results include Memori growing to 12,000+ GitHub stars and OpenLore going from about 135 to 1,700+ in one month. Literally.dev publishes its own open-source AEO tool but doesn't list GitHub growth as a service on its site.",
+      },
+      {
+        question: "How does pricing compare?",
+        answer:
+          "Literally.dev lists its sprint at $5,990 a month with a 3-month minimum, larger programs at $35,990 and $135,990 a month, and launches at $4,990 plus 5% of ad spend, with partner costs on top. Studio1 scopes each engagement on a call and has no lock-in. Book a call with Studio1 and we'll scope the work around your product, channels, and goals.",
+      },
+    ],
+    sources: [
+      { label: "Literally.dev homepage", href: "https://www.literally.dev/" },
+      {
+        label: "Literally.dev AEO services",
+        href: "https://www.literally.dev/aeo-services",
+      },
+      {
+        label: "Literally.dev technical content",
+        href: "https://www.literally.dev/technical-content",
+      },
+      {
+        label: "Literally.dev launch services",
+        href: "https://www.literally.dev/launch-services",
+      },
+      { label: "Literally.dev about", href: "https://www.literally.dev/about" },
+      {
+        label: "Literally.dev compare",
+        href: "https://www.literally.dev/compare",
+      },
+    ],
+    checked: "2026-12-12",
   },
 ];
 

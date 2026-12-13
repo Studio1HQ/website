@@ -21,6 +21,7 @@ import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { getTranslations } from "next-intl/server";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 import Link from "next/link";
+import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations({
@@ -214,7 +215,7 @@ export default function DevRel() {
         index={4}
         title="Case studies from DevRel and growth work"
         description="Memori combined early product validation, demo agents, community education, feedback loops, and relevant developer collaborations."
-        studies={[memoriProof]}
+        studies={publicCaseStudies([memoriProof])}
       />
       <PaperSection tone="paper">
         <Container>

@@ -18,6 +18,9 @@ import { PaperCta } from "@/components/paper/paper-sections";
 import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { getTranslations } from "next-intl/server";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
+import { publicCaseStudies } from "@/constants/case-study-visibility";
+import { DX_AUDIT } from "@/lib/pricing";
+import { PricingTeaser } from "@/components/pricing/pricing-teaser";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations({
@@ -50,7 +53,7 @@ const docsFaqItems: FAQItem[] = [
   {
     question: "What does a docs audit deliver?",
     answer:
-      "A findings report with prioritized friction points, evidence from walking the product as a new developer, and a practical roadmap for what to write, rewrite, or improve first. The goal is faster time-to-first-success.",
+      "A friction log from walking your main developer path as a new developer, a prioritized findings report, a fix roadmap ranked by impact and effort, and a 45 to 60 minute readout call. The goal is faster time-to-first-success.",
   },
   {
     question: "Who writes the documentation?",
@@ -80,7 +83,7 @@ const docsFaqItems: FAQItem[] = [
   {
     question: "How long does an engagement take?",
     answer:
-      "A focused docs audit typically lands in 2 to 3 weeks. Documentation and DX improvements then ship against the roadmap on a steady cadence. Scope depends on product surface area.",
+      `The DX audit takes ${DX_AUDIT.turnaround} from access to the readout call. Documentation and DX improvements then ship against the roadmap on a steady cadence, scoped to your product's surface area.`,
   },
   {
     question: "How do you measure success?",
@@ -174,6 +177,22 @@ const litellmProof = {
   ],
 };
 
+const openloreProof = {
+  company: "OpenLore",
+  category: "DX Audit & Launch",
+  href: "/case-studies/openlore",
+  heroValue: "12x",
+  heroLabel: "GitHub star growth in one month, from ~135 to 1,700+",
+  proof:
+    "Studio1 audited OpenLore's README, install path and docs, and the founders shipped the recommendations during the engagement. The README now leads with a one-line pitch and a diagram, followed by launch positioning, talks and community distribution.",
+  stats: [
+    { value: "README", label: "rebuilt from the audit" },
+    { value: "1,700+", label: "GitHub stars" },
+    { value: "#2", label: "trending in Go on Trendshift" },
+  ],
+  art: "/case-studies/openlore/openlore-readme-after.webp",
+};
+
 export default function Page() {
   const serviceSchema = serviceJsonLd({
     name: "Developer Documentation & DX Audit Services",
@@ -215,11 +234,16 @@ export default function Page() {
         workflow="docs-dx.yml"
       />
       <Process index={3} />
+      <PaperSection tone="paper" className="!pt-0 pb-10 md:pb-14">
+        <Container>
+          <PricingTeaser />
+        </Container>
+      </PaperSection>
       <StoryProof
         index={4}
-        title="Docs that became a developer onboarding engine"
-        description="LiteLLM focused on docs architecture, quickstarts, integrations, and community feedback."
-        studies={[litellmProof]}
+        title="DX audits and docs that moved developer adoption"
+        description="OpenLore started with a DX audit of its README, install and docs. LiteLLM rebuilt its docs around clear SDK and Gateway quickstarts."
+        studies={publicCaseStudies([openloreProof, litellmProof])}
       />
       <PaperSection tone="paper">
         <Container>

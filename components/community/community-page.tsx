@@ -48,7 +48,7 @@ const LANDMARK_ART: Record<string, string> = {
   "Sri Lanka": "sri-lanka",
 };
 
-const CONTACT = "mailto:contact@studio1hq.com";
+const CONTACT = "mailto:community@studio1hq.com";
 /** Studio1 Across the Campus: clubs and communities apply for support for their event. */
 const APPLY = "/community/campus";
 const PARTNER = `${CONTACT}?subject=${encodeURIComponent("Partner on a Studio1 hackathon")}`;

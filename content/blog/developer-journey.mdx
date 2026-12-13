@@ -1,0 +1,268 @@
+---
+title: "The Developer Journey: From First Search to Production"
+seoTitle: "Developer Journey Map: From First Search to Production"
+slug: developer-journey
+description: "The developer journey stage by stage: what developers need, the content and metric for each stage, where adoption leaks, and which community platform to pick."
+tldrSummary: "The developer journey is the path a developer takes from first hearing about a tool to running it in production and recommending it. It has six stages: discover, evaluate, first success, build, production and team adoption, and advocacy. Each stage needs different content and a different metric, and most leaks are silent because developers rarely ask for help in public. Pick a community home that search engines and AI tools can read, so the answers you give once keep working."
+tldrBullets:
+  - "Developers rarely ask in public: only 8% post in a public forum first when stuck, per Stack Overflow's 2026 survey, so most leaks in the journey stay invisible."
+  - "Security or privacy concerns and prohibitive pricing are the top two reasons developers reject a technology, per Stack Overflow's 2025 survey."
+  - "Reliability is the top reason developers recommend a tool they use (17.3%), ahead of time saved (15.9%) and a strong community (12.9%), per Stack Overflow 2026."
+  - "Slack's free plan shows only the last 90 days of messages, while Discourse ships a sitemap by default. Google can't crawl pages behind a login, so the platform decides whether answers stay findable."
+date: 2026-12-10
+updatedDate: 2026-12-10
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - developer-experience
+  - developer-marketing
+  - community
+  - onboarding
+  - ai-agents
+---
+**The short answer:** The developer journey is the path a developer takes from first hearing about a tool to running it in production, getting their team on it, and recommending it to others. It has six stages: discover, evaluate, first success, build, production and team adoption, and advocacy. A developer journey map lists what the developer needs at each stage, the content or channel that meets that need, the number that shows it worked, and the places developers quietly drop out.
+
+I co-founded Studio1, and we have worked on this path with 35+ devtool, AI and open-source teams. This guide is the version of the map we use. It goes stage by stage, compares the four community platforms most teams choose between, and covers how AI agents now take part in the journey.
+
+## Developer journey vs the developer adoption funnel
+
+A developer adoption funnel is the company's view: visitors, signups, activated users, paying teams. Our guide to [what developer marketing is](/blog/what-is-developer-marketing) covers that funnel and its benchmarks.
+
+A developer journey map is the developer's view of the same path: what they are trying to do at each step, what they open next, and what makes them close the tab. A funnel tells you that most signups never activate. The journey map tells you they stalled because the quickstart assumed a Python version they didn't have.
+
+The journey also isn't linear, and most of it happens without you. A developer can jump from a README straight to an install, then read the pricing page a week later. And a developer who recommends your tool starts the next developer's journey, which is why the last stage matters as much as the first.
+
+## The developer journey map at a glance
+
+Here is the full map in one table. The sections below go into each row.
+
+| Stage | What the developer needs | Content and channel | Metric to watch | Common leak |
+| --- | --- | --- | --- | --- |
+| Discover | A tool that solves the problem in front of them | Search-ranked tutorials, AI answers, GitHub README, Reddit, word of mouth | Mentions in AI answers for your top prompts, referral sources on signup | The tool exists, but no page answers the exact problem |
+| Evaluate | Proof it fits their stack, budget and security needs | Docs, public pricing, examples repo, comparison pages | Docs and pricing visits per signup, visitor-to-signup rate | Pricing or limits hidden behind "contact sales" |
+| First success | One working result, fast | Quickstart, sandbox, copy-paste sample | Time to first hello world, activation rate | Quickstart breaks on a fresh machine |
+| Build | Answers to the second, harder question | Guides, API reference, error docs, community support | Week-two return rate, unanswered questions | Stuck developers leave without asking |
+| Production and team adoption | Confidence it will hold up, and approval from others | Security review answers, changelog, status page, SSO, team pricing | Production keys or deploys, seats per account | The champion can't answer the security review |
+| Advocacy | A reason and a way to tell others | Case studies, contribution paths, champions, community | Signups from referrals, non-staff answers in community | Nobody asks happy users to share |
+
+## Stage 1: Discover
+
+**What the developer needs.** A developer at this stage has a problem, not a product in mind. They want to know whether something already solves it.
+
+**Where they look.** In Stack Overflow's [2026 data on finding answers](https://survey.stackoverflow.co/2026/community), web search still comes first (82.7%), but 43.7% of developers also search a known repository when they need an answer. That makes your GitHub README a discovery page, not just an install note. Word of mouth still counts too: 28.8% message someone they trust.
+
+AI answers now sit on top of search. Google's guidance on [AI features and your website](https://developers.google.com/search/docs/appearance/ai-features) says AI Overviews and AI Mode draw on pages already in its index, and that a page has to be indexed and eligible for a snippet to appear as a supporting link. It also says you don't need special AI files or markup to qualify. So the work for AI search is the same work as for search: a public, crawlable page that answers the question clearly.
+
+**Content that serves it.** Tutorials that solve the exact problem a developer types, a README that says what the tool does in its first line, and threads in the places developers already read. For CopilotKit, our tutorials reached #1 on Google for four tutorial searches and were the first source in two Google AI Overviews. Search engines sent 7.5K+ visits, 32% of all tutorial views.
+
+**Metric to watch.** Ask "how did you hear about us?" at signup with a free-text box, and track it monthly. Also keep a fixed list of 10 to 20 prompts developers would ask an AI assistant, and record whether your tool is named and which page is cited.
+
+**Common leaks:**
+
+- No page matches the problem. Nobody searches for your product name. They search for the problem.
+- The README opens with badges and a logo, and the one-line description is below the fold.
+- AI answers describe an old version, because older blog posts explain it more clearly than the current docs.
+
+## Stage 2: Evaluate
+
+**What the developer needs.** Proof that the tool fits. Does it support their language and framework? What does it cost at their scale? Is it safe to send company data to it? Will it still be here in two years?
+
+Stack Overflow's [2025 survey on work and tech choices](https://survey.stackoverflow.co/2025/work) is useful here. Asked what makes them reject a technology, developers ranked security or privacy concerns first, then prohibitive pricing, then the availability of better alternatives, then poor usability. Asked what attracts them, they ranked an easy-to-use API first, followed by a complete API and a reputation for quality.
+
+Read those lists as an evaluation checklist. Each item maps to a page a developer will look for.
+
+**Content that serves it.**
+
+- **Public docs.** Developers judge the product by its docs before they sign up. Docs behind an account lose everyone who won't sign up just to look.
+- **Public pricing with limits.** Free tier limits, rate limits and overage costs. Unknown pricing reads as prohibitive.
+- **An examples repo.** Real projects in the developer's stack show the API's shape faster than a feature list.
+- **Honest comparison pages.** Developers compare anyway. Our guide to [comparison and alternatives pages](/blog/comparison-alternatives-pages-for-developers) covers how to write ones they trust.
+- **A security page.** Data handling, data location, and certifications if you have them.
+
+**Metric to watch.** Visitor-to-signup rate, and which pages visitors viewed before signing up. If visitors view pricing and leave, the pricing page is the leak.
+
+**Common leaks:**
+
+- "Contact sales" on the only plan that fits a real workload.
+- No answer to "does it work with X?" for the frameworks most of your users run.
+- A comparison page that wins on every row, which developers read as a sign the rest of the site can't be trusted.
+
+## Stage 3: First success
+
+**What the developer needs.** One working result: a 200 response, a deployed app, a script that prints the right output.
+
+Our guide to [time to first hello world](/blog/time-to-first-hello-world) covers how to measure this stage and cut the time, so I won't repeat it here. The angle I'll add is the handoff: most first-success leaks happen where one team's work meets another's.
+
+- **Marketing site to docs.** The homepage promises one thing, and the quickstart starts somewhere else.
+- **One product, two paths.** When a product can be used in two ways, a single quickstart serves neither well. For LiteLLM, we split the docs into separate SDK and Gateway quickstarts inside a new Learn section, so developers pick their path and reach a first working request in minutes.
+- **Quickstart to real code.** The sample works, but it uses a hard-coded key and a toy input, and the next step is a blank page.
+
+For Corsair, two onboarding audits led to a reworked hosted app and a quick start that reaches a working example in under a minute.
+
+**Metric to watch.** Time to first hello world, and the share of signups who reach it within the first session.
+
+**Common leak.** The quickstart broke after a release and nobody noticed, because nobody on the team runs it on a fresh machine.
+
+## Stage 4: Build
+
+**What the developer needs.** An answer to the second question. The first was "does it work?" The second is "how do I make it do what I need?" Developers move from the quickstart to guides, the API reference, error codes and, when those fail, other people.
+
+This stage leaks quietly. In Stack Overflow's [2026 survey](https://survey.stackoverflow.co/2026/community), only 8% of developers say they post in a public forum first when they need an answer. Among the reasons developers give for not taking part in technical communities, the top one, at 65.1%, is that they usually find answers without posting. A developer who can't find the answer in your docs usually doesn't ask. They switch tools.
+
+**Content that serves it.**
+
+- **Task guides** named after what the developer is trying to do: "Retry failed webhooks", not "Webhook configuration".
+- **A complete API reference** with a request and response example for every endpoint.
+- **An error page for every error code**, saying what went wrong and what to try next.
+- **A public place to ask** where the team answers within a day, and where the answer stays findable. The community platform section below covers this.
+
+**Metric to watch.** Week-two return rate: the share of developers who reached first success and came back the following week. Also track searches in your docs that return no results, and community questions that went a day without a reply.
+
+**Common leaks:**
+
+- The same question asked in your community every week, with the answer never moved into the docs. For LiteLLM, we answered developer questions in the community and fed recurring ones back into the docs. It's the cheapest docs roadmap you will get.
+- Guides written against an older SDK version, so the code throws on copy-paste.
+
+If you suspect leaks here but can't find them, our [developer documentation and DX audit](/developer-documentation-dx-audit) walks the path for you.
+
+## Stage 5: Production and team adoption
+
+**What the developer needs.** Two things. First, confidence the tool will hold up: uptime, limits, versioning, what happens when it fails. Second, approval from other people, because production usually means someone else signs off.
+
+That second part is bigger than many teams expect. In Stack Overflow's [2025 survey](https://survey.stackoverflow.co/2025/work), nearly half of developers (48%) said they had influenced or endorsed a technology purchase at work in the past year. The developer who likes your tool is often the one who has to sell it internally. Give them what they need to win that argument.
+
+**Content that serves it.**
+
+- **Answers for the security review**: data processing terms, a sub-processor list and a filled-in security questionnaire the champion can forward as is.
+- **A public changelog** with deprecations marked and replacements named, and a status page with incident history.
+- **Team features and pricing**: SSO, roles, audit logs, and a clear price for 10 or 50 seats.
+- **Production guides**: rate limits, retries, monitoring and upgrades.
+
+**Metric to watch.** Accounts with a production signal (a production key, a deploy, traffic above a threshold you set), and seats or projects per account over time.
+
+**Common leaks:**
+
+- Pricing jumps from free to a plan sized for a large company, with nothing for a team of five in between.
+- A breaking change ships in a minor release, and the developer who brought you in takes the blame.
+
+## Stage 6: Advocacy
+
+**What the developer needs.** A reason to tell others, and an easy way to do it.
+
+The reason is mostly the product. In Stack Overflow's [2026 data on why developers endorse a technology](https://survey.stackoverflow.co/2026/work), the top answer was that it is reliable, performant and stable (17.3%), followed by saving time or improving productivity (15.9%), a strong community or open-source ecosystem (12.9%), and a strong developer experience across APIs, SDKs and tooling (11.4%). Excellent documentation and examples came in at 6.1%. Useful AI features came in at 2.3%. Developers recommend tools that work and save them time, not tools with the most features.
+
+**Content and channels that serve it.**
+
+- **Case studies written with the developer**, showing their code and their result, which they can share as their own work.
+- **Contribution paths**: good first issues, docs that welcome pull requests, a showcase for projects built on your tool.
+- **A champions or ambassador program** for the developers who already answer questions for you. How to structure one sits with the rest of DevRel in our [developer relations guide](/blog/developer-relations-guide), and some champions turn it into a career, which our guide on [becoming a developer advocate](/blog/how-to-become-a-developer-advocate) covers.
+- **Talks and meetups** where users present their own work, not yours.
+
+Feedback is part of advocacy too. For Memori's open-source launch, 100+ detailed developer comments shaped onboarding, the docs and the Memori v2 roadmap. Developers who see their feedback ship are the ones who keep talking about you.
+
+**Metric to watch.** Signups that name a person or a referral in "how did you hear about us?", answers in your community from people who aren't on staff, and outside contributors. For open-source projects, our guide to [open-source metrics beyond stars](/blog/open-source-metrics-beyond-stars) lists the signals worth tracking.
+
+**Common leak.** Happy users exist, but nobody asks them to share, gives them anything to share, or thanks them when they do.
+
+## Where AI agents now sit in the developer journey
+
+AI agents now act inside several of these stages, sometimes before a person does. Stack Overflow's [2026 AI data](https://survey.stackoverflow.co/2026/ai) shows coding assistants and agents are the top AI use case among developers, at 66%. GitHub's [Octoverse 2026](https://blog.github.com/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/) reports that 55% of monthly active Copilot users now use its agentic features, up from 35% a year earlier.
+
+Here is where the agent shows up on the map:
+
+| Stage | What the agent does | What it needs from you |
+| --- | --- | --- |
+| Discover | Names a tool when the developer asks "what should I use for X?" | Enough public, accurate content that the model knows you, and pages it can find when it searches |
+| Evaluate | Reads docs and pricing to compare options | Plain-text pages with limits and prices stated, not hidden in images or scripts |
+| First success | Installs the package and writes the first call | A current quickstart, pinned versions, and auth an agent can complete |
+| Build | Writes code against your API reference | Complete reference pages with examples that match the latest version |
+| Production | Opens upgrade and dependency pull requests | A changelog that says what changed and what replaces what |
+
+The shift is simple to state: if the agent picks someone else at the discover stage, the developer may never evaluate you at all. Our guide to [agent experience (AX)](/blog/agent-experience-ax) covers how agents choose tools and gives an 8-item checklist for making yours the one they pick and use correctly.
+
+## Discord vs Slack vs GitHub Discussions vs Discourse for developer communities
+
+The community platform you pick shapes two stages of the journey. In the build stage, it decides whether a stuck developer finds an answer. In the discover stage, it decides whether that answer ever reaches the next developer through search or an AI answer.
+
+That second point is the one most teams miss. Google's own explanation of [how Search works](https://developers.google.com/search/docs/fundamentals/how-search-works) notes that some pages can't be crawled because they aren't accessible without logging in. Discord servers and Slack workspaces both need an account to read. Every answer given there helps one person. An answer on a public forum page can help every developer who searches the same question later, and it can be cited in AI answers too.
+
+### Decision table
+
+| | Discord | Slack | GitHub Discussions | Discourse |
+| --- | --- | --- | --- | --- |
+| Cost | Free to create a server; Nitro is an optional paid subscription for users | Free plan; paid plans are priced per user per month | Part of GitHub; GitHub Free gives a full feature set on public repositories | Free hosted plan with limits; Pro $100/month, Business $500/month; free to self-host |
+| Indexed by Google | No, content sits behind a login | No, content sits behind a login | Yes on public repositories; discussions inherit the repo's visibility | Yes; sitemap on by default and a no-JavaScript view for crawlers |
+| History limits | No published limit | Free plan shows the last 90 days; data older than a year may be deleted | No published limit | Hosted plans cap page views and storage, not history |
+| Moderation | AutoMod keyword and spam filters (needs Community enabled) | Workspace owner and admin roles | Triage role can moderate and mark answers | Trust levels 0 to 4; flags from trusted members can hide spam |
+| Best for | Real-time chat, events, a large and active user base | Small, invite-only groups such as design partners or paying customers | Open-source projects where users already live on GitHub | A searchable, long-lived Q&A home that builds search traffic |
+
+### Discord
+
+[Discord servers are free to create](https://docs.discord.com/developers/quick-start/getting-started), and [Nitro](https://discord.com/nitro) is an optional subscription for individual users. [AutoMod](https://discord.com/safety/auto-moderation-in-discord) covers keyword and spam filtering, with up to three custom lists of 1,000 keywords each. The weakness is that chat moves fast and questions get buried. Discord added [Forum Channels](https://discord.com/blog/forum-channels-space-for-organized-conversation) in 2022 to give each topic its own titled, tagged post, which helps inside Discord but doesn't change what search engines can see.
+
+**Pick Discord when** your users already use it, you run live events or office hours, and someone can answer within a day.
+
+### Slack
+
+Slack's [pricing page](https://slack.com/pricing) prices paid plans per user per month. Its help article on [free workspace limits](https://slack.com/help/articles/115002422943) says free workspaces see only the last 90 days of messages and files, data older than a year may be deleted, and you can add up to ten apps. For a public community, the answer you gave in March is hidden by June, and the bill grows with every member.
+
+**Pick Slack when** the group is small and private: design partners, a beta cohort, or paying customers whose engineers already work in Slack.
+
+### GitHub Discussions
+
+Discussions is a forum inside a repository or organization, with categories, polls and Q&A threads where [comments can be marked as answers](https://docs.github.com/en/discussions/collaborating-with-your-community-using-discussions/about-discussions). The [quickstart](https://docs.github.com/en/discussions/quickstart) notes that a discussion inherits its repository's visibility, and GitHub's [plans page](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) says GitHub Free gives a full feature set on public repositories. Questions sit next to the code, issues and pull requests, where open-source users already are.
+
+**Pick GitHub Discussions when** you are open source and your users have GitHub accounts. It's the lowest-effort public Q&A home.
+
+### Discourse
+
+Discourse is open-source forum software. Its [pricing page](https://www.discourse.org/pricing) lists a free hosted plan (2 staff seats, 10 categories, 500k monthly page views) and says the software is free to self-host. Its [SEO overview](https://meta.discourse.org/t/discourse-seo-overview-sitemap-robots-txt/280739) confirms the default sitemap and the static view for crawlers. Moderation scales through [trust levels](https://blog.discourse.org/2018/06/understanding-discourse-trust-levels/): new users start limited and earn rights by reading and taking part, so moderators handle only the hard cases.
+
+**Pick Discourse when** you want a long-lived community that spans several products or repos, and you want old answers to keep bringing in search traffic.
+
+### What we usually recommend
+
+Most teams we work with end up with two layers: a public Q&A home (GitHub Discussions for open-source projects, Discourse otherwise), plus Discord for real-time chat once the user base can keep it active. Whichever you pick, move every good answer somewhere a search engine can read it.
+
+## How to map your own developer journey
+
+You can draft a first developer journey map in a week.
+
+1. **Pick one developer.** One role, one stack, one problem.
+2. **Walk the journey yourself, cold.** Start from a search for the problem, not your product name. Sign up, follow the quickstart, build one real feature, and note every pause.
+3. **Fill in the table above for your product.** For each stage, write the content you have, the metric you track, and the leak you suspect.
+4. **Check each suspected leak against the stage metric**, then fix the earliest big one first.
+5. **Repeat every quarter.** Products change, docs drift, and AI answers about you change with them.
+
+## How Studio1 works on the developer journey
+
+Studio1 is a DevRel and developer marketing agency for devtool, AI and open-source teams. We walk the journey cold, find the stage that leaks most, and fix it before adding reach: search-ranked [technical content](/technical-content-marketing) for discovery (CopilotKit), docs and quickstarts for first success (LiteLLM, Corsair), and community feedback loops for advocacy (Memori). Our [case studies](/case-studies) show the results by team.
+
+If you want help mapping your journey, [book a strategy call](https://cal.com/studio1/collab).
+
+## FAQ
+
+### What is the developer journey?
+
+The developer journey is the path a developer takes from first hearing about a tool to using it in production and recommending it. It usually has six stages: discover, evaluate, first success, build, production and team adoption, and advocacy. Each stage has its own needs, content, metric and common leaks.
+
+### What is a developer journey map?
+
+A developer journey map is a table or diagram that lists, for each stage, what the developer is trying to do, the content or channel that serves them, the metric that shows it worked, and where developers drop out. It describes the path from the developer's side, while a developer adoption funnel counts the same path from the company's side.
+
+### Is Discord or Slack better for a developer community?
+
+For a public developer community, Discord is usually the better of the two: it is free to run and has built-in moderation. Slack's free plan hides messages older than 90 days, and paid plans are priced per user. Neither is indexed by Google, so pair either with a public Q&A home such as GitHub Discussions or Discourse.
+
+### Are GitHub Discussions indexed by Google?
+
+Discussions inherit their repository's visibility, so discussions on a public repository are public pages that search engines can crawl. Discussions on a private repository are not.
+
+### Which developer journey stage should I fix first?
+
+Fix the earliest stage with a big leak, usually first success. If developers can't get a working result, more discovery work only sends more people into a broken step.
+
+### How do AI agents change the developer journey?
+
+Agents now recommend tools, read docs and pricing, install packages and write first calls for developers. If an agent picks another tool at the discover stage, the developer may never evaluate yours, so your docs, pricing and changelog need to be public, plain-text and current.
