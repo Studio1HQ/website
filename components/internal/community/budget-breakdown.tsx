@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { RecordDialog } from "@/components/internal/community/record-dialog";
 import { QuickSelect } from "@/components/internal/community/quick-select";
 import { AddButton, billHref } from "@/components/internal/community/lists";
+import { needsVoucher } from "@/lib/internal/community/event-claims";
 import { Meter, Muted, Table } from "@/components/internal/community/ui";
 
 /**
@@ -275,7 +276,7 @@ export function BudgetBreakdown({
                               {line.description}
                             </span>
                           </button>
-                          {line.vendor || (line.quantity ?? 0) > 0 || billHref(line) ? (
+                          {line.vendor || (line.quantity ?? 0) > 0 || billHref(line) || needsVoucher(line) ? (
                             <span className="block truncate text-[12px] text-[var(--i-muted)]">
                               {[
                                 (line.quantity ?? 0) > 0
@@ -296,6 +297,12 @@ export function BudgetBreakdown({
                                   >
                                     Bill
                                   </a>
+                                </>
+                              ) : null}
+                              {needsVoucher(line) ? (
+                                <>
+                                  {line.vendor || (line.quantity ?? 0) > 0 ? " · " : ""}
+                                  <span className="text-amber-700 dark:text-amber-300">No voucher</span>
                                 </>
                               ) : null}
                             </span>

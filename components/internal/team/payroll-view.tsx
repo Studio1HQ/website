@@ -90,7 +90,8 @@ const moveClaim = guarded(moveClaimAction);
  * month it was spent in and the one on screen, newest first.
  */
 function claimMonths(current: string, ...also: (string | null | undefined)[]) {
-  const months = new Set(Array.from({ length: 12 }, (_, back) => shiftMonth(current, -back)));
+  // The last year, and the next three months for a payment scheduled ahead.
+  const months = new Set(Array.from({ length: 15 }, (_, step) => shiftMonth(current, 3 - step)));
   for (const month of also) if (month && month <= current) months.add(month);
   return [...months].sort().reverse();
 }
@@ -1050,13 +1051,15 @@ function ClaimRow({
             </p>
             <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-[var(--i-muted)]">
               <span>{claim.spent_on ? `Spent ${dayLabel(claim.spent_on)}` : `Added ${relativeDate(claim.created_at)}`}</span>
-              <Pill tone="stone">{claim.source === "email" ? "Email" : "Dashboard"}</Pill>
+              <Pill tone={claim.source === "event" ? "sky" : "stone"}>
+                {claim.source === "email" ? "Email" : claim.source === "event" ? "Event cost" : "Dashboard"}
+              </Pill>
               {receipt ? (
                 <a href={receipt} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-[var(--i-ink)]">
                   Receipt
                 </a>
               ) : (
-                <span className="text-[var(--i-faint)]">No receipt</span>
+                <span className="text-amber-700 dark:text-amber-300">No voucher</span>
               )}
               {claim.currency !== "INR" ? <span className="text-amber-700 dark:text-amber-300">{claim.currency}</span> : null}
             </p>

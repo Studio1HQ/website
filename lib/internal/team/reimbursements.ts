@@ -38,7 +38,8 @@ function toReimbursement(row: Record<string, unknown>): Reimbursement | null {
     currency: typeof row.currency === "string" ? row.currency : "INR",
     receipt_path: typeof row.receipt_path === "string" && row.receipt_path ? row.receipt_path : null,
     receipt_name: typeof row.receipt_name === "string" ? row.receipt_name : null,
-    source: row.source === "email" ? "email" : "dashboard",
+    source: row.source === "email" ? "email" : row.source === "event" ? "event" : "dashboard",
+    expense_id: typeof row.expense_id === "string" ? row.expense_id : null,
     status: STATUSES.includes(row.status as ReimbursementStatus) ? (row.status as ReimbursementStatus) : "submitted",
     month: typeof row.month === "string" ? row.month.slice(0, 7) : null,
     decided_by: typeof row.decided_by === "string" ? row.decided_by : null,
@@ -219,6 +220,8 @@ export async function withdrawReimbursement(id: string, email: string): Promise<
   const item = await getReimbursement(id);
   if (!item || item.email !== email) return { ok: false, message: "That claim isn't there any more." };
   if (item.status !== "submitted") return { ok: false, message: "It's already been decided, so it can't be withdrawn." };
+  // Its receipt is the event cost's bill: the cost is changed on the budget instead.
+  if (item.source === "event") return { ok: false, message: "This one comes from an event's budget. Ask a community manager to change the cost there." };
   const result = await deleteRows(TABLE, new URLSearchParams({ id: `eq.${id}`, status: "eq.submitted" }));
   if (!result.ok) return { ok: false, message: "Couldn't withdraw it. Try again in a minute." };
   // Nothing deleted: an admin decided it in the meantime, so its receipt stays too.
