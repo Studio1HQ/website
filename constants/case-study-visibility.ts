@@ -9,6 +9,7 @@ export const HIDDEN_CASE_STUDIES: ReadonlySet<string> = new Set([
   "brightdata",
   // need-review
   "velt",
+  "eachlabs",
 ]);
 
 /** True when `/case-studies/<slug>` is a live page that can be linked. */
