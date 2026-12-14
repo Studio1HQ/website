@@ -117,12 +117,10 @@ export async function review(id: unknown, verdict: unknown, message: unknown, ba
   if (verdict === "approve" && (typeof base !== "string" || Date.parse(post.updated_at) !== Date.parse(base))) {
     return { ok: false, message: "This post changed since you opened it. Reload, read the changes, then approve." };
   }
-  if (post.status === "draft" || post.status === "published") {
-    return {
-      ok: false,
-      message: post.status === "draft" ? "This post hasn't been sent for review yet." : "This post is live and nothing has changed.",
-    };
-  }
+  // A draft can be reviewed too: a reviewer who has read it may approve it
+  // without anyone asking first (its writer may have left). Asking adds no
+  // gate, since any reviewer can approve a post once it's in review.
+  if (post.status === "published") return { ok: false, message: "This post is live and nothing has changed." };
   const text = note(message);
   if (verdict === "changes" && !text) return { ok: false, message: "Say what needs to change." };
   const status = verdict === "changes" ? "changes_requested" : "approved";
