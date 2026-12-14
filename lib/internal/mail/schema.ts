@@ -221,13 +221,13 @@ Thanks, and keep shipping!`,
   buildathonStarter(
     "buildathon-share-progress",
     "share",
-    "Show us what you're cooking (tee draw)",
+    "Show us what you're cooking (17 Dec)",
     "Show us what you're cooking 👀",
     `There are only a few days left in the online round, and we'd love to see what you're building.
 
 Post your progress on X or LinkedIn. A screenshot, a short clip or a few lines about what's working is plenty. Tag Studio1 ([@Studio1HQ](https://x.com/Studio1HQ) on X, [Studio1](https://www.linkedin.com/company/studio1hq) on LinkedIn) and add #Buildathon2026 so we can find it.
 
-We'll repost our favourites, and one builder who posts by 19 Dec wins a Studio1 T-shirt 👕
+The submission form asks for your X and LinkedIn post links, so posting now saves you a step later. We'll repost our favourites.
 
 Happy building,`,
     REGISTERED,
@@ -242,6 +242,7 @@ Happy building,`,
 - A working demo
 - Your repo, with a short README showing where ${GENIFFY_LINK} is used
 - A 3-minute video of the save-and-return experience
+- Links to your X and LinkedIn posts about the project
 - The short [developer feedback form](${FEEDBACK_FORM})
 
 Submit here: [Submit your project](${SUBMIT_FORM})

@@ -80,7 +80,7 @@ const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
     // Drawn in the Buildathon site's /social page, like the invite's.
     "buildathon-live": buildathon("live", "Online round", "The online round of Buildathon 2026 is live. Submit by 19 Dec."),
     "buildathon-feedback": buildathon("feedback", "Feedback", "Share your Geniffy feedback and win a Studio1 tee."),
-    "buildathon-share": buildathon("share", "Show your build", "Post your build with #Buildathon2026 and win a Studio1 tee."),
+    "buildathon-share": buildathon("share", "Show your build", "Post your build on X or LinkedIn with #Buildathon2026."),
     "buildathon-lastday": buildathon("lastday", "Closes tomorrow", "Buildathon 2026 submissions close on 19 Dec at 11:59 PM IST."),
     "buildathon-lastcall": buildathon("lastcall", "Last call", "Buildathon 2026 submissions close tonight at 11:59 PM IST."),
     "buildathon-closed": buildathon("closed", "Submissions", "Buildathon 2026 submissions are closed. Judging is under way."),
