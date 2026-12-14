@@ -294,7 +294,7 @@ Cheers,`,
 
 On 26 Dec, you'll build and demo live, in person, alongside the other finalists. The judges pick a winner, a 1st runner-up and a 2nd runner-up on the day.
 
-Please reply to this email by [date to confirm by] to confirm that both of you are coming.
+Please reply to this email by [date to confirm by] to confirm that everyone on your team is coming.
 
 We'll send the venue and timings soon.
 
