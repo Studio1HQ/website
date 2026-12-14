@@ -79,6 +79,7 @@ const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
     // Buildathon 2026, sent as Mail campaigns (lib/internal/mail/schema.ts).
     // Drawn in the Buildathon site's /social page, like the invite's.
     "buildathon-live": buildathon("live", "Online round", "The online round of Buildathon 2026 is live. Submit by 19 Dec."),
+    "buildathon-feedback": buildathon("feedback", "Feedback", "Share your Geniffy feedback and win a Studio1 tee."),
     "buildathon-closed": buildathon("closed", "Submissions", "Buildathon 2026 submissions are closed. Judging is under way."),
     "buildathon-final": buildathon("final", "The final", "You're in the Buildathon 2026 final on 26 Dec."),
     "buildathon-list": buildathon("list", "The final", "The Buildathon 2026 final list is out."),

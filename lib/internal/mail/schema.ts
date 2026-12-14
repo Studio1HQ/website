@@ -123,7 +123,8 @@ const FINALISTS =
  */
 function buildathonStarter(
   key: string,
-  moment: "live" | "closed" | "final" | "list" | "venue" | "winners",
+  moment:
+    "live" | "feedback" | "closed" | "final" | "list" | "venue" | "winners",
   label: string,
   subject: string,
   body: string,
@@ -187,6 +188,22 @@ After the online round, we'll shortlist teams for the final on 26 Dec, where the
 If you have any questions, just reply to this email.
 
 Happy building,`,
+    REGISTERED,
+  ),
+  buildathonStarter(
+    "buildathon-geniffy-feedback",
+    "feedback",
+    "Geniffy feedback + T-shirt draw",
+    "Share your feedback, win a Studio1 tee 👕",
+    `You've been building with Geniffy for a few days now, and we'd really like to know what that's been like. What worked for you? Where did you get stuck? Is there anything you wish it could do?
+
+We've put together a short form, and everything you write goes straight to the Geniffy team. It really helps them.
+
+Fill it in by [closing date] and you're in the draw for a Studio1 T-shirt 👕 We'll pick one lucky builder.
+
+[Share your feedback](https://forms.gle/vZpmcMR9K6dwgeNK7)
+
+Thanks, and keep shipping!`,
     REGISTERED,
   ),
   buildathonStarter(

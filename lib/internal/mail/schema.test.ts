@@ -172,7 +172,7 @@ describe("starters", () => {
     const buildathon = MAIL_STARTERS.filter(
       (starter) => starter.group === "Buildathon",
     );
-    expect(buildathon.length).toBe(8);
+    expect(buildathon.length).toBe(9);
     const images = new Set<string>();
     for (const starter of buildathon) {
       const image = bannerFor(
@@ -185,8 +185,8 @@ describe("starters", () => {
       );
       images.add(image!);
     }
-    // The two invites share the invite banner; the other six have their own.
-    expect(images.size).toBe(7);
+    // The two invites share the invite banner; the other seven have their own.
+    expect(images.size).toBe(8);
   });
 
   it("never send a later Buildathon email to someone twice, even from two campaigns", () => {
@@ -208,6 +208,7 @@ describe("starters", () => {
       return unfilledParts(`${starter.subject}\n${starter.body}`);
     };
     expect(parts("buildathon-online-round")).toEqual(["submission link"]);
+    expect(parts("buildathon-geniffy-feedback")).toEqual(["closing date"]);
     expect(parts("buildathon-venue")).toEqual([
       "venue name and address",
       "map link",
