@@ -503,7 +503,7 @@ export function composerTemplate(pipeline: unknown, key: unknown): { pipeline: E
  * Markdown link's "[text](url)". The dialogs won't send while there are any.
  */
 export function unfilledParts(text: string) {
-  return [...text.matchAll(/\[([^\]\n]{2,80})\](?!\()/g)].map((match) => match[1]);
+  return [...text.replace(BUTTON, "").matchAll(/\[([^\]\n]{2,80})\](?!\()/g)].map((match) => match[1]);
 }
 
 /** The footer line saying why someone got the email. */
@@ -531,8 +531,11 @@ const CELL = "#fbf9f5";
 const HAIRLINE = "#e6e0d6";
 const PRINT = "#f97316";
 
-/** [label](https://…) links, the only markup a body supports besides "- " lists. */
+/** [label](https://…) links, the only markup a body supports besides "- " lists and buttons. */
 const LINK = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
+/** [[label]](https://…) is a button, when a paragraph holds nothing else (else a plain link). */
+const BUTTON = /\[\[([^\]\n]+)\]\]\((https?:\/\/[^\s)]+)\)/g;
+const BUTTON_ROW = /^\s*(?:\[\[[^\]\n]+\]\]\(https?:\/\/[^\s)]+\)\s*)+$/;
 
 /**
  * For text that came from outside (an emailed invoice's subject, a comment,
@@ -543,7 +546,8 @@ export function withoutLinks(text: string) {
   return text.replace(/[\[\]()]/g, " ").replace(/[ \t]{2,}/g, " ").trim();
 }
 
-function inlineHtml(text: string) {
+function inlineHtml(source: string) {
+  const text = source.replace(BUTTON, "[$1]($2)");
   let html = "";
   let last = 0;
   for (const match of text.matchAll(LINK)) {
@@ -555,6 +559,18 @@ function inlineHtml(text: string) {
 }
 
 /**
+ * One pill of a button row: the first is ink like the "Book a call" button,
+ * the rest are outlined, each with the orange arrow. Inline blocks, so a
+ * row wraps on a phone.
+ */
+function buttonHtml(label: string, url: string, primary: boolean) {
+  const look = primary
+    ? `background:${INK};color:${PAPER};border:1px solid ${INK};`
+    : `background:${CELL};color:${INK};border:1px solid ${INK};`;
+  return `<a href="${escapeHtml(url)}" target="_blank" style="display:inline-block;margin:0 8px 10px 0;padding:5px 5px 5px 20px;font:500 15px/36px ${FONT};${look}text-decoration:none;border-radius:999px;">${escapeHtml(label)}&nbsp;&nbsp;&nbsp;<span style="display:inline-block;width:36px;height:36px;border-radius:999px;background:${PRINT};color:#ffffff;text-align:center;font:600 17px/36px ${FONT};vertical-align:middle;">&#8599;</span></a>`;
+}
+
+/**
  * The paper layout, as on studio1hq.com: grainy cream paper, an "01 — Careers"
  * index line, the paper header image (lib/internal/email-banners.ts), then
  * the message on an off-white card with a hairline ring and 6px corners,
@@ -563,8 +579,9 @@ function inlineHtml(text: string) {
  *
  * Bodies are plain text: blank lines split paragraphs, a paragraph whose
  * lines all start with "- " is a list, a one-line paragraph starting with
- * "## " is a small section heading (reports), and [label](https://…) is a
- * link.
+ * "## " is a small section heading (reports), [label](https://…) is a
+ * link, and a paragraph of only [[label]](https://…) items is a row of
+ * buttons.
  */
 export function renderEmail({
   body,
@@ -605,6 +622,10 @@ export function renderEmail({
     if (lines.length === 1 && lines[0].startsWith("## ")) {
       // The site's index-line style: small, medium weight, on a hairline.
       return `<p style="margin:14px 0 14px;padding:0 0 8px;border-bottom:1px solid ${HAIRLINE};font:500 12px/20px ${FONT};letter-spacing:0.04em;text-transform:uppercase;color:${MUTED};">${escapeHtml(lines[0].slice(3))}</p>`;
+    }
+    if (BUTTON_ROW.test(block)) {
+      const buttons = [...block.matchAll(BUTTON)].map((match, index) => buttonHtml(match[1], match[2], index === 0));
+      return `<div style="margin:4px 0 16px;">${buttons.join("")}</div>`;
     }
     if (!lines.every((line) => line.startsWith("- "))) {
       return `<p style="margin:0 0 18px;font:15.5px/1.7 ${FONT};color:${BODY};">${lines.map(inlineHtml).join("<br>")}</p>`;
@@ -667,7 +688,7 @@ ${content}
 </body></html>`;
 
   const text = [
-    body.trim().replace(LINK, "$1 ($2)").replace(/^## (.+)$/gm, (_, heading: string) => heading.toUpperCase()),
+    body.trim().replace(BUTTON, "$1: $2").replace(LINK, "$1 ($2)").replace(/^## (.+)$/gm, (_, heading: string) => heading.toUpperCase()),
     call ? `${call.label}: ${call.url}` : "",
     "--",
     reason,

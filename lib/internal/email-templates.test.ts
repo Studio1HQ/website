@@ -161,3 +161,46 @@ describe("hackathon waitlist and partner emails", () => {
     expect(other.html).toContain('<a href="https://www.studio1hq.com" style="text-decoration:none;"><img');
   });
 });
+
+describe("button rows", () => {
+  const body = [
+    "Hi Priya,",
+    "Two quick steps:",
+    "[[Register your team]](https://forms.gle/abc) [[Join on Luma]](https://luma.com/xyz)",
+    "Or read [the rulebook](https://example.com/rules), or [[the FAQ]](https://example.com/faq).",
+  ].join("\n\n");
+
+  it("turns a paragraph of [[label]](url) items into buttons, the first one filled", () => {
+    const { html } = renderEmail({ body, reason: "x" });
+    const register = html.indexOf('<a href="https://forms.gle/abc" target="_blank" style="display:inline-block;');
+    const luma = html.indexOf('<a href="https://luma.com/xyz" target="_blank" style="display:inline-block;');
+    expect(register).toBeGreaterThan(-1);
+    expect(luma).toBeGreaterThan(register);
+    expect(html.slice(register, luma)).toContain("background:#141414;color:#f4efe7;");
+    expect(html.slice(luma, luma + 400)).toContain("background:#fbf9f5;color:#141414;");
+    expect(html).not.toContain("[[");
+  });
+
+  it("keeps a button written mid-sentence as a plain link", () => {
+    const { html } = renderEmail({ body, reason: "x" });
+    expect(html).toContain('<a href="https://example.com/faq" target="_blank" style="color:#141414;font-weight:600;');
+    expect(html).toContain('<a href="https://example.com/rules" target="_blank" style="color:#141414;font-weight:600;');
+  });
+
+  it("spells buttons out in the text version", () => {
+    const { text } = renderEmail({ body, reason: "x" });
+    expect(text).toContain("Register your team: https://forms.gle/abc Join on Luma: https://luma.com/xyz");
+    expect(text).not.toContain("[[");
+  });
+
+  it("isn't mistaken for a part still to fill in", () => {
+    expect(unfilledParts("[[Register]](https://forms.gle/abc)")).toEqual([]);
+    expect(unfilledParts("[[Register]](https://forms.gle/abc) on [date]")).toEqual(["date"]);
+  });
+
+  it("escapes a button's label and address", () => {
+    const { html } = renderEmail({ body: '[[<b>Go</b>]](https://a.com/?x="1")', reason: "x" });
+    expect(html).toContain("&#60;b&#62;Go&#60;/b&#62;");
+    expect(html).not.toContain("<b>Go");
+  });
+});
