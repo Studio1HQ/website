@@ -254,6 +254,12 @@ function FooterLink({
     <Anchor
       href={href}
       {...(external ? { target: "_blank", rel: "noopener" } : {})}
+      // On the page it names, the link takes you back to its top.
+      onClick={() => {
+        if (!external && window.location.pathname === href) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }}
       className="group inline-flex items-start gap-1.5 text-[14px] leading-[1.5] text-[#141414]/70 transition-colors duration-200 hover:text-[#141414]"
     >
       {/* A project with its own mark leads with the mark instead */}

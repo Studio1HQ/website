@@ -9,6 +9,7 @@ import {
   MagnifyingGlass,
 } from "@phosphor-icons/react/dist/ssr";
 import { ProgramLogo } from "@/components/ambassador-programs/program-logo";
+import { WaitlistDialog } from "@/components/ambassador-programs/waitlist-dialog";
 import {
   AMBASSADOR_TYPES,
   bannerRole,
@@ -32,8 +33,6 @@ const LABEL =
 
 /** Programs per page; the Studio1 card makes the ninth. */
 const PAGE_SIZE = 8;
-/** Where the Studio1 card sits in each page. */
-const PROMO_AT = 4;
 
 function ProgramCard({ program }: { program: AmbassadorProgram }) {
   const [open, setOpen] = useState(false);
@@ -190,23 +189,30 @@ function ProgramCard({ program }: { program: AmbassadorProgram }) {
 /** Studio1's own program, set into the grid like the programs around it. */
 function Studio1Card() {
   return (
-    <a
-      href="#studio1"
+    <div
       className={cn(
         "relative flex h-full min-h-[360px] flex-col justify-between overflow-hidden p-6 text-white",
         CARD,
       )}
       style={{ background: "#f97316" }}
     >
-      <p className="text-[15px] text-white/85">Want the Studio1 badge?</p>
-      <p className="text-[28px] font-semibold leading-[1.1] tracking-[-0.035em]">
-        Become a Studio1 Ambassador: jobs, events and real industry work.
+      <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/80">
+        Studio1 Ambassador program
       </p>
-      <span className="inline-flex w-fit items-center gap-1.5 rounded-full border-[1.5px] border-[#141414] bg-white px-4 py-2 text-[14px] font-medium text-[#141414]">
+      <div>
+        <p className="text-[26px] font-semibold leading-[1.12] tracking-[-0.035em]">
+          Lead a developer community, with Studio1 behind you.
+        </p>
+        <p className="mt-3 text-[14.5px] leading-[1.55] text-white/85">
+          Internships, first access to our events, certification and real
+          industry work.
+        </p>
+      </div>
+      <WaitlistDialog className="inline-flex w-fit items-center gap-1.5 rounded-full border-[1.5px] border-[#141414] bg-white px-4 py-2 text-[14px] font-medium text-[#141414] transition-transform hover:-translate-y-0.5">
         Join the waitlist
         <ArrowRight weight="bold" className="size-3.5" />
-      </span>
-    </a>
+      </WaitlistDialog>
+    </div>
   );
 }
 
@@ -263,8 +269,9 @@ export function AmbassadorDirectory({
     top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const cells: ({ promo: true } | AmbassadorProgram)[] = [...onPage];
-  if (!query && filter === "all" && cells.length >= PROMO_AT) {
-    cells.splice(PROMO_AT, 0, { promo: true });
+  // The Studio1 card sits in the middle of every page, whatever the filter.
+  if (cells.length > 0) {
+    cells.splice(Math.ceil(cells.length / 2), 0, { promo: true });
   }
 
   const filters: { value: Filter; label: string; count: number }[] = [

@@ -9,12 +9,13 @@ import {
   PaperCta,
   PaperSection,
 } from "@/components/paper/paper-sections";
-import { CheckerEdge } from "@/components/ambassador-programs/checker-edge";
 import { StepEdge } from "@/components/ambassador-programs/step-edge";
+import { WaitlistDialog } from "@/components/ambassador-programs/waitlist-dialog";
 import { display } from "@/components/ambassador-programs/display-font";
 import { Subscribe } from "@/components/community/join";
 import { AmbassadorDirectory } from "@/components/ambassador-programs/ambassador-directory";
 import {
+  AMBASSADOR_TYPES,
   AMBASSADORS,
   AMBASSADORS_PATH,
   ambassadorSummary,
@@ -77,7 +78,7 @@ const STUDIO1_PERKS = [
 
 /** The page's opening answer, written from the data so it never drifts. */
 export function ambassadorsAnswer() {
-  return "A curated list of ambassador, campus and creator programs from leading AI and developer-tool companies, open right now. Find the ones for students, creators and community leaders, see what each one offers and who can apply, and apply on the company's own page.";
+  return "A curated list of the ambassador, campus and creator programs open right now at leading AI and developer-tool companies, each checked on the company's own page.";
 }
 
 function faqs() {
@@ -289,13 +290,12 @@ export function AmbassadorPage() {
               </p>
               <div className="lg:text-right">
                 <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-                  <a
-                    href="#studio1"
+                  <WaitlistDialog
                     className="inline-flex items-center rounded-[8px] px-5 py-3 text-[15px] font-medium text-white transition-transform hover:-translate-y-0.5"
                     style={{ background: PRINT }}
                   >
                     Join the Studio1 waitlist
-                  </a>
+                  </WaitlistDialog>
                   <a
                     href="#programs"
                     className="inline-flex items-center rounded-[8px] px-5 py-3 text-[15px] font-medium ring-[1.5px] ring-inset ring-white/40 transition-colors hover:bg-white/10"
@@ -309,59 +309,117 @@ export function AmbassadorPage() {
               </div>
             </div>
           </Container>
+          <StepEdge
+            colour={PAPER}
+            direction="up"
+            grain
+            className="absolute inset-x-0 bottom-0"
+          />
         </div>
       </PaperPageHeader>
 
+      {/* The page for the Machine view (and the /ai-md copy): Studio1's
+          program first, then every open program in full, where the page
+          itself shows them a page of cards at a time. Never displayed. */}
+      <div data-machine-only className="hidden">
+        <h2>The Studio1 Ambassador program</h2>
+        <p>
+          A programme for students, creators and community leaders who want to
+          build developer communities, with Studio1&apos;s team, partners and
+          network behind them. Open worldwide; the waitlist is open now.
+        </p>
+        <ul>
+          {STUDIO1_PERKS.map((perk) => (
+            <li key={perk.title}>
+              {perk.title}: {perk.body}
+            </li>
+          ))}
+          <li>
+            <a href="https://www.studio1hq.com/ambassador-programs#studio1">
+              Join the Studio1 Ambassador waitlist
+            </a>
+          </li>
+        </ul>
+        <h2>Ambassador programs open right now</h2>
+        {programs.map((program) => (
+          <div key={program.id}>
+            <h3>
+              {program.company}: {program.program}
+            </h3>
+            <ul>
+              <li>What you get: {program.perks}</li>
+              <li>Who can apply: {program.whoCanApply}</li>
+              <li>
+                Type: {AMBASSADOR_TYPES[program.type].label} · Region:{" "}
+                {program.region} · Pays cash: {program.paid ? "yes" : "no"}
+              </li>
+              <li>
+                Status:{" "}
+                {program.closesOn
+                  ? `open, closes ${formatCheckedDate(program.closesOn)}`
+                  : program.waitlist
+                    ? "waitlist"
+                    : "open"}{" "}
+                · Checked {formatCheckedDate(program.checkedOn)}
+              </li>
+              <li>
+                <a href={program.url}>Apply on {program.company}&apos;s page</a>
+              </li>
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      {/* Every program */}
+      <PaperSection
+        id="programs"
+        tone="paper"
+        className="!pb-[calc(4*clamp(10px,1.6vw,24px)+72px)] !pt-12 md:!pt-16"
+      >
+        <div data-machine-skip>
+          <Container>
+            <IndexBar
+              index={1}
+              name="Every open program"
+              aside={`${summary.count} programs · ${summary.companies} companies`}
+            />
+            <div className="mt-6">
+              <AmbassadorDirectory programs={programs} />
+            </div>
+          </Container>
+        </div>
+      </PaperSection>
+
       {/* Studio1's own program */}
       <section
+        data-machine-skip
         id="studio1"
-        className="relative z-10 scroll-mt-24 pb-24 pt-20 md:pb-28 md:pt-24"
+        className="relative z-10 scroll-mt-24 pb-[calc(4*clamp(10px,1.6vw,24px)+64px)] pt-20 md:pt-24"
         style={{ background: PRINT }}
       >
         <StepEdge
           colour={PRINT}
           direction="up"
+          shift={13}
           className="absolute inset-x-0 top-0 z-10 -translate-y-[calc(100%-1px)]"
         />
         <Container>
           <Studio1Ambassador />
         </Container>
         <StepEdge
-          colour={PRINT}
-          direction="down"
-          className="absolute inset-x-0 bottom-0 translate-y-[calc(100%-1px)]"
+          colour={FAQ_BAND}
+          direction="up"
+          shift={7}
+          className="absolute inset-x-0 bottom-0"
         />
       </section>
-      {/* Every program */}
-      <PaperSection
-        id="programs"
-        tone="paper"
-        className="!pt-0 !pb-[calc(4*clamp(14px,2.6vw,42px)+56px)]"
-      >
-        <Container>
-          <div className="pt-28 md:pt-32">
-            <IndexBar
-              index={2}
-              name="Every open program"
-              aside={`${summary.count} programs · ${summary.companies} companies`}
-            />
-          </div>
-          <div className="mt-6">
-            <AmbassadorDirectory programs={programs} />
-          </div>
-        </Container>
-      </PaperSection>
 
       {/* Questions */}
       <section
         id="faq"
-        className="relative z-10 pb-20 pt-12 md:pb-28 md:pt-16"
+        className="relative z-10 pb-20 pt-8 md:pb-28 md:pt-10"
         style={{ background: FAQ_BAND }}
       >
-        <CheckerEdge
-          colour={FAQ_BAND}
-          className="absolute inset-x-0 top-0 -translate-y-[calc(100%-1px)]"
-        />
         <Container>
           <div className="grid gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
             <div>
@@ -407,16 +465,17 @@ export function AmbassadorPage() {
             </div>
           </div>
         </Container>
-        <CheckerEdge
+        <StepEdge
           colour={FAQ_BAND}
           direction="down"
+          shift={4}
           className="absolute inset-x-0 bottom-0 translate-y-[calc(100%-1px)]"
         />
       </section>
       {/* Room for the bricks hanging from the FAQ band. */}
       <div
         aria-hidden
-        className="relative isolate h-[calc(4*clamp(14px,2.6vw,42px)+24px)]"
+        className="relative isolate h-[calc(4*clamp(10px,1.6vw,24px)+40px)]"
         style={{ background: PAPER }}
       >
         <div
@@ -426,7 +485,7 @@ export function AmbassadorPage() {
       </div>
 
       <PaperCta
-        index={4}
+        index={2}
         title="Building an ambassador program of your own?"
         description="Studio1 helps devtool, AI and open-source teams find, train and grow the developers who champion them."
       />

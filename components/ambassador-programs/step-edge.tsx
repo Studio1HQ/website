@@ -1,3 +1,4 @@
+import { GRAIN } from "@/lib/paper";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,15 +17,24 @@ const DEPTHS = [
 export function StepEdge({
   colour,
   direction,
+  shift = 0,
+  grain = false,
   className,
 }: {
   /** The band's colour. */
   colour: string;
   /** "up" rises from the band's top edge; "down" hangs from its bottom edge. */
   direction: "up" | "down";
+  /** Starts the skyline this many columns in, so edges on one page differ. */
+  shift?: number;
+  /** Paper grain on the bars, for a paper-coloured edge. */
+  grain?: boolean;
   className?: string;
 }) {
   const up = direction === "up";
+  const depths = DEPTHS.map(
+    (_, column) => DEPTHS[(column + shift) % DEPTHS.length],
+  );
   return (
     <div
       aria-hidden
@@ -37,11 +47,12 @@ export function StepEdge({
         gridTemplateColumns: `repeat(${DEPTHS.length}, minmax(0, 1fr))`,
       }}
     >
-      {DEPTHS.map((depth, column) => (
+      {depths.map((depth, column) => (
         <span
           key={column}
           className={cn(
-            "block",
+            "relative block",
+            grain && "isolate overflow-hidden",
             up
               ? "rounded-t-[clamp(6px,0.8vw,12px)]"
               : "rounded-b-[clamp(6px,0.8vw,12px)]",
@@ -50,7 +61,14 @@ export function StepEdge({
             background: colour,
             height: `calc(${depth} * clamp(10px, 1.6vw, 24px))`,
           }}
-        />
+        >
+          {grain ? (
+            <span
+              className="absolute inset-0 -z-10 opacity-30 mix-blend-multiply"
+              style={{ backgroundImage: GRAIN }}
+            />
+          ) : null}
+        </span>
       ))}
     </div>
   );
