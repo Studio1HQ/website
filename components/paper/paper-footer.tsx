@@ -29,8 +29,8 @@ import {
   IconBrandLinkedin,
   IconBrandX,
   IconBrandYoutube,
-  IconNews,
 } from "@tabler/icons-react";
+import { IconDevTo } from "@/components/ui/dev-to-icon";
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/home/ui";
 import { GRAIN, INK, PAPER, PRINT } from "./paper-hero";
@@ -57,7 +57,7 @@ const SOCIAL_LINKS = [
     label: "YouTube",
     icon: IconBrandYoutube,
   },
-  { href: "https://dev.to/studio1hq", label: "DEV", icon: IconNews },
+  { href: "https://dev.to/studio1hq", label: "DEV", icon: IconDevTo },
 ] as const;
 
 /** Open-source projects Studio1 runs, linked so people and AI crawlers can find them. */
@@ -200,6 +200,11 @@ const LINK_GROUPS: { title: string; links: GroupLink[] }[][] = [
           key: "devrelJobs",
           scope: "footer",
           href: "/devrel-jobs",
+          badge: "New",
+        },
+        {
+          label: "Ambassadors",
+          href: "/ambassador-programs",
           badge: "New",
         },
         // DevRel Cohort is hidden from the footer for now; restore this line to show it.
