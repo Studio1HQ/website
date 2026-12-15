@@ -14,7 +14,8 @@ import {
  * one claim for it (team_reimbursements, source "event"), kept in step
  * with the cost: its amount, what it was for, and the bill as the receipt.
  * Founders approve the claim onto a payslip month like any other; the
- * payslip going out marks the cost paid.
+ * payslip going out marks the cost paid. Part of a cost repaid directly
+ * (repayments.ts) leaves the claim for the rest only.
  */
 
 export const EVENT_PAYROLL_MIGRATION_HINT =
@@ -107,8 +108,10 @@ export function claimStep(
   cost: ClaimedCost,
   claim: CostClaim | null,
   eventName: string | null,
+  /** What's still owed after direct repayments (repayments.ts); the whole cost when left out. */
+  owed?: number | null,
 ): ClaimStep {
-  const amount = bestAmount(cost);
+  const amount = owed === undefined || owed === null ? bestAmount(cost) : owed;
   const wanted =
     Boolean(cost.paid_by) &&
     cost.status === "to_pay" &&

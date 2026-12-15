@@ -5,6 +5,7 @@ import {
   updateRows,
 } from "@/lib/supabase-server";
 import { isMissingTable } from "@/lib/internal/team/shared";
+import { bestAmount } from "@/lib/internal/community/budget";
 import {
   claimStep,
   type ClaimedCost,
@@ -69,7 +70,9 @@ export async function syncCostClaim(costId: string): Promise<void> {
     eventName = event.ok ? (event.rows[0]?.name ?? null) : null;
   }
 
-  const step = claimStep(line, claim, eventName);
+  // Parts repaid directly come off what payroll repays.
+  const owed = await directlyOwed(line);
+  const step = claimStep(line, claim, eventName, owed);
   const result =
     step.kind === "insert"
       ? await insertRow(CLAIMS, { id: crypto.randomUUID(), ...step.row })
@@ -193,4 +196,15 @@ export async function loadCostClaims(): Promise<Map<string, CostClaimState>> {
       { status: row.status, month: row.month ? row.month.slice(0, 7) : null },
     ]),
   );
+}
+
+/** The cost less what was repaid directly (repayment lines); null before that migration or when none were. */
+async function directlyOwed(cost: ClaimedCost): Promise<number | null> {
+  const lines = await selectRows<{ amount: unknown }>(
+    "community_repayment_lines",
+    new URLSearchParams({ select: "amount", expense_id: `eq.${cost.id}` }),
+  );
+  if (!lines.ok || !lines.rows.length) return null;
+  const direct = lines.rows.reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
+  return Math.max(0, Math.round(((bestAmount(cost) ?? 0) - direct) * 100) / 100);
 }
