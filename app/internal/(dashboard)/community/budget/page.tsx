@@ -27,6 +27,9 @@ import { bestAmount, budgetBreakdown } from "@/lib/internal/community/budget";
 import { needsVoucher } from "@/lib/internal/community/event-claims";
 import { loadCostClaims, type CostClaimState } from "@/lib/internal/community/event-claims-sync";
 import { listPeople } from "@/lib/internal/team/people";
+import { loadClaimAmounts, loadRepayments } from "@/lib/internal/community/repayments-sync";
+import { ledgers as personLedgers } from "@/lib/internal/community/repayments";
+import { OwedToPeople } from "@/components/internal/community/repayments";
 import { displayName, monthLabel } from "@/lib/internal/team/shared";
 import {
   costPerHead,
@@ -80,6 +83,8 @@ export default async function BudgetPage({
     owners,
     people,
     costClaims,
+    repayments,
+    claimAmounts,
   ] = await Promise.all([
     loadEvents(staff.community),
     loadExpenses(staff.community),
@@ -91,6 +96,8 @@ export default async function BudgetPage({
     canEdit ? ownerChoices() : Promise.resolve([]),
     listPeople(),
     loadCostClaims(),
+    loadRepayments(),
+    loadClaimAmounts(),
   ]);
   // Who paid a cost from their own pocket, by name.
   const payerNames = Object.fromEntries(
@@ -152,11 +159,14 @@ export default async function BudgetPage({
     hackathonCounts.ok ? hackathonCounts.rows : [],
     today,
   );
-  const budgeted = sumMoney(
-    periodEvents.map((event) => ({
-      amount: event.budget,
-      currency: event.currency,
-    })),
+  // Limits of events already held, apart from those still to come: adding
+  // an upcoming event's limit to what's been spent so far misleads.
+  const held = (event: (typeof periodEvents)[number]) => (event.starts_on ?? today) <= today;
+  const budgetHeld = sumMoney(
+    periodEvents.filter(held).map((event) => ({ amount: event.budget, currency: event.currency })),
+  );
+  const budgetAhead = sumMoney(
+    periodEvents.filter((event) => !held(event)).map((event) => ({ amount: event.budget, currency: event.currency })),
   );
   const spent = costTotals(costs, ["to_pay", "paid"]);
   const planned = costTotals(costs, ["planned"]);
@@ -219,6 +229,17 @@ export default async function BudgetPage({
       (b.event.starts_on ?? "9999").localeCompare(a.event.starts_on ?? "9999"),
     );
   const general = byEvent.get("general");
+  // Who's owed what is a running balance, so it's across all years.
+  const owedLedgers = personLedgers(
+    expenses.rows,
+    repayments.ok ? repayments.repayments : [],
+    repayments.ok ? repayments.lines : [],
+    claimAmounts,
+  );
+  const activePeople = (people.ok ? people.people : [])
+    .filter((person) => person.active !== false)
+    .map((person) => ({ value: person.email, label: displayName(person) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 
   return (
     <>
@@ -253,7 +274,13 @@ export default async function BudgetPage({
         <Stat
           label="Spent"
           value={formatTotals(spent)}
-          note={`${formatTotals(budgeted)} budgeted · ${formatTotals(planned)} more planned`}
+          note={[
+            `${formatTotals(budgetHeld)} budget for events held`,
+            Object.keys(budgetAhead).length ? `${formatTotals(budgetAhead)} for upcoming` : "",
+            Object.keys(planned).length ? `${formatTotals(planned)} more planned` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         />
         <Stat
           label="To pay"
@@ -276,6 +303,16 @@ export default async function BudgetPage({
           }
         />
       </div>
+
+      <OwedToPeople
+        ledgers={owedLedgers}
+        names={payerNames}
+        eventNames={eventNames}
+        people={activePeople}
+        canEdit={canEdit}
+        missing={!repayments.ok && repayments.missing}
+        exportHref={`/community/budget/ledger?year=${year}`}
+      />
 
       <Card className="mb-5">
         <CardTitle>Events</CardTitle>

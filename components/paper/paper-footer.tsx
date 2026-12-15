@@ -29,8 +29,8 @@ import {
   IconBrandLinkedin,
   IconBrandX,
   IconBrandYoutube,
-  IconNews,
 } from "@tabler/icons-react";
+import { IconDevTo } from "@/components/ui/dev-to-icon";
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/home/ui";
 import { GRAIN, INK, PAPER, PRINT } from "./paper-hero";
@@ -57,7 +57,7 @@ const SOCIAL_LINKS = [
     label: "YouTube",
     icon: IconBrandYoutube,
   },
-  { href: "https://dev.to/studio1hq", label: "DEV", icon: IconNews },
+  { href: "https://dev.to/studio1hq", label: "DEV", icon: IconDevTo },
 ] as const;
 
 /** Open-source projects Studio1 runs, linked so people and AI crawlers can find them. */
@@ -202,6 +202,11 @@ const LINK_GROUPS: { title: string; links: GroupLink[] }[][] = [
           href: "/devrel-jobs",
           badge: "New",
         },
+        {
+          label: "Ambassadors",
+          href: "/ambassador-programs",
+          badge: "New",
+        },
         // DevRel Cohort is hidden from the footer for now; restore this line to show it.
         // { key: "devrelCohort", scope: "footer", href: "/devrel-cohort" },
       ],
@@ -249,6 +254,12 @@ function FooterLink({
     <Anchor
       href={href}
       {...(external ? { target: "_blank", rel: "noopener" } : {})}
+      // On the page it names, the link takes you back to its top.
+      onClick={() => {
+        if (!external && window.location.pathname === href) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }}
       className="group inline-flex items-start gap-1.5 text-[14px] leading-[1.5] text-[#141414]/70 transition-colors duration-200 hover:text-[#141414]"
     >
       {/* A project with its own mark leads with the mark instead */}

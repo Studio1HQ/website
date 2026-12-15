@@ -40,6 +40,11 @@ import {
   type Task,
 } from "@/lib/internal/community/schema";
 import {
+  recordRepayment as recordRepaymentRow,
+  removeRepayment as removeRepaymentRow,
+} from "@/lib/internal/community/repayments-sync";
+import { isRepaymentMethod, paise } from "@/lib/internal/community/repayments";
+import {
   canActOnTask,
   writesMoney,
 } from "@/lib/internal/community/visibility";
@@ -133,6 +138,60 @@ export async function saveRecord(
     };
   }
   return result;
+}
+
+/**
+ * Records money repaid directly to someone who paid event costs themselves:
+ * spread over their oldest unpaid costs. Managers only.
+ */
+export async function recordRepayment(values: unknown): Promise<ActionResult> {
+  const staff = await manager();
+  if (!staff) return DENIED;
+  const input = asInput(values);
+  const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+  const amount = typeof input.amount === "number" ? input.amount : Number(input.amount);
+  if (!email || !email.includes("@")) return { ok: false, message: "Pick who was repaid." };
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000_000)
+    return { ok: false, message: "Enter the amount repaid." };
+  if (!isDateKey(input.paid_on) || input.paid_on > todayKey())
+    return { ok: false, message: "Pick the day it was paid (not in the future)." };
+  if (!isRepaymentMethod(input.method)) return { ok: false, message: "Pick how it was paid." };
+  const text = (value: unknown, max: number) =>
+    typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+  const reference = text(input.reference, 120);
+  if (input.method !== "cash" && !reference)
+    return { ok: false, message: "Add the transaction reference (UTR or UPI id) so it can be traced." };
+  const result = await recordRepaymentRow({
+    email,
+    amount: paise(amount),
+    paidOn: input.paid_on,
+    method: input.method,
+    reference,
+    notes: text(input.notes, 500),
+    by: staff.email,
+  });
+  if (!result.ok) return result;
+  refresh();
+  revalidatePath("/internal/money", "layout");
+  return {
+    ok: true,
+    message: result.leftover
+      ? `Repayment saved. ₹${result.leftover.toLocaleString("en-IN")} is more than they were owed and is kept as an advance.`
+      : "Repayment saved",
+  };
+}
+
+/** Deletes a repayment recorded by mistake; the costs it covered are owed again. Managers only. */
+export async function deleteRepayment(id: unknown): Promise<ActionResult> {
+  if (typeof id !== "string" || !isUuid(id)) return { ok: false, message: "Unknown repayment." };
+  const staff = await manager();
+  if (!staff) return DENIED;
+  const result = await removeRepaymentRow(id);
+  if (!result.ok) return result;
+  console.info(`[community] ${staff.email} deleted repayment ${id}`);
+  refresh();
+  revalidatePath("/internal/money", "layout");
+  return { ok: true, message: "Repayment deleted" };
 }
 
 export async function removeRecord(

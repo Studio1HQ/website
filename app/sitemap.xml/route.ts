@@ -8,6 +8,7 @@ import {
   categoryPageSlugs,
   categoryPath,
 } from "@/lib/startup-credits";
+import { AMBASSADORS, AMBASSADORS_PATH } from "@/lib/ambassador-programs";
 import { AUTHORS, authorPath } from "@/lib/authors";
 import { getAllPosts } from "@/lib/blog";
 import { getAllCaseStudies } from "@/lib/case-studies";
@@ -187,6 +188,7 @@ export async function GET() {
     },
     { path: "/oss", lastModified: OSS_SNAPSHOT_DATE, priority: 0.8 },
     { path: CREDITS_PATH, lastModified: CREDITS.updatedAt, priority: 0.8 },
+    { path: AMBASSADORS_PATH, lastModified: AMBASSADORS.updatedAt, priority: 0.8 },
     { path: "/pricing", lastModified: "2026-12-13", priority: 0.7 },
     ...categoryPageSlugs(CREDITS.programs).map((slug) => ({
       path: categoryPath(slug),

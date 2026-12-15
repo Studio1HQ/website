@@ -201,3 +201,15 @@ describe("claimStep", () => {
     });
   });
 });
+
+describe("claimStep after direct repayments", () => {
+  it("claims only what's still owed", () => {
+    const step = claimStep(cost(), null, "Hackathon", 400);
+    expect(step.kind).toBe("insert");
+    if (step.kind === "insert") expect(step.row.amount).toBe(400);
+  });
+
+  it("drops the open claim once a repayment covers the cost", () => {
+    expect(claimStep(cost(), claim(), "Hackathon", 0).kind).toBe("delete");
+  });
+});
