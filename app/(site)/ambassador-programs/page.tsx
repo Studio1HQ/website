@@ -4,6 +4,9 @@ import { AMBASSADORS_PATH } from "@/lib/ambassador-programs";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 
+// Rebuilt daily so programs past their closing date drop off.
+export const revalidate = 86400;
+
 export function generateMetadata(): Metadata {
   return pageMetadata({
     title: "AI Ambassador Programs Open Right Now (Students, Creators, Developers)",

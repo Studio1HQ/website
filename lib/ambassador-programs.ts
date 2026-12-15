@@ -44,17 +44,34 @@ export type AmbassadorProgram = {
   checkedOn: string;
 };
 
+/**
+ * The programs still open on `today`: one whose closing date has passed drops
+ * off by itself (the page rebuilds daily).
+ */
+export function openPrograms(today = new Date().toISOString().slice(0, 10), programs = AMBASSADOR_PROGRAMS) {
+  return programs.filter((program) => !program.closesOn || program.closesOn >= today);
+}
+
 export const AMBASSADORS = {
   updatedAt: AMBASSADORS_UPDATED_AT,
-  programs: AMBASSADOR_PROGRAMS,
+  get programs() {
+    return openPrograms();
+  },
 };
 
+/** Programs closing soonest first: the ones with a stated last day. */
+export function closingSoon(programs: readonly AmbassadorProgram[] = openPrograms()) {
+  return programs
+    .filter((program) => program.closesOn)
+    .sort((a, b) => (a.closesOn ?? "").localeCompare(b.closesOn ?? ""));
+}
+
 /** Programs by company name. */
-export function sortedPrograms(programs: readonly AmbassadorProgram[] = AMBASSADOR_PROGRAMS) {
+export function sortedPrograms(programs: readonly AmbassadorProgram[] = openPrograms()) {
   return [...programs].sort((a, b) => a.company.localeCompare(b.company));
 }
 
-export function ambassadorSummary(programs: readonly AmbassadorProgram[] = AMBASSADOR_PROGRAMS) {
+export function ambassadorSummary(programs: readonly AmbassadorProgram[] = openPrograms()) {
   return {
     count: programs.length,
     companies: new Set(programs.map((program) => program.company)).size,
@@ -65,7 +82,7 @@ export function ambassadorSummary(programs: readonly AmbassadorProgram[] = AMBAS
 }
 
 /** How many programs of each type, in AMBASSADOR_TYPES order, leaving out empty ones. */
-export function typeCounts(programs: readonly AmbassadorProgram[] = AMBASSADOR_PROGRAMS) {
+export function typeCounts(programs: readonly AmbassadorProgram[] = openPrograms()) {
   return (Object.keys(AMBASSADOR_TYPES) as AmbassadorType[])
     .map((type) => ({ type, count: programs.filter((program) => program.type === type).length }))
     .filter((entry) => entry.count > 0);
