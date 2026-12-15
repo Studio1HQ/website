@@ -1,33 +1,26 @@
-import Link from "next/link";
-import {
-  ArrowUpRight,
-  CheckCircle,
-  Sparkle,
-  UsersThree,
-} from "@phosphor-icons/react/dist/ssr";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import Image from "next/image";
+import { SealCheck, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { Container } from "@/components/home/ui";
 import { PaperPageHeader } from "@/components/paper/paper-page-header";
 import {
-  Accent,
   IndexBar,
-  MUTED,
   PaperCta,
   PaperSection,
 } from "@/components/paper/paper-sections";
+import { StepEdge } from "@/components/ambassador-programs/step-edge";
+import { display } from "@/components/ambassador-programs/display-font";
 import { Subscribe } from "@/components/community/join";
 import { AmbassadorDirectory } from "@/components/ambassador-programs/ambassador-directory";
-import { HeroDeck } from "@/components/ambassador-programs/hero-deck";
-import { ProgramLogo } from "@/components/ambassador-programs/program-logo";
 import {
   AMBASSADORS,
   AMBASSADORS_PATH,
-  AMBASSADOR_TYPES,
   ambassadorSummary,
-  closingSoon,
   formatCheckedDate,
   sortedPrograms,
 } from "@/lib/ambassador-programs";
-import { GRAIN, INK, PAPER_SCOPE, PRINT } from "@/lib/paper";
+import { PAPER_SCOPE, PRINT } from "@/lib/paper";
 import {
   breadcrumbJsonLd,
   faqPageJsonLd,
@@ -36,11 +29,47 @@ import {
 } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
+/**
+ * The Studio1 mascot, stepping out of the waitlist card. Saved with a
+ * transparent background so it stands on the orange band.
+ */
+const MASCOT = "/assets/site/ambassador-mascot.webp";
+
+/** Whether the mascot file is in place; the card lays out without it until then. */
+const HAS_MASCOT = existsSync(path.join(process.cwd(), "public", MASCOT));
+
+/** A soft orange tint, for the circle behind the Studio1 card's heading. */
+const TINT = "#fde3cf";
+
+/** The hero's soft charcoal, matching the dark navbar bar above it. */
+const CHARCOAL = "#1c1c1e";
+
 /** What Studio1 ambassadors do and get. */
 const STUDIO1_PERKS = [
-  "Run meetups, workshops and hackathons on your campus or in your city, with Studio1 behind you",
-  "First access to Studio1 hackathons, Builder House and the DevRel Cohort",
-  "Swag, intros to the devtool teams we work with, and real DevRel work for your portfolio",
+  {
+    title: "Jobs and internships",
+    body: "Internships and roles at Studio1 and our partner companies.",
+  },
+  {
+    title: "First access to every event",
+    body: "Early entry to Studio1 hackathons, Buildathons and cohorts.",
+  },
+  {
+    title: "Real industry experience",
+    body: "Work on live DevRel campaigns with the Studio1 team.",
+  },
+  {
+    title: "Worldwide exposure",
+    body: "Your work featured across Studio1's global community.",
+  },
+  {
+    title: "Official certification",
+    body: "A Studio1 Ambassador certificate for your CV and LinkedIn.",
+  },
+  {
+    title: "Monthly goodies",
+    body: "Swag, freebies and partner credits every month.",
+  },
 ];
 
 /** The page's opening answer, written from the data so it never drifts. */
@@ -87,70 +116,87 @@ function Studio1Ambassador() {
   return (
     <article
       id="studio1-ambassador"
-      className="relative isolate scroll-mt-28 overflow-hidden rounded-[12px] px-6 py-9 text-[#f4efe7] shadow-[0_40px_80px_-40px_rgba(20,20,20,0.7)] sm:px-10 md:px-12 md:py-12"
-      style={{ background: INK }}
+      className={cn(
+        "relative scroll-mt-28 rounded-[14px] bg-white text-[#141414] shadow-[0_30px_70px_-45px_rgba(80,25,0,0.45)]",
+      )}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-[0.16] mix-blend-screen"
-        style={{ backgroundImage: GRAIN }}
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -right-24 -top-24 -z-10 size-[420px] rounded-full opacity-40 blur-3xl"
-        style={{
-          background: `radial-gradient(circle, ${PRINT}, transparent 65%)`,
-        }}
-      />
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-[12.5px] font-medium">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-white"
-              style={{ background: PRINT }}
-            >
-              <Sparkle weight="fill" className="size-3.5" /> Studio1 Ambassador
-            </span>
-            <span className="rounded-full px-3 py-1 text-[#f4efe7]/70 ring-1 ring-inset ring-white/15">
-              Waitlist open
-            </span>
-          </p>
-          <h2 className="mt-6 max-w-[560px] text-[32px] font-medium leading-[1.08] tracking-[-0.045em] sm:text-[40px]">
-            Build the developer community <Accent>around you</Accent>, with
-            Studio1.
-          </h2>
-          <ul
-            role="list"
-            className="mt-7 grid gap-3 text-[15px] leading-[1.55] text-[#f4efe7]/80"
+      {HAS_MASCOT ? (
+        // The mascot steps out of the card's left edge, onto the orange band
+        <Image
+          src={MASCOT}
+          alt="The Studio1 mascot, arms open"
+          width={900}
+          height={1620}
+          className="pointer-events-none absolute bottom-0 -left-[70px] hidden w-[290px] select-none lg:block"
+        />
+      ) : null}
+      <div
+        className={cn(
+          "grid gap-12 px-6 py-12 sm:px-10 md:px-14 md:py-16 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-12",
+          HAS_MASCOT && "lg:pl-[240px]",
+        )}
+      >
+        <div className="relative isolate pt-2">
+          <span
+            aria-hidden
+            className="absolute -left-4 -top-6 -z-10 size-[200px] lg:-left-8 lg:-top-8 rounded-full md:size-[260px]"
+            style={{ background: TINT }}
+          />
+          <h2
+            className={cn(
+              display.className,
+              "text-[clamp(44px,5vw,80px)] uppercase leading-[0.94]",
+            )}
           >
+            <span className="mb-1 block text-[0.5em] tracking-[0.04em] text-[#141414]/70">
+              About
+            </span>
+            the <span style={{ color: PRINT }}>Studio1 ambassador</span> program
+          </h2>
+        </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2.5">
+              <Image
+                src="/assets/site/studio1-logo.svg"
+                alt=""
+                width={28}
+                height={28}
+                className="size-7"
+              />
+              <span className="text-[20px] font-medium tracking-[-0.04em]">
+                Studio1
+              </span>
+            </p>
+          </div>
+          <p className="mt-6 text-[17px] leading-[1.6] text-[#141414]/80">
+            A programme for students, creators and community leaders who want to
+            build developer communities, with Studio1&apos;s team, partners and
+            network behind them. Open worldwide.
+          </p>
+          <ul role="list" className="mt-8 grid gap-4">
             {STUDIO1_PERKS.map((perk) => (
-              <li key={perk} className="flex gap-3">
-                <CheckCircle
+              <li key={perk.title} className="flex gap-3.5">
+                <SealCheck
                   weight="fill"
-                  className="mt-0.5 size-5 shrink-0"
+                  className="mt-0.5 size-[22px] shrink-0"
                   style={{ color: PRINT }}
                 />
-                <span>{perk}</span>
+                <div>
+                  <p className="text-[15.5px] font-medium tracking-[-0.02em]">
+                    {perk.title}
+                  </p>
+                  <p className="mt-0.5 text-[14px] leading-[1.5] text-[#141414]/60">
+                    {perk.body}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
-        </div>
-        <div className="rounded-[10px] bg-white/[0.06] p-6 ring-1 ring-inset ring-white/10 md:p-8">
-          <p className="flex items-center gap-2 text-[15px] font-medium">
-            <UsersThree
-              weight="duotone"
-              className="size-5"
-              style={{ color: PRINT }}
-            />{" "}
-            Be first in when it opens
-          </p>
-          <p className="mt-2 text-[14px] leading-[1.6] text-[#f4efe7]/65">
-            Students, creators and community leaders anywhere. Leave your email
-            and we&apos;ll write when the first cohort opens.
-          </p>
-          <div className="mt-6">
+          <div className="mt-8 [&_form>div]:mx-0 [&_form>div]:max-w-[520px] [&_input:-webkit-autofill]:[-webkit-text-fill-color:#141414] [&_input:-webkit-autofill]:[box-shadow:0_0_0_1000px_#fff_inset] [&_input]:rounded-full">
             <Subscribe
               source="ambassador"
+              light
               action="Join the waitlist"
               done="You're on the waitlist. We'll email you when it opens."
             />
@@ -166,7 +212,6 @@ export function AmbassadorPage() {
   const summary = ambassadorSummary();
   const questions = faqs();
   const answer = ambassadorsAnswer();
-  const deadlines = closingSoon();
 
   const collectionJsonLd = {
     "@context": "https://schema.org",
@@ -210,119 +255,99 @@ export function AmbassadorPage() {
         />
       ))}
 
-      <PaperPageHeader className="pb-10 pt-36 md:pb-14 md:pt-44">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -right-40 top-24 -z-10 size-[620px] rounded-full opacity-[0.22] blur-3xl"
-          style={{
-            background: `radial-gradient(circle, ${PRINT}, transparent 62%)`,
-          }}
-        />
-        <Container>
-          <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-16">
-            <div className="min-w-0">
-              <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-[13px] font-medium ring-1 ring-inset ring-[#141414]/10">
-                <Sparkle
-                  weight="duotone"
-                  className="size-4"
-                  style={{ color: PRINT }}
-                />
-                Updated {formatCheckedDate(AMBASSADORS.updatedAt)}
-              </p>
-              <h1 className="mt-7 max-w-[760px] text-[42px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[60px] md:text-[72px]">
-                AI ambassador programs, <Accent>open right now</Accent>
-              </h1>
+      {/* Hero: a full-width black band under the navbar */}
+      <PaperPageHeader className="pb-0 pt-0">
+        <div
+          data-nav-dark
+          className="relative pb-32 pt-36 text-[#f4efe7] md:pb-36 md:pt-44"
+          style={{ background: CHARCOAL }}
+        >
+          <Container>
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-4 py-1.5 text-[13px] font-medium ring-1 ring-inset ring-white/10">
+              <Sparkle
+                weight="fill"
+                className="size-4"
+                style={{ color: PRINT }}
+              />
+              Updated {formatCheckedDate(AMBASSADORS.updatedAt)}
+            </p>
+            <h1
+              className={cn(
+                display.className,
+                "mt-6 text-[clamp(48px,8.4vw,128px)] uppercase leading-[0.9] tracking-[0.005em]",
+              )}
+            >
+              AI ambassador programs{" "}
+              <span style={{ color: PRINT }}>open right now</span>
+            </h1>
+            <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
               {/* Answer-first: the paragraph answer engines quote */}
-              <p className="mt-6 max-w-[640px] text-[17px] leading-[1.6] text-[#141414]/75">
+              <p className="max-w-[620px] text-[18px] leading-[1.6] text-[#f4efe7]/75 md:text-[20px]">
                 {answer}
               </p>
-              <dl className="mt-9 grid max-w-[640px] grid-cols-2 gap-x-6 gap-y-5 border-t border-[#141414]/[0.12] pt-6 sm:grid-cols-4">
-                {[
-                  { value: summary.count, label: "open programs" },
-                  { value: summary.students, label: "for students" },
-                  { value: summary.paid, label: "pay cash" },
-                  { value: summary.global, label: "open worldwide" },
-                ].map((stat) => (
-                  <div key={stat.label}>
-                    <dt className="text-[12.5px] text-[#141414]/55">
-                      {stat.label}
-                    </dt>
-                    <dd className="mt-1 text-[26px] font-medium leading-none tracking-[-0.045em] tabular-nums">
-                      {stat.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <div className="lg:text-right">
+                <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+                  <a
+                    href="#studio1"
+                    className="inline-flex items-center rounded-[8px] px-5 py-3 text-[15px] font-medium text-white transition-transform hover:-translate-y-0.5"
+                    style={{ background: PRINT }}
+                  >
+                    Join the Studio1 waitlist
+                  </a>
+                  <a
+                    href="#programs"
+                    className="inline-flex items-center rounded-[8px] px-5 py-3 text-[15px] font-medium ring-[1.5px] ring-inset ring-white/40 transition-colors hover:bg-white/10"
+                  >
+                    Browse {summary.count} programs
+                  </a>
+                </div>
+                <p className="mt-4 text-[13px] text-[#f4efe7]/50">
+                  Every program checked on the company&apos;s own page ·{" "}
+                  {summary.companies} companies
+                </p>
+              </div>
             </div>
-            <HeroDeck programs={programs} />
-          </div>
-        </Container>
+          </Container>
+        </div>
       </PaperPageHeader>
 
-      <PaperSection
+      {/* Studio1's own program */}
+      <section
         id="studio1"
-        tone="paper"
-        className="!pt-2 pb-14 md:!pt-4 md:pb-16"
+        className="relative z-10 scroll-mt-24 pb-24 pt-20 md:pb-28 md:pt-24"
+        style={{ background: PRINT }}
       >
+        <StepEdge
+          colour={PRINT}
+          direction="up"
+          className="absolute inset-x-0 top-0 z-10 -translate-y-[calc(100%-1px)]"
+        />
         <Container>
-          <IndexBar index={1} name="Our own" aside="Studio1 Ambassador" />
-          <div className="mt-6">
-            <Studio1Ambassador />
-          </div>
+          <Studio1Ambassador />
         </Container>
-      </PaperSection>
-
+        <StepEdge
+          colour={PRINT}
+          direction="down"
+          className="absolute inset-x-0 bottom-0 translate-y-[calc(100%-1px)]"
+        />
+      </section>
+      {/* Every program */}
       <PaperSection id="programs" tone="paper" className="!pt-0 pb-20 md:pb-24">
         <Container>
-          <IndexBar
-            index={2}
-            name="Every open program"
-            aside={`${summary.count} programs · ${summary.companies} companies`}
-          />
-          {deadlines.length ? (
-            <div className="mt-6 flex flex-col gap-3 rounded-[10px] bg-white/60 p-3 ring-1 ring-inset ring-[#141414]/[0.08] md:flex-row md:items-center">
-              <p className="flex shrink-0 items-center gap-2 px-2 text-[13px] font-medium">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#f97316] opacity-60" />
-                  <span className="relative inline-flex size-2 rounded-full bg-[#f97316]" />
-                </span>
-                Closing soon
-              </p>
-              <ul role="list" className="flex min-w-0 flex-1 flex-wrap gap-2">
-                {deadlines.map((program) => (
-                  <li key={program.id}>
-                    <a
-                      href={program.url}
-                      target="_blank"
-                      rel="noopener"
-                      className="group inline-flex items-center gap-2.5 rounded-full bg-[#fbf9f5] py-1 pl-1 pr-3.5 text-[13px] ring-1 ring-inset ring-[#141414]/[0.08] transition-colors hover:bg-white"
-                    >
-                      <ProgramLogo
-                        company={program.company}
-                        domain={program.domain}
-                        size={14}
-                        className="rounded-full"
-                      />
-                      <span className="font-medium">{program.program}</span>
-                      <span className="text-[#9a3412]">
-                        closes {formatCheckedDate(program.closesOn!)}
-                      </span>
-                      <ArrowUpRight
-                        weight="bold"
-                        className="size-3 text-[#141414]/40 transition-transform group-hover:rotate-45"
-                      />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
+          <div className="pt-28 md:pt-32">
+            <IndexBar
+              index={2}
+              name="Every open program"
+              aside={`${summary.count} programs · ${summary.companies} companies`}
+            />
+          </div>
           <div className="mt-6">
             <AmbassadorDirectory programs={programs} />
           </div>
         </Container>
       </PaperSection>
 
+      {/* Questions */}
       <PaperSection id="faq" tone="paper" className="!pt-0 pb-20 md:pb-24">
         <Container>
           <IndexBar
@@ -332,52 +357,33 @@ export function AmbassadorPage() {
           />
           <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
             <div>
-              <h2 className="text-[30px] font-medium leading-[1.15] tracking-[-0.045em] md:text-[36px]">
-                Only programs that are open today
-              </h2>
-              <p className={cn("mt-4 text-[15px] leading-[1.65]", MUTED)}>
-                Every program is checked on the company&apos;s own page, not a
-                listicle or a tweet. Closed or paused programs come off the
-                list. Know one we missed? Write to{" "}
+              <h3 className="text-[28px] font-medium leading-[1.15] tracking-[-0.04em] md:text-[34px]">
+                Frequently asked questions
+              </h3>
+              <p className="mt-4 max-w-[380px] text-[15px] leading-[1.65] text-[#141414]/65">
+                Know a program we should add? Email{" "}
                 <a
                   href="mailto:contact@studio1hq.com?subject=Ambassador%20program%20to%20add"
                   className="font-medium text-[#141414] underline decoration-[#f97316] decoration-2 underline-offset-[5px]"
                 >
                   contact@studio1hq.com
                 </a>
-                . Building a startup? See the{" "}
-                <Link
-                  href="/startup-credits"
-                  className="font-medium text-[#141414] underline decoration-[#f97316] decoration-2 underline-offset-[5px]"
-                >
-                  free startup and AI credits
-                </Link>{" "}
-                open right now.
+                .
               </p>
-              <ul role="list" className="mt-6 flex flex-wrap gap-2 text-[13px]">
-                {Object.values(AMBASSADOR_TYPES).map((type) => (
-                  <li
-                    key={type.label}
-                    className="rounded-full bg-white/70 px-3 py-1 ring-1 ring-inset ring-[#141414]/10"
-                  >
-                    {type.label}
-                  </li>
-                ))}
-              </ul>
             </div>
-            <div className="divide-y divide-[#141414]/[0.1] border-y border-[#141414]/[0.1]">
+            <div className="divide-y divide-[#141414]/[0.12] border-y border-[#141414]/[0.12]">
               {questions.map((faq) => (
                 <details key={faq.question} className="group py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium tracking-[-0.02em]">
                     <h3>{faq.question}</h3>
                     <span
                       aria-hidden
-                      className="text-[20px] text-[#f97316] transition-transform group-open:rotate-45"
+                      className="shrink-0 text-[22px] font-light leading-none text-[#f97316] transition-transform group-open:rotate-45"
                     >
                       +
                     </span>
                   </summary>
-                  <p className={cn("mt-3 text-[15px] leading-[1.65]", MUTED)}>
+                  <p className="mt-3 text-[15px] leading-[1.65] text-[#141414]/75">
                     {faq.answer}
                   </p>
                 </details>

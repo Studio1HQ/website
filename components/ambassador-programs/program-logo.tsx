@@ -5,16 +5,21 @@ import { logoUrl } from "@/lib/startup-credits";
 import { PRINT } from "@/lib/paper";
 import { cn } from "@/lib/utils";
 
-/** A company's favicon in a white tile; its first letter when the icon won't load. */
+/**
+ * A company's favicon in a white tile; its first letter when the icon won't
+ * load. With `fill` the icon fills its square edge to edge, with no tile.
+ */
 export function ProgramLogo({
   company,
   domain,
   size = 26,
+  fill = false,
   className,
 }: {
   company: string;
   domain: string;
   size?: number;
+  fill?: boolean;
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -28,10 +33,17 @@ export function ProgramLogo({
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-white ring-1 ring-inset ring-[#141414]/[0.08]",
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-[8px]",
+        fill
+          ? failed && "bg-[#f4efe7]"
+          : "bg-white ring-1 ring-inset ring-[#141414]/[0.08]",
         className,
       )}
-      style={{ width: size + 18, height: size + 18 }}
+      style={
+        fill
+          ? { width: size, height: size }
+          : { width: size + 18, height: size + 18 }
+      }
     >
       {failed ? (
         <span
@@ -50,7 +62,7 @@ export function ProgramLogo({
           height={size}
           loading="lazy"
           decoding="async"
-          className="object-contain"
+          className={fill ? "size-full object-cover" : "object-contain"}
           onError={() => setFailed(true)}
         />
       )}

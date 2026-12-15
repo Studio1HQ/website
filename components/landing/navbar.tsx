@@ -21,7 +21,6 @@ import { MailIcon } from "@/components/ui/mail-icon";
 import { LanguageSwitcher } from "@/components/localization/language-switcher";
 import { useTranslations } from "next-intl";
 
-
 /** Paper colours for the mobile menu, including the hover/accent tone. */
 const MOBILE_PAPER_SCOPE = {
   ...PAPER_SCOPE,
@@ -125,7 +124,9 @@ function MenuLink({
   return (
     <Link
       href={child.path}
-      {...(child.path.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      {...(child.path.startsWith("http")
+        ? { target: "_blank", rel: "noopener noreferrer" }
+        : {})}
       aria-current={current ? "page" : undefined}
       className={cn(
         "group/item flex w-full items-start gap-2.5 px-3 py-2.5 transition-colors duration-200",
@@ -380,7 +381,9 @@ function MobileNavLink({
   return (
     <Link
       href={child.path}
-      {...(child.path.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      {...(child.path.startsWith("http")
+        ? { target: "_blank", rel: "noopener noreferrer" }
+        : {})}
       onClick={onNavigate}
       className="flex items-start px-3 py-2.5 group gap-2.5 text-muted-foreground transition-colors duration-200 hover:text-foreground"
     >
@@ -412,7 +415,8 @@ export default function Navbar() {
   // A new page: let go of focus left in a desktop dropdown, so it closes.
   useEffect(() => {
     const el = document.activeElement;
-    if (el instanceof HTMLElement && el.closest('[class~="group/nav"]')) el.blur();
+    if (el instanceof HTMLElement && el.closest('[class~="group/nav"]'))
+      el.blur();
   }, [pathname]);
   const isHome = path === "/";
   const isPaper = useIsPaper();
@@ -423,6 +427,9 @@ export default function Navbar() {
   const [pastHero, setPastHero] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [scrollingDown, setScrollingDown] = useState(false);
+  // A paper page can open on a dark hero (marked data-nav-dark): the bar then
+  // floats in white over it and turns charcoal once you scroll.
+  const [darkHero, setDarkHero] = useState(false);
 
   // Over a dark hero the bar floats transparently. On the homepage it turns
   // glass once the night-sky hero is passed; on inner pages (NightHeader) it
@@ -434,6 +441,7 @@ export default function Navbar() {
       isHome || isBlogPost
         ? null
         : document.querySelector<HTMLElement>(".s1-night");
+    setDarkHero(Boolean(document.querySelector("[data-nav-dark]")));
     const heroActive = isHome || (isPaper && !isBlogPost) || Boolean(hero);
     setHasHero(heroActive);
     if (!heroActive) {
@@ -507,14 +515,16 @@ export default function Navbar() {
           "fixed left-0 right-0 top-[var(--s1-banner-h,0px)] z-[550] border-b py-2 transition-[background-color,border-color,transform] duration-500",
           tuckedAway && "-translate-y-full",
           overHero
-            ? isPaper
+            ? isPaper && !darkHero
               ? // Paper design preview: ink text over the light canvas.
                 "border-transparent bg-transparent text-[#1b1714]"
               : "dark border-transparent bg-transparent text-white"
-            : isPaper
-              ? // Paper bar: same sheet as the page, no bottom rule, ink text.
-                "border-transparent bg-[#f4efe7] text-[#1b1714]"
-              : cn("border-border/50", "bg-background"),
+            : darkHero
+              ? "dark border-white/[0.06] bg-[#1c1c1e]/95 text-white backdrop-blur-md"
+              : isPaper
+                ? // Paper bar: same sheet as the page, no bottom rule, ink text.
+                  "border-transparent bg-[#f4efe7] text-[#1b1714]"
+                : cn("border-border/50", "bg-background"),
         )}
       >
         <nav
