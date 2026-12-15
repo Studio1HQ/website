@@ -71,6 +71,7 @@ const PAPER_PATHS = new Set([
   "/testimonials",
   "/team",
   "/startup-credits",
+  "/ambassador-programs",
   "/pricing",
   "/link",
 ]);

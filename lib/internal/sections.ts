@@ -456,7 +456,7 @@ export const SECTIONS: Record<SectionKey, Section> = {
         column: "forms",
         label: "Signed up on",
         type: "array",
-        labels: { job: "Careers", hackathon: "Hackathons", devrel_cohort: "DevRel Cohort", community: "Community", campus: "Campus", hackathon_waitlist: "Hackathon waitlist", hackathon_partner: "Hackathon partner" },
+        labels: { job: "Careers", hackathon: "Hackathons", devrel_cohort: "DevRel Cohort", community: "Community", ambassador: "Ambassador waitlist", campus: "Campus", hackathon_waitlist: "Hackathon waitlist", hackathon_partner: "Hackathon partner" },
       },
     ],
     columns: [
@@ -465,7 +465,7 @@ export const SECTIONS: Record<SectionKey, Section> = {
         key: "forms",
         label: "Signed up on",
         kind: "list",
-        labels: { job: "Careers", hackathon: "Hackathons", devrel_cohort: "DevRel Cohort", community: "Community", campus: "Campus", hackathon_waitlist: "Hackathon waitlist", hackathon_partner: "Hackathon partner" },
+        labels: { job: "Careers", hackathon: "Hackathons", devrel_cohort: "DevRel Cohort", community: "Community", ambassador: "Ambassador waitlist", campus: "Campus", hackathon_waitlist: "Hackathon waitlist", hackathon_partner: "Hackathon partner" },
       },
       { key: "first_opted_in", label: "First opted in", kind: "date", wide: true },
       { key: "last_seen", label: "Last seen", kind: "date" },

@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { AmbassadorPage, ambassadorsAnswer } from "@/components/ambassador-programs/ambassador-page";
+import { AMBASSADORS_PATH } from "@/lib/ambassador-programs";
+import { DEFAULT_LOCALE } from "@/lib/i18n";
+import { pageMetadata } from "@/lib/seo";
+
+export function generateMetadata(): Metadata {
+  return pageMetadata({
+    title: "AI Ambassador Programs Open Right Now (Students, Creators, Developers)",
+    description: ambassadorsAnswer(),
+    path: AMBASSADORS_PATH,
+    locale: DEFAULT_LOCALE,
+    keywords: [
+      "ai ambassador programs",
+      "campus ambassador programs",
+      "student ambassador programs",
+      "ai student ambassador",
+      "developer ambassador programs",
+      "creator programs ai",
+      "paid ambassador programs",
+    ],
+  });
+}
+
+export default function AmbassadorPrograms() {
+  return <AmbassadorPage />;
+}
