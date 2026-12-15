@@ -33,6 +33,8 @@ export type AmbassadorProgram = {
   domain: string;
   /** The program page's own share image (its og:image), shown as the card banner. */
   banner?: string;
+  /** "contain" for a square badge or logo that must show whole on the brand colour. */
+  bannerFit?: "contain";
   type: AmbassadorType;
   /** What ambassadors get, in a line. */
   perks: string;
@@ -172,6 +174,24 @@ export function daysUntil(
  * Approximate public brand colours; anything missing falls back to ink.
  */
 const BRAND_COLOURS: Record<string, string> = {
+  Modal: "#0b0d0b",
+  Cloudflare: "#f38020",
+  Swytchcode: "#111827",
+  Agora: "#099dfd",
+  Qdrant: "#dc244c",
+  Pinecone: "#000000",
+  deepset: "#1b1f3b",
+  Neo4j: "#014063",
+  "Grafana Labs": "#f46800",
+  Nx: "#143055",
+  GitKraken: "#179287",
+  "OpenSearch Software Foundation": "#005eb8",
+  Streamlit: "#ff4b4b",
+  Adobe: "#eb1000",
+  Arm: "#0091bd",
+  "Edge Impulse": "#1d2939",
+  Kong: "#0c2415",
+  Zilliz: "#0a1f44",
   AWS: "#232f3e",
   "Agentic AI Foundation": "#1f2937",
   Anthropic: "#d97757",

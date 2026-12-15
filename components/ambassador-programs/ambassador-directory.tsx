@@ -60,7 +60,12 @@ function ProgramCard({ program }: { program: AmbassadorProgram }) {
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setBannerFailed(true)}
-            className="size-full object-cover"
+            className={cn(
+              "size-full",
+              program.bannerFit === "contain"
+                ? "object-contain p-[8%]"
+                : "object-cover",
+            )}
           />
         ) : (
           <div

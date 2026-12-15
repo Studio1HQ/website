@@ -9,6 +9,7 @@ import {
   PaperCta,
   PaperSection,
 } from "@/components/paper/paper-sections";
+import { CheckerEdge } from "@/components/ambassador-programs/checker-edge";
 import { StepEdge } from "@/components/ambassador-programs/step-edge";
 import { display } from "@/components/ambassador-programs/display-font";
 import { Subscribe } from "@/components/community/join";
@@ -20,7 +21,7 @@ import {
   formatCheckedDate,
   sortedPrograms,
 } from "@/lib/ambassador-programs";
-import { PAPER_SCOPE, PRINT } from "@/lib/paper";
+import { GRAIN, PAPER, PAPER_SCOPE, PRINT } from "@/lib/paper";
 import {
   breadcrumbJsonLd,
   faqPageJsonLd,
@@ -43,6 +44,8 @@ const TINT = "#fde3cf";
 
 /** The hero's soft charcoal, matching the dark navbar bar above it. */
 const CHARCOAL = "#1c1c1e";
+/** The FAQ band: a clean white sheet on the paper, like the cards. */
+const FAQ_BAND = "#ffffff";
 
 /** What Studio1 ambassadors do and get. */
 const STUDIO1_PERKS = [
@@ -74,8 +77,7 @@ const STUDIO1_PERKS = [
 
 /** The page's opening answer, written from the data so it never drifts. */
 export function ambassadorsAnswer() {
-  const summary = ambassadorSummary();
-  return `This page lists ${summary.count} ambassador, campus and creator programs from ${summary.companies} AI and developer-tool companies that are open right now. ${summary.students} are campus programs for students, and ${summary.paid} pay cash on top of credits, swag and early access. Every program links to the company's own page.`;
+  return "A curated list of ambassador, campus and creator programs from leading AI and developer-tool companies, open right now. Find the ones for students, creators and community leaders, see what each one offers and who can apply, and apply on the company's own page.";
 }
 
 function faqs() {
@@ -298,12 +300,11 @@ export function AmbassadorPage() {
                     href="#programs"
                     className="inline-flex items-center rounded-[8px] px-5 py-3 text-[15px] font-medium ring-[1.5px] ring-inset ring-white/40 transition-colors hover:bg-white/10"
                   >
-                    Browse {summary.count} programs
+                    Browse all programs
                   </a>
                 </div>
                 <p className="mt-4 text-[13px] text-[#f4efe7]/50">
-                  Every program checked on the company&apos;s own page ·{" "}
-                  {summary.companies} companies
+                  Every program checked on the company&apos;s own page
                 </p>
               </div>
             </div>
@@ -332,7 +333,11 @@ export function AmbassadorPage() {
         />
       </section>
       {/* Every program */}
-      <PaperSection id="programs" tone="paper" className="!pt-0 pb-20 md:pb-24">
+      <PaperSection
+        id="programs"
+        tone="paper"
+        className="!pt-0 !pb-[calc(4*clamp(14px,2.6vw,42px)+56px)]"
+      >
         <Container>
           <div className="pt-28 md:pt-32">
             <IndexBar
@@ -348,27 +353,38 @@ export function AmbassadorPage() {
       </PaperSection>
 
       {/* Questions */}
-      <PaperSection id="faq" tone="paper" className="!pt-0 pb-20 md:pb-24">
+      <section
+        id="faq"
+        className="relative z-10 pb-20 pt-12 md:pb-28 md:pt-16"
+        style={{ background: FAQ_BAND }}
+      >
+        <CheckerEdge
+          colour={FAQ_BAND}
+          className="absolute inset-x-0 top-0 -translate-y-[calc(100%-1px)]"
+        />
         <Container>
-          <IndexBar
-            index={3}
-            name="How we keep this updated"
-            aside={`Updated ${formatCheckedDate(AMBASSADORS.updatedAt)}`}
-          />
-          <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
             <div>
-              <h3 className="text-[28px] font-medium leading-[1.15] tracking-[-0.04em] md:text-[34px]">
+              <h2
+                className={cn(
+                  display.className,
+                  "text-[clamp(48px,6.2vw,96px)] uppercase leading-[0.92] tracking-[-0.01em] text-[#141414]",
+                )}
+              >
                 Frequently asked questions
-              </h3>
-              <p className="mt-4 max-w-[380px] text-[15px] leading-[1.65] text-[#141414]/65">
-                Know a program we should add? Email{" "}
-                <a
-                  href="mailto:contact@studio1hq.com?subject=Ambassador%20program%20to%20add"
-                  className="font-medium text-[#141414] underline decoration-[#f97316] decoration-2 underline-offset-[5px]"
-                >
-                  contact@studio1hq.com
-                </a>
-                .
+              </h2>
+              <p className="mt-6 max-w-[420px] text-[16px] leading-[1.6] text-[#141414]/65">
+                Can&apos;t find your answer, or know a program we should add?
+                Write to the Studio1 team.
+              </p>
+              <a
+                href="mailto:contact@studio1hq.com?subject=Ambassador%20programs"
+                className="mt-7 inline-flex h-11 items-center rounded-full border-[1.5px] border-[#141414] px-6 text-[14px] font-medium text-[#141414] transition-colors hover:bg-[#141414] hover:text-white"
+              >
+                Contact us
+              </a>
+              <p className="mt-6 text-[13px] text-[#141414]/50">
+                Updated {formatCheckedDate(AMBASSADORS.updatedAt)}
               </p>
             </div>
             <div className="divide-y divide-[#141414]/[0.12] border-y border-[#141414]/[0.12]">
@@ -391,7 +407,23 @@ export function AmbassadorPage() {
             </div>
           </div>
         </Container>
-      </PaperSection>
+        <CheckerEdge
+          colour={FAQ_BAND}
+          direction="down"
+          className="absolute inset-x-0 bottom-0 translate-y-[calc(100%-1px)]"
+        />
+      </section>
+      {/* Room for the bricks hanging from the FAQ band. */}
+      <div
+        aria-hidden
+        className="relative isolate h-[calc(4*clamp(14px,2.6vw,42px)+24px)]"
+        style={{ background: PAPER }}
+      >
+        <div
+          className="pointer-events-none absolute inset-0 -z-10 opacity-30 mix-blend-multiply"
+          style={{ backgroundImage: GRAIN }}
+        />
+      </div>
 
       <PaperCta
         index={4}
