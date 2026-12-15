@@ -838,4 +838,20 @@ export const AMBASSADOR_PROGRAMS: AmbassadorProgram[] = [
     closesOn: "2027-01-15",
     checkedOn: "2026-12-15",
   },
+  {
+    id: "google-student-ambassadors",
+    company: "Google",
+    program: "Google Student Ambassador Program",
+    url: "https://grow.google/intl/en_in/ai-skills/",
+    banner: "/assets/ambassadors/google-student-ambassadors.webp",
+    domain: "google.com",
+    type: "student",
+    perks:
+      "Exclusive AI tools, expert mentorship, practical AI experience and a learning path through Google AI Skills House",
+    paid: false,
+    whoCanApply:
+      "College students in India who want to lead AI learning and projects on their campus.",
+    region: "India",
+    checkedOn: "2026-12-15",
+  },
 ];

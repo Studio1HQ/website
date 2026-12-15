@@ -174,6 +174,7 @@ export function daysUntil(
  * Approximate public brand colours; anything missing falls back to ink.
  */
 const BRAND_COLOURS: Record<string, string> = {
+  Google: "#1a73e8",
   Modal: "#0b0d0b",
   Cloudflare: "#f38020",
   Swytchcode: "#111827",
