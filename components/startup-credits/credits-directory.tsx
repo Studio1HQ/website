@@ -772,6 +772,16 @@ export function CreditsDirectory({
                 </li>
               ))}
             </ul>
+            <p className="mt-5 text-[14px] leading-[1.6] text-[#141414]/65">
+              Run a credit program for startups or developers? Email{" "}
+              <a
+                href="mailto:contact@studio1hq.com?subject=Feature%20our%20program%20on%20Studio1%20startup%20credits"
+                className="font-medium text-[#141414] underline decoration-[#f97316] decoration-2 underline-offset-[5px]"
+              >
+                contact@studio1hq.com
+              </a>{" "}
+              to get it featured here.
+            </p>
           </Container>
         </PaperSection>
       ) : null}
