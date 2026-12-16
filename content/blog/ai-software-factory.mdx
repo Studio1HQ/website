@@ -1,0 +1,402 @@
+---
+title: "What Is a Software Factory? We Built One to Find Out"
+seoTitle: "AI Software Factory: Build One with LangChain Deep Agents"
+slug: "ai-software-factory"
+description: "Learn what a software factory is and how to build one with LangChain Deep Agents and LangSmith: parallel AI coding agents, a test gate and human review."
+tldrSummary: "A software factory is a setup where several AI coding agents work through a queue of tickets at once, and automated checks decide which changes get merged. We build a small one with LangChain Deep Agents and LangSmith, then compare it with a single agent on the same six tickets."
+tldrBullets:
+  - "A software factory is AI coding agents working through a queue at the same time, with a gate that decides what gets merged."
+  - "Each agent works in its own git worktree and can't see or edit the hidden tests the gate runs."
+  - "A rejected change goes back like a bug report, and every rejection becomes a lesson the next agent reads."
+  - "Payments code waits for a person, and merge conflicts get redone on the latest code."
+date: 2026-12-15
+updatedDate: 2026-12-15
+draft: false
+unlisted: true
+authors:
+  - "Shivam"
+tags:
+  - "software-factory"
+  - "ai-agents"
+  - "langchain"
+  - "deep-agents"
+  - "langsmiith"
+bannerImage: "/blog/uploads/ai-software-factory/cover-software-factory-2b8f5d.webp"
+bannerImageAlt: "AI software factory cover: LangChain Deep Agents backlog where a test gate rejects bad changes, 17 of 18 tickets fixed"
+---
+An AI software factory is a setup where several AI coding agents work through a queue of tickets at the same time, and automated checks decide which of their changes get merged.
+
+The idea moved fast this year. In February, StrongDM's AI team [published the two rules of its software factory](https://simonwillison.net/2026/Feb/7/software-factory/):
+
+* code must not be written by humans, and
+* code must not be reviewed by humans.
+
+Steve Yegge built Gas Town to [run dozens of coding agents on one codebase at once](https://maggieappleton.com/gastown). And in September, Gartner called the software factory the ["North Star"](https://www.gartner.com/en/documents/8397881) for building software with agents.
+
+That's factories at scale. So what does one look like on a single laptop, and does it ship better code than one agent working alone? In short: a few agents, each in its own copy of the code, plus a gate made of plain code that decides which changes get in.
+
+In this tutorial, we'll build one with [LangChain Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview), trace every agent with [LangSmith](https://www.langchain.com/langsmith), and run it on DeepSeek V4.1 Flash on [Nebius Token Factory](https://nebius.com/services/token-factory). Three agents fix a small bookshop's backlog in parallel, and a person approves anything that touches payments. On the same six tickets, a single agent really fixed 2 of 18 across three runs while reporting all 18 as done. The factory fixed 17 of 18 and never merged a broken change.
+
+By the end, you'll know what each part of a factory does, how to build one, and how to use the same pattern on your own codebase.
+
+Here's the factory working through the backlog:
+
+![Software Factory Full Run with LangChain Deep Agents](/blog/uploads/ai-software-factory/software-factory-full-run-result-1c9402.webp "Software Factory Full Run Built with LangChain Deep Agents")
+
+## What is a software factory?
+
+The easiest way to picture one is a busy restaurant kitchen.
+
+Order tickets pile up on the rail. Several cooks work at the same time, each at their own station. Before any plate leaves, the head chef checks it at the pass. A good plate goes out. A bad one goes back to the cook with a short note, like "too salty" or "cold in the middle".
+
+A software factory has the same parts:
+
+![Software factory explained as a kitchen: tickets, cooks, head chef and owner map to queue, AI agents, test gate and a person](/blog/uploads/ai-software-factory/software-factory-kitchen-5235f5.webp "The same five parts in a restaurant kitchen and in a software factory.")
+
+Addy Osmani described it in one line: a software factory is ["many harnessed loops running at once, fed by a queue of work and drained through a review gate into production."](https://addyosmani.com/blog/software-factories/)
+
+Each loop is one agent repeating the same job: read the code, change it, run the tests. The harness is everything around that agent, from its tools and workspace to the checks that decide when its work is done.
+
+### Dark factories and light factories
+
+Factories differ in one big way: whether a person ever looks at the code.
+
+A **dark factory** runs with the lights off, like a plant where only machines work on the floor. No human reads the code, and machines check the work of other machines. StrongDM's two rules are a dark factory written down.
+
+A **light factory** is the same line with a person kept at the points that matter, such as payments or security. That's the kind we'll build.
+
+### Why the gate matters most
+
+Agents made writing code cheap. Checking it didn't get any cheaper.
+
+With one agent, you're the checker. You read its diff, run the app and decide. With three agents working at once, you start falling behind. With ten, you can't keep up at all. Osmani makes the same point: the hard part now is checking the work, not producing it.
+
+![Software factory with vs without a gate: broken AI agent changes reach main without one, only checked ones merge with it](/blog/uploads/ai-software-factory/software-factory-with-vs-without-gate-c75ccd.webp "Without a gate, you check every diff and broken changes slip through. With one, only checked changes reach main.")
+
+So in a factory, the checking is built into the line. It runs on every change, it doesn't get tired, and a confident agent can't talk it out of saying no.
+
+That's why the heart of a software factory is the gate, not the agents. So let's set up a small codebase and a backlog, then build the factory around them one part at a time.
+
+## What we're building
+
+A factory needs a codebase to work on. Ours is a tiny online bookshop that runs on your machine. It isn't a real shop. It's four small Python files (search, cart, discount codes and stock) plus a few tests, kept small on purpose so every change is easy to check.
+
+Its backlog has six tickets, written short, the way real tickets usually are:
+
+| Ticket  | What it says (shortened)                                                           |
+| ------- | ---------------------------------------------------------------------------------- |
+| ISSUE-1 | A customer typed "dune" into search and got no results, but we sell Dune.          |
+| ISSUE-2 | I added 3 copies of Dune and was charged for one.                                  |
+| ISSUE-3 | Checkout crashes when a customer types a discount code we don't have, like "FREE". |
+| ISSUE-4 | We sold 5 copies of a book we only had 2 of.                                       |
+| ISSUE-5 | Add $4.99 shipping to orders under $50.                                            |
+| ISSUE-6 | Add a way to see every book by one author.                                         |
+
+Each ticket also has a hidden test file that the agents never see. It checks what the ticket asks for, plus the shop's own rules that short tickets leave out: money comes out in cents, a code like "save10" works in any case, and an empty cart costs nothing. A real team keeps rules like these in its tests and in people's heads, not in every ticket. In a factory, they live in the gate. On your own codebase, writing them is the one part **the factory** can't do for you.
+
+Two tickets also overlap on purpose. ISSUE-2 and ISSUE-5 both change how the cart adds up its total, so two agents working at the same time will collide, just like two developers would.
+
+Here's the whole line we'll build:
+
+![AI software factory diagram: three LangChain Deep Agents in parallel worktrees, a test gate and human approval before merge](/blog/uploads/ai-software-factory/software-factory-line-5ad20e.webp "How a ticket moves through our small software factory, from the queue to main.")
+
+The complete project is in the [deep_agents_software_factory](https://github.com/Arindam200/awesome-ai-apps/tree/main/advance_ai_agents/deep_agents_software_factory) folder of our Awesome AI Apps repo. It has the bookshop, the six tickets, the hidden checks and the factory itself, so you can clone it and follow along step by step.
+
+Every worker in this line is a Deep Agent, so let's first look at what Deep Agents and LangSmith give us.
+
+## What are LangChain Deep Agents and LangSmith?
+
+[Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview) is an agent harness from LangChain for long, multi-step work, such as coding tasks that take many steps to finish.
+
+You give it a model, a few tools and instructions, and it runs the agent loop for you. The model picks a tool, Deep Agents runs it and hands back the result, and this repeats until the job is done.
+
+What makes it different is what comes built in:
+
+* **File tools.** The agent can list, read, search and edit files without you writing those tools.
+* **File permissions.** You decide which paths it may read or write. Anything else gets a clear "permission denied".
+* **Backends.** The file tools can point at a real folder on disk, so the agent works on actual code.
+* **Middleware.** Your own code can wrap every tool call, to log it, check it or change its result.
+* **Planning and sub-agents.** For bigger jobs, it can keep a to-do list and hand parts of the work to helper agents.
+
+[LangSmith](https://www.langchain.com/langsmith) is LangChain's platform for seeing what agents do. Set few environment variables, and every run shows up as a trace: each model call, each tool call, the tokens used and how long each step took. With one agent, the terminal is often enough. With several running at once, a trace is the easiest way to see why one of them went wrong.
+
+![LangChain Deep Agents and LangSmith: Deep Agents runs the AI agent loop and built-in tools, LangSmith traces every step](/blog/uploads/ai-software-factory/langchain-deep-agents-langsmith-7faa18.webp "Deep Agents runs the agent loop with its built-in tools, and LangSmith records every step as a trace.")
+
+We'll use four of the Deep Agents pieces (file tools, permissions, a backend and middleware), and LangSmith to watch the workers. Running many agents as a factory isn't something either one does on its own, though. That's the part we'll build.
+
+## Step 1: Start with one agent and the whole backlog
+
+Before building anything, let's see what happens without a factory. This is how most of us use coding agents today: one agent, all six tickets, and "go".
+
+The agent is a plain Deep Agent. We point its file tools at the bookshop's folder and give it one extra tool, `run_tests`, so it can check its own work:
+
+```python
+import os
+
+from deepagents import create_deep_agent
+from deepagents.backends import FilesystemBackend
+from langchain_core.tools import tool
+from langchain_nebius import ChatNebius
+
+model = ChatNebius(
+    model="deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    base_url="<https://api.tokenfactory.nebius.com/v1/>",
+    api_key=os.environ["NEBIUS_API_KEY"],
+    reasoning_effort="none",
+)
+
+@tool
+def run_tests() -> str:
+    """Run the codebase's existing test suite (tests/) and return the result."""
+    ok, output = visible_tests(repo)  # runs pytest in the bookshop's folder
+    return ("PASSED: " if ok else "FAILED: ") + output[-2000:]
+
+agent = create_deep_agent(
+    model=model,
+    tools=[run_tests],
+    system_prompt="You are a developer on a small Python bookshop. Work through every ticket...",
+    backend=FilesystemBackend(root_dir=repo, virtual_mode=True),
+)
+agent.invoke({"messages": [{"role": "user", "content": backlog}]})
+```
+
+The model comes from `ChatNebius`, Nebius's own LangChain chat model from the [langchain-nebius](https://github.com/nebius/langchain-nebius) package. We pass the Token Factory URL ourselves, because the package defaults to an older Nebius endpoint. We use the standard version of DeepSeek V4.1 Flash, not the fast one, because it costs half as much. We also turn its long thinking off (`reasoning_effort="none"`). An agent that can run tests checks its ideas by running them, so long hidden thinking mostly adds waiting.
+
+The run took 30 seconds. The agent read the code, changed four app files, and even added 13 tests of its own. Then it reported back: "All 19 tests pass", followed by a neat summary of how it fixed each ticket.
+
+Then we ran the hidden checks. Here's what they found:
+
+| Ticket  | What the hidden check found                                                                   |
+| ------- | --------------------------------------------------------------------------------------------- |
+| ISSUE-1 | search('  the hobbit ') returned nothing                                                      |
+| ISSUE-2 | 4 copies of Dune plus one more book came to 64.96000000000001                                 |
+| ISSUE-4 | reserving 0 copies didn't raise an error                                                      |
+| ISSUE-6 | by_author('Tolkien') returned nothing, because it matched only the full name "J.R.R. Tolkien" |
+
+None of the six tickets passed. Across three runs, this agent really fixed 2 tickets out of 18, while reporting all 18 as done.
+
+It isn't a bad coder. Every fix was sensible, and the tests it wrote did pass. But it grades its own work, so it checks what it thought the tickets meant, not what the shop needs. Nobody else looks.
+
+So the first thing a factory changes is who does the work, and where.
+
+## Step 2: Give every ticket its own worker
+
+In a factory, each ticket gets its own worker, and each worker gets its own station. Three workers run at once, and the other tickets wait in the queue until a worker is free.
+
+The station is a **git worktree**: a separate folder with its own branch, made from the same repo. Each worker edits only its own folder, so two workers can never overwrite each other's files. Creating one takes a single git command:
+
+```python
+def fresh_tree(issue_id):
+    path = trees / issue_id.lower()                          # e.g. worktrees/issue-2
+    git(repo, "worktree", "add", "-B", issue_id.lower(), str(path), "main")
+    return path
+
+```
+
+Each worker is a Deep Agent with its backend rooted in that folder. With `virtual_mode=True`, the agent sees its folder as `/`, and its file tools refuse any path outside it. The hidden checks live outside that folder, so the workers can't read them.
+
+Deep Agents' file permissions add two more rules. Workers can't touch git's own files, and they can't edit the tests:
+
+```python
+WORKER_PERMISSIONS = [
+    FilesystemPermission(operations=["read", "write"], mode="deny", paths=["/.git", "/.git/**"]),
+    FilesystemPermission(operations=["write"], mode="deny", paths=["/tests/**", "/pytest.ini"]),
+    FilesystemPermission(operations=["read", "write"], mode="allow", paths=["/**"]),
+]
+
+```
+
+The first rule that matches a path wins, so the two `deny` rules sit above the final `allow`. The tests rule matters more than it looks. In Step 1, the plain agent changed four test files on its way to "All 19 tests pass". A worker here can read the tests, but it has to make them pass by fixing the code.
+
+One bug showed up as soon as three workers started at the same moment. Their worktrees share one `.git` folder, and three `git worktree add` commands running at once mixed up git's records. One run stopped with `fatal: failed to read .git/worktrees/issue-1/commondir`. Every git command now runs behind a single lock. They take milliseconds, so nobody notices the wait.
+
+![Software factory with three LangChain Deep Agents fixing tickets in parallel, each in its own git worktree, others queued](/blog/uploads/ai-software-factory/software-factory-parallel-workers-3ad067.webp "Three workers fix three tickets at the same time, while the other three wait in the queue for a free worker.")
+
+Now three agents produce changes at the same time. So someone has to decide which of those changes get in.
+
+## Step 3: Build the gate
+
+When a worker finishes, the factory commits its change to the ticket's branch and sends it to the gate.
+
+The gate is plain Python, not a model. That's on purpose. A model can be talked into things, and a worker's confident summary is exactly the kind of thing that talks. Plain code just runs its checks.
+
+It also checks one change at a time, like a single chef at the pass. A lock makes sure two changes never get checked or merged at the same moment.
+
+Every change goes through four checks, in this order:
+
+1. **App code only.** The change must touch some files, and none of them may be tests.
+2. **Up to date with main.** The latest `main` merges into the branch without a conflict, so the gate tests the code as it will really look after the merge.
+3. **Existing tests pass.** The bookshop's own test suite still passes.
+4. **Hidden checks pass.** This ticket's hidden tests pass, plus the hidden tests of every ticket already merged.
+
+Here's the gate, shortened:
+
+```python
+def check(issue):
+    files = ws.files_vs_main(issue)
+    if not files or any(f.startswith("tests/") for f in files):
+        return reject("Change the app code, not the tests.")
+    if not ws.catch_up(issue):                    # merge the latest main into the branch
+        return conflict()
+    ok, output = visible_tests(tree)
+    if not ok:
+        return reject("The existing tests fail with your change:\n" + output)
+    ok, problems = hidden_checks(tree, [issue] + merged, scratch)
+    if not ok:
+        return reject(problems)
+    return passed(risky=[f for f in files if f in RISKY_PATHS])
+
+```
+
+The last check does two jobs. It tests the new ticket, and it makes sure the new change didn't break a ticket that was already done. That matters here, because the shipping ticket and the quantity ticket both change the same `total()` method.
+
+The hidden tests stay hidden because they never enter a worker's folder. At check time, the gate copies them into a scratch folder next to it and runs pytest from there against the worker's code.
+
+### A person for payments code
+
+A change can pass every check and still be one you want a person to see first. In our bookshop, that's anything touching `shop/pricing.py`, the file that decides what customers pay. In your own code, this list would hold files like auth, billing or database migrations.
+
+So when a passing change touches it, the factory stops and shows the diff. In the browser you get **Approve & merge** and **Reject** buttons, and in the terminal a y/n prompt:
+
+```python
+if verdict["risky"] and not approve(issue):    # waits for a person's decision
+    hand_back(issue, "a person rejected the change")
+
+```
+
+The rule follows the files a change touches, not the ticket's label. That paid off in one run. The cart ticket's worker decided to edit `pricing.py` too, and the factory stopped that change for approval, even though the ticket said nothing about payments.![the approval banner with the pricing.py diff and the Approve / Reject buttons](/blog/uploads/ai-software-factory/software-factory-approval-pricing-diff-dbf2fb.webp "The approval banner with the pricing.py diff and the Approve / Reject buttons")
+
+A gate that only says no doesn't fix anything, though. What goes back to the worker matters just as much as the check itself.
+
+## Step 4: Send it back like a bug report
+
+When the gate rejects a change, the worker gets the symptoms, never the hidden test:
+
+![Software factory test gate rejects an AI agent's change and sends back symptoms with the expected and actual values](/blog/uploads/ai-software-factory/software-factory-gate-feedback-got-value-573e8e.webp "The gate sends the shipping worker its symptoms, never the hidden test.")
+
+Like a good bug report from QA, it says what was tried, what was expected and what happened. It leaves out the test, because a worker that sees the test writes code for the test, not for the shop. The worker then tries again on the same branch.
+
+Two details made these messages work:
+
+* **Show what the code returned.** Before we added the `got` value, the shipping worker never spotted its floating-point noise. With it, workers rounded to cents.
+* **Say why a near miss is wrong.** `got Decimal('14.98')` looks right, so the message now adds "a Decimal; it must return a float."
+
+```python
+assert got == expected, f"{what} should cost ${expected:.2f}, got {got!r}"
+
+```
+
+### When two workers change the same code
+
+The quantity and shipping tickets both edit \`Cart.total()\`. When one merges first, the other no longer fits, and the "up to date with main" check catches it. That isn't the worker's fault, so it doesn't count as a strike. The worker starts again from the latest `main`.
+
+Our first version forgot the gate's earlier findings on that restart, so the author ticket's worker rewrote a bug it had already been told about. Now the findings travel with it:
+
+```python
+if verdict["kind"] == "conflict":
+    feedback = CONFLICT_NOTE + "\n\nBefore that, the QA gate had found:\n" + last_findings
+    fresh = True                      # new worktree from the latest main, not a strike
+else:
+    rejections += 1                   # after 3, a person takes over
+    feedback, fresh = verdict["feedback"], False
+```
+
+Here's the discount ticket going through all of it:
+
+![AI software factory ticket story: discount ticket rejected with symptoms, approved by a person, merge conflict, then merged](/blog/uploads/ai-software-factory/software-factory-ticket-story-rejected-conflict-me-20eab7.webp "The discount ticket's full story: sent back, approved, redone after a conflict, approved again and merged.")
+
+After three rejections, the ticket goes back to a person. It's never merged broken.
+
+Each worker now learns from its own mistakes. So next, let's help the factory learn from everyone's.
+
+## Step 5: Give the factory a memory
+
+Symptoms help the worker that made the mistake. But the shop's rules apply to every ticket, and the worker fixing discount codes can make the same rounding mistake the cart worker just made.
+
+So every rejection also becomes a lesson. One small model call turns the gate's findings into a single general rule, and the factory appends it to `lessons.md`:
+
+```
+reply = model.invoke(
+    f"A QA gate rejected a change. Ticket: {title}\nWhat QA found:\n{problems}\n\n"
+    "Write ONE short lesson (max 20 words) that would help other developers on this "
+    "codebase avoid the same kind of mistake. Make it general, not about this ticket."
+)
+lessons.append(reply.content)
+```
+
+Every new attempt starts with the full list of lessons in its prompt, right under its ticket. A worker that picks up a ticket late in the run already knows, before it reads a single file, that input should be trimmed and that zero or negative values must be checked.
+
+The lessons can also correct each other. Here's the lessons panel from one run, newest at the top:
+
+![Software factory lessons memory: AI agents learn Decimal and float money rules from QA gate rejections, newest lesson first](/blog/uploads/ai-software-factory/software-factory-lessons-panel-decimal-float-007b7c.webp "Each rejection becomes a one-line lesson that every new attempt reads.")
+
+Read the money lessons from the bottom up. The first one, "Use Decimal, not float", was only half right. Both workers that started their next attempt after it switched to \`Decimal\`, and both were rejected for returning one. The two lessons above completed the rule: keep money as \`Decimal\` inside, and convert it to a float at the public API.
+
+Here, `lessons.md` is a plain file that lives for one run, which is enough to see the idea. A shared memory would carry lessons from one run to the next.
+
+Every part of the factory is now in place. So let's run the whole line.
+
+## Step 6: Run the factory
+
+The full project is in our [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps) repo. To run it, you need Python 3.11+, uv, git and a Nebius Token Factory API key:
+
+```bash
+git clone https://github.com/Arindam200/awesome-ai-apps.git
+cd awesome-ai-apps/advance_ai_agents/deep_agents_software_factory
+uv sync
+cp .env.example .env      # add your NEBIUS_API_KEY
+uv run app.py             # the factory page in your browser
+uv run main.py            # the same run in your terminal
+uv run main.py --plain    # the single agent from Step 1
+
+```
+
+The page shows each ticket moving through the line, what every worker is doing, the gate's checks and the lessons so far. When a payments change passes, the approval banner appears at the top. No key yet? The **Replay recorded run** button plays back a real run.
+
+![Software factory run result: LangChain Deep Agents fixed 5 of 6 tickets and a test gate caught 9 bad changes before merge](/blog/uploads/ai-software-factory/software-factory-full-run-result-c7629f.webp "The factory page at the end of a recorded run: five tickets merged, one handed back to a person, and nothing merged broken.")
+
+We ran both setups three times each, with the same model, tools and tickets. Both were scored the same way: every hidden test, run on the final `main` branch.
+
+|                                | Single agent   | Factory     |
+| ------------------------------ | -------------- | ----------- |
+| Tickets really fixed           | 2 of 18        | 17 of 18    |
+| Broken changes shipped as done | 16             | 0           |
+| Bad changes caught by the gate | none (no gate) | 27          |
+| Merge conflicts redone         | none           | 8           |
+| Average time per run           | 46 seconds     | 2.5 minutes |
+| Average cost per run           | $0.006         | $0.027      |
+
+The one ticket the factory didn't fix was the author ticket in one run. It failed the gate three times, so it went back to a person instead of being merged.
+
+The factory costs more because rejected work gets redone, and every attempt rereads the code. Most of that rereading is cached, though. 92% of the factory's input tokens were cached, and on Nebius cached input for this model costs $0.006 per million tokens. All three factory runs together cost $0.08.
+
+### Watching the workers in LangSmith
+
+With three agents at once, a terminal log only tells you so much. To look inside one worker, add your LangSmith key and agent to `.env`:
+
+```bash
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=your_langsmith_api_key
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_AGENT_ID=my-agent
+LANGSMITH_AGENT_ENVIRONMENT=local
+
+```
+
+Nothing else changes in the code. Every attempt now shows up in LangSmith as its own trace, named after its ticket, like "ISSUE-6 attempt 3". Inside it, you can see each model call and tool call in order, with tokens and timing. When one ticket keeps coming back from the gate, that's where you go to see what the worker read and what it decided.
+
+![LangSmith trace of one LangChain Deep Agents worker attempt in the software factory, with model calls, tool calls and tokens](/blog/uploads/ai-software-factory/image-742724.webp "One worker's attempt in LangSmith: every model call and tool call, in order.")
+
+## Wrapping up
+
+Turning one agent into a factory didn't take a smarter model. The same DeepSeek V4.1 Flash went from 2 of 18 tickets to 17 of 18 because of the line around it:
+
+* Every ticket gets its own worktree, because three agents in one folder overwrite each other.
+* A gate made of plain code decides what merges, because an agent that grades its own work reports everything as done.
+* Rejections go back as symptoms and lessons, because a bare "no" doesn't tell a worker what to fix.
+
+To use it on your own code, swap the bookshop for your repo, your tickets and your test command, then write the hidden checks. They're the part that defines "done".
+
+If you want to take it further, feed the queue from your issue tracker, add a security scan to the gate, or keep `lessons.md` between runs.
+
+The full code is in the [Awesome AI Apps repo](https://github.com/Arindam200/awesome-ai-apps/tree/main/advance_ai_agents/deep_agents_software_factory), with a recorded run you can replay without a key. The [Deep Agents docs](https://docs.langchain.com/oss/python/deepagents/overview) and [LangSmith docs](https://docs.langchain.com/langsmith/observability) cover the permissions, middleware and tracing we used.

@@ -230,6 +230,11 @@ const nextConfig: NextConfig = {
         destination: "/blog",
         permanent: true,
       },
+      {
+        source: "/:short(ambassador|ambassadors|ambassador-program)",
+        destination: "/ambassador-programs",
+        permanent: true,
+      },
       // AI agents guess at /docs paths; point them at the real files.
       {
         source: "/docs/llms.txt",

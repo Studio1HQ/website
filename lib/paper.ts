@@ -73,6 +73,7 @@ const PAPER_PATHS = new Set([
   "/startup-credits",
   "/ai-startup-graveyard",
   "/startup-graveyard",
+  "/ambassador-programs",
   "/pricing",
   "/link",
 ]);

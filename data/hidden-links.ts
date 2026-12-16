@@ -19,6 +19,7 @@ import {
   STARTUP_GRAVEYARD,
   STARTUP_GRAVEYARD_PATH,
 } from "@/lib/startup-graveyard";
+import { AMBASSADORS, AMBASSADORS_PATH } from "@/lib/ambassador-programs";
 
 /**
  * /link: the pages that aren't in the nav or footer, for LinkedIn and other
@@ -63,6 +64,11 @@ export function hiddenLinkGroups(): HiddenLinkGroup[] {
             label: getGraveyardCategory(slug)!.label,
             href: graveyardCategoryPath(slug),
           })),
+        },
+        {
+          label: "AI ambassador programs",
+          href: AMBASSADORS_PATH,
+          note: `${AMBASSADORS.programs.length} open programs for students, creators and developers`,
         },
       ],
     },

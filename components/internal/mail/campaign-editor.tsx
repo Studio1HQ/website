@@ -441,8 +441,9 @@ export function CampaignEditor({
           />
           <p className="mt-1 text-[12px] leading-relaxed text-[var(--i-muted)]">
             {"{first_name}"} and {"{sender}"} are filled in for each person.
-            [label](https://…) makes a link, and lines starting with &quot;-
-            &quot; make a list.
+            [label](https://…) makes a link, [[label]](https://…) on a line of
+            its own makes a button, and lines starting with &quot;- &quot; make
+            a list.
           </p>
         </div>
         <div>

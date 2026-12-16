@@ -693,7 +693,7 @@ export function BlogEditor({ post, events, me, reviewers, takenSlugs, liveSlug, 
           ) : null}
           {isReviewer ? (
             <>
-              {status === "in_review" || status === "approved" || status === "changes_requested" ? (
+              {status !== "published" ? (
                 <button
                   type="button"
                   onClick={() => setPanel(panel === "review" ? null : "review")}

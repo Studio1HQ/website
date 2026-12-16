@@ -9,8 +9,8 @@ import {
   IconBrandLinkedin,
   IconBrandX,
   IconBrandYoutube,
-  IconNews,
 } from "@tabler/icons-react";
+import { IconDevTo } from "@/components/ui/dev-to-icon";
 import { useTranslations } from "next-intl";
 import Logo from "../ui/svgs/logo";
 import { Num } from "@/components/ui/num";
@@ -119,7 +119,7 @@ const SOCIAL_LINKS = [
     label: "YouTube",
     icon: IconBrandYoutube,
   },
-  { href: "https://dev.to/studio1hq", label: "Blogs", icon: IconNews },
+  { href: "https://dev.to/studio1hq", label: "Blogs", icon: IconDevTo },
 ] as const;
 
 const SERVICE_LINKS = [
@@ -219,6 +219,11 @@ export default function Footer() {
               <li>
                 <Link href="/devrel-jobs" className={linkClass}>
                   {t("links.devrelJobs")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/ambassador-programs" className={linkClass}>
+                  Ambassadors
                 </Link>
               </li>
               {/* DevRel Cohort is hidden from the footer for now.

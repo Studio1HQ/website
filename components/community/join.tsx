@@ -30,8 +30,25 @@ const COLLAGE: [string, string][] = [
   ["/assets/events/scee-hackathon/03.webp", "demos"],
 ];
 
-/** Email signup for news of the next hackathon or meetup. */
-export function Subscribe({ wide = false, light = false }: { wide?: boolean; light?: boolean }) {
+/**
+ * Email signup for news of the next hackathon or meetup. With source
+ * "ambassador" it's the Studio1 Ambassador waitlist (/ambassador-programs).
+ */
+export function Subscribe({
+  wide = false,
+  light = false,
+  source = "community",
+  done = "You're in. We'll email you when the next one opens.",
+  action = "Join",
+}: {
+  wide?: boolean;
+  light?: boolean;
+  source?: "community" | "ambassador";
+  /** What it says once they've joined. */
+  done?: string;
+  /** The button. */
+  action?: string;
+}) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
@@ -47,11 +64,11 @@ export function Subscribe({ wide = false, light = false }: { wide?: boolean; lig
       const response = await fetch("/api/community/subscribe", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, website: form.get("website"), fillMs: Date.now() - shown.current }),
+        body: JSON.stringify({ email, source, website: form.get("website"), fillMs: Date.now() - shown.current }),
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
-      trackEvent("community_signup");
+      trackEvent("community_signup", { source });
       setState("done");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
@@ -63,7 +80,7 @@ export function Subscribe({ wide = false, light = false }: { wide?: boolean; lig
     return (
       <p className={cn("mx-auto flex h-14 items-center justify-center gap-2 text-[15px] font-medium", light ? "text-[#141414]" : "text-white")}>
         <CheckCircle weight="fill" className="size-5" style={{ color: PRINT }} />
-        You&apos;re in. We&apos;ll email you when the next one opens.
+        {done}
       </p>
     );
   }
@@ -72,9 +89,9 @@ export function Subscribe({ wide = false, light = false }: { wide?: boolean; lig
       {/* Left empty by people; bots fill it */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <div className={cn("mx-auto flex items-center gap-1.5 rounded-full p-1.5 ring-1 ring-inset transition-shadow focus-within:ring-[#f97316]", light ? "bg-white shadow-[0_18px_40px_-28px_rgba(20,20,20,0.45)] ring-[#141414]/[0.12]" : "bg-white/[0.08] ring-white/10", wide ? "max-w-[560px] [&_button]:h-12 [&_input]:h-12" : "max-w-[440px]")}>
-        <label className="sr-only" htmlFor="community-email">Email address</label>
+        <label className="sr-only" htmlFor={`${source}-email`}>Email address</label>
         <input
-          id="community-email"
+          id={`${source}-email`}
           type="email"
           required
           inputMode="email"
@@ -89,7 +106,7 @@ export function Subscribe({ wide = false, light = false }: { wide?: boolean; lig
           disabled={state === "sending"}
           className={cn("inline-flex h-11 shrink-0 items-center justify-center rounded-full px-6 text-[15px] font-medium transition-colors hover:bg-[#f97316] hover:text-white disabled:opacity-60", light ? "bg-[#141414] text-white" : "bg-[#f4efe7] text-[#141414]")}
         >
-          {state === "sending" ? "Joining…" : "Join"}
+          {state === "sending" ? "Joining…" : action}
         </button>
       </div>
       {state === "error" ? <p className="mt-3 text-[13px] text-[#fdba74]">{error}</p> : null}

@@ -110,6 +110,9 @@ If you'd like to join, register your team here: [Register for Buildathon](https:
 All the details are on [the Buildathon site](https://www.buildathon.studio1hq.com), and you can say hello on [our Discord](https://discord.gg/cCbjnxVhzx).`;
 
 const SITE_LINK = "[the Buildathon site](https://www.buildathon.studio1hq.com)";
+const GENIFFY_LINK = "[Geniffy](https://dub.sh/geniffy)";
+const FEEDBACK_FORM = "https://forms.gle/vZpmcMR9K6dwgeNK7";
+const SUBMIT_FORM = "https://forms.gle/5ttugoNXW1uiDgPd9";
 const DISCORD_LINK = "[our Discord](https://discord.gg/cCbjnxVhzx)";
 const REGISTERED =
   "You're getting this because you registered for Buildathon 2026 by Studio1.";
@@ -123,7 +126,17 @@ const FINALISTS =
  */
 function buildathonStarter(
   key: string,
-  moment: "live" | "closed" | "final" | "list" | "venue" | "winners",
+  moment:
+    | "live"
+    | "feedback"
+    | "share"
+    | "lastday"
+    | "lastcall"
+    | "closed"
+    | "final"
+    | "list"
+    | "venue"
+    | "winners",
   label: string,
   subject: string,
   body: string,
@@ -178,7 +191,7 @@ export const MAIL_STARTERS: MailStarter[] = [
     "Buildathon 2026 is live: start building",
     `The online round of Buildathon 2026 is live. You and your teammate have until 19 Dec to build an open-source project, from anywhere.
 
-- Submit your project by 19 Dec here: [submission link]
+- Submit your project by 19 Dec, 11:59 PM IST, here: [Submit your project](${SUBMIT_FORM})
 - The rules are in [the rulebook](https://www.buildathon.studio1hq.com/rulebook).
 - Stuck, or looking for ideas? Ask on ${DISCORD_LINK}.
 
@@ -190,15 +203,85 @@ Happy building,`,
     REGISTERED,
   ),
   buildathonStarter(
+    "buildathon-geniffy-feedback",
+    "feedback",
+    "Geniffy feedback + T-shirt draw",
+    "Share your feedback, win a Studio1 tee 👕",
+    `You've been building with ${GENIFFY_LINK} for a few days now, and we'd really like to know what that's been like. What worked for you? Where did you get stuck? Is there anything you wish it could do?
+
+We've put together a short form, and everything you write goes straight to the Geniffy team. It really helps them.
+
+Fill it in by 20 Dec and you're in the draw for a Studio1 T-shirt 👕 We'll pick one lucky builder.
+
+[Share your feedback](${FEEDBACK_FORM})
+
+Thanks, and keep shipping!`,
+    REGISTERED,
+  ),
+  buildathonStarter(
+    "buildathon-share-progress",
+    "share",
+    "Show us what you're cooking (17 Dec)",
+    "Show us what you're cooking 👀",
+    `There are only a few days left in the online round, and we'd love to see what you're building.
+
+Post your progress on X or LinkedIn. A screenshot, a short clip or a few lines about what's working is plenty. Tag Studio1 ([@Studio1HQ](https://x.com/Studio1HQ) on X, [Studio1](https://www.linkedin.com/company/studio1hq) on LinkedIn) and add #Buildathon2026 so we can find it.
+
+The submission form asks for your X and LinkedIn post links, so posting now saves you a step later. We'll repost our favourites.
+
+Happy building,`,
+    REGISTERED,
+  ),
+  buildathonStarter(
+    "buildathon-last-day",
+    "lastday",
+    "Submissions close tomorrow (18 Dec)",
+    "Submissions close tomorrow ⏰",
+    `Submissions for Buildathon 2026 close tomorrow, 19 Dec, at 11:59 PM IST. Late entries aren't accepted, so here's a quick checklist:
+
+- A working demo
+- Your repo, with a short README showing where ${GENIFFY_LINK} is used
+- A 3-minute video of the save-and-return experience
+- Links to your X and LinkedIn posts about the project
+- The short [developer feedback form](${FEEDBACK_FORM})
+
+Submit here: [Submit your project](${SUBMIT_FORM})
+
+The full list is in [the rulebook](https://www.buildathon.studio1hq.com/rulebook#checklist). Stuck on something? Ask on ${DISCORD_LINK}.
+
+You've got this,`,
+    REGISTERED,
+  ),
+  buildathonStarter(
+    "buildathon-last-call",
+    "lastcall",
+    "Last call (19 Dec)",
+    "Last call: submissions close today 🚨",
+    `Submissions for Buildathon 2026 close today at 11:59 PM IST. If you haven't sent in your project yet, now's the time.
+
+Submit here: [Submit your project](${SUBMIT_FORM})
+
+Late entries aren't accepted, so don't leave it to the last minute.
+
+Good luck,`,
+    REGISTERED,
+  ),
+  buildathonStarter(
     "buildathon-submissions-closed",
     "closed",
-    "Submissions closed",
-    "Buildathon submissions are closed. Thank you for building",
-    `Submissions for Buildathon 2026 closed on 19 Dec. Thank you for building with us.
+    "You shipped: submissions closed (20 Dec)",
+    "You shipped 🎉",
+    `Submissions for Buildathon 2026 closed on 19 Dec. Thank you for building with us this week!
 
-Our judges are going through every project now. We'll email the shortlisted teams and share the final list on [date of the final list].
+Here's what happens next:
 
-The final is on 26 Dec, in person. Until then, show what you built on ${DISCORD_LINK}.
+- 20–22 Dec: our judges check every project for ${GENIFFY_LINK} and score the eligible ones.
+- 23 Dec: we announce the shortlisted teams, and email them the details.
+- 26 Dec: shortlisted teams build and demo live at the final in Kolkata.
+
+One more thing: if you haven't filled in the [Geniffy feedback form](${FEEDBACK_FORM}) yet, 20 Dec is the last day to get into the T-shirt draw.
+
+Until then, show what you built on ${DISCORD_LINK}.
 
 Cheers,`,
     REGISTERED,
@@ -212,7 +295,7 @@ Cheers,`,
 
 On 26 Dec, you'll build and demo live, in person, alongside the other finalists. The judges pick a winner, a 1st runner-up and a 2nd runner-up on the day.
 
-Please reply to this email by [date to confirm by] to confirm that both of you are coming.
+Please reply to this email by [date to confirm by] to confirm that everyone on your team is coming.
 
 We'll send the venue and timings soon.
 

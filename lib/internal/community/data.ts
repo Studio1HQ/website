@@ -1,6 +1,10 @@
 import { cache } from "react";
 import { HACKATHONS } from "@/data/hackathons";
 import {
+  costHasRepayments,
+  settleFromRepayments,
+} from "@/lib/internal/community/repayments-sync";
+import {
   deleteRows,
   insertRow,
   selectRows,
@@ -719,7 +723,11 @@ async function changeRecord(
   if ("receipt_path" in patch && before.receipt_path !== patch.receipt_path) {
     await deleteBills([before.receipt_path as string | null]);
   }
-  if (entity === "expense") await syncCostClaim(id);
+  if (entity === "expense") {
+    // A cost with repayments recorded: paid or owed follows what they cover.
+    if (await costHasRepayments(id)) await settleFromRepayments(id, null);
+    await syncCostClaim(id);
+  }
   return { ok: true, id };
 }
 
@@ -730,6 +738,12 @@ export async function deleteRecord(
   if (!isUuid(id))
     return { ok: false, message: "That record isn't there any more." };
   const query = () => new URLSearchParams({ id: `eq.${id}` });
+  // Money repaid against a cost stays on record: delete those repayments first.
+  if (entity === "expense" && (await costHasRepayments(id)))
+    return {
+      ok: false,
+      message: "Repayments were recorded against this cost. Delete them on the Budget page first.",
+    };
   // A cost's open payroll claim goes first; a paid one keeps the bill it shows.
   const { keepBill } = entity === "expense" ? await releaseCostClaim(id) : { keepBill: false };
   // A cost's bill goes with it (the column only exists after the bills migration).

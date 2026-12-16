@@ -67,20 +67,56 @@ function pageKind(pathname: string) {
   if (/^\/case-studies/.test(pathname)) return "Case study index";
   if (/^\/blog\/./.test(pathname)) return "Article";
   if (/^\/blog/.test(pathname)) return "Blog index";
-  if (/services|marketing|devrel|seo|launch|aeo|reddit|content|developer-|agency|growth/.test(pathname))
+  if (
+    /services|marketing|devrel|seo|launch|aeo|reddit|content|developer-|agency|growth/.test(
+      pathname,
+    )
+  )
     return "Service";
   return "Page";
 }
 
 const BLOCK_TAGS = new Set([
-  "ADDRESS", "ARTICLE", "ASIDE", "BLOCKQUOTE", "BR", "DD", "DIV", "DL", "DT",
-  "FIELDSET", "FIGCAPTION", "FIGURE", "FOOTER", "FORM", "H1", "H2", "H3", "H4",
-  "H5", "H6", "HEADER", "HR", "LI", "MAIN", "NAV", "OL", "P", "PRE", "SECTION",
-  "TABLE", "TD", "TH", "TR", "UL",
+  "ADDRESS",
+  "ARTICLE",
+  "ASIDE",
+  "BLOCKQUOTE",
+  "BR",
+  "DD",
+  "DIV",
+  "DL",
+  "DT",
+  "FIELDSET",
+  "FIGCAPTION",
+  "FIGURE",
+  "FOOTER",
+  "FORM",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "HEADER",
+  "HR",
+  "LI",
+  "MAIN",
+  "NAV",
+  "OL",
+  "P",
+  "PRE",
+  "SECTION",
+  "TABLE",
+  "TD",
+  "TH",
+  "TR",
+  "UL",
 ]);
 /** Tailwind display utilities that put an inline tag on its own line. */
-const BLOCK_CLASS = /(?:^|\s)(?:block|flex|grid|inline-block|inline-flex|table|list-item)(?:\s|$)/;
-const SKIP_TEXT = "[aria-hidden='true'], script, style, noscript, template, [hidden], svg";
+const BLOCK_CLASS =
+  /(?:^|\s)(?:block|flex|grid|inline-block|inline-flex|table|list-item)(?:\s|$)/;
+const SKIP_TEXT =
+  "[aria-hidden='true'], script, style, noscript, template, [hidden], svg";
 
 /**
  * Visible text of an element from server-parsed HTML, where there is no
@@ -141,7 +177,7 @@ export function pageToMarkdown(doc: Document, options: PageMarkdownOptions) {
 
   const skip = (el: Element) =>
     el.closest(
-      "nav, footer, header[data-site-header], [aria-hidden='true'], script, style, noscript, template, [hidden], [data-machine-view]",
+      "nav, footer, header[data-site-header], [aria-hidden='true'], script, style, noscript, template, [hidden], [data-machine-view], [data-machine-skip]",
     ) !== null;
 
   // Only start at the page's first heading: everything before it is chrome.
@@ -161,7 +197,9 @@ export function pageToMarkdown(doc: Document, options: PageMarkdownOptions) {
     } else if (tag === "LI" && text && !el.querySelector("li")) {
       const href = el.querySelector("a[href]")?.getAttribute("href");
       push(
-        href && !href.startsWith("#") ? `- [${text}](${link(href)})` : `- ${text}`,
+        href && !href.startsWith("#")
+          ? `- [${text}](${link(href)})`
+          : `- ${text}`,
       );
     } else if (tag === "BLOCKQUOTE" && text) {
       push(`> ${text}`);
