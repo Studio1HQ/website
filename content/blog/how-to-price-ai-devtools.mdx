@@ -1,0 +1,190 @@
+---
+title: "How to Price an AI Devtool in 2027: Tokens, Credits and Gross vs Net Revenue"
+seoTitle: "How to Price an AI Devtool: Tokens vs Credits"
+slug: how-to-price-ai-devtools
+description: "Tokens or credits, gross or net, usage or seats: how to price an AI devtool in 2027 and report revenue when a model provider takes a cut of every dollar."
+tldrSummary: "When your product runs on someone else's model, part of every dollar goes to the provider, so pricing and revenue reporting both get harder. AI products average 45% gross margin against about 80% in classic SaaS, token prices fall about 10x a year for the same capability but heavy users chase the newest, priciest models, and the top 1% of firms spend 600 times the median on AI. Credits are winning: 29% of B2B software companies use them and 62% plan to by 2027. Price so heavy users clear your token costs, sell a unit you control, report revenue gross or net based on who your customer is, and don't annualize one-time top-ups as ARR."
+tldrBullets:
+  - "a16z warns that picking gross or net can swing reported annual revenue between $10M and $100M, and that ARR should be built on the same basis as GAAP revenue."
+  - "ICONIQ's survey puts the average AI product at 45% gross margin in 2025, aiming for 59% by 2027; Bessemer's fastest-growing AI startups average about 25%."
+  - "On Ramp, the top 1% of firms that pay for AI spend a median $9,656 per employee per month, against $16.10 at the median firm, so heavy users decide your margin."
+  - "Companies with AI credits in their pricing rose from 13% to 29% in a year, with 62% planning them by 2027 (Growth Unhinged), and technical buyers prefer credits tied to real work over tokens, 27 to 14 (a16z)."
+  - "a16z recommends splitting revenue into fixed subscriptions, committed usage, uncommitted usage and one-time items, rather than blending them into one ARR number."
+date: 2026-12-16
+updatedDate: 2026-12-16
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - pricing
+  - ai-startups
+  - go-to-market
+  - devtools
+  - strategy
+---
+**The short answer:** Price an AI devtool so that your heaviest users still clear the cost of the tokens they burn, and sell in a unit you control, such as credits, seats or outcomes, rather than reselling the model provider's tokens at a markup. Then report revenue honestly. a16z's December 2026 guidance is that whether you record revenue gross or net depends on who your customer is and whether you sell a product that uses a model or resell the model itself, and that getting it wrong can swing reported revenue between $10M and $100M. Renaming tokens as credits doesn't change that answer.
+
+I co-founded Studio1, a DevRel and developer marketing agency, and pricing comes up often with the AI devtool teams we work with. This post collects what a founder should know before setting or changing prices, drawing mostly on a16z's recent work and other public data. It isn't accounting advice, so take the final call on revenue to your finance team and auditors.
+
+## Why AI pricing broke the SaaS playbook
+
+In the SaaS era, you wrote the code, hosting was cheap and 80% gross margins were common. Revenue was simple because nobody else was in the transaction.
+
+AI changed both sides. a16z's piece on revenue recognition, [Whose Revenue Is It?](https://www.a16z.news/p/whose-revenue-is-it-tokens-credits), describes the new setup: your product may run on someone else's model, a large part of what you collect goes straight back to the model provider, and the margin on each transaction can be thin or even negative. Its simplest example is two companies with the same customers and the same cash. One reports $100M of revenue at a 10% margin; the other reports $10M at 100%.
+
+![a16z table comparing two companies whose customers pay $100M and who pay $90M to model providers: Company A reports $100M revenue at a 10% gross margin, Company B reports $10M at 100%](/blog/uploads/how-to-price-ai-devtools/a16z-gross-vs-net-reporting.webp "Source: a16z, 'Whose Revenue Is It? Tokens, Credits and Revenue Recognition in the Age of AI' (December 2026). Illustrative.")
+
+Margins have changed as well. ICONIQ's [2026 State of AI](https://www.iconiq.com/growth/reports/state-of-ai-2026) survey of about 300 software companies puts the average AI product at 45% gross margin in 2025, with companies planning 53% in 2026 and 59% in 2027. Model inference makes up roughly a fifth of the cost of a customer-facing AI product, from 18% in beta to 22% at general availability. Bessemer's [State of AI 2025](https://www.bvp.com/atlas/the-state-of-ai-2025) found its fastest-growing AI startups average only about 25% gross margin, trading profit for growth.
+
+The suppliers are also competitors. Fortune [reported](https://fortune.com/2026/12/12/anything-rocket-ai-app-builders-shut-down/) in December 2026 that two AI app builders closed within two weeks as the labs started selling coding tools directly. Builders buy tokens from the labs and resell them at a markup, which leaves most of their margin in someone else's hands. Menlo Ventures' [2026 State of Enterprise AI](https://menlovc.com/perspective/2026-the-state-of-enterprise-ai/) shows how far that has gone: enterprise AI coding reached $34B, and Claude Code and Codex took $24B of it, 70%, up from about $1B a year earlier. Several of those builders are now in our [AI startup graveyard](/ai-startup-graveyard).
+
+## Token prices fall fast, but the frontier resets
+
+The cost of a given level of AI capability keeps falling fast. a16z's Guido Appenzeller [measured](https://a16z.com/llmflation-llm-inference-cost/) a 10x drop per year for the same performance, which he called LLMflation. Epoch AI's [newer analysis](https://epoch.ai/publications/the-plunging-price-of-thought) puts it at about 13x per year since 2023, and the Stanford AI Index found GPT-3.5-level inference got more than 280 times cheaper between late 2022 and late 2024.
+
+That doesn't mean your costs fall at the same speed. Each tier gets cheaper, but a new, more expensive tier keeps appearing above it, and your heaviest users want the newest model. On Anthropic's [current price list](https://platform.claude.com/docs/en/about-claude/pricing), Opus output fell from $75 per million tokens on Opus 4 to $20 on Opus 5.5, while the new top tier, Fable 5.2, sits at $40.
+
+![Bar chart: Anthropic list price per million output tokens, Opus 4 $75, Fable 5.2 (the new top tier) $40, Opus 5.5 $20, Sonnet 5.5 $10 and Haiku 5.5 $0.50](/blog/uploads/how-to-price-ai-devtools/claude-output-price-by-tier.webp "Source: Anthropic Claude API pricing page, December 2026.")
+
+Meanwhile, compute and usage are both going up. a16z's charts team [noted in October 2026](https://www.a16z.news/p/charts-of-the-week-job-fud-fades) that blended token prices fell 58% since July while B300 GPU rental rates more than doubled, and token spend still rose between 122% and 160% depending on the data set. The same post warns that these public indexes come from small, skewed samples, not the big enterprises that make up most demand. So use them for context, and set prices from your own usage data.
+
+## Your heaviest users decide your margin
+
+Your margin depends far more on your heaviest users than on the average one. The [Ramp AI Index](https://ramp.com/data/ai-index), which tracks more than 85,000 US businesses, found that among firms paying for AI in November 2026, the median spent $16.10 per employee per month. The top 10% spent a median of $740, and the top 1% spent $9,656, about 600 times the median.
+
+![Bar chart: monthly AI spend per employee at US businesses that pay for AI, top 1% of firms $9,656, top 10% $740, median firm $16](/blog/uploads/how-to-price-ai-devtools/ai-spend-per-employee-heavy-users.webp "Source: Ramp AI Index, November 2026.")
+
+Consumers look the same. Menlo's [2026 State of Consumer AI](https://menlovc.com/perspective/2026-the-state-of-consumer-ai/) found the 14% of payers who spend $100 or more a month account for 60% of consumer AI spending. a16z [reports](https://a16z.com/questioning-margins-is-a-boring-cliche/) that companies which added rate limits for their top 5% of users usually saw meaningful cost savings with limited revenue impact. An unlimited plan priced for a typical user can lose money on your top 1%.
+
+## How AI products are priced now
+
+Most AI products still charge a subscription, but usage pricing is catching up fast. In ICONIQ's survey, 57% of AI product companies charge a subscription or platform fee, but consumption-based pricing rose from 35% to 42% in six months, and companies blend 1.7 models on average.
+
+![Bar chart: share of AI product companies using each pricing model in Q2 2026, subscription or platform 57%, consumption-based 42%, seat-based 28%, outcome-based 23%, no extra charge 15%](/blog/uploads/how-to-price-ai-devtools/ai-pricing-strategies-2026.webp "Source: ICONIQ, 2026 State of AI.")
+
+Credits are growing fastest of all. Kyle Poyar's [State of B2B Monetization 2026](https://www.growthunhinged.com/p/the-state-of-b2b-monetization-in-2026), a survey of 230 companies, found hybrid pricing is now the most common model at 37%, and the share of companies with AI credits or tokens in their pricing more than doubled from 13% to 29% in a year. If plans hold, 62% will use them by mid-2027.
+
+![Column chart: share of B2B software and AI companies with AI credits in their pricing, 13% in H1 2025, 29% in H1 2026 and 62% planned for H1 2027](/blog/uploads/how-to-price-ai-devtools/ai-credit-pricing-adoption.webp "Source: Growth Unhinged, State of B2B Monetization 2026.")
+
+## Tokens vs credits: which should you sell?
+
+a16z separates the two like this:
+
+| | Token | Credit |
+| --- | --- | --- |
+| Whose unit | The model provider's | Yours |
+| What it measures | Model consumption, like a kilowatt-hour | Whatever you decide: images, questions, agent runs |
+| Works like | An electricity bill | A gift card for your product |
+| Pricing control | Tied to the provider's price | Separate from the provider's price |
+| When models change | Your price moves with theirs | You can switch models and protect margin |
+
+Buyers seem to agree. In a separate a16z piece, [You are not a model. Don't price per token](https://a16z.com/you-are-not-a-model-dont-price-per-token/), 27 of 50 technical AI buyers preferred credits tied to recognizable work, such as a finding or an accepted recommendation, while 14 preferred paying for tokens. The same piece notes that Clay underpriced one segment's credits in 2022 and ran it at a loss for years, before splitting data credits from actions.
+
+![a16z bar chart of preferred billing units among 50 technical AI app buyers: credits per actionable finding or accepted recommendation 17, tokens used 14, credits per task 10, did not care 5, would not consider usage pricing 4](/blog/uploads/how-to-price-ai-devtools/a16z-preferred-billing-unit.webp "Source: a16z, 'You are not a model. Don't price per token.' (August 2026).")
+
+The main reason founders like credits is flexibility: you can change models, keep serving costs under control and protect your margin when model prices move. But a16z is blunt that calling something a credit doesn't change the accounting. If buyers still pick the underlying model and your product adds little, a new name changes nothing.
+
+## What credit pricing looks like in practice
+
+Here are three real pricing pages that show the main approaches.
+
+**GitHub Copilot** moved from premium requests to [usage-based billing](https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing) in June 2026. Token use is converted into AI credits worth $0.01 each. Every plan includes base credits equal to its price plus a "flex" allotment on top, which GitHub says is designed to adapt as model economics change. Unused credits don't roll over.
+
+![Stacked column chart: GitHub Copilot plan price and included AI credit value, Pro $10 with $15 of credits, Pro+ $39 with $70, Max $100 with $200](/blog/uploads/how-to-price-ai-devtools/copilot-price-vs-credit-value.webp "Source: GitHub Docs, usage-based billing for individuals.")
+
+**Lovable** sells credits directly. On its [Pro plans](https://lovable.dev/pricing), 100 credits cost $25 a month, or $0.25 each, falling to $0.225 at 10,000 credits. Its docs give examples of what a prompt costs:
+
+| Prompt | Credits |
+| --- | --- |
+| "Make the button gray" | 0.50 |
+| "Remove the footer" | 0.90 |
+| "Add authentication" | 1.20 |
+| "Build me a landing page, use images" | 1.70 |
+
+Monthly plan credits expire two months after they're issued, which is a written breakage policy customers can see.
+
+**Replit** prices in dollars instead. Its [Core plan](https://replit.com/pricing) at $20 a month includes $20 of usage toward more powerful models, and Pro at $100 includes $100, with pay-as-you-go beyond that.
+
+Credits bring their own questions, though. When do you recognize revenue on credits nobody uses? Do they expire? a16z's answer: when breakage is predictable, book it in step with the credits that do get used; when it isn't, hold it until the credits lapse or clearly won't be redeemed. Metering and expiry live in the product, so bring engineers into pricing decisions from the start.
+
+## Gross vs net revenue: whose revenue is it?
+
+a16z says this is the question founders ask them most. The accounting test, codified in ASC 606 (IFRS 15 outside the US), comes down to control: was the service yours before the customer received it? If so, you're the principal and record the full amount. If you're arranging a sale for someone else, you're the agent and record only your fee. Their analogy: a real estate agent's revenue is the commission, not the price of the house.
+
+**Start with who your customer is.** a16z found that many "gross or net" problems are really "who is my customer" problems.
+
+- If you sell through a cloud marketplace where the buyer signs your terms and pays your price, you record the full price and the marketplace fee is an expense. Anthropic's S-1 (page F-21) [records marketplace sales](https://www.a16z.news/p/whose-revenue-is-it-tokens-credits) at the full price the customer pays.
+- If you sell to a reseller who marks up your product and contracts with end users on its own terms, the reseller is likely your customer, so your revenue is the amount the reseller pays.
+
+**Then ask whether you sell a product or resell a model.** At one end, you pick the model, build your product on it and could swap it tomorrow; customers may not even know which model is underneath, and they call you when something breaks. That revenue is yours. At the other end, you run a menu: customers pick the model, know who provides it, and understand you can't fix an outage. You're earning a commission. In between, a16z lists the factors experts weigh:
+
+- **Responsibility:** who supports customers and fixes defects.
+- **Pricing power:** it matters, but rarely decides the question alone.
+- **Integration:** building the model into your own product points to it being an input to your service.
+- **Terms of service:** if your own terms call you a facilitator with no responsibility for output, auditors will read that.
+
+## When to recognize revenue
+
+Set the words "subscription" and "usage" aside and ask what you promised. If you promised to be available whether or not the customer uses the product, revenue is usually recognized evenly over time. If you promised a quantity of output, you recognize it as you deliver. a16z notes this catches traditional software companies off guard: add a usage-priced AI feature to a straight-line subscription and your revenue may stop being straight-line, while your costs rise and fall with usage, so margins swing month to month for reasons unrelated to the health of the business.
+
+## How to report AI revenue to investors
+
+a16z's recommendation is to stop blending everything into one number. Split revenue into four parts:
+
+1. Fixed subscriptions
+2. Committed usage
+3. Pay-as-you-go usage with no commitment
+4. One-off items
+
+And keep ARR consistent with your GAAP revenue: if revenue is net, ARR is net.
+
+Investors care about this a lot right now. In the Fortune piece above, an operator warned that much of the money in AI app builders is one-off credit purchases from people who tried a tool after seeing it go viral. Annualized, that looks impressive; a month later much of it has gone. Rocket's last fundraise fell apart amid reported questions about its revenue figures, which the company disputes. Investors now ask how ARR is built.
+
+That said, top-ups aren't always one-off. At a Stripe event, Lovable's Elena Verna [said](https://stripe.com/blog/five-monetization-trends-from-global-pricing-leaders) that customers repurchased credit top-ups at least as often as they renewed subscriptions. If your cohort data shows the same, show investors the cohorts rather than an annualized spike.
+
+Two more rules from a16z: paying a customer, or picking up one of their costs such as compute, without getting something distinct in return counts as a discount and lowers revenue. And if you've found a contract structure that exists only to inflate reported revenue, don't use it; auditors and investors will undo it.
+
+## When a profitable product is still the wrong one
+
+Good pricing won't save a product that an incumbent can copy. On a16z's podcast, [Jean-Denis Greze](https://a16z.com/podcast/why-a-1m-startup-wasnt-worth-building-in-the-age-of-ai/), formerly Plaid's CTO, described closing an AI tax product for small businesses that earned close to $1M in year one, with $2.5M to $3M in sight. He shut it because established tax providers could apply the same AI to customers they already had, faster than a newcomer could take share. He pivoted to Town, an AI assistant that works from email and calendar, and which competes with the very labs it buys tokens from. The lesson for pricing: the margin you can defend depends on what you own beyond the model.
+
+## An AI devtool pricing checklist
+
+| Question | What to check |
+| --- | --- |
+| Do heavy users clear their token costs? | Model your top 1% and 5% of users, not the median |
+| What happens when they switch to the newest model? | Price or limit premium tiers separately |
+| What unit do you sell? | Credits, seats or outcomes you control, explained in plain words |
+| Do credits expire, and how is breakage handled? | A written policy your product can meter |
+| Can customers bring their own keys? | Decide how BYOK changes price and revenue treatment |
+| Are you principal or agent? | A short memo on who your customer is and what you control |
+| How do you report revenue? | Four parts, with ARR consistent with GAAP revenue |
+| Is the pricing page agent-readable? | Tiers, limits, overages and cancellation on one page |
+
+Pricing pages matter more now that AI agents compare tools on total cost and tend to pick the ones with clear pricing. We wrote more about that in [B2A marketing for devtools](/blog/b2a-marketing-devtools-ai-agents). For background on model costs, see our post on [inference economics](/blog/inference-economics), and if you're turning open-source users into paying ones, [how to turn open-source users into customers](/blog/open-source-to-paid).
+
+## FAQ
+
+### Should an AI startup report revenue gross or net?
+
+It depends on control: whether the service is yours before the customer gets it. If you build a product on a model you choose and customers rely on you, gross is usually right. If customers pick the model and you mainly arrange access, net is more likely. Document the reasoning and have your auditors review it.
+
+### What's the difference between tokens and credits?
+
+A token is the model provider's unit of consumption. A credit is your own unit, which can stand for images, questions or agent runs. Credits let you separate your price from the provider's, and in a16z's survey most technical buyers preferred them, but renaming tokens as credits doesn't change the accounting.
+
+### What gross margin do AI devtools have?
+
+Lower than classic SaaS. ICONIQ's survey puts the average AI product at 45% in 2025, with companies planning 59% by 2027, and Bessemer's fastest-growing AI startups average about 25%. Inference makes up roughly a fifth of product costs, and heavy users on the newest models push it higher.
+
+### When should you recognize revenue from unused credits?
+
+If you can estimate breakage reliably, book it in proportion as the other credits get used. If you can't, hold it until the credits lapse or clearly won't be redeemed.
+
+### Should AI devtools use usage-based pricing?
+
+Usually some usage component makes sense, because your costs rise with usage. Consumption pricing is growing fastest, and hybrid models that combine a subscription with included credits and metered overages are now the most common. Report the parts separately so investors can see what's committed and what isn't.
+
+### Is ARR still a useful metric for AI startups?
+
+Yes, if it's built consistently. Keep ARR on the same gross or net basis as your revenue, and don't annualize one-time credit top-ups or short spikes from a viral launch.

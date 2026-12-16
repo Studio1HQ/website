@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   FEATURED_PROGRAM_IDS,
+  withUtm,
   featuredPrograms,
   CREDIT_CATEGORIES,
   CREDITS,
@@ -124,5 +125,25 @@ describe("liveSeasonalOffers", () => {
 
   it("keeps every featured program in the data", () => {
     expect(featuredPrograms()).toHaveLength(FEATURED_PROGRAM_IDS.length);
+  });
+});
+
+describe("withUtm", () => {
+  it("tags plain links with Studio1 as the source", () => {
+    expect(withUtm("https://example.com/startups")).toBe(
+      "https://example.com/startups?utm_source=studio1hq.com&utm_medium=referral&utm_campaign=startup_credits",
+    );
+  });
+
+  it("keeps existing query strings and fragments", () => {
+    expect(withUtm("https://example.com/p?ref=a#apply")).toBe(
+      "https://example.com/p?ref=a&utm_source=studio1hq.com&utm_medium=referral&utm_campaign=startup_credits#apply",
+    );
+  });
+
+  it("leaves tagged, non-http and broken links alone", () => {
+    expect(withUtm("https://example.com/?utm_source=x")).toBe("https://example.com/?utm_source=x");
+    expect(withUtm("mailto:hi@example.com")).toBe("mailto:hi@example.com");
+    expect(withUtm("not a url")).toBe("not a url");
   });
 });

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Hero from "@/components/pages/aeo/hero";
 import Services from "@/components/pages/aeo/services";
+import WaysToWork from "@/components/pages/aeo/ways-to-work";
 import type { FAQItem } from "@/components/landing/faq";
 import { Container } from "@/components/home/ui";
 import { PaperCta, PaperSection } from "@/components/paper/paper-sections";
@@ -17,9 +18,9 @@ import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 import { publicCaseStudies } from "@/constants/case-study-visibility";
 
-const TITLE = "AEO Agency for Developer Tools";
+const TITLE = "SEO and AEO Agency for Developer Tools";
 const DESCRIPTION =
-  "AEO agency for developer tools: answer-ready content, docs, and llms.txt that ChatGPT, Perplexity, and Google AI can quote, and checks that you show up.";
+  "SEO and AEO for developer tools: content, docs and technical fixes that rank on Google and get cited by ChatGPT, Perplexity and Google AI.";
 
 const linkClass =
   "font-medium text-[#141414] underline decoration-[#141414]/25 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#f97316]";
@@ -31,6 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/aeo-agency",
     locale: DEFAULT_LOCALE,
     keywords: [
+      "SEO agency for developer tools",
+      "developer SEO agency",
+      "SEO and AEO agency",
       "AEO agency",
       "answer engine optimization agency",
       "AEO for developer tools",
@@ -43,9 +47,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const aeoFaqItems: FAQItem[] = [
   {
-    question: "What does an AEO agency do?",
+    question: "What does an SEO and AEO agency do?",
     answer:
-      "AEO, or answer engine optimization, is the work of getting your product named and cited in AI answers from ChatGPT, Perplexity, Gemini, and Google AI Overviews. An AEO agency makes your product easier for AI tools to find and quote. Studio1 does it mainly through content for devtool teams: answer-ready pages, comparisons, tutorials, and docs, plus llms.txt and structured data, and we check AI tools to see whether your pages show up.",
+      "SEO gets your pages ranking on Google. AEO, or answer engine optimization, gets your product named and cited in AI answers from ChatGPT, Perplexity, Gemini, and Google AI Overviews. The two overlap, because AI tools often build answers from pages that already rank. Studio1 does both mainly through content for devtool teams: answer-ready pages, comparisons, tutorials, and docs, plus llms.txt and structured data, and we check AI tools to see whether your pages show up.",
   },
   {
     question: "Why does AEO matter for developer tools?",
@@ -68,9 +72,9 @@ const aeoFaqItems: FAQItem[] = [
       "It depends on the AI tool. Answers from tools that search the web can change soon after a fixed page is crawled, while answers drawn from a model's training data change slowly. That's why we check again after new pages are live, rather than judging the work on day one.",
   },
   {
-    question: "Can you guarantee ChatGPT will recommend us?",
+    question: "Can you guarantee rankings or that ChatGPT will recommend us?",
     answer:
-      "No. Nobody controls what an AI tool says, and answers vary from one run to the next. We make your product easier to find and easier to quote, and we check whether your pages show up.",
+      "No. We can't promise any engine will quote you. Nobody controls what Google or an AI tool shows, and AI answers vary from one run to the next. We make your product easier to find and easier to quote, and we check whether your pages show up.",
   },
   {
     question: "Do we need llms.txt or schema markup?",
@@ -200,10 +204,10 @@ const aeoCaseStudyProofs: CaseStudyResultData[] = [
 
 export default function Page() {
   const serviceSchema = serviceJsonLd({
-    name: "AEO Agency for Developer Tools",
+    name: "SEO and AEO Agency for Developer Tools",
     description: DESCRIPTION,
     path: "/aeo-agency",
-    serviceType: "Answer Engine Optimization",
+    serviceType: "Search Engine Optimization and Answer Engine Optimization",
   });
 
   return (
@@ -218,7 +222,7 @@ export default function Page() {
           __html: JSON.stringify(
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
-              { name: "AEO Agency", path: "/aeo-agency" },
+              { name: "SEO and AEO", path: "/aeo-agency" },
             ]),
           ),
         }}
@@ -226,25 +230,26 @@ export default function Page() {
       <Hero />
       <StoryLogos />
       <Services />
+      <WaysToWork index={2} />
       <StoryCards
-        index={2}
-        name="How we run AEO"
-        title="From the questions developers ask to the pages AI tools quote"
+        index={3}
+        name="How we run SEO and AEO"
+        title="From the questions developers ask to the pages that rank and get quoted"
         description="Four steps we run for developer tools, from finding the questions that matter to checking whether your pages show up."
         steps={aeoWorkflow}
         workflow="aeo-content.yml"
       />
       <StoryProof
-        index={3}
-        title="AI answers that already cite our work"
-        description="What ChatGPT and Google's AI Overviews said when we asked developer questions in November 2026. Answers change between runs, so we check again every month."
+        index={4}
+        title="Our content ranks and gets cited"
+        description="Rankings and AI answers for content we wrote, checked on Google and in ChatGPT in November 2026. Answers change between runs, so we check again every month."
         studies={publicCaseStudies(aeoCaseStudyProofs)}
       />
       <PaperSection tone="paper">
         <Container>
           <PaperServiceFaq
-            index={4}
-            subtitle="Common questions about answer engine optimization for developer tools."
+            index={5}
+            subtitle="Common questions about SEO and AEO for developer tools."
             items={aeoFaqItems}
           />
           <p className="mt-8 text-center text-[15px] text-[var(--p-muted)]">
@@ -281,9 +286,9 @@ export default function Page() {
         </Container>
       </PaperSection>
       <PaperCta
-        index={5}
-        title="Get Your Tool Into AI Answers"
-        description="Answer-ready content, docs, and llms.txt for developer tools, plus checks on whether you show up."
+        index={6}
+        title="Get Found on Google and in AI Answers"
+        description="Content, docs and technical fixes that help developer tools rank on Google and get cited in AI answers."
       />
     </div>
   );

@@ -10,7 +10,7 @@ tldrBullets:
   - "For accounts under 100K followers, launch films of 60 to 180 seconds reached 1.42x typical against 0.80x for videos under a minute."
   - "Launch agencies size launches from revenue, seed 30 to 60 creators, never paste a direct link, and pay only for posts still up after 24 hours."
 date: 2026-11-14
-updatedDate: 2026-11-14
+updatedDate: 2026-12-16
 draft: false
 authors:
   - Arindam Majumder
@@ -27,7 +27,7 @@ This guide is built from four sources:
 
 - **Our own data.** We analyzed 2,575 product launch posts on X from January 7 to November 13, 2026, with views, likes, bookmarks, video length and follower counts read from X.
 - **The agencies.** We read the public playbooks, case studies and price lists of 11 agencies and studios that run X launches for startups and big tech companies.
-- **X's code.** We checked X's open-source ranking code as it stood on November 14, 2026.
+- **X's code.** We checked X's open-source ranking code as it stood on December 16, 2026.
 - **15 launches.** We followed launches that broke out between 2025 and 2026, including several that went wrong.
 
 If you are launching a developer tool, read this with our [guide to launching a developer tool on X](/blog/how-to-launch-a-developer-tool-on-x). It covers installs, open source and devtool creators.
@@ -88,13 +88,13 @@ They split on the details. Here is where they disagree, and what our data and X'
 
 ## How X turns a launch post into a cascade
 
-X publishes its ranking code as [xai-org/x-algorithm](https://github.com/xai-org/x-algorithm). We rechecked it on November 14, 2026. Each post is scored on the predicted chance that a viewer replies, quotes, shares, follows and so on, times a weight per action. The [parameter file](https://github.com/xai-org/x-algorithm/blob/main/home-mixer/params/param.rs) gives copy-link shares a weight of 20, replies, quotes and DM shares 5, following the author 4, reposts 1, likes 0.708 and link opens 0.2. Our [devtool launch guide](/blog/how-to-launch-a-developer-tool-on-x#how-x-decides-who-sees-your-launch-post) has the full table.
+X publishes its ranking code as [xai-org/x-algorithm](https://github.com/xai-org/x-algorithm). We rechecked it on December 16, 2026. Each post is scored on the predicted chance that a viewer replies, quotes, shares, follows and so on, times a weight per action. The [parameter file](https://github.com/xai-org/x-algorithm/blob/main/home-mixer/params/param.rs) gives copy-link shares a weight of 20, quotes 7, replies and DM shares 5, following the author 4, other shares 2.118, reposts 1, likes 0.708, clicks 0.274 and link opens 0.2. Our [devtool launch guide](/blog/how-to-launch-a-developer-tool-on-x#how-x-decides-who-sees-your-launch-post) has the full table.
 
 ![Four-stage launch cascade on X: seed two weeks out, spark in minutes 0 to 10, spread to hour 2, sustain to hour 48](/blog/uploads/viral-launch-on-x/launch-cascade.webp "How a launch post spreads on X. The first ten minutes are framed.")
 
 Four rules in the code decide how a launch spreads:
 
-1. **A quote is worth five reposts.** A quote also lands the post in the creator's followers' feeds with the creator's own take on top. That is why every agency's plan is built on quotes, not reposts.
+1. **A quote is worth seven reposts.** A quote also lands the post in the creator's followers' feeds with the creator's own take on top. That is why every agency's plan is built on quotes, not reposts.
 2. **Small accounts get two hours.** The [cold-start scorer](https://github.com/xai-org/x-algorithm/blob/main/home-mixer/scorers/author_cold_start.rs) lifts posts from accounts with 50,000 followers or fewer until the post is 7,200 seconds old or has 200 Home impressions.
 3. **Posts older than 48 hours drop out.** `MAX_POST_AGE` is set to 48 hours in `home-mixer/params/config.rs`. Each launch, and each day of a launch week, starts a new clock.
 4. **Group chats don't count.** A comment in the parameter file says engagement only counts on a post served in the Home timeline: "Directly navigating to a post (i.e., coordinating via groupchat) has no ranking impact." One agency's rule follows from it: creators get a ping with no link and find the pinned post on the profile, because "Thirty clicks on one pasted link look like a group chat."

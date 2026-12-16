@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12",
+  "updatedAt": "2026-12-16",
   "programs": [
     {
       "id": "cloudflare-startups",
@@ -907,6 +907,29 @@
       "eligibility": "Startups that raised $5M+ from an approved Nebius venture partner",
       "howToApply": "Apply through your investor or by invitation",
       "updatedAt": "2026-12-12"
+    },
+    {
+      "id": "nebius-ai-builder-program",
+      "company": "Nebius",
+      "program": "Nebius AI Builder Program",
+      "url": "https://dev.nebius.com/builders",
+      "domain": "nebius.com",
+      "category": "ai-models",
+      "useCases": [
+        "gpu",
+        "inference",
+        "llm api",
+        "web search"
+      ],
+      "valueUsd": 400,
+      "valueText": "Up to $400 in credits: $125 at sign-up ($25 AI Cloud GPU, $25 Token Factory inference, $25 Tavily, $50 Toloka), with more unlocked as your project grows; no card needed",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Free for everyone: developers, researchers, students, founders and teams building with open AI. Meant for learning, testing and experimentation.",
+      "howToApply": "Join on the Builder Program page, verify your email, then claim the credits you want",
+      "updatedAt": "2026-12-16"
     },
     {
       "id": "nirvana-labs-startup-credits",
@@ -11401,6 +11424,91 @@
       "eligibility": "Startups up to Series A via an approved incubator, accelerator or VC; 50% tier under $4M raised.",
       "howToApply": "Contact ZoomInfo from the startup offers page to confirm eligibility.",
       "updatedAt": "2026-12-12"
+    },
+    {
+      "id": "union-ai-startups",
+      "company": "Union.ai",
+      "program": "Union for Startups",
+      "url": "https://www.union.ai/startups",
+      "domain": "union.ai",
+      "category": "devtools",
+      "useCases": [
+        "ml pipelines",
+        "orchestration",
+        "ai infrastructure"
+      ],
+      "valueUsd": null,
+      "valueText": "3 months of Union free, plus office hours with the team",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "AI or ML at the core, under $30M raised and under 5 years old; limited places.",
+      "howToApply": "Apply on the startups page",
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "deepinfra-nvidia-inception",
+      "company": "DeepInfra",
+      "program": "NVIDIA Inception offer",
+      "url": "https://deepinfra.com/nvidia-inception",
+      "domain": "deepinfra.com",
+      "category": "ai-models",
+      "useCases": [
+        "inference",
+        "llm api"
+      ],
+      "valueUsd": 1000,
+      "valueText": "$1,000 in Nemotron model credits for 12 months, on top of DeepStart",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": true,
+      "eligibility": "NVIDIA Inception members that have raised $250K to $10M.",
+      "howToApply": "Apply on the offer page with your Inception details",
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "sakana-ai-startups",
+      "company": "Sakana AI",
+      "program": "Startup program",
+      "url": "https://sakana.ai/startup-program",
+      "domain": "sakana.ai",
+      "category": "ai-models",
+      "useCases": [
+        "llm api"
+      ],
+      "valueUsd": 1500,
+      "valueText": "Up to $1,500 in Sakana API credits for 6 months",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": true,
+      "eligibility": "Antler portfolio companies outside the EU, UK and Switzerland.",
+      "howToApply": "Apply through the startup program page",
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "aws-free-tier-credits",
+      "company": "Amazon Web Services",
+      "program": "Free Tier credits",
+      "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/free-tier-credits-amplify-dynamodb",
+      "domain": "aws.amazon.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "cloud",
+        "compute",
+        "database"
+      ],
+      "valueUsd": 200,
+      "valueText": "$100 in credits at sign-up, plus up to $100 more for trying AWS services",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New AWS accounts.",
+      "howToApply": "Open a new AWS account and finish the listed activities in the console",
+      "updatedAt": "2026-12-16"
     }
   ],
   "seasonal": [
@@ -11606,6 +11714,207 @@
       "howToApply": "Enter code YEAREND20 at checkout",
       "endsAt": null,
       "updatedAt": "2026-12-12"
+    },
+    {
+      "id": "replit-holiday-2026",
+      "company": "Replit",
+      "program": "Holiday promo",
+      "url": "https://replit.com/holiday-promo-2026",
+      "domain": "replit.com",
+      "category": "ai-tools",
+      "useCases": [
+        "ai app builder",
+        "coding agent",
+        "hosting"
+      ],
+      "valueUsd": null,
+      "valueText": "2 months of Replit Pro free, no card needed",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New sign-ups with an eligible business email.",
+      "howToApply": "Sign up through the promo page with a work email",
+      "endsAt": "2026-12-31",
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "github-copilot-code-review-holiday-2026",
+      "company": "GitHub",
+      "program": "Copilot code review holiday promotion",
+      "url": "https://docs.github.com/en/site-policy/promotional-discount-terms/copilot-code-review-holiday-promotion-2026",
+      "domain": "github.com",
+      "category": "devtools",
+      "useCases": [
+        "code review",
+        "ai coding"
+      ],
+      "valueUsd": null,
+      "valueText": "30% off automatic Copilot code reviews run at Adaptive effort",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Copilot plans that use automatic code review; applies Dec 15 to 31 (Pacific time).",
+      "howToApply": "Nothing to claim; the discount is applied automatically",
+      "endsAt": "2026-12-31",
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "fireworks-free-fine-tuning-2026",
+      "company": "Fireworks AI",
+      "program": "Free serverless training",
+      "url": "https://fireworks.ai/blog/train-inkling-2-small-and-glm-5.3-flash-for-free",
+      "domain": "fireworks.ai",
+      "category": "ai-models",
+      "useCases": [
+        "fine-tuning",
+        "llm api"
+      ],
+      "valueUsd": null,
+      "valueText": "Free serverless training runs on Inkling 2 Small and GLM-5.3-Flash, with no dollar cap",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "One free run per model at a time.",
+      "howToApply": "Start a serverless training job on either model from your Fireworks account",
+      "endsAt": "2027-01-07",
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "build-io-scout-launch",
+      "company": "Build.io",
+      "program": "Scout launch offer",
+      "url": "https://build.io/scout-launch",
+      "domain": "build.io",
+      "category": "cloud-hosting",
+      "useCases": [
+        "hosting",
+        "deploys",
+        "monitoring"
+      ],
+      "valueUsd": null,
+      "valueText": "50% off Build for 60 days (up to $10K a month of spend) and Scout free for 60 days",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New customers only.",
+      "howToApply": "Claim it on the launch page before Jan 15, 2027",
+      "endsAt": "2027-01-15",
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "luxor-merry-shipmas",
+      "company": "Luxor",
+      "program": "Merry Shipmas",
+      "url": "https://luxor.ai/events/merry-shipmas",
+      "domain": "luxor.ai",
+      "category": "ai-tools",
+      "useCases": [
+        "ai agents",
+        "gpu",
+        "inference"
+      ],
+      "valueUsd": 250,
+      "valueText": "$250 in Luxor Agent Cloud credits",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Sign-ups through the event page, while the event budget lasts.",
+      "howToApply": "Sign up from the Merry Shipmas page",
+      "endsAt": null,
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "hyperset-december-build-pass",
+      "company": "Hyperset",
+      "program": "December Build Pass",
+      "url": "https://hypersetai.com/december",
+      "domain": "hypersetai.com",
+      "category": "ai-tools",
+      "useCases": [
+        "ai app builder",
+        "hosting"
+      ],
+      "valueUsd": null,
+      "valueText": "Free access plus 100 hosted credits, no card needed",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New and existing users.",
+      "howToApply": "Claim the pass on the December page",
+      "endsAt": "2027-01-03",
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "elevenlabs-holiday-2026",
+      "company": "ElevenLabs",
+      "program": "Holiday pricing",
+      "url": "https://elevenlabs.io/pricing",
+      "domain": "elevenlabs.io",
+      "category": "ai-models",
+      "useCases": [
+        "text to speech",
+        "voice ai"
+      ],
+      "valueUsd": null,
+      "valueText": "Starter for $1 and Creator for $11 for the first month",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "First month of a new Starter or Creator subscription.",
+      "howToApply": "Pick the plan on the pricing page; the price is applied at checkout",
+      "endsAt": "2026-12-29",
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "qoder-december-first-purchase",
+      "company": "Qoder",
+      "program": "December first-purchase offer",
+      "url": "https://docs.qoder.com/events/december-first-purchase",
+      "domain": "qoder.com",
+      "category": "ai-tools",
+      "useCases": [
+        "ai coding",
+        "coding agent"
+      ],
+      "valueUsd": null,
+      "valueText": "First month of Lite for $4.90 or Pro for $9.90; Pro+ adds 6,000 bonus credits",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "First-time paying users only, while places last.",
+      "howToApply": "Buy your first monthly plan in Qoder",
+      "endsAt": null,
+      "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "cometapi-christmas-2026",
+      "company": "CometAPI",
+      "program": "Christmas campaign",
+      "url": "https://www.cometapi.com/campaigns/christmas",
+      "domain": "cometapi.com",
+      "category": "ai-models",
+      "useCases": [
+        "llm api",
+        "model gateway"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 22% off 19 models, plus spend rebates of up to $38",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Runs Dec 18 to 31 (UTC).",
+      "howToApply": "Use the models listed on the campaign page during the sale",
+      "endsAt": "2026-12-31",
+      "updatedAt": "2026-12-16"
     }
   ]
 }

@@ -14,8 +14,9 @@ const offerings: StoryOffer[] = [
     accent: "Answer-Ready",
     rest: "Content",
     description:
-      "We write the pages AI tools quote: direct answers up top, comparison pages, tutorials, and docs that answer the how-to.",
+      "We write the pages that rank and that AI tools quote: direct answers up top, comparison pages, tutorials, and docs that answer the how-to.",
     features: [
+      "Keyword and question research",
       "Direct answers in the first lines",
       "Comparison and alternatives pages",
       "Tutorials, guides, and docs",
@@ -63,7 +64,7 @@ export default function Services() {
           What We <span className="text-[#f97316]">Offer</span>
         </>
       }
-      description="Three connected workstreams for AI visibility: write the content AI tools quote, make your site easy for them to read, and check whether your pages show up."
+      description="Three connected workstreams for search and AI visibility: write the content that ranks and gets quoted, make your site easy for search engines and AI tools to read, and check whether your pages show up."
       offers={offerings}
     />
   );

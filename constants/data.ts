@@ -168,7 +168,7 @@ export const navItems: NavItem[] = [
             icon: ShareNetwork,
           },
           {
-            title: "AEO Agency",
+            title: "SEO & AEO",
             path: "/aeo-agency",
             icon: Sparkle,
           },
