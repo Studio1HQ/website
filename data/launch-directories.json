@@ -1,0 +1,2312 @@
+{
+  "updatedAt": "2026-12-17",
+  "sites": [
+    {
+      "id": "10words",
+      "name": "10words",
+      "url": "https://10words.io",
+      "submitUrl": "https://app.10words.io/submit",
+      "domain": "10words.io",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "makers"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Startup discovery site and email digest where each product is described in ten words or fewer",
+      "howItWorks": "You create an account, write a ten-word description of your startup, and it can appear on the site and in the daily or weekly email.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-agent-store",
+      "name": "AI Agent Store",
+      "url": "https://aiagentstore.ai",
+      "submitUrl": "https://aiagentstore.ai/new-agent",
+      "domain": "aiagentstore.ai",
+      "category": "mcp-agents",
+      "audience": [
+        "ai",
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Marketplace for AI agents and agencies, with listings sorted by use case, pricing model and code access",
+      "howItWorks": "You paste your agent's URL into the listing form and add details; paid advertising and newsletter sponsorship are offered separately.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-agents-list",
+      "name": "AI Agents List",
+      "url": "https://aiagentslist.com",
+      "submitUrl": "https://aiagentslist.com/submit",
+      "domain": "aiagentslist.com",
+      "category": "mcp-agents",
+      "audience": [
+        "ai",
+        "developers",
+        "b2b"
+      ],
+      "pricing": "paid",
+      "priceText": "$29 lifetime listing; $49 Launch Boost with dofollow link",
+      "linkType": "dofollow",
+      "oneLiner": "Directory of AI agents and MCP servers with category pages and a permanent profile for each tool",
+      "howItWorks": "Enter your URL for a free eligibility check, then pay once to have an editor review and publish a permanent listing.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-center",
+      "name": "AI Center",
+      "url": "https://aicenter.ai",
+      "submitUrl": "https://aicenter.ai/submit-tools",
+      "domain": "aicenter.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "saas"
+      ],
+      "pricing": "paid",
+      "priceText": "$15 basic; $45 standard; $65 premium (one-time)",
+      "linkType": null,
+      "oneLiner": "AI tools directory with SEO-focused profile pages, a model leaderboard, a podcast and a newsletter",
+      "howItWorks": "Fill in the tool form and pick a one-time tier; higher tiers get faster approval, homepage time and a newsletter mention.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-collection",
+      "name": "AI Collection",
+      "url": "https://github.com/ai-collection/ai-collection",
+      "submitUrl": "https://github.com/ai-collection/ai-collection/blob/main/CONTRIBUTING.md",
+      "domain": "github.com",
+      "category": "open-source",
+      "audience": [
+        "ai",
+        "open-source"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Large GitHub list of generative AI apps grouped by category, synced from a companion website",
+      "howItWorks": "Submit through the companion site's form; approved apps are added to the repo files and the recently added section.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-depot",
+      "name": "AI Depot",
+      "url": "https://aidepot.co",
+      "submitUrl": "https://aidepot.co/submit",
+      "domain": "aidepot.co",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "saas"
+      ],
+      "pricing": "paid",
+      "priceText": "$19 standard; $29 express; $79 featured (one-time)",
+      "linkType": "dofollow",
+      "oneLiner": "Long-running AI tools directory that sells permanent listings with a profile page and backlink",
+      "howItWorks": "Pay once and your tool is reviewed, then listed for good; standard reviews can take months while express is reviewed the same day.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-directory-org",
+      "name": "AI Directory",
+      "url": "https://www.aidirectory.org",
+      "submitUrl": "https://www.aidirectory.org/user-submit/",
+      "domain": "aidirectory.org",
+      "category": "startup-databases",
+      "audience": [
+        "ai",
+        "b2b",
+        "startups"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Database of artificial intelligence and machine learning companies grouped by industry and technology",
+      "howItWorks": "Companies fill in a public form with category, website, contact and description, and the entry is added to the database after review.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-marketing-directory",
+      "name": "AI Marketing Directory",
+      "url": "https://www.aimarketing.directory",
+      "submitUrl": "https://www.aimarketing.directory/submit",
+      "domain": "aimarketing.directory",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Directory of AI tools for marketers and business owners, paired with a small founder newsletter",
+      "howItWorks": "Submit your tool and it is added within about two days if it passes review; a paid upgrade adds a top spot and a newsletter feature.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-tool-tracker",
+      "name": "AI Tool Tracker",
+      "url": "https://aitooltracker.com",
+      "submitUrl": "https://aitooltracker.com/pages/submit-tool",
+      "domain": "aitooltracker.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers",
+        "saas"
+      ],
+      "pricing": "paid",
+      "priceText": "$47 fast listing; $229 premium (one-time)",
+      "linkType": null,
+      "oneLiner": "AI tools directory sorted by task and pricing model, with deals and a section for newly added tools",
+      "howItWorks": "Pick a one-time listing plan and submit; tools are reviewed and go live within about 48 hours with a homepage slot.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-tools-directory",
+      "name": "AI Tools Directory",
+      "url": "https://aitoolsdirectory.com",
+      "submitUrl": "https://aitoolsdirectory.com/submit-tool",
+      "domain": "aitoolsdirectory.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free; paid Fast Track option",
+      "linkType": null,
+      "oneLiner": "Curated AI tools directory where every entry is reviewed by hand and given its own written description",
+      "howItWorks": "Submit the form and wait in the manual review queue, or pay for Fast Track to be reviewed within about three days.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-trendz",
+      "name": "AI Trendz",
+      "url": "https://aitrendz.xyz",
+      "submitUrl": "https://aitrendz.xyz/submit-ai-link/",
+      "domain": "aitrendz.xyz",
+      "category": "ai-directories",
+      "audience": [
+        "ai"
+      ],
+      "pricing": "paid",
+      "priceText": "Paid only; from €29.99 for a basic listing, €59.99 featured",
+      "linkType": null,
+      "oneLiner": "Curated AI tools directory grouped by category, with AI news, events and a blog",
+      "howItWorks": "Fill in the order form and pay; basic listings go live within about a week and featured ones within two business days.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ai-valley",
+      "name": "AI Valley",
+      "url": "https://aivalley.ai",
+      "submitUrl": "https://aivalley.ai/submit-tool/",
+      "domain": "aivalley.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Directory of new AI tools and prompts sorted into dozens of use-case categories",
+      "howItWorks": "Send the tool name, URL, short description and category through the form, and the team adds it after a check.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ailib",
+      "name": "Ailib",
+      "url": "https://ailib.ru",
+      "submitUrl": "https://ailib.ru/add-ai/",
+      "domain": "ailib.ru",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "free",
+      "priceText": "Free standard listing",
+      "linkType": null,
+      "oneLiner": "Russian-language catalog of AI tools and prompts, useful for reaching Russian-speaking users",
+      "howItWorks": "Choose the free standard plan on the add page and submit your AI service to be placed in the catalog.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "aitoolboard",
+      "name": "AIToolboard",
+      "url": "https://aitoolboard.com",
+      "submitUrl": "https://aitoolboard.com/submit",
+      "domain": "aitoolboard.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free for 1 listing; $75 for 5 listings",
+      "linkType": null,
+      "oneLiner": "Large AI tools and agents directory aimed at business buyers, with comparisons and alternatives pages",
+      "howItWorks": "Create an account and submit a tool; the free plan covers one listing and paid plans add more listings and job posts.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "aitoolswiki",
+      "name": "AIToolsWiki",
+      "url": "https://aitoolswiki.com",
+      "submitUrl": "https://aitoolswiki.com/submit-tool",
+      "domain": "aitoolswiki.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers",
+        "saas"
+      ],
+      "pricing": "paid",
+      "priceText": "$15 per submission",
+      "linkType": null,
+      "oneLiner": "AI tools directory with detailed listing pages covering features, fit and example workflows",
+      "howItWorks": "Pay a one-time fee and send your details; a person checks your site and writes the listing, usually within a day.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "aitoptools",
+      "name": "AITopTools",
+      "url": "https://aitoptools.com",
+      "submitUrl": "https://aitoptools.com/claim-your-tool/",
+      "domain": "aitoptools.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "saas"
+      ],
+      "pricing": "paid",
+      "priceText": "$59 one-time listing; $249 package adds outside directory submissions",
+      "linkType": "dofollow",
+      "oneLiner": "Large AI tools directory with tool pages, reviews and a daily feed of newly added tools",
+      "howItWorks": "Paste your URL, edit the AI-drafted listing, pay once, and the page goes live in the New AI Tools feed right away.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "aiwizard",
+      "name": "aiwizard",
+      "url": "https://www.aiwizard.ai",
+      "submitUrl": "https://www.aiwizard.ai/submit-new",
+      "domain": "aiwizard.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "AI tools directory with more than 11,000 tools across over 1,000 categories",
+      "howItWorks": "Sign in to submit a tool; owners who add the aiwizard badge to their site get a verified mark and a followed link.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "alltopstartups",
+      "name": "AllTopStartups",
+      "url": "https://alltopstartups.com",
+      "submitUrl": "https://alltopstartups.com/submit-startup/",
+      "domain": "alltopstartups.com",
+      "category": "startup-databases",
+      "audience": [
+        "startups",
+        "b2b"
+      ],
+      "pricing": "paid",
+      "priceText": "Free listings paused; paid directory and review options",
+      "linkType": null,
+      "oneLiner": "Startup blog and directory that can pair a listing with a written review post",
+      "howItWorks": "Free listings are on hold, so a paid option puts your startup in the directory within 48 hours, with a homepage spot.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "alternative-me",
+      "name": "Alternative.me",
+      "url": "https://alternative.me",
+      "submitUrl": "https://alternative.me/how-to/submit-software/",
+      "domain": "alternative.me",
+      "category": "review-sites",
+      "audience": [
+        "saas",
+        "consumers"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Software alternatives site where users compare apps and suggest replacements",
+      "howItWorks": "Create a free account, then add your software from the dashboard and manage your past submissions there.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "alternativeto",
+      "name": "AlternativeTo",
+      "url": "https://alternativeto.net",
+      "submitUrl": null,
+      "domain": "alternativeto.net",
+      "category": "devtool-directories",
+      "audience": [
+        "saas",
+        "consumers",
+        "developers",
+        "open-source"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Crowd-sourced site for finding alternatives to apps, with user likes and comments",
+      "howItWorks": "Sign up and add your app to the catalog; users then list it as an alternative to others and vote it up.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "apps-and-websites",
+      "name": "Apps and Websites",
+      "url": "https://appsandwebsites.com",
+      "submitUrl": "https://landing.mycloudmedia.co.uk/apps-and-websites-submit-ai-or-saas-tool/new-submission.html",
+      "domain": "appsandwebsites.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "saas"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Directory of AI and SaaS tools with a news signup for readers",
+      "howItWorks": "Send your tool through the form; approved listings usually appear in the directory within three to five days.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "appsumo",
+      "name": "AppSumo",
+      "url": "https://appsumo.com",
+      "submitUrl": "https://sell.appsumo.com/",
+      "domain": "appsumo.com",
+      "category": "launch-platforms",
+      "audience": [
+        "saas",
+        "ai",
+        "b2b",
+        "startups"
+      ],
+      "pricing": "free",
+      "priceText": "No upfront fee; AppSumo earns when you sell",
+      "linkType": null,
+      "oneLiner": "Software deals marketplace that sells lifetime deals to a large list of entrepreneurs",
+      "howItWorks": "Apply to launch; about one in ten applicants is accepted, then AppSumo emails, promotes and sells your deal.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "awesome",
+      "name": "Awesome",
+      "url": "https://github.com/sindresorhus/awesome",
+      "submitUrl": "https://github.com/sindresorhus/awesome/blob/main/contributing.md",
+      "domain": "github.com",
+      "category": "open-source",
+      "audience": [
+        "developers",
+        "open-source"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "The root list of awesome lists on GitHub, used to find curated lists on almost any technical topic",
+      "howItWorks": "Open a pull request that follows the repo's guidelines to add a qualifying awesome list; maintainers review it.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "bens-bites",
+      "name": "Ben's Bites",
+      "url": "https://www.bensbites.com",
+      "submitUrl": "https://partner.bensbites.com/",
+      "domain": "bensbites.com",
+      "category": "newsletters",
+      "audience": [
+        "ai",
+        "startups"
+      ],
+      "pricing": "paid",
+      "priceText": "$150k per six-month partner season (first half of 2027)",
+      "linkType": null,
+      "oneLiner": "AI newsletter for curious tech workers, sent once or twice a week to about 120k readers",
+      "howItWorks": "Apply to be a season partner; a few accepted companies get story-led coverage across a six-month season.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "betalist",
+      "name": "BetaList",
+      "url": "https://betalist.com",
+      "submitUrl": "https://betalist.com/submit",
+      "domain": "betalist.com",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "makers",
+        "saas"
+      ],
+      "pricing": "paid",
+      "priceText": "Paid plans; price shown at checkout",
+      "linkType": null,
+      "oneLiner": "Early-access startup showcase featuring about 20 new products a day plus a newsletter",
+      "howItWorks": "Submit and pick a plan by how soon you want to be featured, from about two weeks to one day; each listing is edited by hand.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "business-software-com",
+      "name": "Business-Software.com",
+      "url": "https://www.business-software.com",
+      "submitUrl": "https://www.business-software.com/add-your-product/",
+      "domain": "business-software.com",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Business software reviews and buyer reports covering CRM, ERP, HR and more",
+      "howItWorks": "Fill out the add-product form at no cost, and the product joins the category listings for business buyers.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "bytes",
+      "name": "Bytes",
+      "url": "https://bytes.dev",
+      "submitUrl": "https://bytes.dev/advertise",
+      "domain": "bytes.dev",
+      "category": "newsletters",
+      "audience": [
+        "developers"
+      ],
+      "pricing": "paid",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Popular JavaScript newsletter that mixes web dev news with humor",
+      "howItWorks": "There is no submit form; you email the team about a sponsorship and they write a feature on your product.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "capterra",
+      "name": "Capterra",
+      "url": "https://www.capterra.com",
+      "submitUrl": null,
+      "domain": "capterra.com",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free profile; paid per-click placement",
+      "linkType": null,
+      "oneLiner": "Large B2B software review site with category rankings and verified user reviews",
+      "howItWorks": "Create a free vendor profile and collect reviews; bidding per click on categories moves you higher in the lists.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "changelog-news",
+      "name": "Changelog News",
+      "url": "https://changelog.com/news",
+      "submitUrl": "https://changelog.com/news/submit",
+      "domain": "changelog.com",
+      "category": "newsletters",
+      "audience": [
+        "developers",
+        "open-source"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Weekly developer news podcast and newsletter from the Changelog team",
+      "howItWorks": "Sign in and submit a link to news worth covering; the editors pick items for the weekly issue.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "console-dev",
+      "name": "Console",
+      "url": "https://console.dev",
+      "submitUrl": "https://console.dev/selection-criteria",
+      "domain": "console.dev",
+      "category": "newsletters",
+      "audience": [
+        "developers"
+      ],
+      "pricing": "free",
+      "priceText": "Free; no sponsored reviews",
+      "linkType": null,
+      "oneLiner": "Free weekly devtools newsletter that reviews two or three developer tools each issue",
+      "howItWorks": "Email the team about your tool; they pick ones built for developers with self-serve signup, and paid reviews are not offered.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "crozdesk",
+      "name": "Crozdesk",
+      "url": "https://crozdesk.com",
+      "submitUrl": "https://vendor.revleads.com/signup",
+      "domain": "crozdesk.com",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free listing",
+      "linkType": null,
+      "oneLiner": "Business software search and comparison site with buyer guides and reports",
+      "howItWorks": "Apply for a free vendor account; after approval you manage the listing and can buy ad placements if you want.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "crunchbase",
+      "name": "Crunchbase",
+      "url": "https://www.crunchbase.com",
+      "submitUrl": null,
+      "domain": "crunchbase.com",
+      "category": "startup-databases",
+      "audience": [
+        "startups",
+        "b2b"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Company database tracking startups, funding rounds and investors",
+      "howItWorks": "Sign in and add a company profile, then keep details like funding, team and links up to date.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "cuspera",
+      "name": "Cuspera",
+      "url": "https://www.cuspera.com",
+      "submitUrl": "https://www.cuspera.com/vendors",
+      "domain": "cuspera.com",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "free",
+      "priceText": "Free listing",
+      "linkType": null,
+      "oneLiner": "AI-assisted B2B software discovery site that builds profiles from reviews and case studies",
+      "howItWorks": "Check if your software is listed, then fill in a short form to add or update it and send customer proof points.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "daily-dev",
+      "name": "daily.dev",
+      "url": "https://daily.dev",
+      "submitUrl": "https://daily.dev/squads",
+      "domain": "daily.dev",
+      "category": "developer-communities",
+      "audience": [
+        "developers"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Developer news feed and community where people share posts and join topic groups",
+      "howItWorks": "Join with a free account, share your posts in the feed or in relevant Squads, and readers upvote and comment.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "dang-ai",
+      "name": "Dang.ai",
+      "url": "https://dang.ai",
+      "submitUrl": "https://dang.ai/submit",
+      "domain": "dang.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with backlink; $49 Basic; Pro $30 setup then $19/mo",
+      "linkType": null,
+      "oneLiner": "AI tools directory with thousands of listed tools and a newsletter",
+      "howItWorks": "Submit free by linking back to Dang.ai, or pay to skip the backlink and get reviewed in about four days.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "dev-to",
+      "name": "DEV Community",
+      "url": "https://dev.to",
+      "submitUrl": "https://dev.to/new",
+      "domain": "dev.to",
+      "category": "developer-communities",
+      "audience": [
+        "developers",
+        "open-source"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Large blogging community where developers publish and discuss technical posts",
+      "howItWorks": "Write a useful post about what you built under the right tags; readers react and comment, and good posts get featured.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "devhunt",
+      "name": "DevHunt",
+      "url": "https://devhunt.org",
+      "submitUrl": "https://devhunt.org/login?next=submit",
+      "domain": "devhunt.org",
+      "category": "launch-platforms",
+      "audience": [
+        "developers",
+        "ai",
+        "open-source"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free listing; $49 launch week with dofollow link",
+      "linkType": null,
+      "oneLiner": "Launch site for developer tools such as APIs, CLIs and AI coding tools, voted by developers",
+      "howItWorks": "List a tool for free, or pay to pick a launch week where signed-in developers vote and the newsletter features you.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "devpost",
+      "name": "Devpost",
+      "url": "https://devpost.com",
+      "submitUrl": null,
+      "domain": "devpost.com",
+      "category": "developer-communities",
+      "audience": [
+        "developers",
+        "makers"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Hackathon platform where developers publish project pages in a public gallery",
+      "howItWorks": "Add a project to your portfolio with or without a hackathon; hackathon entries are judged and shown in the gallery.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "domore-ai",
+      "name": "domore.ai",
+      "url": "https://domore.ai",
+      "submitUrl": "https://domore.ai/partners",
+      "domain": "domore.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "b2b"
+      ],
+      "pricing": "paid",
+      "priceText": "$49 catalog profile; $499 featured for a month",
+      "linkType": "dofollow",
+      "oneLiner": "AI tools index from an AI consulting firm, aimed at company buyers",
+      "howItWorks": "Pay once for a full catalog profile, or buy a month of homepage and index placement or a focused article.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "easy-with-ai",
+      "name": "Easy With AI",
+      "url": "https://easywithai.com",
+      "submitUrl": "https://easywithai.com/submit-tool/",
+      "domain": "easywithai.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "paid",
+      "priceText": "$125 one-time; free for free education tools",
+      "linkType": null,
+      "oneLiner": "AI tools directory with category pages, free tool lists and AI news",
+      "howItWorks": "Submit the form and pay; tools are usually reviewed within a day, with a refund if not approved.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "ebool",
+      "name": "eBool",
+      "url": "https://www.ebool.com",
+      "submitUrl": "https://www.ebool.com/submit",
+      "domain": "ebool.com",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with ~6 month queue; $47 Premium; $117 Pro",
+      "linkType": "nofollow",
+      "oneLiner": "B2B software reviews and alternatives directory with ranked categories",
+      "howItWorks": "Free submissions wait about six months for review; paid plans are approved in a few days and placed higher.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "every-ai",
+      "name": "EveryAI",
+      "url": "https://every-ai.com",
+      "submitUrl": "https://every-ai.com/submit",
+      "domain": "every-ai.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free (5 launches a day); $19 featured",
+      "linkType": null,
+      "oneLiner": "AI tools directory with daily launches, use-case pages and alternatives",
+      "howItWorks": "Paste your link and join the queue for one of five free daily launches, or pay once to go live the same day.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "f6s",
+      "name": "F6S",
+      "url": "https://www.f6s.com",
+      "submitUrl": null,
+      "domain": "f6s.com",
+      "category": "startup-databases",
+      "audience": [
+        "startups",
+        "b2b"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Founder network with startup profiles, accelerator applications, jobs and perks for early companies",
+      "howItWorks": "Sign up, build a founder profile, then add a company page that programs and investors on the network can find.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "fazier",
+      "name": "Fazier",
+      "url": "https://fazier.com",
+      "submitUrl": "https://fazier.com/submit",
+      "domain": "fazier.com",
+      "category": "launch-platforms",
+      "audience": [
+        "makers",
+        "startups",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free if you link back to Fazier; paid launches from $29 to $139",
+      "linkType": null,
+      "oneLiner": "Daily product launch site with a leaderboard, product pages and paid boost options for new tools",
+      "howItWorks": "Free entries are reviewed and listed within about 30 days; paid tiers let you pick a launch date and get extra placement.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "find-my-ai-tool",
+      "name": "Find My AI Tool",
+      "url": "https://findmyaitool.com",
+      "submitUrl": "https://findmyaitool.com/submit-tool",
+      "domain": "findmyaitool.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "paid",
+      "priceText": "Listing plans from $79.99",
+      "linkType": null,
+      "oneLiner": "Directory of AI tools and AI agents sorted by category and industry, with paid featured spots",
+      "howItWorks": "You sign in, pick a paid plan and submit the tool; higher plans add category and homepage placement for a set time.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "foundr-ai",
+      "name": "Foundr",
+      "url": "https://foundr.ai",
+      "submitUrl": "https://foundr.ai/submit",
+      "domain": "foundr.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "AI tools directory with categories, tags and collections, plus banner and listing ads you can book",
+      "howItWorks": "Create an account, submit the tool from your dashboard, and book ad slots by date if you want more reach.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "future-tools",
+      "name": "Future Tools",
+      "url": "https://www.futuretools.io",
+      "submitUrl": "https://www.futuretools.io/submit-a-tool",
+      "domain": "futuretools.io",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "AI tools database and news site run by Matt Wolfe, with a weekly newsletter and newly added list",
+      "howItWorks": "Fill in the form with the tool name, link, category and pricing; it is reviewed by hand before it shows up.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "g2",
+      "name": "G2",
+      "url": "https://www.g2.com",
+      "submitUrl": "https://sell.g2.com/create-a-profile",
+      "domain": "g2.com",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free profile; paid marketing plans",
+      "linkType": null,
+      "oneLiner": "Business software review marketplace where buyers compare products using verified user reviews",
+      "howItWorks": "Request a new product profile, wait a few days for research team checks, then claim it to edit and collect reviews.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "getapp",
+      "name": "GetApp",
+      "url": "https://www.getapp.com",
+      "submitUrl": null,
+      "domain": "getapp.com",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Software comparison and review site for small businesses, part of the Capterra and Software Advice network",
+      "howItWorks": "Vendors set up a product profile through the network's vendor portal, collect reviews and can pay for extra placement.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "glama-mcp",
+      "name": "Glama MCP Registry",
+      "url": "https://glama.ai/mcp/servers",
+      "submitUrl": "https://glama.ai/mcp/servers",
+      "domain": "glama.ai",
+      "category": "mcp-agents",
+      "audience": [
+        "developers",
+        "ai",
+        "open-source"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Searchable registry of open-source MCP servers and hosted connectors with quality and maintenance grades",
+      "howItWorks": "Click Add MCP Server and give a GitHub repo, or submit a hosted endpoint as a connector, then claim the listing.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "gpt-academy",
+      "name": "GPT Academy",
+      "url": "https://www.gptacademy.co",
+      "submitUrl": "https://www.gptacademy.co/submit",
+      "domain": "gptacademy.co",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Directory of agent skills, AI tools and an archive of custom GPTs, with guides and paid promotion",
+      "howItWorks": "Send the tool name, link and a short note through the form; editors review it and publish the ones they like.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "gpt-demo",
+      "name": "GPT Demo",
+      "url": "https://www.gptdemo.net",
+      "submitUrl": "https://www.gptdemo.net/gpt/add-tool?lg=en",
+      "domain": "gptdemo.net",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "paid",
+      "priceText": "$19.9 one-time",
+      "linkType": "dofollow",
+      "oneLiner": "Multilingual AI tools directory that lists paid submissions on two sister sites with permanent pages",
+      "howItWorks": "Pay the one-time fee and fill in the form; the team reviews it within one to two days and refunds rejected tools.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "hacker-news",
+      "name": "Hacker News",
+      "url": "https://news.ycombinator.com",
+      "submitUrl": "https://news.ycombinator.com/submit",
+      "domain": "news.ycombinator.com",
+      "category": "developer-communities",
+      "audience": [
+        "developers",
+        "startups",
+        "open-source"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Y Combinator's link and discussion site for programmers and founders, with a Show HN section for launches",
+      "howItWorks": "Post a link or a Show HN with a plain title; votes and comments decide whether it reaches the front page.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "hashnode",
+      "name": "Hashnode",
+      "url": "https://hashnode.com",
+      "submitUrl": null,
+      "domain": "hashnode.com",
+      "category": "developer-communities",
+      "audience": [
+        "developers"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Blogging platform for developers where you can publish launch posts and technical write-ups",
+      "howItWorks": "Create an account and publish posts on your own Hashnode blog; tags and the community feed help readers find them.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "huntscreens",
+      "name": "HuntScreens",
+      "url": "https://huntscreens.com",
+      "submitUrl": "https://huntscreens.com/submit",
+      "domain": "huntscreens.com",
+      "category": "launch-platforms",
+      "audience": [
+        "ai",
+        "makers",
+        "startups"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free queue; $10 for 24-hour review; add-ons from $29",
+      "linkType": null,
+      "oneLiner": "Daily feed of new AI products and startup launches with product pages and sidebar ad slots",
+      "howItWorks": "Join the free queue with roughly a 30 day wait, or pay to be reviewed within a day; rejected paid entries are refunded.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "indie-hackers",
+      "name": "Indie Hackers",
+      "url": "https://www.indiehackers.com",
+      "submitUrl": null,
+      "domain": "indiehackers.com",
+      "category": "developer-communities",
+      "audience": [
+        "makers",
+        "startups",
+        "saas"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Community of bootstrapped founders sharing revenue numbers, product pages and build stories",
+      "howItWorks": "Make an account, add your product page, and post progress or launch updates in the community feed and groups.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "indielaunches",
+      "name": "IndieLaunches",
+      "url": "https://indielaunches.com",
+      "submitUrl": "https://indielaunches.com/submit-for-review",
+      "domain": "indielaunches.com",
+      "category": "launch-platforms",
+      "audience": [
+        "makers",
+        "startups"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Feed of indie projects with notes on what they do and how they were launched and priced",
+      "howItWorks": "Sign in with Google and submit your project for review; approved entries appear in the dated feed with upvotes.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "insidr-ai",
+      "name": "Insidr AI Tools",
+      "url": "https://www.insidr.ai/ai-tools/",
+      "submitUrl": "https://www.insidr.ai/submit-tools/",
+      "domain": "insidr.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "b2b"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Curated AI tools directory from a marketing team, grouped by use case, with sponsored top spots",
+      "howItWorks": "Send the tool through the form; the team adds the ones it would recommend and offers paid placement on request.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "intelligency",
+      "name": "Intelligency",
+      "url": "https://intelligency.org",
+      "submitUrl": "https://intelligency.org/submit/company",
+      "domain": "intelligency.org",
+      "category": "ai-directories",
+      "audience": [
+        "ai"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Independent AI field guide covering companies, agents, automations and reviews, with video coverage",
+      "howItWorks": "Submit your company through the form, or request a review; editors decide what goes into the guide.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "javascript-weekly",
+      "name": "JavaScript Weekly",
+      "url": "https://javascriptweekly.com",
+      "submitUrl": "https://cooperpress.com/advertise",
+      "domain": "javascriptweekly.com",
+      "category": "newsletters",
+      "audience": [
+        "developers"
+      ],
+      "pricing": "paid",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Long-running weekly email of JavaScript news, articles and projects from the publisher Cooperpress",
+      "howItWorks": "Editors pick the links each week; to be sure of a spot you book a sponsorship through Cooperpress, often a quarter ahead.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "launchigniter",
+      "name": "LaunchIgniter",
+      "url": "https://launchigniter.com",
+      "submitUrl": "https://launchigniter.com/submit",
+      "domain": "launchigniter.com",
+      "category": "launch-platforms",
+      "audience": [
+        "makers",
+        "startups",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with badge; paid launches $12 to $99",
+      "linkType": null,
+      "oneLiner": "Weekly product launch site where the top three products each week win a badge and backlink",
+      "howItWorks": "Free launches need a badge and wait in a reviewed queue; paid launches get a fixed date and a week on the homepage.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "launching-next",
+      "name": "Launching Next",
+      "url": "https://www.launchingnext.com",
+      "submitUrl": "https://www.launchingnext.com/submit/",
+      "domain": "launchingnext.com",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "makers"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free; $99 for review within one business day",
+      "linkType": null,
+      "oneLiner": "Long-running showcase of new startups and side projects with a weekly founder newsletter",
+      "howItWorks": "Fill in the startup form; the team reviews entries daily and emails you if yours is published.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "libhunt",
+      "name": "LibHunt",
+      "url": "https://www.libhunt.com",
+      "submitUrl": null,
+      "domain": "libhunt.com",
+      "category": "devtool-directories",
+      "audience": [
+        "developers",
+        "open-source"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Open-source project index that ranks libraries by how often developers mention them online",
+      "howItWorks": "You add a public repository and the site tracks mentions of it across developer forums to rank it in its category lists.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "lobsters",
+      "name": "Lobsters",
+      "url": "https://lobste.rs",
+      "submitUrl": null,
+      "domain": "lobste.rs",
+      "category": "developer-communities",
+      "audience": [
+        "developers",
+        "open-source"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Invite-only link community focused on computing, with a show tag for things members have built",
+      "howItWorks": "Members who joined by invitation post links with tags, and stories rise or fall through votes and flags from the community.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "mad-genius",
+      "name": "Mad Genius",
+      "url": "https://madgenius.co",
+      "submitUrl": "https://madgenius.co/submit",
+      "domain": "madgenius.co",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "paid",
+      "priceText": "$69.99 one-time",
+      "linkType": null,
+      "oneLiner": "Curated AI tools directory organized by type such as image, speech, writing and coding",
+      "howItWorks": "You pay once to submit, the team approves the tool by hand, and it appears in the directory within a day of approval.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "marsx-ai-startups",
+      "name": "MarsX AI Startups",
+      "url": "https://marsx.dev/ai-startups/",
+      "submitUrl": "https://marsx.dev/submit/",
+      "domain": "marsx.dev",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "startups"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with a queue of about 6 months; $49 to go live the same day",
+      "linkType": "nofollow",
+      "oneLiner": "Curated directory of AI startups and tools sorted into categories like dev tools and APIs",
+      "howItWorks": "Every submission is reviewed; free entries wait in a long queue with a nofollow link, while paid ones go live at once with a dofollow link.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "mcp-market",
+      "name": "MCP Market",
+      "url": "https://mcpmarket.com",
+      "submitUrl": null,
+      "domain": "mcpmarket.com",
+      "category": "mcp-agents",
+      "audience": [
+        "developers",
+        "ai"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Marketplace-style directory of MCP servers and agent skills for Claude, Cursor and similar clients",
+      "howItWorks": "You submit a public GitHub repository for your MCP server or skill and it is added to the directory after a check.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "mcp-so",
+      "name": "MCP.so",
+      "url": "https://mcp.so",
+      "submitUrl": "https://mcp.so/submit",
+      "domain": "mcp.so",
+      "category": "mcp-agents",
+      "audience": [
+        "developers",
+        "ai"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with review; $69 one-time for instant publishing",
+      "linkType": null,
+      "oneLiner": "Large directory of MCP servers, clients, agent skills and CLI tools with setup guides per listing",
+      "howItWorks": "You submit a repo or endpoint URL; free entries go through review, while the paid option publishes at once with a dofollow link.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "microlaunch",
+      "name": "Microlaunch",
+      "url": "https://microlaunch.net",
+      "submitUrl": null,
+      "domain": "microlaunch.net",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "makers",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Paid launch plans from $39 to $149",
+      "linkType": null,
+      "oneLiner": "Launch platform where products stay featured for a month and get rated and roasted by makers",
+      "howItWorks": "You launch on a date you choose and the product stays visible for 30 days, collecting scores and feedback from the community.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "nextgentools",
+      "name": "NextGenTools",
+      "url": "https://nextgentools.me",
+      "submitUrl": "https://nextgentools.me/submit-your-tool",
+      "domain": "nextgentools.me",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free listing; dofollow link €75; homepage feature €250",
+      "linkType": null,
+      "oneLiner": "Hand-curated AI tool directory organized around use cases like copywriting, sales and SEO",
+      "howItWorks": "You send your tool through a form, the team checks it by hand, and paid add-ons buy backlinks, newsletter spots or homepage placement.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "nextpedia",
+      "name": "NextPedia",
+      "url": "https://nextpedia.io",
+      "submitUrl": "https://nextpedia.io/submit-tool/",
+      "domain": "nextpedia.io",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "General AI tools directory with categories, short reviews and a daily new-tools newsletter",
+      "howItWorks": "You enter the tool name, URL and a description in a short form and the team aims to review it within about a week.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "openalternative",
+      "name": "OpenAlternative",
+      "url": "https://openalternative.co",
+      "submitUrl": "https://openalternative.co/submit",
+      "domain": "openalternative.co",
+      "category": "open-source",
+      "audience": [
+        "open-source",
+        "developers"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Directory of open-source alternatives to popular paid software, with a weekly newsletter",
+      "howItWorks": "You sign in and submit your open-source project, which is reviewed and placed next to the proprietary tools it replaces.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "openhunts",
+      "name": "OpenHunts",
+      "url": "https://openhunts.com",
+      "submitUrl": "https://openhunts.com/projects/submit",
+      "domain": "openhunts.com",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "makers",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with a long queue; premium launch $9.90; highlight from $20 a week",
+      "linkType": null,
+      "oneLiner": "Weekly launch board for indie products with homepage features and AI-friendly product pages",
+      "howItWorks": "Launches go live at 8:00 UTC; free slots wait in a queue of many weeks, and top-three finishers or paid plans get a dofollow link.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "opensourcealternative-to",
+      "name": "OpenSourceAlternative.to",
+      "url": "https://opensourcealternative.to",
+      "submitUrl": "https://opensourcealternative.to/submit",
+      "domain": "opensourcealternative.to",
+      "category": "open-source",
+      "audience": [
+        "open-source",
+        "developers"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free waitlist of 6+ months; $29 for review in 48 hours",
+      "linkType": null,
+      "oneLiner": "Catalog of self-hosted open-source projects matched to the proprietary products they replace",
+      "howItWorks": "You name your project and the paid tool it replaces; free entries join a long waitlist, while a fee gets review within two days.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "peerlist-launchpad",
+      "name": "Peerlist Launchpad",
+      "url": "https://peerlist.io/launchpad",
+      "submitUrl": null,
+      "domain": "peerlist.io",
+      "category": "launch-platforms",
+      "audience": [
+        "developers",
+        "makers",
+        "startups"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Weekly launch board inside the Peerlist professional network for builders and developers",
+      "howItWorks": "Verified members launch projects in a window that opens each Monday, and upvotes and engagement through the week set the winners.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "peerpush",
+      "name": "PeerPush",
+      "url": "https://peerpush.com",
+      "submitUrl": "https://peerpush.com/submit",
+      "domain": "peerpush.com",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "saas",
+        "makers",
+        "ai"
+      ],
+      "pricing": "freemium",
+      "priceText": "Paid launch from $45; promoted launches $99 and $229",
+      "linkType": null,
+      "oneLiner": "Product discovery site that serves listings to people, search engines and AI assistants via MCP",
+      "howItWorks": "You paste your URL, it drafts a listing you edit, then you pick a free or paid launch; paid plans go live right away.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "phygital-ai-library",
+      "name": "Phygital+ AI Library",
+      "url": "https://library.phygital.plus",
+      "submitUrl": "https://library.phygital.plus/tool-submission",
+      "domain": "library.phygital.plus",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "makers"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Community-fed library of AI tools for creative work, design and visual content pipelines",
+      "howItWorks": "You fill in a short form with your tool's details and the team reviews it before adding it to the library.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "pitchwall",
+      "name": "PitchWall",
+      "url": "https://pitchwall.co",
+      "submitUrl": "https://pitchwall.co/submit",
+      "domain": "pitchwall.co",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "saas",
+        "ai",
+        "makers"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with 30+ day wait; $49 Pro; $99 Premium",
+      "linkType": "dofollow",
+      "oneLiner": "Daily product launch site, formerly BetaPage, with homepage spots and a newsletter",
+      "howItWorks": "Free launches wait at least 30 days for a one-day homepage slot; paid plans shorten the wait and add a second day.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "postmake",
+      "name": "Postmake",
+      "url": "https://postmake.io",
+      "submitUrl": "https://postmake.io/submit",
+      "domain": "postmake.io",
+      "category": "startup-databases",
+      "audience": [
+        "startups",
+        "makers",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with a badge; $49 permanent listing; $119 premium",
+      "linkType": "dofollow",
+      "oneLiner": "Hand-picked directory of tools and resources for founders, with open startup metrics pages",
+      "howItWorks": "Each submission is reviewed by hand; the free tier needs a badge on your site, while one-time paid plans make the listing permanent.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "product-hunt",
+      "name": "Product Hunt",
+      "url": "https://www.producthunt.com",
+      "submitUrl": null,
+      "domain": "producthunt.com",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "makers",
+        "saas",
+        "ai",
+        "developers"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Largest daily launch site for new tech products, with rankings, reviews and a large maker audience",
+      "howItWorks": "You prepare a product page, pick a launch date, and the product competes for upvotes and featuring on its launch day.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "reddit-alphaandbetausers",
+      "name": "r/AlphaandBetausers",
+      "url": "https://www.reddit.com/r/AlphaandBetausers/",
+      "submitUrl": "https://www.reddit.com/r/AlphaandBetausers/submit",
+      "domain": "reddit.com",
+      "category": "developer-communities",
+      "audience": [
+        "startups",
+        "makers"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Subreddit where founders post early products to recruit alpha and beta testers",
+      "howItWorks": "You post your product with what kind of testers you need, and members comment and sign up based on interest.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "reddit-opensource",
+      "name": "r/opensource",
+      "url": "https://www.reddit.com/r/opensource/",
+      "submitUrl": "https://www.reddit.com/r/opensource/submit",
+      "domain": "reddit.com",
+      "category": "developer-communities",
+      "audience": [
+        "open-source",
+        "developers"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Subreddit for open-source news, projects and discussion about licensing and community",
+      "howItWorks": "You post about your open-source project under the sub's rules, and members vote and comment to surface it.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "reddit-programming",
+      "name": "r/programming",
+      "url": "https://www.reddit.com/r/programming/",
+      "submitUrl": "https://www.reddit.com/r/programming/submit",
+      "domain": "reddit.com",
+      "category": "developer-communities",
+      "audience": [
+        "developers"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Big programming subreddit for technical articles and in-depth posts rather than product promotion",
+      "howItWorks": "You share a link to a technical write-up, and votes rank it; strict rules limit direct self-promotion of products.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "reddit-selfhosted",
+      "name": "r/selfhosted",
+      "url": "https://www.reddit.com/r/selfhosted/",
+      "submitUrl": "https://www.reddit.com/r/selfhosted/submit",
+      "domain": "reddit.com",
+      "category": "developer-communities",
+      "audience": [
+        "open-source",
+        "developers"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Subreddit for people who run their own services, a fit for self-hostable open-source software",
+      "howItWorks": "You post your self-hostable project following the sub's posting rules, and members vote, test and discuss it in comments.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "reddit-sideproject",
+      "name": "r/SideProject",
+      "url": "https://www.reddit.com/r/SideProject/",
+      "submitUrl": "https://www.reddit.com/r/SideProject/submit",
+      "domain": "reddit.com",
+      "category": "developer-communities",
+      "audience": [
+        "makers",
+        "developers",
+        "startups"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Large subreddit for sharing side projects and getting honest early feedback from other builders",
+      "howItWorks": "You make a post about what you built, and upvotes and comments from the community decide how many people see it.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "reddit-startups",
+      "name": "r/startups",
+      "url": "https://www.reddit.com/r/startups/",
+      "submitUrl": "https://www.reddit.com/r/startups/submit",
+      "domain": "reddit.com",
+      "category": "developer-communities",
+      "audience": [
+        "startups",
+        "b2b"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Founder subreddit for startup questions and lessons, with tight limits on promotional posts",
+      "howItWorks": "You post questions or lessons under the sub's rules, and promotion is mostly kept to designated threads that moderators run.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "reddit-webdev",
+      "name": "r/webdev",
+      "url": "https://www.reddit.com/r/webdev/",
+      "submitUrl": "https://www.reddit.com/r/webdev/submit",
+      "domain": "reddit.com",
+      "category": "developer-communities",
+      "audience": [
+        "developers"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Web development subreddit for questions, projects and tools aimed at front-end and back-end devs",
+      "howItWorks": "You post under the sub's rules, often in its showcase slots, and votes and comments from web developers decide reach.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "saasaitools",
+      "name": "SaaS AI Tools",
+      "url": "https://saasaitools.com",
+      "submitUrl": "https://saasaitools.com/join/",
+      "domain": "saasaitools.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "saas"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Curated directory of generative AI SaaS products, tied to a newsletter for SaaS founders",
+      "howItWorks": "You create a free member account, which also subscribes you to the newsletter, and then submit your tool for the directory.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "saashub",
+      "name": "SaaSHub",
+      "url": "https://www.saashub.com",
+      "submitUrl": "https://www.saashub.com/services/submit",
+      "domain": "saashub.com",
+      "category": "devtool-directories",
+      "audience": [
+        "saas",
+        "startups",
+        "developers"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Software alternatives site with product pages, comparisons and a separate startup directory",
+      "howItWorks": "You register, add your product with details and categories, and it shows up on alternatives and comparison pages after review.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "saasworthy",
+      "name": "SaaSworthy",
+      "url": "https://www.saasworthy.com",
+      "submitUrl": null,
+      "domain": "saasworthy.com",
+      "category": "review-sites",
+      "audience": [
+        "saas",
+        "b2b"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Business software discovery and review site with comparisons and category rankings",
+      "howItWorks": "Vendors register and fill in a profile with features and pricing, then collect reviews to rank within categories.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "serchen",
+      "name": "Serchen",
+      "url": "https://www.serchen.com",
+      "submitUrl": "https://www.serchen.com/get-listed/",
+      "domain": "serchen.com",
+      "category": "review-sites",
+      "audience": [
+        "saas",
+        "b2b"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Marketplace for cloud software and business services, with user reviews and vendor profiles",
+      "howItWorks": "You search for your company to claim an existing profile or create a new one, then manage it from a vendor account.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "sideprojectors",
+      "name": "SideProjectors",
+      "url": "https://www.sideprojectors.com",
+      "submitUrl": "https://www.sideprojectors.com/project/new",
+      "domain": "sideprojectors.com",
+      "category": "startup-databases",
+      "audience": [
+        "makers",
+        "developers",
+        "startups"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Marketplace to show off, sell or buy side projects and find co-founders for them",
+      "howItWorks": "You create a project listing and mark it for showcase, sale or co-founder search, and buyers or builders contact you.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "softwaresuggest",
+      "name": "SoftwareSuggest",
+      "url": "https://www.softwaresuggest.com",
+      "submitUrl": "https://www.softwaresuggest.com/vendors",
+      "domain": "softwaresuggest.com",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free listing; paid plans by quote",
+      "linkType": null,
+      "oneLiner": "Business software review and recommendation site with buyer leads for listed vendors",
+      "howItWorks": "You create a free vendor listing, gather customer reviews, and can pay for lead generation and extra visibility.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "softwareworld",
+      "name": "SoftwareWorld",
+      "url": "https://www.softwareworld.co",
+      "submitUrl": null,
+      "domain": "softwareworld.co",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "paid",
+      "priceText": "$99 one-time approval fee",
+      "linkType": null,
+      "oneLiner": "Business software review and comparison site with best-of lists and alternatives pages",
+      "howItWorks": "You create a vendor account with a business email, add your product, pay the approval fee, and the team reviews it.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "solopush",
+      "name": "SoloPush",
+      "url": "https://solopush.com",
+      "submitUrl": "https://solopush.com/submit",
+      "domain": "solopush.com",
+      "category": "launch-platforms",
+      "audience": [
+        "makers",
+        "startups",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Featured packs from $9.90",
+      "linkType": null,
+      "oneLiner": "Daily launch board for indie makers and solo founders, with upvotes and comments on each product",
+      "howItWorks": "You submit your product and pick a launch date; up to 10 products go live each day and visitors upvote them.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "sourceforge",
+      "name": "SourceForge",
+      "url": "https://sourceforge.net",
+      "submitUrl": "https://sourceforge.net/create/",
+      "domain": "sourceforge.net",
+      "category": "open-source",
+      "audience": [
+        "open-source",
+        "developers",
+        "b2b"
+      ],
+      "pricing": "free",
+      "priceText": "Free for open-source projects",
+      "linkType": null,
+      "oneLiner": "Long-running open-source hosting and software directory with free downloads, mirrors and project stats",
+      "howItWorks": "You create a project or import one from GitHub, and it appears in the open-source directory for people to find and download.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "stackshare",
+      "name": "StackShare",
+      "url": "https://stackshare.io",
+      "submitUrl": null,
+      "domain": "stackshare.io",
+      "category": "devtool-directories",
+      "audience": [
+        "developers",
+        "b2b",
+        "saas"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Catalog of developer tools and company tech stacks, where engineers compare tools and see who uses them",
+      "howItWorks": "Tools are added through stacks and approved by the team; owners can claim a tool page and verify it with a work email or GitHub.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "startup-ai-tools",
+      "name": "Startup AI Tools",
+      "url": "https://www.startupaitools.com",
+      "submitUrl": "https://www.startupaitools.com/submit-ai-tools/",
+      "domain": "startupaitools.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "startups",
+        "saas"
+      ],
+      "pricing": "paid",
+      "priceText": "$6 per listing",
+      "linkType": "dofollow",
+      "oneLiner": "AI tools directory with thousands of entries sorted by category, from writing to coding and automation",
+      "howItWorks": "You pay a small one-time fee and your tool is published within about two days on the homepage, category and tag pages.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "startup-buffer",
+      "name": "Startup Buffer",
+      "url": "https://startupbuffer.com",
+      "submitUrl": "https://startupbuffer.com/site/submit",
+      "domain": "startupbuffer.com",
+      "category": "startup-databases",
+      "audience": [
+        "startups",
+        "saas",
+        "makers"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free; priority review $19.95",
+      "linkType": null,
+      "oneLiner": "Startup directory organized by market, location and tags, with a free profile for each founder",
+      "howItWorks": "You submit a startup profile and it waits in a review queue; paid packages move it ahead or add homepage time.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "startup-stash",
+      "name": "Startup Stash",
+      "url": "https://startupstash.com",
+      "submitUrl": "https://startupstash.com/get-listed/",
+      "domain": "startupstash.com",
+      "category": "startup-databases",
+      "audience": [
+        "startups",
+        "saas",
+        "b2b"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free application; paid pages from $299 one-time",
+      "linkType": null,
+      "oneLiner": "Curated directory of tools and resources for founders, grouped by category, pricing and use case",
+      "howItWorks": "An editor reviews every listing; free applications are accepted only if they fit and can take weeks, while paid plans get a full page.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "startup-tracker",
+      "name": "Startup Tracker",
+      "url": "https://startuptracker.io",
+      "submitUrl": "https://startuptracker.io/crowdsourcing/",
+      "domain": "startuptracker.io",
+      "category": "startup-databases",
+      "audience": [
+        "startups",
+        "b2b"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Startup search engine used to find and track companies, with profiles founders can add or correct",
+      "howItWorks": "Founders send their company through a crowdsourcing form and the team adds or updates the profile.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "startupbase",
+      "name": "StartupBase",
+      "url": "https://startupbase.io",
+      "submitUrl": "https://startupbase.io/launch",
+      "domain": "startupbase.io",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "makers",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free; Premium $29 one-time to skip the queue",
+      "linkType": null,
+      "oneLiner": "Daily launch platform where new products get a homepage day, upvotes, reviews and a permanent page",
+      "howItWorks": "A person reviews your listing, then it launches on the next free slot, or on a date you pick with Premium, and is ranked by upvotes.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "startupinspire",
+      "name": "StartupInspire",
+      "url": "https://www.startupinspire.com",
+      "submitUrl": null,
+      "domain": "startupinspire.com",
+      "category": "startup-databases",
+      "audience": [
+        "startups",
+        "makers"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with review; from $9 one-time to skip it",
+      "linkType": null,
+      "oneLiner": "Showcase of new startups for founders and investors, with a permanent page for every accepted product",
+      "howItWorks": "Free submissions are checked by hand and can take about 12 days, or faster with their badge; paid plans publish at once.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "robin-good-t5",
+      "name": "T5 Top Free Tools by Robin Good",
+      "url": "https://tools.robingood.com",
+      "submitUrl": "https://tools.robingood.com/submit",
+      "domain": "tools.robingood.com",
+      "category": "startup-databases",
+      "audience": [
+        "makers",
+        "startups",
+        "consumers"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Hand-picked list of free or generous free-plan tools for indie entrepreneurs",
+      "howItWorks": "You post a tool link through the submit page and it is published once the curator approves it.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "the-hack-stack",
+      "name": "The Hack Stack",
+      "url": "https://thehackstack.com",
+      "submitUrl": null,
+      "domain": "thehackstack.com",
+      "category": "launch-platforms",
+      "audience": [
+        "makers",
+        "startups",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free; Pro $9 a month",
+      "linkType": null,
+      "oneLiner": "Showcase for new indie products with reviews, a daily leaderboard and a review widget for your site",
+      "howItWorks": "You sign up, add your product for free, and it competes on the daily leaderboard; paid plans add more visibility.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "the-rundown-supertools",
+      "name": "The Rundown Supertools",
+      "url": "https://www.therundown.ai",
+      "submitUrl": "https://www.therundown.ai/submit",
+      "domain": "therundown.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers",
+        "b2b"
+      ],
+      "pricing": "free",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "AI tools collection from The Rundown AI newsletter team, with paid newsletter features also offered",
+      "howItWorks": "You recommend a tool through a short form and the team reviews it for inclusion in Supertools.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "theres-an-ai-for-that",
+      "name": "There's An AI For That",
+      "url": "https://theresanaiforthat.com",
+      "submitUrl": "https://theresanaiforthat.com/launch/",
+      "domain": "theresanaiforthat.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers",
+        "saas"
+      ],
+      "pricing": "paid",
+      "priceText": "$49 one-time standard listing; larger launch packages",
+      "linkType": null,
+      "oneLiner": "One of the largest AI tool directories, with a newsletter and task-based search for AI products",
+      "howItWorks": "You pay a one-time fee for a permanent listing, or buy a bigger launch package that adds newsletter exposure.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "tinylaunch",
+      "name": "TinyLaunch",
+      "url": "https://www.tinylaunch.com",
+      "submitUrl": null,
+      "domain": "tinylaunch.com",
+      "category": "launch-platforms",
+      "audience": [
+        "makers",
+        "startups",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free; Premium launch $39",
+      "linkType": null,
+      "oneLiner": "Weekly launch competition for small products, with badges and backlinks for the top ranked entries",
+      "howItWorks": "Free launches join a queue and compete for the top three spots; the paid launch skips the queue and includes a backlink.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "tldr",
+      "name": "TLDR",
+      "url": "https://tldr.tech",
+      "submitUrl": "https://advertise.tldr.tech/",
+      "domain": "tldr.tech",
+      "category": "newsletters",
+      "audience": [
+        "developers",
+        "ai",
+        "b2b",
+        "startups"
+      ],
+      "pricing": "paid",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Large daily tech newsletter family covering startups, programming and AI, with sponsored placements",
+      "howItWorks": "There is no free listing; companies book paid ad slots in one of the newsletters through the advertising team.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "toolfolio",
+      "name": "Toolfolio",
+      "url": "https://toolfolio.com",
+      "submitUrl": null,
+      "domain": "toolfolio.com",
+      "category": "startup-databases",
+      "audience": [
+        "startups",
+        "makers",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "Tool discovery site with collections for startups, design, social media and AI workflows",
+      "howItWorks": "The team reviews each submitted tool against design and quality guidelines, and boosted listings are sold separately.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "toolify",
+      "name": "Toolify",
+      "url": "https://www.toolify.ai",
+      "submitUrl": "https://www.toolify.ai/submit",
+      "domain": "toolify.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "saas",
+        "consumers"
+      ],
+      "pricing": "paid",
+      "priceText": "$99",
+      "linkType": null,
+      "oneLiner": "Large AI tools directory with category rankings, traffic data and AI news",
+      "howItWorks": "You pay the submission fee and the tool is listed within about two days with no queue.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "toolpilot",
+      "name": "ToolPilot",
+      "url": "https://www.toolpilot.ai",
+      "submitUrl": "https://www.toolpilot.ai/pages/submit-your-ai-tool",
+      "domain": "toolpilot.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers",
+        "saas"
+      ],
+      "pricing": "free",
+      "priceText": "Free with a backlink badge",
+      "linkType": null,
+      "oneLiner": "AI tools directory with categories, ratings and coupon codes for AI products",
+      "howItWorks": "You fill in the submit form and add their badge or logo to your site, which is required for a free listing.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "toolscout",
+      "name": "ToolScout",
+      "url": "https://toolscout.ai",
+      "submitUrl": "https://toolscout.ai/submit",
+      "domain": "toolscout.ai",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "developers",
+        "open-source"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free; paid Boost and Featured options",
+      "linkType": null,
+      "oneLiner": "AI tools and models directory that also takes open-source GitHub repos, with a backlink badge",
+      "howItWorks": "Every listing is checked by a person; free ones take a week or more, and paid Boost or Featured ones are reviewed in 1 to 2 days.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "topai-tools",
+      "name": "TopAI.Tools",
+      "url": "https://topai.tools",
+      "submitUrl": "https://topai.tools/submit",
+      "domain": "topai.tools",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "saas",
+        "consumers"
+      ],
+      "pricing": "paid",
+      "priceText": "Fast Track $47 one-time",
+      "linkType": null,
+      "oneLiner": "Directory of AI-powered tools only, with alternatives pages and a just-landed section",
+      "howItWorks": "The team reviews each AI tool; the Fast Track option puts it live within two days on the homepage, with a refund if rejected.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "trustradius",
+      "name": "TrustRadius",
+      "url": "https://www.trustradius.com",
+      "submitUrl": "https://www.trustradius.com/resources/claim-your-profile",
+      "domain": "trustradius.com",
+      "category": "review-sites",
+      "audience": [
+        "b2b",
+        "saas"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free profile; paid premium plans",
+      "linkType": null,
+      "oneLiner": "B2B software review site where buyers read verified reviews and compare products",
+      "howItWorks": "Vendors claim or request a free product profile, add pricing and demos, then invite customers to leave reviews.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "twelve-tools",
+      "name": "Twelve Tools",
+      "url": "https://twelve.tools",
+      "submitUrl": "https://twelve.tools/submit",
+      "domain": "twelve.tools",
+      "category": "launch-platforms",
+      "audience": [
+        "makers",
+        "saas",
+        "startups"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free with a backlink; Pro $36 one-time",
+      "linkType": "dofollow",
+      "oneLiner": "Daily pick of twelve web tools, with category pages and a permanent listing for each tool",
+      "howItWorks": "Free entries need a link back and are reviewed within three days; the paid plan is reviewed within a day and gets more links.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "uneed",
+      "name": "Uneed",
+      "url": "https://www.uneed.best",
+      "submitUrl": "https://www.uneed.best/submit-a-tool",
+      "domain": "uneed.best",
+      "category": "launch-platforms",
+      "audience": [
+        "makers",
+        "startups",
+        "saas",
+        "developers"
+      ],
+      "pricing": "freemium",
+      "priceText": "Free waiting line; Skip the Line $39.99",
+      "linkType": "dofollow",
+      "oneLiner": "Daily launch platform for new tools and startups, with upvotes, reviews and a newsletter",
+      "howItWorks": "Free launches wait in a line for a launch day, or you pay to pick a date; upvotes on the day decide ranking and visibility.",
+      "devtoolFit": true,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "victrays",
+      "name": "Victrays",
+      "url": "https://victrays.com",
+      "submitUrl": "https://victrays.com/submit-ai-tool/",
+      "domain": "victrays.com",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "consumers"
+      ],
+      "pricing": "paid",
+      "priceText": "$9.99 standard; $29 priority",
+      "linkType": null,
+      "oneLiner": "AI tools, prompts and plugins directory with a dedicated page for each approved tool",
+      "howItWorks": "You submit the tool and pick a standard or priority review; the team checks it is live and uses AI before listing it.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "whattheai",
+      "name": "WhatTheAI",
+      "url": "https://whattheai.tech",
+      "submitUrl": "https://whattheai.tech/submit",
+      "domain": "whattheai.tech",
+      "category": "ai-directories",
+      "audience": [
+        "ai",
+        "b2b",
+        "consumers"
+      ],
+      "pricing": "freemium",
+      "priceText": null,
+      "linkType": null,
+      "oneLiner": "AI tools directory with comparisons, founder stories and a newsletter for AI buyers",
+      "howItWorks": "You submit through the form for a free listing, or buy a featured spot, newsletter placement or a founder interview.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
+    }
+  ]
+}

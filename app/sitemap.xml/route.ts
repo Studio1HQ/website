@@ -23,6 +23,7 @@ import {
   startupCategoryPath,
 } from "@/lib/startup-graveyard";
 import { AMBASSADORS, AMBASSADORS_PATH } from "@/lib/ambassador-programs";
+import { LAUNCH, LAUNCH_PATH, launchCategoryPageSlugs, launchCategoryPath } from "@/lib/launch-directories";
 import { AUTHORS, authorPath } from "@/lib/authors";
 import { getAllPosts } from "@/lib/blog";
 import { getAllCaseStudies } from "@/lib/case-studies";
@@ -203,6 +204,12 @@ export async function GET() {
     { path: "/oss", lastModified: OSS_SNAPSHOT_DATE, priority: 0.8 },
     { path: CREDITS_PATH, lastModified: CREDITS.updatedAt, priority: 0.8 },
     { path: AMBASSADORS_PATH, lastModified: AMBASSADORS.updatedAt, priority: 0.8 },
+    { path: LAUNCH_PATH, lastModified: LAUNCH.updatedAt, priority: 0.8 },
+    ...launchCategoryPageSlugs(LAUNCH.sites).map((slug) => ({
+      path: launchCategoryPath(slug),
+      lastModified: LAUNCH.updatedAt,
+      priority: 0.6,
+    })),
     { path: "/pricing", lastModified: "2026-12-13", priority: 0.7 },
     { path: GRAVEYARD_PATH, lastModified: GRAVEYARD.updatedAt, priority: 0.8 },
     { path: STARTUP_GRAVEYARD_PATH, lastModified: STARTUP_GRAVEYARD.updatedAt, priority: 0.8 },

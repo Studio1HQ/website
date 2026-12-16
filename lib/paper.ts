@@ -74,6 +74,7 @@ const PAPER_PATHS = new Set([
   "/ai-startup-graveyard",
   "/startup-graveyard",
   "/ambassador-programs",
+  "/launch-directories",
   "/pricing",
   "/link",
 ]);
@@ -94,6 +95,7 @@ export function isPaperPath(pathname: string) {
     /^\/compare\/[^/]+\/?$/.test(path) ||
     /^\/best-[a-z0-9-]+-agencies\/?$/.test(path) ||
     /^\/startup-credits\/[^/]+\/?$/.test(path) ||
+    /^\/launch-directories\/[^/]+\/?$/.test(path) ||
     /^\/ai-startup-graveyard\/[^/]+\/?$/.test(path) ||
     /^\/startup-graveyard\/[^/]+\/?$/.test(path) ||
     /^\/hackathons(\/[^/]+)?\/?$/.test(path)
