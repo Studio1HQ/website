@@ -27,9 +27,22 @@ import { bestAmount, budgetBreakdown } from "@/lib/internal/community/budget";
 import { needsVoucher } from "@/lib/internal/community/event-claims";
 import { loadCostClaims, type CostClaimState } from "@/lib/internal/community/event-claims-sync";
 import { listPeople } from "@/lib/internal/team/people";
-import { loadClaimAmounts, loadRepayments } from "@/lib/internal/community/repayments-sync";
-import { ledgers as personLedgers } from "@/lib/internal/community/repayments";
+import {
+  loadClaimAmounts,
+  loadMonthBudgets,
+  loadRepayments,
+} from "@/lib/internal/community/repayments-sync";
+import {
+  costDay,
+  exportRanges,
+  ledgers as personLedgers,
+  statusOf,
+} from "@/lib/internal/community/repayments";
 import { OwedToPeople } from "@/components/internal/community/repayments";
+import {
+  MonthBudgets,
+  type MonthRow,
+} from "@/components/internal/community/month-budgets";
 import { displayName, monthLabel } from "@/lib/internal/team/shared";
 import {
   costPerHead,
@@ -85,6 +98,7 @@ export default async function BudgetPage({
     costClaims,
     repayments,
     claimAmounts,
+    monthBudgets,
   ] = await Promise.all([
     loadEvents(staff.community),
     loadExpenses(staff.community),
@@ -98,6 +112,7 @@ export default async function BudgetPage({
     loadCostClaims(),
     loadRepayments(),
     loadClaimAmounts(),
+    loadMonthBudgets(),
   ]);
   // Who paid a cost from their own pocket, by name.
   const payerNames = Object.fromEntries(
@@ -236,6 +251,47 @@ export default async function BudgetPage({
     repayments.ok ? repayments.lines : [],
     claimAmounts,
   );
+  // The community budget month by month, for the year picked (this year
+  // when looking at all time). In rupees: the budget is set in rupees.
+  const budgetYear = year === "all" ? today.slice(0, 4) : year;
+  const monthRows: MonthRow[] = Array.from({ length: 12 }, (_, index) => {
+    const month = `${budgetYear}-${String(index + 1).padStart(2, "0")}`;
+    const inMonth = (day: string | null | undefined) =>
+      (day ?? "").slice(0, 7) === month;
+    const rupeesOf = (amount: number | null | undefined, currency: string) =>
+      currency === "INR" ? (amount ?? 0) : 0;
+    return {
+      month,
+      budget: monthBudgets.budgets[month] ?? null,
+      events: events.rows
+        .filter(
+          (event) => event.status !== "cancelled" && inMonth(event.starts_on),
+        )
+        .reduce(
+          (sum, event) => sum + rupeesOf(event.budget, event.currency),
+          0,
+        ),
+      spent: expenses.rows
+        .filter(
+          (line) =>
+            (line.status === "to_pay" || line.status === "paid") &&
+            inMonth(costDay(line)),
+        )
+        .reduce(
+          (sum, line) => sum + rupeesOf(bestAmount(line), line.currency),
+          0,
+        ),
+      paidOut: (repayments.ok ? repayments.repayments : [])
+        .filter(
+          (payment) => statusOf(payment) === "paid" && inMonth(payment.paid_on),
+        )
+        .reduce(
+          (sum, payment) =>
+            sum + rupeesOf(payment.amount, payment.currency ?? "INR"),
+          0,
+        ),
+    };
+  });
   const activePeople = (people.ok ? people.people : [])
     .filter((person) => person.active !== false)
     .map((person) => ({ value: person.email, label: displayName(person) }))
@@ -308,10 +364,25 @@ export default async function BudgetPage({
         ledgers={owedLedgers}
         names={payerNames}
         eventNames={eventNames}
+        events={events.rows
+          .filter((event) => event.status !== "cancelled")
+          .sort((a, b) => (b.starts_on ?? "").localeCompare(a.starts_on ?? ""))
+          .map((event) => ({ value: event.id, label: event.name }))}
         people={activePeople}
         canEdit={canEdit}
         missing={!repayments.ok && repayments.missing}
-        exportHref={`/community/budget/ledger?year=${year}`}
+        exports={exportRanges(today).map((range) => ({
+          key: range.key,
+          label: range.label,
+          href: `/community/budget/ledger?range=${range.key}`,
+        }))}
+      />
+
+      <MonthBudgets
+        year={budgetYear}
+        rows={monthRows}
+        canEdit={canEdit}
+        missing={!monthBudgets.ok && monthBudgets.missing}
       />
 
       <Card className="mb-5">
@@ -649,8 +720,9 @@ export default async function BudgetPage({
 
 /** Where a teammate's repayment stands in payroll. */
 function payrollState(claim: CostClaimState | undefined) {
-  if (!claim) return "not in payroll yet";
-  if (claim.status === "approved" && claim.month) return `in the ${monthLabel(claim.month)} payslip`;
+  if (!claim) return "pay it under Payments to people";
+  if (claim.status === "approved" && claim.month)
+    return `in the ${monthLabel(claim.month)} payslip`;
   if (claim.status === "paid") return "repaid";
   if (claim.status === "rejected") return "claim rejected";
   return "waiting for approval in Payroll";

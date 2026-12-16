@@ -144,7 +144,7 @@ export function ContactList({
                   </p>
                 ) : null}
                 {contact.notes ? (
-                  <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-[12px] text-[var(--i-muted)]">
+                  <p className="mt-1 line-clamp-2 whitespace-pre-wrap [overflow-wrap:anywhere] text-[12px] text-[var(--i-muted)]">
                     {contact.notes}
                   </p>
                 ) : null}

@@ -518,7 +518,7 @@ export function Field({
   return (
     <div className={cn("min-w-0", wide && "sm:col-span-2")}>
       <dt className="text-[12px] text-[var(--i-muted)]">{label}</dt>
-      <dd className="mt-1 text-[13.5px] leading-relaxed text-[var(--i-ink)]">
+      <dd className="mt-1 text-[13.5px] leading-relaxed text-[var(--i-ink)] [overflow-wrap:anywhere]">
         {empty ? <span className="text-[var(--i-faint)]">—</span> : children}
       </dd>
     </div>
@@ -529,8 +529,58 @@ export function LongText({ value }: { value: unknown }) {
   const content = text(value);
   if (!content) return <p className="text-[13.5px] text-[var(--i-faint)]">No answer.</p>;
   return (
-    <p className="max-w-[68ch] whitespace-pre-wrap break-words text-[14px] leading-[1.7] text-[var(--i-ink-2)]">
+    <p className="max-w-[68ch] whitespace-pre-wrap text-[14px] [overflow-wrap:anywhere] leading-[1.7] text-[var(--i-ink-2)]">
       {content}
     </p>
+  );
+}
+
+const URL_IN_TEXT = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g;
+
+/** A link as people read it: "docs.google.com/spreadsheets/d/1L3S…". */
+function shortUrl(href: string) {
+  try {
+    const url = new URL(href);
+    const path = url.pathname.replace(/\/$/, "");
+    const shown = `${url.hostname.replace(/^www\./, "")}${path}`;
+    return shown.length > 48 ? `${shown.slice(0, 46)}…` : shown;
+  } catch {
+    return href.length > 48 ? `${href.slice(0, 46)}…` : href;
+  }
+}
+
+/**
+ * Free text (notes) with its links clickable and shortened, so a long
+ * Google Docs or Drive link never pushes past the card.
+ */
+export function NoteText({
+  value,
+  className,
+}: {
+  value: string;
+  className?: string;
+}) {
+  const parts = value.split(URL_IN_TEXT);
+  return (
+    <span
+      className={cn("whitespace-pre-wrap [overflow-wrap:anywhere]", className)}
+    >
+      {parts.map((part, index) =>
+        index % 2 === 1 ? (
+          <a
+            key={index}
+            href={part}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={part}
+            className="text-[var(--i-accent-text)] underline decoration-[var(--i-line-strong)] underline-offset-2 hover:decoration-current"
+          >
+            {shortUrl(part)}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </span>
   );
 }

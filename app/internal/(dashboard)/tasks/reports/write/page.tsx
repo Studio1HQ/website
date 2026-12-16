@@ -74,7 +74,7 @@ export default async function WriteReportPage({
             <span className="font-medium">
               Sent back by {displayName({ email: report.reviewed_by ?? "a founder" })}:
             </span>{" "}
-            <span className="whitespace-pre-wrap">{report.founder_note || "No note."}</span>
+            <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{report.founder_note || "No note."}</span>
           </Notice>
         ) : null}
 

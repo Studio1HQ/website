@@ -3,16 +3,32 @@ import { requireCommunity } from "@/lib/internal/session";
 import { seesMoney } from "@/lib/internal/community/visibility";
 import { loadEvents, loadExpenses } from "@/lib/internal/community/data";
 import { bestAmount } from "@/lib/internal/community/budget";
-import { EXPENSE_CATEGORIES, EXPENSE_STATUSES, labelOf } from "@/lib/internal/community/schema";
-import { eventStarts, moneyYear } from "@/lib/internal/community/stats";
-import { loadClaimAmounts, loadRepayments } from "@/lib/internal/community/repayments-sync";
-import { costDay, methodLabel, paise, settledOf } from "@/lib/internal/community/repayments";
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_STATUSES,
+  labelOf,
+} from "@/lib/internal/community/schema";
+import {
+  loadClaimAmounts,
+  loadRepayments,
+} from "@/lib/internal/community/repayments-sync";
+import {
+  costDay,
+  exportRanges,
+  kindOf,
+  methodLabel,
+  monthName,
+  paise,
+  settledOf,
+  statusOf,
+} from "@/lib/internal/community/repayments";
 import { listPeople } from "@/lib/internal/team/people";
 import { displayName } from "@/lib/internal/team/shared";
 
 const COLUMNS = [
   "date",
   "type",
+  "kind",
   "event",
   "category",
   "description",
@@ -28,6 +44,7 @@ const COLUMNS = [
   "method",
   "reference",
   "covers",
+  "tags",
   "notes",
   "recorded_by",
   "id",
@@ -35,14 +52,45 @@ const COLUMNS = [
 
 /**
  * Every rupee spent on community events and every repayment to people who
- * paid themselves, one row each, by date: for the accountant. ?year=2026
- * for one year (by when the cost counts), all of it otherwise. Community
- * managers and admins only, like the Budget page.
+ * money paid to people (upfront or back), one row each, by date: for the
+ * accountant. ?range=6m|9m|fy|lastfy|all, or ?year=2026, or ?from=&to=
+ * (days). Community managers and admins only, like the Budget page.
  */
 export async function GET(request: Request) {
   const staff = await requireCommunity();
-  if (!seesMoney(staff.community)) return new Response("Not found", { status: 404 });
-  const year = new URL(request.url).searchParams.get("year") ?? "all";
+  if (!seesMoney(staff.community))
+    return new Response("Not found", { status: 404 });
+  const params = new URL(request.url).searchParams;
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+  const preset = exportRanges(today).find(
+    (range) => range.key === params.get("range"),
+  );
+  const year = params.get("year");
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  const from =
+    preset?.from ??
+    (year && /^\d{4}$/.test(year)
+      ? `${year}-01-01`
+      : day.test(params.get("from") ?? "")
+        ? params.get("from")!
+        : "1900-01-01");
+  const to =
+    preset?.to ??
+    (year && /^\d{4}$/.test(year)
+      ? `${year}-12-31`
+      : day.test(params.get("to") ?? "")
+        ? params.get("to")!
+        : "2999-12-31");
+  const inRange = (value: string) => value >= from && value <= to;
+  const label =
+    preset?.key ??
+    (year && /^\d{4}$/.test(year)
+      ? year
+      : from === "1900-01-01"
+        ? "all"
+        : `${from}-to-${to}`);
 
   const [events, expenses, repayments, claims, people] = await Promise.all([
     loadEvents(staff.community),
@@ -53,13 +101,22 @@ export async function GET(request: Request) {
   ]);
   if (!events.ok || !expenses.ok) return new Response("Couldn't read the budget. Try again.", { status: 502 });
 
-  const names = Object.fromEntries((people.ok ? people.people : []).map((person) => [person.email, displayName(person)]));
-  const who = (email: string | null | undefined) => (email ? `${names[email] ?? email} <${email}>` : "");
-  const eventNames = Object.fromEntries(events.rows.map((event) => [event.id, event.name]));
-  const starts = eventStarts(events.rows);
+  const names = Object.fromEntries(
+    (people.ok ? people.people : []).map((person) => [
+      person.email,
+      displayName(person),
+    ]),
+  );
+  const who = (email: string | null | undefined) =>
+    email ? `${names[email] ?? email} <${email}>` : "";
+  const eventNames = Object.fromEntries(
+    events.rows.map((event) => [event.id, event.name]),
+  );
   const lines = repayments.ok ? repayments.lines : [];
   const costs = expenses.rows.filter(
-    (line) => (line.status === "to_pay" || line.status === "paid") && (year === "all" || moneyYear(line, starts) === year),
+    (line) =>
+      (line.status === "to_pay" || line.status === "paid") &&
+      inRange(costDay(line)),
   );
   const costNames = Object.fromEntries(expenses.rows.map((line) => [line.id, line.description]));
 
@@ -69,6 +126,7 @@ export async function GET(request: Request) {
     return {
       date: costDay(line),
       type: "Cost",
+      kind: line.paid_by ? "Paid by a person" : "Paid by Studio1",
       event: line.event_id ? (eventNames[line.event_id] ?? "") : "General",
       category: labelOf(EXPENSE_CATEGORIES, line.category),
       description: line.description,
@@ -84,6 +142,7 @@ export async function GET(request: Request) {
       method: "",
       reference: "",
       covers: "",
+      tags: (line.tags ?? []).join(", "),
       notes: line.notes,
       recorded_by: line.updated_by ?? line.created_by ?? "",
       id: line.id,
@@ -91,7 +150,10 @@ export async function GET(request: Request) {
   });
 
   for (const repayment of repayments.ok ? repayments.repayments : []) {
-    if (year !== "all" && repayment.paid_on.slice(0, 4) !== year) continue;
+    const status = statusOf(repayment);
+    if (status === "rejected") continue;
+    const when = repayment.paid_on ?? repayment.created_at.slice(0, 10);
+    if (!inRange(when)) continue;
     const covers = lines
       .filter((line) => line.repayment_id === repayment.id)
       .map((line) => `${costNames[line.expense_id] ?? line.expense_id}: ${line.amount}`);
@@ -100,15 +162,26 @@ export async function GET(request: Request) {
       .reduce((sum, line) => sum + line.amount, 0);
     const advance = paise(repayment.amount - allocated);
     rows.push({
-      date: repayment.paid_on,
-      type: "Repayment",
-      event: "",
-      category: "",
-      description: `Repaid to ${names[repayment.person_email] ?? repayment.person_email}`,
+      date: when,
+      type: "Payment to person",
+      kind:
+        kindOf(repayment) === "advance"
+          ? "Upfront (advance)"
+          : "Repayment of costs",
+      event: repayment.event_id ? (eventNames[repayment.event_id] ?? "") : "",
+      category: repayment.for_month
+        ? `For ${monthName(repayment.for_month)}`
+        : "",
+      description: `${kindOf(repayment) === "advance" ? "Upfront to" : "Repaid to"} ${who(repayment.person_email)}${repayment.purpose ? `: ${repayment.purpose}` : ""}`,
       vendor: "",
       amount: repayment.amount,
       currency: repayment.currency,
-      status: "Paid",
+      status:
+        status === "paid"
+          ? "Paid"
+          : status === "scheduled"
+            ? `In the ${repayment.payroll_month ? monthName(repayment.payroll_month.slice(0, 7)) : ""} payroll`
+            : "Requested",
       paid_by: "Studio1",
       repaid_directly: "",
       repaid_via_payroll: "",
@@ -116,20 +189,32 @@ export async function GET(request: Request) {
       voucher: "",
       method: methodLabel(repayment.method),
       reference: repayment.reference,
-      covers: [...covers, ...(advance > 0.004 ? [`Advance: ${advance}`] : [])].join("; "),
+      covers:
+        status === "paid"
+          ? [
+              ...covers,
+              ...(advance > 0.004 ? [`Unused advance: ${advance}`] : []),
+            ].join("; ")
+          : "",
+      tags: (repayment.tags ?? []).join(", "),
       notes: repayment.notes,
       recorded_by: repayment.created_by,
       id: repayment.id,
     });
   }
 
-  rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.type).localeCompare(String(b.type)));
-  console.info(`[community] ${staff.email} downloaded the budget ledger (${year}, ${rows.length} rows)`);
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  rows.sort(
+    (a, b) =>
+      String(a.date).localeCompare(String(b.date)) ||
+      String(a.type).localeCompare(String(b.type)),
+  );
+  console.info(
+    `[community] ${staff.email} downloaded the budget ledger (${label}, ${rows.length} rows)`,
+  );
   return new Response(toCsv(COLUMNS, rows), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="community-ledger-${year}-${today}.csv"`,
+      "content-disposition": `attachment; filename="community-ledger-${label}-${today}.csv"`,
       "cache-control": "no-store",
     },
   });

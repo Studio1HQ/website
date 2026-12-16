@@ -36,7 +36,7 @@ import {
   todayKey,
 } from "@/lib/internal/clients/schema";
 import { one } from "@/lib/internal/community/stats";
-import { Card, CardTitle, EmptyState, ExternalLink, Field, Fields, Notice, PageHeader, buttonClass } from "@/components/internal/ui";
+import { Card, CardTitle, EmptyState, ExternalLink, Field, Fields, Notice, PageHeader, buttonClass, NoteText } from "@/components/internal/ui";
 import { Pill, Stat } from "@/components/internal/community/ui";
 import { ClientsLoadNotice, ClientsMigrationNotice, OptionBadge } from "@/components/internal/clients/ui";
 import { ClientArchiveButton, ClientDialog } from "@/components/internal/clients/client-dialog";
@@ -403,7 +403,7 @@ export default async function CompanyPage({
                   <Field label="Start date">{client.started_on ? formatDay(client.started_on, today) : null}</Field>
                   {manager && client.notes ? (
                     <Field label="Notes" wide>
-                      <span className="whitespace-pre-wrap break-words">{client.notes}</span>
+                      <NoteText value={client.notes} />
                     </Field>
                   ) : null}
                 </Fields>

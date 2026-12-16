@@ -40,6 +40,7 @@ import {
   PageHeader,
   TagChip,
   buttonClass,
+  NoteText,
 } from "@/components/internal/ui";
 import { ActivityLog } from "@/components/internal/community/activity-log";
 import { ContactList, TaskList } from "@/components/internal/community/lists";
@@ -414,7 +415,7 @@ export default async function PartnerPage({
                 ) : null}
                 {partner.notes ? (
                   <Field label="Notes" wide>
-                    <span className="whitespace-pre-wrap">{partner.notes}</span>
+                    <NoteText value={partner.notes} />
                   </Field>
                 ) : null}
               </Fields>

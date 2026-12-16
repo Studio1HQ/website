@@ -1238,7 +1238,7 @@ export function BlogEditor({ post, events, me, reviewers, takenSlugs, liveSlug, 
                             ) : null}
                           </p>
                           {line.note ? (
-                            <p className="mt-1 whitespace-pre-wrap rounded-lg bg-[var(--i-sunken)] px-2.5 py-1.5 text-[var(--i-ink-2)] ring-1 ring-inset ring-[var(--i-line)]">
+                            <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--i-sunken)] px-2.5 py-1.5 text-[var(--i-ink-2)] ring-1 ring-inset ring-[var(--i-line)]">
                               {line.note}
                             </p>
                           ) : null}

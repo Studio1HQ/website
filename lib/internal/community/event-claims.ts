@@ -126,19 +126,10 @@ export function claimStep(
     receipt_name: cost.receipt_path ? (cost.receipt_name ?? null) : null,
   };
 
-  if (!claim) {
-    return wanted
-      ? {
-          kind: "insert",
-          row: {
-            ...fields,
-            source: "event",
-            expense_id: cost.id,
-            status: "submitted",
-          },
-        }
-      : { kind: "none" };
-  }
+  // New costs get no claim of their own: what's owed is paid from the
+  // Budget page (directly, or into a payroll month). Claims made before
+  // that still follow their cost.
+  if (!claim) return { kind: "none" };
 
   const receipt =
     claim.receipt_path !== fields.receipt_path ||

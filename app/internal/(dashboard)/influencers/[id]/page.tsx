@@ -648,7 +648,7 @@ export default async function InfluencerPage({
                 ) : null}
                 {influencer.notes ? (
                   <Field label="Notes" wide>
-                    <span className="whitespace-pre-wrap">
+                    <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                       {influencer.notes}
                     </span>
                   </Field>

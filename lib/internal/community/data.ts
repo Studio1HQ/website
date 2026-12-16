@@ -1,8 +1,8 @@
 import { cache } from "react";
 import { HACKATHONS } from "@/data/hackathons";
 import {
+  afterCostSaved,
   costHasRepayments,
-  settleFromRepayments,
 } from "@/lib/internal/community/repayments-sync";
 import {
   deleteRows,
@@ -520,7 +520,13 @@ export async function ownerChoices(): Promise<string[]> {
  * 20261204130000_expense_bills, 20261213120000_event_cost_payroll). Until
  * those have run, a cost still saves without them.
  */
-const LATER_EXPENSE_COLUMNS = ["quantity", "receipt_path", "receipt_name", "paid_by"];
+const LATER_EXPENSE_COLUMNS = [
+  "quantity",
+  "receipt_path",
+  "receipt_name",
+  "paid_by",
+  "tags",
+];
 
 /** The later column a failed expense write is missing, if that's why it failed. */
 function missingLaterColumn(entity: EntityKey, message: string, row: Record<string, unknown>) {
@@ -621,7 +627,10 @@ export async function createRecord(
   }
   const result = await writeExpense(entity, row, (values) => insertRow(def.table, values), bill);
   if (result.ok) {
-    if (entity === "expense") await syncCostClaim(id);
+    if (entity === "expense") {
+      await syncCostClaim(id);
+      await afterCostSaved(id);
+    }
     return { ok: true, id };
   }
   if (bill) await deleteBills([bill.path]);
@@ -724,9 +733,9 @@ async function changeRecord(
     await deleteBills([before.receipt_path as string | null]);
   }
   if (entity === "expense") {
-    // A cost with repayments recorded: paid or owed follows what they cover.
-    if (await costHasRepayments(id)) await settleFromRepayments(id, null);
     await syncCostClaim(id);
+    // Upfront money the payer holds covers it; paid or owed follows what's settled.
+    await afterCostSaved(id);
   }
   return { ok: true, id };
 }

@@ -69,7 +69,7 @@ export default async function BlogPreviewPage({ params }: Props) {
         <strong>The site can&apos;t read part of this post.</strong> Usually
         it&apos;s a stray {"{"}, {"}"} or {"<"} in the text. Fix it in the
         editor before publishing.
-        <pre className="mt-2 whitespace-pre-wrap text-[12px]">
+        <pre className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere] text-[12px]">
           {String(error instanceof Error ? error.message : error).slice(0, 400)}
         </pre>
       </div>

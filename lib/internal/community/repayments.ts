@@ -2,22 +2,25 @@ import { bestAmount } from "@/lib/internal/community/budget";
 import type { Expense } from "@/lib/internal/community/schema";
 
 /**
- * Money owed to people who paid event costs out of their own pocket, and
- * every repayment made to them, to the rupee. Pure, and safe for client
- * components; repayments-sync.ts does the reading and writing.
+ * Money paid to people for community spend: upfront (an advance before an
+ * event) or back (for costs they paid themselves), and what's still owed
+ * either way, to the rupee. Pure, and safe for client components;
+ * repayments-sync.ts does the reading and writing.
  *
- * A cost someone paid (paid_by) is settled by repayment lines (a part of a
- * direct repayment: bank, UPI, cash…) and/or its payroll claim once that's
- * paid. What's left is still owed. A repayment is spread over the person's
- * oldest unpaid costs first; what's beyond what they're owed is an advance.
+ * A payment is requested, scheduled into a payroll month, paid, or
+ * rejected. Paid money is spread over the person's costs, oldest first (an
+ * event's costs only, when it's tagged with one): a cost it covers is
+ * repaid. What isn't used yet is their advance; costs they add later use
+ * it up.
  */
 
 export const REPAYMENTS_MIGRATION_HINT =
-  "Recording repayments needs supabase/migrations/20261216120000_event_cost_repayments.sql run in Supabase first.";
+  "Payments to people need supabase/migrations/20261216120000_event_cost_repayments.sql and 20261216140000_upfront_payments_budgets_tags.sql run in Supabase first.";
 
 export const REPAYMENT_METHODS = [
   { value: "bank", label: "Bank transfer" },
   { value: "upi", label: "UPI" },
+  { value: "payroll", label: "Through payroll" },
   { value: "cash", label: "Cash" },
   { value: "card", label: "Card" },
   { value: "other", label: "Other" },
@@ -33,18 +36,44 @@ export function methodLabel(value: string) {
   return REPAYMENT_METHODS.find((method) => method.value === value)?.label ?? value;
 }
 
+export const PAYMENT_KINDS = [
+  { value: "advance", label: "Upfront (advance)" },
+  { value: "repayment", label: "Repayment of costs" },
+] as const;
+
+export type PaymentKind = (typeof PAYMENT_KINDS)[number]["value"];
+export type PaymentStatus = "requested" | "scheduled" | "paid" | "rejected";
+
 export type Repayment = {
   id: string;
   person_email: string;
   amount: number;
   currency: string;
-  paid_on: string;
+  /** When it was paid; null while requested or scheduled. */
+  paid_on: string | null;
   method: string;
   reference: string;
   notes: string;
   created_by: string;
   created_at: string;
+  /** Absent before 20261216140000_upfront_payments_budgets_tags.sql: then every payment is a paid repayment. */
+  kind?: string;
+  status?: string;
+  event_id?: string | null;
+  /** "2026-12": the month the money is for. */
+  for_month?: string | null;
+  purpose?: string;
+  tags?: string[];
+  /** The payslip month ("2026-12-01") a scheduled payment goes out with. */
+  payroll_month?: string | null;
+  requested_by?: string;
+  decided_by?: string;
 };
+
+export const statusOf = (payment: Pick<Repayment, "status">): PaymentStatus =>
+  (payment.status as PaymentStatus | undefined) ?? "paid";
+export const kindOf = (payment: Pick<Repayment, "kind">): PaymentKind =>
+  payment.kind === "advance" ? "advance" : "repayment";
 
 export type RepaymentLine = {
   repayment_id: string;
@@ -73,6 +102,7 @@ export type FrontedCost = Pick<
 > & {
   paid_by?: string | null;
   receipt_path?: string | null;
+  tags?: string[] | null;
 };
 
 /** Rounds to paise, so sums of numeric(12,2) never drift. */
@@ -104,8 +134,8 @@ export function settledOf(
 }
 
 /**
- * Spreads a repayment over the costs still owed, oldest first. Returns the
- * lines to write and what's left over (an advance). `owed` is each cost's
+ * Spreads money over the costs still owed, oldest first. Returns the lines
+ * to write and what's left over (still an advance). `owed` is each cost's
  * outstanding amount.
  */
 export function allocate(
@@ -133,7 +163,7 @@ export type CostStanding = {
   direct: number;
   payroll: number;
   outstanding: number;
-  /** "owed", "part" (partly repaid), "repaid", or "unrecorded" (marked paid with no repayment on record). */
+  /** "owed", "part" (partly repaid), "repaid", or "unrecorded" (marked paid with no payment on record). */
   state: "owed" | "part" | "repaid" | "unrecorded";
 };
 
@@ -141,47 +171,56 @@ export type PersonLedger = {
   email: string;
   /** What they paid on Studio1's behalf. */
   fronted: number;
-  /** Repaid to them directly (every repayment, advances included). */
-  repaidDirect: number;
-  /** Repaid through payroll claims. */
+  /** Paid to them (directly or by payslip), upfront money included. */
+  paid: number;
+  /** Repaid through older per-cost payroll claims. */
   repaidPayroll: number;
   /** Still owed on costs marked "To pay". */
   owed: number;
-  /** Paid to them beyond what their costs needed. */
+  /** Paid to them that their costs haven't used yet: upfront money still in hand. */
   advance: number;
-  /** Costs marked paid with no repayment recorded against them: the gap an auditor will ask about. */
+  /** In a payroll month, going out with that payslip. */
+  scheduled: number;
+  /** Asked for, not decided yet. */
+  requested: number;
+  /** Costs marked paid with no payment recorded against them: the gap an auditor will ask about. */
   unrecorded: number;
+  /** Every cost up to this day is repaid; null when none is. */
+  settledThrough: string | null;
   costs: CostStanding[];
-  repayments: Repayment[];
-  lastRepaid: string | null;
+  payments: Repayment[];
+  lastPaid: string | null;
 };
 
-/** Everyone who paid costs or was repaid, with their costs and repayments, most owed first. INR only. */
+function emptyLedger(email: string): PersonLedger {
+  return {
+    email,
+    fronted: 0,
+    paid: 0,
+    repaidPayroll: 0,
+    owed: 0,
+    advance: 0,
+    scheduled: 0,
+    requested: 0,
+    unrecorded: 0,
+    settledThrough: null,
+    costs: [],
+    payments: [],
+    lastPaid: null,
+  };
+}
+
+/** Everyone who paid costs or was paid, with their costs and payments, most owed first. INR only. */
 export function ledgers(
   costs: readonly FrontedCost[],
-  repayments: readonly Repayment[],
+  payments: readonly Repayment[],
   lines: readonly RepaymentLine[],
   claims: ReadonlyMap<string, ClaimPaid>,
 ): PersonLedger[] {
   const people = new Map<string, PersonLedger>();
   const of = (email: string) => {
-    let ledger = people.get(email);
-    if (!ledger) {
-      ledger = {
-        email,
-        fronted: 0,
-        repaidDirect: 0,
-        repaidPayroll: 0,
-        owed: 0,
-        advance: 0,
-        unrecorded: 0,
-        costs: [],
-        repayments: [],
-        lastRepaid: null,
-      };
-      people.set(email, ledger);
-    }
-    return ledger;
+    if (!people.has(email)) people.set(email, emptyLedger(email));
+    return people.get(email)!;
   };
 
   for (const cost of costs) {
@@ -205,21 +244,116 @@ export function ledgers(
     ledger.costs.push({ cost, amount, direct: settled.direct, payroll: settled.payroll, outstanding, state });
   }
 
-  const allocated = new Map<string, number>();
+  const used = new Map<string, number>();
   for (const line of lines)
-    allocated.set(line.repayment_id, paise((allocated.get(line.repayment_id) ?? 0) + line.amount));
-  for (const repayment of repayments) {
-    const ledger = of(repayment.person_email);
-    ledger.repaidDirect = paise(ledger.repaidDirect + repayment.amount);
-    ledger.advance = paise(ledger.advance + repayment.amount - (allocated.get(repayment.id) ?? 0));
-    ledger.repayments.push(repayment);
-    if (!ledger.lastRepaid || repayment.paid_on > ledger.lastRepaid) ledger.lastRepaid = repayment.paid_on;
+    used.set(
+      line.repayment_id,
+      paise((used.get(line.repayment_id) ?? 0) + line.amount),
+    );
+  for (const payment of payments) {
+    const ledger = of(payment.person_email);
+    ledger.payments.push(payment);
+    const status = statusOf(payment);
+    if (status === "requested")
+      ledger.requested = paise(ledger.requested + payment.amount);
+    else if (status === "scheduled")
+      ledger.scheduled = paise(ledger.scheduled + payment.amount);
+    else if (status === "paid") {
+      ledger.paid = paise(ledger.paid + payment.amount);
+      ledger.advance = paise(
+        ledger.advance + payment.amount - (used.get(payment.id) ?? 0),
+      );
+      if (
+        payment.paid_on &&
+        (!ledger.lastPaid || payment.paid_on > ledger.lastPaid)
+      )
+        ledger.lastPaid = payment.paid_on;
+    }
   }
 
   for (const ledger of people.values()) {
     ledger.costs.sort((a, b) => costDay(a.cost).localeCompare(costDay(b.cost)));
-    ledger.repayments.sort((a, b) => b.paid_on.localeCompare(a.paid_on) || b.created_at.localeCompare(a.created_at));
+    for (const standing of ledger.costs) {
+      if (standing.state !== "repaid") break;
+      ledger.settledThrough = costDay(standing.cost);
+    }
+    ledger.payments.sort(
+      (a, b) =>
+        (b.paid_on ?? b.created_at.slice(0, 10)).localeCompare(
+          a.paid_on ?? a.created_at.slice(0, 10),
+        ) || b.created_at.localeCompare(a.created_at),
+    );
     if (ledger.advance < 0.005) ledger.advance = 0;
   }
-  return [...people.values()].sort((a, b) => b.owed - a.owed || b.fronted - a.fronted);
+  return [...people.values()].sort(
+    (a, b) =>
+      b.owed + b.requested - (a.owed + a.requested) || b.fronted - a.fronted,
+  );
+}
+
+/** "2026-12" → "Dec 2026". */
+export function monthName(month: string) {
+  const [year, number] = month.split("-");
+  const names = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  return `${names[Number(number) - 1] ?? number} ${year}`;
+}
+
+/** The first day of the financial year (1 April) that `day` falls in. */
+export function financialYearStart(day: string) {
+  const year = Number(day.slice(0, 4));
+  return Number(day.slice(5, 7)) >= 4 ? `${year}-04-01` : `${year - 1}-04-01`;
+}
+
+/** The first of the month `months` back from `day`'s month (6 → this month and the five before). */
+export function monthsBack(day: string, months: number) {
+  const date = new Date(`${day.slice(0, 7)}-01T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() - (months - 1));
+  return date.toISOString().slice(0, 10);
+}
+
+/** Export ranges for the ledger CSV, as [from, to] days. */
+export function exportRanges(today: string) {
+  const fy = financialYearStart(today);
+  const fyYear = Number(fy.slice(0, 4));
+  const lastFy = `${fyYear - 1}-04-01`;
+  return [
+    {
+      key: "6m",
+      label: "Last 6 months",
+      from: monthsBack(today, 6),
+      to: today,
+    },
+    {
+      key: "9m",
+      label: "Last 9 months",
+      from: monthsBack(today, 9),
+      to: today,
+    },
+    {
+      key: "fy",
+      label: `Financial year ${fyYear}-${String(fyYear + 1).slice(2)}`,
+      from: fy,
+      to: `${fyYear + 1}-03-31`,
+    },
+    {
+      key: "lastfy",
+      label: `Financial year ${fyYear - 1}-${String(fyYear).slice(2)}`,
+      from: lastFy,
+      to: `${fyYear}-03-31`,
+    },
+    { key: "all", label: "Everything", from: "1900-01-01", to: "2999-12-31" },
+  ];
 }

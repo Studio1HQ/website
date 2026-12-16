@@ -755,7 +755,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
         key: "paid_by",
         label: "Paid by",
         type: "payer",
-        help: "Blank when Studio1 paid it. A teammate who paid from their own pocket is repaid through payroll while it's To pay; mark it Paid if they were repaid another way.",
+        help: "Blank when Studio1 paid the vendor. When someone paid from their own pocket, it's owed to them while it's To pay: pay them from Budget → Payments to people (directly or through payroll). Upfront money they hold covers it on its own.",
       },
       {
         key: "event_id",
@@ -764,6 +764,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
         ref: "event",
         help: "Blank for general community spend.",
       },
+      { ...TAGS, placeholder: "december, hackathon, travel" },
       { key: "due_on", label: "Due on", type: "date" },
       { key: "paid_on", label: "Paid on", type: "date" },
       {
@@ -1040,6 +1041,8 @@ export type Expense = Stamps & {
    * Absent before 20261213120000_event_cost_payroll.sql.
    */
   paid_by?: string | null;
+  /** What it's for, beyond event and category. Absent before 20261216140000_upfront_payments_budgets_tags.sql. */
+  tags?: string[];
   notes: string;
 };
 

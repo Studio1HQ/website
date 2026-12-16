@@ -76,7 +76,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             <span className="font-medium text-[var(--i-ink)]">
               {report.status === "returned" ? "Sent back" : "Note"} from {displayName({ email: report.reviewed_by ?? "a founder" })}:
             </span>{" "}
-            <span className="whitespace-pre-wrap">{report.founder_note}</span>
+            <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{report.founder_note}</span>
           </Notice>
         ) : null}
 

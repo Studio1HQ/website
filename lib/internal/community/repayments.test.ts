@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   allocate,
+  exportRanges,
+  financialYearStart,
+  monthsBack,
   ledgers,
   settledOf,
   type FrontedCost,
@@ -81,11 +84,11 @@ describe("ledgers", () => {
       new Map(),
     );
     expect(ledger.fronted).toBe(20000);
-    expect(ledger.repaidDirect).toBe(10000);
+    expect(ledger.paid).toBe(10000);
     expect(ledger.owed).toBe(10000);
     expect(ledger.advance).toBe(0);
     expect(ledger.costs.map((item) => item.state)).toEqual(["part", "owed"]);
-    expect(ledger.lastRepaid).toBe("2026-12-10");
+    expect(ledger.lastPaid).toBe("2026-12-10");
   });
 
   it("flags costs marked paid with no repayment on record", () => {
@@ -116,5 +119,97 @@ describe("ledgers", () => {
         new Map(),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("upfront money, payroll and requests", () => {
+  it("keeps unused upfront money as an advance", () => {
+    const [ledger] = ledgers(
+      [cost("c1", 6000)],
+      [repayment("r1", 20000, { kind: "advance" })],
+      [{ repayment_id: "r1", expense_id: "c1", amount: 6000 }],
+      new Map(),
+    );
+    expect(ledger.paid).toBe(20000);
+    expect(ledger.advance).toBe(14000);
+    expect(ledger.owed).toBe(0);
+    expect(ledger.settledThrough).toBe("2026-12-01");
+  });
+
+  it("counts payroll and requested payments apart from what's paid", () => {
+    const [ledger] = ledgers(
+      [cost("c1", 20000)],
+      [
+        repayment("r1", 15000),
+        repayment("r2", 5000, {
+          status: "scheduled",
+          method: "payroll",
+          paid_on: null,
+          payroll_month: "2027-01-01",
+        }),
+        repayment("r3", 3000, {
+          status: "requested",
+          paid_on: null,
+          kind: "advance",
+        }),
+        repayment("r4", 9000, { status: "rejected", paid_on: null }),
+      ],
+      [{ repayment_id: "r1", expense_id: "c1", amount: 15000 }],
+      new Map(),
+    );
+    expect(ledger.paid).toBe(15000);
+    expect(ledger.owed).toBe(5000);
+    expect(ledger.scheduled).toBe(5000);
+    expect(ledger.requested).toBe(3000);
+    expect(ledger.advance).toBe(0);
+    expect(ledger.settledThrough).toBeNull();
+  });
+
+  it("reports how far costs are settled, oldest first", () => {
+    const [ledger] = ledgers(
+      [cost("c1", 100), cost("c2", 100), cost("c3", 100)],
+      [repayment("r1", 150)],
+      [
+        { repayment_id: "r1", expense_id: "c1", amount: 100 },
+        { repayment_id: "r1", expense_id: "c2", amount: 50 },
+      ],
+      new Map(),
+    );
+    expect(ledger.settledThrough).toBe("2026-12-01");
+    expect(ledger.costs.map((item) => item.state)).toEqual([
+      "repaid",
+      "part",
+      "owed",
+    ]);
+  });
+});
+
+describe("export periods", () => {
+  it("starts the financial year on 1 April", () => {
+    expect(financialYearStart("2026-12-16")).toBe("2026-04-01");
+    expect(financialYearStart("2027-02-01")).toBe("2026-04-01");
+    expect(financialYearStart("2026-04-01")).toBe("2026-04-01");
+  });
+
+  it("counts months back including this one", () => {
+    expect(monthsBack("2026-12-16", 6)).toBe("2026-07-01");
+    expect(monthsBack("2026-12-16", 9)).toBe("2026-04-01");
+    expect(monthsBack("2026-02-10", 6)).toBe("2025-09-01");
+  });
+
+  it("offers 6 and 9 months and both financial years", () => {
+    const ranges = Object.fromEntries(
+      exportRanges("2026-12-16").map((range) => [range.key, range]),
+    );
+    expect(ranges.fy).toMatchObject({
+      from: "2026-04-01",
+      to: "2027-03-31",
+      label: "Financial year 2026-27",
+    });
+    expect(ranges.lastfy).toMatchObject({
+      from: "2025-04-01",
+      to: "2026-03-31",
+    });
+    expect(ranges["6m"].from).toBe("2026-07-01");
   });
 });

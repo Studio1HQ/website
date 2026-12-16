@@ -195,7 +195,7 @@ export function Stat({
         {value}
       </p>
       {note ? (
-        <p className="mt-2 line-clamp-2 text-[12px] leading-snug text-[var(--i-faint)] sm:line-clamp-none sm:truncate sm:text-[12.5px]">
+        <p className="mt-2 text-[12px] leading-snug text-[var(--i-faint)] [overflow-wrap:anywhere] sm:text-[12.5px]">
           {note}
         </p>
       ) : null}

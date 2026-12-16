@@ -33,6 +33,7 @@ import {
 } from "@/lib/internal/team/payslip-pdf";
 import { listReimbursements } from "@/lib/internal/team/reimbursements";
 import { settleCosts } from "@/lib/internal/community/event-claims-sync";
+import { settlePayrollPayments } from "@/lib/internal/community/repayments-sync";
 import {
   TEAM_MIGRATION_HINT,
   cleanLines,
@@ -764,7 +765,7 @@ export async function sendPayslip(
         `[payroll] marking claims paid for ${email} failed: ${paid.message}`,
       );
     // Event costs this teammate paid for are settled with it.
-    else
+    else {
       await settleCosts(
         row.claims
           .filter((claim) => counted.includes(claim.id))
@@ -772,6 +773,13 @@ export async function sendPayslip(
         true,
         slip.pay_date ?? istNow().date,
       );
+      // Community payments put on this payslip are paid with it.
+      await settlePayrollPayments(
+        counted,
+        true,
+        slip.pay_date ?? istNow().date,
+      );
+    }
   }
 
   await audit({
@@ -959,12 +967,18 @@ export async function deletePayslip(
       console.error(
         `[payroll] reopening claims for ${email} ${month} failed: ${reopened.message}`,
       );
-    else if (settled.ok)
+    else if (settled.ok) {
       await settleCosts(
         settled.items.map((claim) => claim.expense_id),
         false,
         istNow().date,
       );
+      await settlePayrollPayments(
+        settled.items.map((claim) => claim.id),
+        false,
+        istNow().date,
+      );
+    }
   }
   await audit({
     actor: by,

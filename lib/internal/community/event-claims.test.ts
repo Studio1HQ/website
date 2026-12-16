@@ -73,27 +73,11 @@ describe("claimStep", () => {
     );
   });
 
-  it("files a claim for an owed cost a teammate paid, with the bill as its receipt", () => {
-    const step = claimStep(cost(), null, "Hack Night");
-    expect(step).toEqual({
-      kind: "insert",
-      row: {
-        email: "indrajit@studio1hq.com",
-        description: "Hack Night · Food & drinks: Pizza for 80",
-        amount: 12000,
-        currency: "INR",
-        receipt_path: "bills/x/abc.pdf",
-        receipt_name: "pizza.pdf",
-        source: "event",
-        expense_id: "c1",
-        status: "submitted",
-      },
+  it("files no new claim: owed costs are paid from the Budget page", () => {
+    expect(claimStep(cost(), null, "Hack Night")).toEqual({ kind: "none" });
+    expect(claimStep(cost({ amount: null }), null, "Hack Night")).toEqual({
+      kind: "none",
     });
-  });
-
-  it("uses the estimate until the final cost is in", () => {
-    const step = claimStep(cost({ amount: null }), null, "Hack Night");
-    expect(step.kind === "insert" && step.row.amount).toBe(10000);
   });
 
   it("files nothing for planned costs, costs Studio1 paid, or nothing to repay", () => {
@@ -203,10 +187,9 @@ describe("claimStep", () => {
 });
 
 describe("claimStep after direct repayments", () => {
-  it("claims only what's still owed", () => {
-    const step = claimStep(cost(), null, "Hackathon", 400);
-    expect(step.kind).toBe("insert");
-    if (step.kind === "insert") expect(step.row.amount).toBe(400);
+  it("moves an open claim down to what's still owed", () => {
+    const step = claimStep(cost(), claim(), "Hackathon", 400);
+    expect(step.kind === "update" && step.patch.amount).toBe(400);
   });
 
   it("drops the open claim once a repayment covers the cost", () => {

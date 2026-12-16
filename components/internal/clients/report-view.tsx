@@ -337,7 +337,7 @@ export function ReportView({ report }: { report: ClientReport }) {
       {report.scopeNote ? (
         <Card className="mb-5 break-inside-avoid">
           <CardTitle>Agreed scope</CardTitle>
-          <p className="whitespace-pre-wrap px-5 py-4 text-[13px] leading-relaxed text-[var(--i-ink-2)]">
+          <p className="whitespace-pre-wrap [overflow-wrap:anywhere] px-5 py-4 text-[13px] leading-relaxed text-[var(--i-ink-2)]">
             {report.scopeNote}
           </p>
         </Card>

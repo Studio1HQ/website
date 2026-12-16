@@ -40,8 +40,11 @@ import {
   type Task,
 } from "@/lib/internal/community/schema";
 import {
-  recordRepayment as recordRepaymentRow,
+  payRequest as payRequestRow,
+  recordPayment as recordPaymentRow,
+  rejectRequest as rejectRequestRow,
   removeRepayment as removeRepaymentRow,
+  saveMonthBudget,
 } from "@/lib/internal/community/repayments-sync";
 import { isRepaymentMethod, paise } from "@/lib/internal/community/repayments";
 import {
@@ -140,58 +143,223 @@ export async function saveRecord(
   return result;
 }
 
+const cleanText = (value: unknown, max: number) =>
+  typeof value === "string"
+    ? value.replace(/\s+/g, " ").trim().slice(0, max)
+    : "";
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** The payment form's fields, checked; or why they can't be saved. */
+function paymentFields(input: Record<string, unknown>, request: boolean) {
+  const amount =
+    typeof input.amount === "number" ? input.amount : Number(input.amount);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000_000)
+    return { ok: false as const, message: "Enter the amount." };
+  const method = request ? "bank" : input.method;
+  if (!isRepaymentMethod(method))
+    return { ok: false as const, message: "Pick how it's paid." };
+  const viaPayroll = !request && method === "payroll";
+  const paidOn = !request && !viaPayroll ? input.paid_on : null;
+  if (paidOn !== null && (!isDateKey(paidOn) || paidOn > todayKey()))
+    return {
+      ok: false as const,
+      message: "Pick the day it was paid (not in the future).",
+    };
+  const payrollMonth = viaPayroll ? input.payroll_month : null;
+  if (
+    viaPayroll &&
+    (typeof payrollMonth !== "string" || !MONTH.test(payrollMonth))
+  )
+    return { ok: false as const, message: "Pick the payslip month." };
+  const reference = cleanText(input.reference, 120);
+  if (!request && !viaPayroll && method !== "cash" && !reference)
+    return {
+      ok: false as const,
+      message:
+        "Add the transaction reference (UTR or UPI id) so it can be traced.",
+    };
+  return {
+    ok: true as const,
+    amount: paise(amount),
+    method,
+    paidOn: paidOn as string | null,
+    payrollMonth: payrollMonth as string | null,
+    reference,
+  };
+}
+
 /**
- * Records money repaid directly to someone who paid event costs themselves:
- * spread over their oldest unpaid costs. Managers only.
+ * Logs a payment to someone for community spend: money given upfront
+ * (an advance) or paid back for costs they paid. `request` logs an ask to
+ * decide later; otherwise it's paid now, or scheduled into a payroll month.
+ * Managers only.
  */
 export async function recordRepayment(values: unknown): Promise<ActionResult> {
   const staff = await manager();
   if (!staff) return DENIED;
   const input = asInput(values);
-  const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-  const amount = typeof input.amount === "number" ? input.amount : Number(input.amount);
-  if (!email || !email.includes("@")) return { ok: false, message: "Pick who was repaid." };
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000_000)
-    return { ok: false, message: "Enter the amount repaid." };
-  if (!isDateKey(input.paid_on) || input.paid_on > todayKey())
-    return { ok: false, message: "Pick the day it was paid (not in the future)." };
-  if (!isRepaymentMethod(input.method)) return { ok: false, message: "Pick how it was paid." };
-  const text = (value: unknown, max: number) =>
-    typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
-  const reference = text(input.reference, 120);
-  if (input.method !== "cash" && !reference)
-    return { ok: false, message: "Add the transaction reference (UTR or UPI id) so it can be traced." };
-  const result = await recordRepaymentRow({
+  const request = input.request === true;
+  const email =
+    typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+  if (!email || !email.includes("@"))
+    return { ok: false, message: "Pick who it's for." };
+  const fields = paymentFields(input, request);
+  if (!fields.ok) return fields;
+  const kind = input.kind === "advance" ? "advance" : "repayment";
+  const eventId =
+    typeof input.event_id === "string" && isUuid(input.event_id)
+      ? input.event_id
+      : null;
+  const forMonth =
+    typeof input.for_month === "string" && MONTH.test(input.for_month)
+      ? input.for_month
+      : null;
+  const purpose = cleanText(input.purpose, 160);
+  if (kind === "advance" && !purpose)
+    return { ok: false, message: "Say what the upfront money is for." };
+  const tags = Array.isArray(input.tags)
+    ? [
+        ...new Set(
+          input.tags
+            .map((tag) => cleanText(tag, 40).toLowerCase())
+            .filter(Boolean),
+        ),
+      ].slice(0, 12)
+    : [];
+  const result = await recordPaymentRow({
     email,
-    amount: paise(amount),
-    paidOn: input.paid_on,
-    method: input.method,
-    reference,
-    notes: text(input.notes, 500),
+    amount: fields.amount,
+    kind,
+    request,
+    paidOn: fields.paidOn,
+    method: fields.method,
+    payrollMonth: fields.payrollMonth,
+    reference: fields.reference,
+    notes: cleanText(input.notes, 500),
+    eventId,
+    forMonth,
+    purpose,
+    tags,
     by: staff.email,
   });
   if (!result.ok) return result;
   refresh();
   revalidatePath("/internal/money", "layout");
-  return {
-    ok: true,
-    message: result.leftover
-      ? `Repayment saved. ₹${result.leftover.toLocaleString("en-IN")} is more than they were owed and is kept as an advance.`
-      : "Repayment saved",
-  };
+  return result;
 }
 
-/** Deletes a repayment recorded by mistake; the costs it covered are owed again. Managers only. */
+/** Pays a requested payment now, or puts it into a payroll month. Managers only. */
+export async function payPaymentRequest(
+  id: unknown,
+  values: unknown,
+): Promise<ActionResult> {
+  if (typeof id !== "string" || !isUuid(id))
+    return { ok: false, message: "Unknown request." };
+  const staff = await manager();
+  if (!staff) return DENIED;
+  const fields = paymentFields(asInput(values), false);
+  if (!fields.ok) return fields;
+  const result = await payRequestRow(id, { ...fields, by: staff.email });
+  if (!result.ok) return result;
+  refresh();
+  revalidatePath("/internal/money", "layout");
+  return result;
+}
+
+/** Turns down a requested payment. Managers only. */
+export async function rejectPaymentRequest(id: unknown): Promise<ActionResult> {
+  if (typeof id !== "string" || !isUuid(id))
+    return { ok: false, message: "Unknown request." };
+  const staff = await manager();
+  if (!staff) return DENIED;
+  const result = await rejectRequestRow(id, staff.email);
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, message: "Request turned down" };
+}
+
+/** Deletes a payment logged by mistake; the costs it covered are owed again. Managers only. */
 export async function deleteRepayment(id: unknown): Promise<ActionResult> {
-  if (typeof id !== "string" || !isUuid(id)) return { ok: false, message: "Unknown repayment." };
+  if (typeof id !== "string" || !isUuid(id))
+    return { ok: false, message: "Unknown payment." };
   const staff = await manager();
   if (!staff) return DENIED;
   const result = await removeRepaymentRow(id);
   if (!result.ok) return result;
-  console.info(`[community] ${staff.email} deleted repayment ${id}`);
+  console.info(`[community] ${staff.email} deleted payment ${id}`);
   refresh();
   revalidatePath("/internal/money", "layout");
-  return { ok: true, message: "Repayment deleted" };
+  return { ok: true, message: "Payment deleted" };
+}
+
+/** Sets a month's community budget ("2026-12"); a blank amount clears it. Managers only. */
+export async function setMonthBudget(
+  month: unknown,
+  amount: unknown,
+): Promise<ActionResult> {
+  if (typeof month !== "string" || !MONTH.test(month))
+    return { ok: false, message: "Unknown month." };
+  const staff = await manager();
+  if (!staff) return DENIED;
+  const value = amount === null || amount === "" ? null : Number(amount);
+  if (
+    value !== null &&
+    (!Number.isFinite(value) || value < 0 || value > 100_000_000)
+  )
+    return { ok: false, message: "Enter the month's budget in rupees." };
+  const result = await saveMonthBudget(month, value, staff.email);
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, message: "Budget saved" };
+}
+
+/**
+ * Adds an event's costs in one go, from the rows the CSV import read and
+ * the manager checked. Each row is saved like a cost added by hand; the
+ * ones that fail come back with why. Managers only.
+ */
+export async function importCosts(
+  eventId: unknown,
+  rows: unknown,
+): Promise<ActionResult & { failed?: { row: number; message: string }[] }> {
+  if (typeof eventId !== "string" || !isUuid(eventId))
+    return { ok: false, message: "Unknown event." };
+  if (!Array.isArray(rows) || !rows.length)
+    return { ok: false, message: "No costs to add." };
+  if (rows.length > 300)
+    return { ok: false, message: "Up to 300 costs at a time." };
+  const staff = await manager();
+  if (!staff) return DENIED;
+  const failed: { row: number; message: string }[] = [];
+  let added = 0;
+  for (const [index, row] of rows.entries()) {
+    const input = asInput(row);
+    const result = await createRecord(
+      "expense",
+      { ...input, event_id: eventId },
+      staff.email,
+    );
+    if (result.ok) added += 1;
+    else
+      failed.push({
+        row: index + 1,
+        message: result.message ?? "Couldn't save.",
+      });
+  }
+  if (added) refresh();
+  return added
+    ? {
+        ok: true,
+        message: failed.length
+          ? `Added ${added} of ${rows.length} costs. ${failed.length} need fixing.`
+          : `Added ${added} ${added === 1 ? "cost" : "costs"}`,
+        failed,
+      }
+    : {
+        ok: false,
+        message: failed[0]?.message ?? "Couldn't add the costs.",
+        failed,
+      };
 }
 
 export async function removeRecord(

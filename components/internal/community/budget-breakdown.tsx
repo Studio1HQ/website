@@ -19,6 +19,7 @@ import {
 } from "@/lib/internal/community/schema";
 import { cn } from "@/lib/utils";
 import { RecordDialog } from "@/components/internal/community/record-dialog";
+import { CostImport } from "@/components/internal/community/cost-import";
 import { QuickSelect } from "@/components/internal/community/quick-select";
 import { AddButton, billHref } from "@/components/internal/community/lists";
 import { needsVoucher } from "@/lib/internal/community/event-claims";
@@ -164,7 +165,12 @@ export function BudgetBreakdown({
     <section className="rounded-xl border border-[var(--i-line)] bg-[var(--i-panel)] shadow-[var(--i-shadow-sm)]">
       <div className="flex items-center justify-between gap-3 border-b border-[var(--i-line)] px-5 py-3">
         <h2 className="text-[13px] font-medium">Budget</h2>
-        {add}
+        {canEdit ? (
+          <div className="flex items-center gap-1.5">
+            <CostImport eventId={eventId} currency={currency} />
+            {add}
+          </div>
+        ) : null}
       </div>
 
       {expenses.length ? (

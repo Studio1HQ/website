@@ -42,6 +42,7 @@ import {
   PageHeader,
   TagChip,
   buttonClass,
+  NoteText,
 } from "@/components/internal/ui";
 import { Owner, Stat } from "@/components/internal/community/ui";
 import { ActivityLog } from "@/components/internal/outreach/activity-log";
@@ -362,7 +363,7 @@ export default async function OutreachOrgPage({
                   <Field label="Why they fit" wide>
                     {org.why_fit ? (
                       <>
-                        <span className="whitespace-pre-wrap">
+                        <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                           {org.why_fit}
                         </span>
                         {org.signal_url ? (
@@ -380,7 +381,7 @@ export default async function OutreachOrgPage({
                   </Field>
                   <Field label="Warm path" wide>
                     {org.warm_path ? (
-                      <span className="whitespace-pre-wrap">
+                      <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                         {org.warm_path}
                       </span>
                     ) : null}
@@ -421,7 +422,7 @@ export default async function OutreachOrgPage({
                 ) : null}
                 {org.notes ? (
                   <Field label="Notes" wide>
-                    <span className="whitespace-pre-wrap">{org.notes}</span>
+                    <NoteText value={org.notes} />
                   </Field>
                 ) : null}
               </Fields>

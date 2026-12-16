@@ -62,6 +62,7 @@ import {
   TagChip,
   buttonClass,
   safeUrl,
+  NoteText,
 } from "@/components/internal/ui";
 import { hackathonListHref } from "@/components/internal/hackathon-tabs";
 import { ActivityLog } from "@/components/internal/community/activity-log";
@@ -72,6 +73,13 @@ import {
   TaskList,
 } from "@/components/internal/community/lists";
 import { BudgetBreakdown } from "@/components/internal/community/budget-breakdown";
+import { EventMoney } from "@/components/internal/community/event-money";
+import {
+  loadClaimAmounts,
+  loadRepayments,
+} from "@/lib/internal/community/repayments-sync";
+import { listPeople } from "@/lib/internal/team/people";
+import { displayName } from "@/lib/internal/team/shared";
 import { QuickSelect } from "@/components/internal/community/quick-select";
 import { RecordDialog } from "@/components/internal/community/record-dialog";
 import {
@@ -123,6 +131,9 @@ export default async function EventPage({
     links,
     allPartners,
     siteRows,
+    repayments,
+    claimAmounts,
+    people,
   ] = await Promise.all([
     loadGuests(event.id),
     event.hackathon_slug ? loadHackathonCounts() : Promise.resolve(null),
@@ -139,7 +150,13 @@ export default async function EventPage({
     event.hackathon_slug ? hackathonBreakdown() : Promise.resolve(null),
     loadEventPartners({ event_id: event.id }),
     loadPartners(),
-    event.hackathon_slug ? hackathonRegistrationsFor(event.hackathon_slug) : Promise.resolve(null),
+    event.hackathon_slug
+      ? hackathonRegistrationsFor(event.hackathon_slug)
+      : Promise.resolve(null),
+    // Money for managers and admins only: never read for interns.
+    showMoney ? loadRepayments() : Promise.resolve(null),
+    showMoney ? loadClaimAmounts() : Promise.resolve(null),
+    showMoney ? listPeople() : Promise.resolve(null),
   ]);
 
   if (!guests.ok) {
@@ -422,6 +439,25 @@ export default async function EventPage({
           />
           {showMoney ? (
             <>
+              <EventMoney
+                eventId={event.id}
+                currency={currency}
+                limit={event.budget}
+                costs={expenses.ok ? expenses.rows : []}
+                deals={sponsorships.ok ? sponsorships.rows : []}
+                payments={repayments?.ok ? repayments.repayments : []}
+                lines={repayments?.ok ? repayments.lines : []}
+                claims={claimAmounts ?? new Map()}
+                names={Object.fromEntries(
+                  (people?.ok ? people.people : []).map((person) => [
+                    person.email,
+                    displayName(person),
+                  ]),
+                )}
+                missing={Boolean(
+                  repayments && !repayments.ok && repayments.missing,
+                )}
+              />
               <BudgetBreakdown
                 expenses={expenses.ok ? expenses.rows : []}
                 currency={currency}
@@ -514,7 +550,7 @@ export default async function EventPage({
                 ) : null}
                 {event.notes ? (
                   <Field label="Notes" wide>
-                    <span className="whitespace-pre-wrap">{event.notes}</span>
+                    <NoteText value={event.notes} />
                   </Field>
                 ) : null}
               </Fields>

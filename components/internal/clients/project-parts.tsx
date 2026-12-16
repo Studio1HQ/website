@@ -21,7 +21,7 @@ import {
   type ScopeLine,
   type StatusEvent,
 } from "@/lib/internal/clients/schema";
-import { Card, CardTitle, ExternalLink, Field, Fields, formatDate, relativeDate } from "@/components/internal/ui";
+import { Card, CardTitle, ExternalLink, Field, Fields, formatDate, relativeDate, NoteText } from "@/components/internal/ui";
 import { OptionBadge, OwnerName, ProgressMeter } from "@/components/internal/clients/ui";
 import { cn } from "@/lib/utils";
 
@@ -218,7 +218,7 @@ export function EngagementDetails({
           ) : null}
           {manager && engagement.notes ? (
             <Field label="Notes" wide>
-              <span className="whitespace-pre-wrap break-words">{engagement.notes}</span>
+              <NoteText value={engagement.notes} />
             </Field>
           ) : null}
         </Fields>

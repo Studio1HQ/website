@@ -32,6 +32,7 @@ import {
   PageHeader,
   TagChip,
   buttonClass,
+  NoteText,
 } from "@/components/internal/ui";
 import { ActivityLog } from "@/components/internal/community/activity-log";
 import {
@@ -298,7 +299,7 @@ export default async function SponsorPage({
                 ) : null}
                 {sponsor.notes ? (
                   <Field label="Notes" wide>
-                    <span className="whitespace-pre-wrap">{sponsor.notes}</span>
+                    <NoteText value={sponsor.notes} />
                   </Field>
                 ) : null}
               </Fields>
