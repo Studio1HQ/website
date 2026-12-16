@@ -65,6 +65,8 @@ export const COVER_ARTS = [
   { key: "integrations", name: "Integrations hub" },
   { key: "ad-slot", name: "Sponsored ad" },
   { key: "open-core", name: "Open core tiers" },
+  { key: "graveyard", name: "Startup graveyard" },
+  { key: "ai-pricing", name: "Credit economics" },
   { key: "mark", name: "Studio1 mark" },
 ] as const;
 
@@ -104,6 +106,9 @@ const RULES: Rule[] = [
   ["role-card", (t) => /become an? (developer advocate|devrel)/i.test(t)],
   ["journey", (t) => /developer journey/i.test(t)],
   ["api-adoption", (t) => /go-to-market/i.test(t)],
+  ["graveyard", (t) => /shutting down|startup graveyard|dead ai startups/i.test(t)],
+  ["agent-pick", (t) => /\bb2a\b|buyer is an ai agent/i.test(t)],
+  ["ai-pricing", (t) => /\bprice an ai\b|gross vs net/i.test(t)],
   ["credits", (t) => /\bcredits\b/i.test(t)],
   ["token-share", (t) => /quadrillion tokens|ai model usage/i.test(t)],
   ["llms-txt", (t) => /read your docs/i.test(t)],

@@ -7,6 +7,18 @@ import {
   categoryPath,
   getCreditCategory,
 } from "@/lib/startup-credits";
+import {
+  GRAVEYARD,
+  GRAVEYARD_PATH,
+  getGraveyardCategory,
+  graveyardCategoryPageSlugs,
+  graveyardCategoryPath,
+} from "@/lib/ai-startup-graveyard";
+import {
+  GOOGLE_GRAVEYARD_PATH,
+  STARTUP_GRAVEYARD,
+  STARTUP_GRAVEYARD_PATH,
+} from "@/lib/startup-graveyard";
 
 /**
  * /link: the pages that aren't in the nav or footer, for LinkedIn and other
@@ -35,6 +47,21 @@ export function hiddenLinkGroups(): HiddenLinkGroup[] {
           children: categoryPageSlugs(CREDITS.programs).map((slug) => ({
             label: getCreditCategory(slug)!.label,
             href: categoryPath(slug),
+          })),
+        },
+        {
+          label: "Startup graveyard",
+          href: STARTUP_GRAVEYARD_PATH,
+          note: `${STARTUP_GRAVEYARD.startups.length} startups that died, and what to learn from them`,
+          children: [{ label: "Shut down by Google", href: GOOGLE_GRAVEYARD_PATH }],
+        },
+        {
+          label: "AI startup graveyard",
+          href: GRAVEYARD_PATH,
+          note: `${GRAVEYARD.startups.length} dead AI startups, each with a second-life idea`,
+          children: graveyardCategoryPageSlugs(GRAVEYARD.startups).map((slug) => ({
+            label: getGraveyardCategory(slug)!.label,
+            href: graveyardCategoryPath(slug),
           })),
         },
       ],

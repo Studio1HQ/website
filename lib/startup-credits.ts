@@ -376,7 +376,7 @@ export function creditsSummary(programs: CreditProgram[]) {
  * shows up here.
  */
 export const FEATURED_PROGRAM_IDS = [
-  "nebius-startups",
+  "nebius-ai-builder-program",
   "brightdata-ai-startups",
   "copilotkit-startups",
 ] as const;
@@ -387,4 +387,23 @@ export function featuredPrograms(programs: CreditProgram[] = CREDITS.programs): 
     const program = byId.get(id);
     return program ? [program] : [];
   });
+}
+
+/**
+ * Tags an outbound program link so the company's analytics show Studio1 as
+ * the sender. Existing UTM tags are left alone, and so is anything that isn't
+ * a plain http(s) URL.
+ */
+export function withUtm(url: string, campaign = "startup_credits") {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (!/^https?:$/.test(parsed.protocol) || parsed.searchParams.has("utm_source")) return url;
+  parsed.searchParams.set("utm_source", "studio1hq.com");
+  parsed.searchParams.set("utm_medium", "referral");
+  parsed.searchParams.set("utm_campaign", campaign);
+  return parsed.toString();
 }

@@ -43,6 +43,7 @@ import {
   logoUrl,
   sortPrograms,
   listUseCases,
+  withUtm,
   type CreditAudience,
   type CreditCategory,
   type CreditFilters,
@@ -131,7 +132,7 @@ function Logo({ program, size = 24 }: { program: CreditProgram; size?: number })
 function ApplyLink({ program, compact }: { program: CreditProgram; compact?: boolean }) {
   return (
     <a
-      href={program.url}
+      href={withUtm(program.url)}
       target="_blank"
       rel="noopener"
       aria-label={`Apply for ${program.program} on ${program.domain}`}
@@ -560,8 +561,8 @@ export function CreditsDirectory({
           (program) => program.valueUsd,
         ),
         "value",
-      ).slice(0, featured.length || 6),
-    [programs, filters, featured.length],
+      ).slice(0, 3),
+    [programs, filters],
   );
   const pickScope = filters.category
     ? getCreditCategory(filters.category)?.label.toLowerCase()
@@ -758,7 +759,13 @@ export function CreditsDirectory({
         <PaperSection id="featured-programs" tone="paper" className="!pt-4 pb-14 md:!pt-6 md:pb-16">
           <Container>
             <IndexBar index={1} name="Featured programs" aside="Picked by the Studio1 team" />
-            <ul role="list" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul
+              role="list"
+              className={cn(
+                "mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2",
+                spotlight.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3",
+              )}
+            >
               {spotlight.map((program) => (
                 <li key={program.id} className="min-w-0">
                   <Voucher program={program} />

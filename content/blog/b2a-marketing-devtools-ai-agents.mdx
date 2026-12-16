@@ -1,0 +1,168 @@
+---
+title: "B2A Marketing: How to Sell a Devtool When Your Buyer Is an AI Agent"
+seoTitle: "B2A Marketing: Selling Devtools to AI Agents"
+slug: b2a-marketing-devtools-ai-agents
+description: "What 11,307 agent test runs show about how AI agents pick products, and what devtool teams should change in docs, pricing and signup for 2027."
+tldrSummary: "B2A, business to agent, means an AI agent does the research and often the buying. For devtools it has already arrived: agents now deploy most new databases on Neon, make most of Stripe's CLI requests and read two-thirds of the traffic on Mintlify-hosted docs. In a16z's tests with The Prompting Company, 11,307 agent runs showed agents work from short shortlists, agree with each other most of the time, pick software they can use through an API or MCP, do the math on total cost, trust reputable sellers and give up on checkouts that demand a login. Win them with agent-readable docs and pricing, a path to an API or MCP server, honest pricing, signup without walls and a presence where agents already search."
+tldrBullets:
+  - "a16z reports that agents deploy 80% of new Neon databases, launch over 60% of new Supabase databases and make 70% of the API calls through Stripe's CLI."
+  - "Agents' share of traffic to Mintlify-hosted docs rose from 20.8% in February 2026 to 66% in August, and monthly downloads of the official MCP SDK reached 378.6M in November 2026."
+  - "When one of four consumer agents recommended a product, there was a 73% chance at least one of the others recommended it too, so agents share a small set of default picks."
+  - "On stores with guest checkout, agents got to the final checkout step in 81% of runs; on stores that demanded an account, none of them did."
+  - "Porkbun ranks #9 by agent transactions and #1 in technology, ahead of registrars that sell 2.6 to 4.8 times more domains, because agents favour its transparent pricing."
+date: 2026-12-16
+updatedDate: 2026-12-16
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - ai-agents
+  - developer-marketing
+  - aeo
+  - go-to-market
+---
+**The short answer:** B2A, or business to agent, is selling to an AI agent that researches and sometimes buys on a person's behalf. For developer tools it is already the main channel in places: a16z reports that agents deploy 80% of new Neon databases and make 70% of Stripe's CLI requests, and agents now account for two-thirds of traffic on Mintlify-hosted docs. Test data from a16z and The Prompting Company shows how agents choose: they look at very few options, mostly agree with each other, prefer software they can use through an API or MCP, calculate the full cost, trust reputable sellers and abandon checkouts that require a login. Winning them means docs and pricing an agent can read, a clear path to an API or MCP server, honest pricing, signup without walls and being present where agents already search.
+
+I co-founded Studio1, a DevRel and developer marketing agency, and our [DX audits](/developer-documentation-dx-audit) now check how a product looks to AI agents as well as to developers. This post collects the best public data on how agents choose tools, mostly from a16z, and what devtool teams should change because of it.
+
+## What is B2A?
+
+B2A is the agent version of B2B and B2C. The buyer is still a person or a company, but an agent does the research, builds the shortlist and, more and more often, completes the purchase. a16z [argues](https://www.a16z.news/p/welcome-to-the-b2a-economy-how-agents) that agents will increasingly shape what people buy, which apps they use, and where they spend money and tokens, and that almost every business will want to reach this channel.
+
+The traffic is already measurable. Cloudflare's [2026 Year in Review](https://blog.cloudflare.com/radar-2026-year-in-review/) found that 60% of requests for web pages on its network came from bots this year, with automated requests growing 94% against 27% for humans. Human Security measured agentic browser traffic growing eightfold between August and October 2026 alone.
+
+![a16z chart: AI agent web traffic index grew from 100 in February 2026 to 1,626 in October, 8 times August's level, with Meta's Muse and OpenAI products making up about 90% of agent requests](/blog/uploads/b2a-marketing-devtools-ai-agents/a16z-ai-agent-traffic-8x.webp "Source: a16z, 'Welcome to the B2A Economy' (November 2026), using HUMAN Security data.")
+
+## B2A has already arrived for developer tools
+
+Shopping agents are still new, but coding agents have been doing this for a while. In its [Welcome to the B2A Economy](https://a16z.com/welcome-to-the-b2a-economy/) piece, a16z collected figures from developer platforms: Neon says agents deploy 80% of its new databases, Supabase says AI tools launch more than 60% of its new databases, and Stripe said agents were behind nearly 40% of visits to its docs and 70% of the API calls made through its CLI. As of September 2026, more than 40% of GitHub pull requests started as an agent's draft, up from 17% six months earlier.
+
+![Bar chart: share of new activity from AI agents as reported by each company, Neon new databases 80%, Stripe CLI requests 70%, Supabase new databases 60%, GitHub pull requests 40%, Stripe docs traffic 40%](/blog/uploads/b2a-marketing-devtools-ai-agents/agents-pick-developer-infrastructure.webp "Source: a16z, 'Welcome to the B2A Economy' (November 2026), citing each company's figures.")
+
+Developers are using these agents every day now. The [Stack Overflow Developer Survey 2026](https://survey.stackoverflow.co/2026/ai) found 73% of respondents use coding assistants and agents daily, led by Claude Code at 66% and GitHub Copilot at 59%. A year earlier, agents weren't yet mainstream and 38% of developers had no plans to adopt them.
+
+Agents often read your docs before any human does. Mintlify's [2026 State of Knowledge Report](https://www.mintlify.com/state-of-knowledge/2026) shows agents went from 20.8% of traffic on the docs it hosts in February to 66% in August, passing half in June. By November, agents read more than people on 90% of those docs sites.
+
+![Line chart: AI agent share of traffic to Mintlify-hosted documentation in 2026, 20.8% in February rising to 25.1% in March, 29% in April, 38.8% in May, 50.8% in June, 61.2% in July and 66% in August](/blog/uploads/b2a-marketing-devtools-ai-agents/agent-share-of-docs-traffic.webp "Source: Mintlify, 2026 State of Knowledge Report. Compares agent requests with human page loads.")
+
+Agents are also sending sign-ups. Stripe [said at Sessions 2026](https://stripe.com/sessions/2026/agentic-commerce-under-the) that monthly sign-ups from people who found it through agents had tripled in a year. Back in mid-2025, Vercel [reported](https://vercel.com/blog/how-were-adapting-seo-for-llms-and-ai-search) that ChatGPT already referred about 10% of its new sign-ups. We wrote about the docs side of this in [AI agents now read your docs more than developers do](/blog/ai-agents-read-your-docs). The a16z test data adds the buying side: how agents pick between products and what makes them give up.
+
+## What 11,307 agent runs show
+
+a16z worked with The Prompting Company to run 1,270 prompts through four consumer agents between October 22 and November 8, 2026, for 11,307 finished runs, with extra comparison runs on ChatGPT, Gemini and Perplexity. The tests covered physical products and software. Here are the findings that matter most for devtools.
+
+| Finding | The number | What it means for a devtool |
+| --- | --- | --- |
+| Agents share default picks | 73% of picks were shared with at least one other agent | Being a default in your category compounds across agents |
+| Shortlists are tiny | One agent pulled at most 50 catalog options and read about 3 product pages | If your page isn't readable, you never make the list |
+| Specific use cases flip the pick | Canva won 78% of general design runs; Adobe won every run asking for professional output | Write pages for the jobs where you're clearly best |
+| API and MCP access win | Agent skipped Midjourney (no general API) for Ideogram (API and MCP) | Link your product page to your API docs and MCP server |
+| Agents do the math | Better return policy won 86% of same-price tests | Make limits, terms and total cost explicit |
+| Transparent pricing wins | Porkbun ranks #9 by agent transactions, #1 in technology | No teaser pricing that jumps later |
+| Trust beats small discounts | Trusted seller chosen 72% of the time; discounts under 10% had no effect | Reputation signals matter more than promos |
+| Logins stop agents | 81% finished guest checkout; no login-required run got that far | Let agents get started without a wall |
+
+It also matters which agents pick you. Similarweb's [AI search stats](https://aisearch.similarweb.com/blog/gen-ai-stats/) show ChatGPT's share of visits to generative AI websites dropped from roughly 76% (June 2025) to roughly 53% (May 2026), while Gemini rose to 27% and Claude to 9%. On Cloudflare's network, Claude overtook ChatGPT in AI agent requests in September and averaged half of them in the fourth quarter. Testing your product only in ChatGPT misses much of the market.
+
+![Bar chart: share of worldwide visits to generative AI websites in May 2026, ChatGPT 53%, Gemini 27%, Claude 9%](/blog/uploads/b2a-marketing-devtools-ai-agents/share-of-ai-assistant-visits.webp "Source: Similarweb, AI Search Stats 2026.")
+
+## Win the use cases where you clearly lead
+
+Agents start broad requests from a short, shared list of defaults, usually picked on price and reviews. That's hard to break into head-on. But the tests show that more specific requests change the answer. For a general graphic design request, Canva came out on top in 78% of runs, while Adobe never did. When the user mentioned team templates, Adobe showed up far more often, and when they asked for professional-level output, Adobe was the pick every time.
+
+For a devtool, the equivalent is a page for each job you do better than anyone: "vector search for multi-tenant SaaS", "Postgres branching for preview environments", "an SDK generator for OpenAPI 3.1". Comparison and use-case pages already help with search and AI answers; see our guide to [comparison and alternatives pages for developer tools](/blog/comparison-alternatives-pages-for-developers). For agents, they decide whether you make the shortlist at all.
+
+## Make your product usable by an agent, not just readable
+
+The software example in the a16z piece is the most useful part for a devtool team. An agent asked to generate ten ads from a product photo checked Midjourney first, read guidelines that offer no general API and mostly forbid automated use, and moved on. Ideogram won because its product page led straight to an API and an official MCP server, with docs that included working code to create and save an image.
+
+MCP has become the usual way agents connect to tools. Monthly npm downloads of the official MCP TypeScript SDK went from 13,822 in November 2024 to 35M a year later and [378.6M in November 2026](https://api.npmjs.org/downloads/point/2026-11-01:2026-11-30/@modelcontextprotocol/sdk). It's also getting crowded: DEV.co counted [84,736 active servers](https://dev.co/graphics/mcp-adoption-statistics) in the official MCP Registry in December, so a listing alone isn't distribution.
+
+![Column chart: monthly npm downloads of the official MCP TypeScript SDK, about 14 thousand in November 2024, 35 million in November 2025 and 378.6 million in November 2026](/blog/uploads/b2a-marketing-devtools-ai-agents/mcp-sdk-monthly-downloads.webp "Source: npm downloads API for @modelcontextprotocol/sdk, queried December 2026.")
+
+Before an agent can pick you, it has to figure out your product's job, price and limits, then actually call it. That means:
+
+- **A link from the product page to the API reference and quickstart**, not buried behind a "Developers" menu.
+- **An official MCP server** if your product fits one, listed where agents look. Our guide on [how to market an MCP server](/blog/how-to-market-an-mcp-server) covers the launch side.
+- **Markdown versions of your docs and an llms.txt index**, so agents get clean text. See [llms.txt explained](/blog/llms-txt-explained-developer-tools-guide).
+- **Clear usage policies.** If automated use is allowed, say so plainly; agents read the rules and leave when they're unclear.
+
+llms.txt is worth doing, but mainly for docs. On docs sites it clearly gets used: Mintlify saw /llms.txt requested roughly 10.8 million times during August, and 83% of agent visits came through routes built for machines, such as Markdown pages, llms.txt or agent skills. On the wider web it mostly sits unread: Ahrefs [found](https://ahrefs.com/blog/llmstxt-study/) 28% of 137,000 sites publish one, and 97% of those files got no requests in a month. So put it on your docs, where coding agents actually look for it.
+
+Errors also make agents give up. Adobe [found](https://news.adobe.com/news/2026/12/adobe-unveils-new-tools) that during Cyber Week 2026, agents ran into errors on 10% of the retail pages they opened and 12.5% of the on-site searches they tried. A docs page that only renders with JavaScript, or a quickstart with a dead link, is the developer version of that.
+
+## Price so an agent can do the math
+
+Agents compare total cost carefully. They work out the full price, including subscription terms, refund policies and limits. The best software example is Porkbun: it ranks #9 by number of agent transactions and #1 in technology, ahead of Cloudflare at #17 and GoDaddy at #112, even though they register 2.6 and 4.8 times more domains each month. Agents favoured its transparent pricing and the lack of a cheap first year that jumps on renewal.
+
+For devtools, put the real numbers on the pricing page: what each tier includes, the usage limits, overage rates, what happens at the limit, and how to cancel. Avoid teaser pricing. If your pricing is credit-based, explain what a credit buys; we cover the trade-offs in [how to price an AI devtool](/blog/how-to-price-ai-devtools).
+
+## Reputation still decides close calls
+
+Price isn't everything to an agent, though. In 275 tests that set a cheaper seller against a better-known one, agents went with the better-known seller 72% of the time. Discounts under 10% didn't move them at all, and discounts over 50% made them steer clear. Different agents also trust different evidence: one rarely cited reviews, another leaned on professional product tests, and for software, ease of use for the agent itself was the main decider.
+
+For a developer product, trust signals are things agents can verify: maintained docs, a changelog, GitHub activity, real customer stories, and being named in the places agents and LLMs read. That's the same work that gets you [recommended in AI answers](/blog/how-to-get-your-tool-recommended-by-chatgpt-perplexity-google).
+
+## Remove the login wall
+
+Checkout was the final hurdle. Where a store allowed guest checkout, agents made it to the final form in 81% of runs. Where a store required an account, every run stalled before that point, either asking the user for a password or switching to a different merchant.
+
+People also aren't ready to let agents pay for everything. Visa's [research](https://investor.visa.com/news/news-details/2026/New-Visa-Research-Finds-Consumer-Trust-is-Accelerating-the-Path-to-Agentic-Commerce/default.aspx) found only 23% of US consumers trust generative AI to make payments on their behalf. The flows that work let the agent do everything up to the payment and a human approve it, which is why Stripe is [opening its Link wallet](https://stripe.com/newsroom/news/sessions-2026), with more than 250 million users, to agents.
+
+Devtools can't always offer anonymous use, but they can shorten the path: a free tier or trial that starts with an API key in minutes, a CLI or MCP login flow designed for agents, and no "talk to sales" gate for the first experiment. The fewer steps between an agent finding you and making its first successful call, the more often you're the tool it picks. That first call is the agent's version of [time to first hello world](/blog/time-to-first-hello-world).
+
+## Be where agents already search
+
+Agents begin and end many searches on aggregators and marketplaces, because those hold the most options in one place. In YipitData's sample of the top 50 merchants by agent spend, nearly a third of spend went to marketplaces and aggregators. Similarweb counted an average of [770.7 million referral visits a month](https://aisearch.similarweb.com/blog/ai-referral-traffic-by-industry/) from AI platforms between mid-2025 and mid-2026, more than double the year before.
+
+That traffic also converts well. On Cyber Monday 2026, Adobe [found](https://news.adobe.com/news/2026/12/us-cyber-monday-hits-record) AI-referred visitors to US retail sites converted 72% better than other visitors, up from 17% a year earlier, and brought 103% more revenue per visit. Shopify saw orders from AI channels rise 6.6 times over Black Friday and Cyber Monday.
+
+![Bar chart: how much better AI-referred traffic performed than other traffic on US retail sites on Cyber Monday, revenue per visit 103% better in 2026 versus 35% in 2025, conversion 72% better in 2026 versus 17% in 2025](/blog/uploads/b2a-marketing-devtools-ai-agents/ai-traffic-conversion-lift.webp "Source: Adobe Analytics, Cyber Monday 2026.")
+
+For devtools, the marketplaces are cloud marketplaces, MCP registries, integration directories, package managers and partner catalogs. Being listed, with accurate pricing and a working install path, is now part of distribution. Our guide to [integration marketing for developer tools](/blog/integration-marketing-for-developer-tools) covers how to get into partner catalogs.
+
+## A B2A checklist for devtool teams
+
+| Area | Check | Done when |
+| --- | --- | --- |
+| Use cases | A page for each job you clearly win | An agent can match a specific request to one of your pages |
+| Agent access | Product page links to API docs, quickstart and MCP server | An agent can go from homepage to first call without guessing |
+| Docs | Markdown docs and llms.txt, no JavaScript-only pages | Agents fetch clean text, not HTML soup or errors |
+| Policy | Automated use allowed and stated | No ambiguous terms that make agents leave |
+| Pricing | Tiers, limits, overages and cancellation on one page | An agent can calculate total cost |
+| Trust | Changelog, GitHub activity, customer proof | Claims can be verified from public sources |
+| Signup | API key or trial in minutes, no sales gate | First successful call without a human in the loop |
+| Distribution | Listed in cloud marketplaces, MCP registries and partner catalogs | Agents find you where they already search |
+| Coverage | Tested in Claude, ChatGPT, Gemini and coding agents | You know which agents pick you and which don't |
+
+If you want an outside view of how your product looks to an agent, this is a large part of what a Studio1 [DX audit](/blog/what-a-dx-audit-covers) checks now, alongside the human developer path.
+
+## Where B2A fits with the rest of your marketing
+
+None of this replaces developer marketing. People still decide which tools their team adopts, and agents pick up a product's reputation from what people write about it. What's different is that the shortcuts you used to get away with, like a vague pricing page, docs that only work in a browser, or a demo form in front of the API, now cost you every time an agent compares you with someone else. Many startups in our [AI startup graveyard](/ai-startup-graveyard) built products people liked and still lost on distribution; agents make that gap visible faster.
+
+## FAQ
+
+### What does B2A mean?
+
+B2A stands for business to agent: selling to an AI agent that researches, shortlists and sometimes buys on behalf of a person or company. The buyer is still human, but the agent shapes the decision.
+
+### Is B2A real for developer tools yet?
+
+Yes. a16z reports that agents deploy 80% of new Neon databases and make 70% of Stripe's CLI requests, agents read two-thirds of the traffic on Mintlify-hosted docs, and 73% of developers in Stack Overflow's 2026 survey use coding assistants and agents daily. Devtools are one of the first categories where agents do much of the evaluation.
+
+### How do AI agents choose which product to recommend?
+
+In a16z's tests, agents worked from short shortlists, mostly agreed on default picks, weighed price, reviews, total cost and seller trust, and preferred software they could use directly through an API or MCP. Specific requests shifted their choices toward products that clearly fit the use case.
+
+### Do devtools need an MCP server for B2A?
+
+Not always, but it helps. In one test, an agent passed over a tool without a general API for one whose page pointed to an API and an official MCP server. MCP SDK downloads passed 378 million a month in late 2026, so if agents are likely to use your product inside a workflow, an MCP server and clear API docs make you the easier pick.
+
+### Does llms.txt help with AI agents?
+
+For docs, yes: Mintlify saw /llms.txt requested roughly 10.8 million times in one month across the docs it hosts. For general websites, much less: Ahrefs found 97% of published llms.txt files got no requests in a month. Prioritize it for your documentation.
+
+### Should we change our pricing page for AI agents?
+
+Yes, if it hides limits or relies on teaser pricing. Agents calculate total cost and favour transparent pricing; Porkbun outranked far larger registrars in agent transactions largely for that reason.

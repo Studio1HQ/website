@@ -8,6 +8,20 @@ import {
   categoryPageSlugs,
   categoryPath,
 } from "@/lib/startup-credits";
+import {
+  GRAVEYARD,
+  GRAVEYARD_PATH,
+  graveyardCategoryPageSlugs,
+  graveyardCategoryPath,
+} from "@/lib/ai-startup-graveyard";
+import {
+  GOOGLE_GRAVEYARD,
+  GOOGLE_GRAVEYARD_PATH,
+  STARTUP_GRAVEYARD,
+  STARTUP_GRAVEYARD_PATH,
+  startupCategoryPageSlugs,
+  startupCategoryPath,
+} from "@/lib/startup-graveyard";
 import { AUTHORS, authorPath } from "@/lib/authors";
 import { getAllPosts } from "@/lib/blog";
 import { getAllCaseStudies } from "@/lib/case-studies";
@@ -188,6 +202,19 @@ export async function GET() {
     { path: "/oss", lastModified: OSS_SNAPSHOT_DATE, priority: 0.8 },
     { path: CREDITS_PATH, lastModified: CREDITS.updatedAt, priority: 0.8 },
     { path: "/pricing", lastModified: "2026-12-13", priority: 0.7 },
+    { path: GRAVEYARD_PATH, lastModified: GRAVEYARD.updatedAt, priority: 0.8 },
+    { path: STARTUP_GRAVEYARD_PATH, lastModified: STARTUP_GRAVEYARD.updatedAt, priority: 0.8 },
+    { path: GOOGLE_GRAVEYARD_PATH, lastModified: GOOGLE_GRAVEYARD.updatedAt, priority: 0.7 },
+    ...startupCategoryPageSlugs(STARTUP_GRAVEYARD.startups).map((slug) => ({
+      path: startupCategoryPath(slug),
+      lastModified: STARTUP_GRAVEYARD.updatedAt,
+      priority: 0.6,
+    })),
+    ...graveyardCategoryPageSlugs(GRAVEYARD.startups).map((slug) => ({
+      path: graveyardCategoryPath(slug),
+      lastModified: GRAVEYARD.updatedAt,
+      priority: 0.7,
+    })),
     ...categoryPageSlugs(CREDITS.programs).map((slug) => ({
       path: categoryPath(slug),
       lastModified: CREDITS.updatedAt,
