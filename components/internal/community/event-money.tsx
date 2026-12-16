@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Card, CardTitle } from "@/components/internal/ui";
+import { Card, CardTitle, buttonClass } from "@/components/internal/ui";
+import { DownloadSimple } from "@/components/internal/icons";
 import { Meter } from "@/components/internal/community/ui";
 import { bestAmount } from "@/lib/internal/community/budget";
 import {
@@ -114,12 +115,22 @@ export function EventMoney({
     <Card className="min-w-0">
       <CardTitle
         action={
-          <Link
-            href="/community/budget"
-            className="text-[12.5px] text-[var(--i-muted)] underline-offset-2 hover:text-[var(--i-ink)] hover:underline"
-          >
-            All budgets
-          </Link>
+          <span className="flex items-center gap-3">
+            <Link
+              href="/community/budget"
+              className="text-[12.5px] text-[var(--i-muted)] underline-offset-2 hover:text-[var(--i-ink)] hover:underline max-sm:hidden"
+            >
+              All budgets
+            </Link>
+            <a
+              href={`/community/budget/ledger?event=${eventId}`}
+              download
+              title="Every cost and payment for this event, with totals by category and tag"
+              className={buttonClass("secondary", "sm")}
+            >
+              <DownloadSimple size={13} /> Export
+            </a>
+          </span>
         }
       >
         Money overview

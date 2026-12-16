@@ -13,7 +13,7 @@ import {
 } from "@/components/internal/icons";
 import { cleanQuote, locateQuote, nameFromEmail, type CommentThread } from "@/lib/internal/blog/shared";
 import { cn } from "@/lib/utils";
-import { Card, buttonClass, formatDate, relativeDate } from "@/components/internal/ui";
+import { Card, buttonClass, formatDate, relativeDate, NoteText } from "@/components/internal/ui";
 import { TeamAvatar } from "@/components/internal/team-photos";
 
 /*
@@ -212,7 +212,7 @@ function Message({ actor, at, body, action }: { actor: string; at: string; body:
         </span>
         {action ? <span className="ml-auto flex shrink-0">{action}</span> : null}
       </div>
-      <p className="whitespace-pre-wrap break-words pl-8 text-[13px] leading-[1.55] text-[var(--i-ink-2)]">{body}</p>
+      <p className="whitespace-pre-wrap break-words pl-8 text-[13px] leading-[1.55] text-[var(--i-ink-2)]"><NoteText value={body} /></p>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
   REPAYMENTS_MIGRATION_HINT,
   allocate,
   costDay,
+  kindOf,
   monthName,
   paise,
   settledOf,
@@ -405,6 +406,40 @@ export async function payRequest(
     },
   );
   if (!updated.ok) return failed(updated.message, "paying a request");
+  // Paying less than was asked (₹50,000 of a ₹1 lakh request) keeps the rest
+  // open as its own request, so it's never lost.
+  const rest = paise(request.amount - pay.amount);
+  let restNote = "";
+  if (rest > 0.004) {
+    const kept = await insertRow(PAYMENTS, {
+      id: crypto.randomUUID(),
+      person_email: request.person_email,
+      amount: rest,
+      currency: request.currency || "INR",
+      kind: kindOf(request),
+      status: "requested",
+      paid_on: null,
+      method: request.method,
+      payroll_month: null,
+      reference: "",
+      notes: [
+        `Rest of a ${paise(request.amount).toLocaleString("en-IN")} request: ${paise(pay.amount).toLocaleString("en-IN")} was paid on ${pay.paidOn ?? "payroll"}.`,
+        request.notes,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      event_id: request.event_id ?? null,
+      for_month: request.for_month ?? null,
+      purpose: request.purpose ?? "",
+      tags: request.tags ?? [],
+      requested_by: request.requested_by ?? "",
+      decided_by: "",
+      decided_at: null,
+      created_by: request.created_by,
+    });
+    if (!kept.ok) return failed(kept.message, "keeping the rest of a request open");
+    restNote = ` · ₹${rest.toLocaleString("en-IN")} still requested`;
+  }
   if (viaPayroll) {
     const claim = await scheduleOnPayroll(id, {
       email: request.person_email,
@@ -425,11 +460,11 @@ export async function payRequest(
     }
     return {
       ok: true,
-      message: `Added to the ${monthName(pay.payrollMonth!)} payroll`,
+      message: `Added to the ${monthName(pay.payrollMonth!)} payroll${restNote}`,
     };
   }
   await applyPayments(request.person_email);
-  return { ok: true, message: "Marked paid" };
+  return { ok: true, message: `Marked paid${restNote}` };
 }
 
 /** Turns down a request. */

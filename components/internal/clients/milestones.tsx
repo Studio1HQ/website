@@ -29,6 +29,7 @@ import {
   buttonClass,
   inputClass,
   textareaClass,
+  NoteText,
 } from "@/components/internal/ui";
 import {
   FormDialog,
@@ -107,7 +108,7 @@ export function Milestones({
                 </p>
                 {item.notes ? (
                   <p className="mt-0.5 line-clamp-2 text-[12px] text-[var(--i-muted)]">
-                    {item.notes}
+                    <NoteText value={item.notes} />
                   </p>
                 ) : null}
               </div>

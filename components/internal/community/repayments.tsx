@@ -1009,6 +1009,17 @@ function PaymentDialog({
                     className={inputClass()}
                     placeholder="15000"
                   />
+                  {settling ? (
+                    <span className="mt-1 block text-[11.5px] leading-snug text-[var(--i-faint)]">
+                      {(() => {
+                        const typed = Number(amount.replace(/[,₹\s]/g, ""));
+                        const rest = request.amount - typed;
+                        return Number.isFinite(typed) && typed > 0 && rest > 0.004
+                          ? `₹${Math.round(rest).toLocaleString("en-IN")} stays open as a request.`
+                          : "Pay less than asked to keep the rest open.";
+                      })()}
+                    </span>
+                  ) : null}
                 </label>
                 {settling ? null : (
                   <label>

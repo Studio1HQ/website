@@ -36,6 +36,18 @@
   background: var(--i-bg);
 }
 
+/* Long links, emails and IDs people paste (a Google Drive link in notes, a
+   log line) wrap inside their card instead of pushing past it. :where()
+   keeps this at zero specificity, so truncate and break-all still win. */
+.internal-ui :where(p, dd, dt, li, blockquote, label, h1, h2, h3, h4, figcaption, .whitespace-pre-wrap, .whitespace-pre-line),
+.internal-pop :where(p, dd, dt, li, blockquote, label, h1, h2, h3, .whitespace-pre-wrap, .whitespace-pre-line) {
+  overflow-wrap: anywhere;
+}
+.internal-ui :where(td, th),
+.internal-pop :where(td, th) {
+  overflow-wrap: break-word;
+}
+
 .dark .internal-ui,
 .dark .internal-pop {
   /* Neutral greys, no warm cast: the sidebar a shade lighter than the page. */

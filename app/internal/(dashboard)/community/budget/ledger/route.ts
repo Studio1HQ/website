@@ -84,11 +84,18 @@ export async function GET(request: Request) {
         ? params.get("to")!
         : "2999-12-31");
   const inRange = (value: string) => value >= from && value <= to;
+  // ?event=<id>: one event's money only, planned costs included, for the
+  // wrap-up after an event.
+  const eventId = /^[0-9a-f-]{36}$/i.test(params.get("event") ?? "")
+    ? params.get("event")!
+    : null;
   const label =
     preset?.key ??
     (year && /^\d{4}$/.test(year)
       ? year
-      : from === "1900-01-01"
+      : params.get("event")
+        ? "event"
+        : from === "1900-01-01"
         ? "all"
         : `${from}-to-${to}`);
 
@@ -113,10 +120,15 @@ export async function GET(request: Request) {
     events.rows.map((event) => [event.id, event.name]),
   );
   const lines = repayments.ok ? repayments.lines : [];
-  const costs = expenses.rows.filter(
-    (line) =>
-      (line.status === "to_pay" || line.status === "paid") &&
-      inRange(costDay(line)),
+  const event = eventId
+    ? events.rows.find((item) => item.id === eventId)
+    : null;
+  if (eventId && !event) return new Response("Not found", { status: 404 });
+  const costs = expenses.rows.filter((line) =>
+    event
+      ? line.event_id === event.id && line.status !== "cancelled"
+      : (line.status === "to_pay" || line.status === "paid") &&
+        inRange(costDay(line)),
   );
   const costNames = Object.fromEntries(expenses.rows.map((line) => [line.id, line.description]));
 
@@ -153,7 +165,7 @@ export async function GET(request: Request) {
     const status = statusOf(repayment);
     if (status === "rejected") continue;
     const when = repayment.paid_on ?? repayment.created_at.slice(0, 10);
-    if (!inRange(when)) continue;
+    if (event ? repayment.event_id !== event.id : !inRange(when)) continue;
     const covers = lines
       .filter((line) => line.repayment_id === repayment.id)
       .map((line) => `${costNames[line.expense_id] ?? line.expense_id}: ${line.amount}`);
@@ -208,13 +220,79 @@ export async function GET(request: Request) {
       String(a.date).localeCompare(String(b.date)) ||
       String(a.type).localeCompare(String(b.type)),
   );
+  // Totals at the foot: by category, by tag, and the bottom line, so the
+  // spend reads "food ₹X, travel ₹Y" without a pivot table.
+  const spentCosts = costs.filter(
+    (line) => line.status === "to_pay" || line.status === "paid",
+  );
+  const totalRow = (
+    type: string,
+    name: string,
+    list: typeof costs,
+  ): Record<string, unknown> => {
+    const sum = (status: string) =>
+      paise(
+        list
+          .filter((line) => line.status === status)
+          .reduce((total, line) => total + (bestAmount(line) ?? 0), 0),
+      );
+    const paid = sum("paid");
+    const toPay = sum("to_pay");
+    const planned = sum("planned");
+    return {
+      type,
+      category: name,
+      amount: paise(paid + toPay),
+      currency: "INR",
+      status: [
+        `${paid} paid`,
+        `${toPay} to pay`,
+        planned ? `${planned} planned (not spent yet)` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      description: `${list.length} ${list.length === 1 ? "cost" : "costs"}`,
+    };
+  };
+  const inr = costs.filter((line) => line.currency === "INR");
+  if (inr.length) {
+    rows.push({});
+    for (const category of EXPENSE_CATEGORIES) {
+      const list = inr.filter((line) => line.category === category.value);
+      if (list.length) rows.push(totalRow("Total by category", category.label, list));
+    }
+    const tags = [...new Set(inr.flatMap((line) => line.tags ?? []))].sort(
+      (a, b) => a.localeCompare(b),
+    );
+    for (const tag of tags)
+      rows.push(
+        totalRow(
+          "Total by tag",
+          tag,
+          inr.filter((line) => (line.tags ?? []).includes(tag)),
+        ),
+      );
+    const untagged = inr.filter((line) => !(line.tags ?? []).length);
+    if (tags.length && untagged.length)
+      rows.push(totalRow("Total by tag", "(no tag)", untagged));
+    rows.push(totalRow("Total", event ? event.name : "All costs", inr));
+    if (event?.budget)
+      rows.push({
+        type: "Budget limit",
+        category: event.name,
+        amount: event.budget,
+        currency: event.currency,
+        status: `${paise(event.budget - spentCosts.filter((line) => line.currency === "INR").reduce((total, line) => total + (bestAmount(line) ?? 0), 0))} left`,
+      });
+  }
+
   console.info(
     `[community] ${staff.email} downloaded the budget ledger (${label}, ${rows.length} rows)`,
   );
   return new Response(toCsv(COLUMNS, rows), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="community-ledger-${label}-${today}.csv"`,
+      "content-disposition": `attachment; filename="community-ledger-${event ? event.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event" : label}-${today}.csv"`,
       "cache-control": "no-store",
     },
   });

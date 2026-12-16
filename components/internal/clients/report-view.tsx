@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CaretLeft, CaretRight } from "@/components/internal/icons";
 import { cn } from "@/lib/utils";
 import Logo from "@/components/ui/svgs/logo";
-import { Card, CardTitle, ExternalLink } from "@/components/internal/ui";
+import { Card, CardTitle, ExternalLink, NoteText } from "@/components/internal/ui";
 import { Pill } from "@/components/internal/community/ui";
 import { ProgressMeter } from "@/components/internal/clients/ui";
 import {
@@ -251,7 +251,7 @@ export function ReportView({ report }: { report: ClientReport }) {
                   </p>
                   {row.note ? (
                     <p className="mt-1 text-[12.5px] text-[var(--i-ink-2)]">
-                      {row.note}
+                      <NoteText value={row.note} />
                     </p>
                   ) : null}
                 </li>

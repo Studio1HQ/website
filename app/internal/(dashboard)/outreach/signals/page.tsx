@@ -9,6 +9,7 @@ import {
   PageHeader,
   formatDate,
   relativeDate,
+  NoteText,
 } from "@/components/internal/ui";
 import { LinkTabs } from "@/components/internal/community/ui";
 import { FilterDropdown } from "@/components/internal/influencers/filter-dropdown";
@@ -269,7 +270,7 @@ export default async function OutreachSignalsPage({
                           </p>
                           {/* Outside text: plain, never HTML or Markdown. */}
                           <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--i-ink-2)]">
-                            {signal.summary}
+                            <NoteText value={signal.summary} />
                           </p>
                           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-[var(--i-muted)]">
                             <span title={formatDate(signal.created_at)}>

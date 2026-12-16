@@ -31,6 +31,7 @@ import { useToast } from "@/components/internal/toast";
 import {
   buttonClass,
   textareaClass,
+  NoteText,
 } from "@/components/internal/ui";
 import { DueDate } from "@/components/internal/community/ui";
 
@@ -237,7 +238,7 @@ export function ActivityLog({
                     {item.created_by ? ` · ${ownerName(item.created_by)}` : ""}
                   </p>
                   <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--i-ink-2)]">
-                    {item.body}
+                    <NoteText value={item.body} />
                   </p>
                 </div>
                 {canEdit ? (

@@ -54,6 +54,7 @@ import {
   ExternalLink,
   buttonClass,
   inputClass,
+  NoteText,
 } from "@/components/internal/ui";
 import { DueDate, Meter } from "@/components/internal/community/ui";
 import { DeliverableFlags, OwnerName } from "@/components/internal/clients/ui";
@@ -394,7 +395,7 @@ function PlanGroup({
         </div>
         {line.notes ? (
           <p className="px-5 pt-2 text-[12px] text-[var(--i-faint)]">
-            {line.notes}
+            <NoteText value={line.notes} />
           </p>
         ) : null}
         <Pieces

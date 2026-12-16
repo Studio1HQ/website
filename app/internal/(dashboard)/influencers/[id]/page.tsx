@@ -67,6 +67,7 @@ import {
   PageHeader,
   TagChip,
   buttonClass,
+  NoteText,
 } from "@/components/internal/ui";
 import {
   Muted,
@@ -648,9 +649,7 @@ export default async function InfluencerPage({
                 ) : null}
                 {influencer.notes ? (
                   <Field label="Notes" wide>
-                    <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                      {influencer.notes}
-                    </span>
+                    <NoteText value={influencer.notes} />
                   </Field>
                 ) : null}
               </Fields>
