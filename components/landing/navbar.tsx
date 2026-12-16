@@ -31,7 +31,7 @@ const MOBILE_PAPER_SCOPE = {
 } as CSSProperties;
 const navTitleKeys: Record<string, string> = {
   "About Us": "about",
-  "AEO Agency": "aeo",
+  "SEO & AEO": "aeo",
   "All Services": "allServices",
   "Case Studies": "caseStudies",
   "Client Work": "clientWork",

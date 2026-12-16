@@ -134,11 +134,11 @@ const GROWTH: Service[] = [
     proof: { value: "100K+", label: "OpenLore impressions in one month" },
   },
   {
-    name: "AEO Agency",
+    name: "SEO & AEO",
     href: "/aeo-agency",
     icon: Sparkle,
     description:
-      "Answer-ready content and docs that ChatGPT, Perplexity, and Google AI can quote, plus checks on whether you show up.",
+      "Content, docs and technical fixes that rank on Google and get cited by ChatGPT, Perplexity, and Google AI.",
     proof: {
       value: "Page 1",
       label: "Google ranking for Permit.io's RBAC guide",
@@ -169,8 +169,8 @@ const STARTING_POINTS: { situation: string; name: string; href: string }[] = [
     href: "/influencer-marketing-agency",
   },
   {
-    situation: "AI answers name your competitors, not you",
-    name: "AEO Agency",
+    situation: "Google and AI answers send buyers to your competitors",
+    name: "SEO and AEO",
     href: "/aeo-agency",
   },
 ];
@@ -186,7 +186,7 @@ const SERVICES_FAQ = [
   {
     question: "Which Studio1 service should we start with?",
     answer:
-      "Start where developers drop off. If they find you but don't get started, begin with a docs and DX audit. If your repo has stalled, start with GitHub growth. If a launch is coming up, start with launch support. If AI answers name your competitors and not you, start with AEO. On a call, Studio1 maps your funnel and recommends one starting point.",
+      "Start where developers drop off. If they find you but don't get started, begin with a docs and DX audit. If your repo has stalled, start with GitHub growth. If a launch is coming up, start with launch support. If Google and AI answers send buyers to your competitors, start with SEO and AEO. On a call, Studio1 maps your funnel and recommends one starting point.",
   },
   {
     question: "What is the difference between DevRel and developer marketing?",

@@ -35,7 +35,7 @@ const PAGE_LABELS: [RegExp, string][] = [
   [/^\/github-growth-agency/, "GitHub Growth"],
   [/^\/product-launch-service/, "Product Launches"],
   [/^\/reddit-marketing-agency/, "Reddit Marketing"],
-  [/^\/aeo-agency/, "AEO"],
+  [/^\/aeo-agency/, "SEO & AEO"],
   [/^\/influencer-marketing-agency/, "Influencer Marketing"],
   [/^\/terms/, "Terms"],
   [/^\/privacy/, "Privacy"],

@@ -6,7 +6,7 @@ description: >-
 department: Growth
 location: Remote (India)
 type: Full-time
-status: Open
+status: Closed
 applySubject: Growth Marketer
 isRemote: true
 openings: 1

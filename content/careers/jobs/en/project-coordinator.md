@@ -6,7 +6,7 @@ description: >-
 department: Founder's Office
 location: Remote (India)
 type: Full-time
-status: Open
+status: Closed
 applySubject: Project Coordinator
 isRemote: true
 openings: 1

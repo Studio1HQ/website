@@ -10,7 +10,7 @@ tldrBullets:
   - "Creators who used the product before launch day write the posts that travel: Cursor 2.0's first review went live 6 minutes before Cursor's own post."
   - "Judge the launch on bookmarks per view, installs and API keys. 25 devtool launches passed 1M views with fewer than 0.3 likes per 1,000 views."
 date: 2026-11-08
-updatedDate: 2026-12-12
+updatedDate: 2026-12-16
 draft: false
 authors:
   - Arindam Majumder
@@ -60,19 +60,21 @@ The timing advice conflicts. Okara favors Monday and Tuesday, the Doomers devtoo
 
 ## How X decides who sees your launch post
 
-X published its ranking code as [xai-org/x-algorithm](https://github.com/xai-org/x-algorithm) in January 2026 and added the live parameters, including the action weights, on August 13, 2026. The README says each post gets "Final Score = Σ (weight_i × P(action_i))": the predicted chance that a viewer takes each action, times that action's weight. These were the [weights in the parameter file](https://github.com/xai-org/x-algorithm/blob/main/home-mixer/params/param.rs), last synced on November 6, 2026:
+X published its ranking code as [xai-org/x-algorithm](https://github.com/xai-org/x-algorithm) in January 2026 and added the live parameters, including the action weights, on August 13, 2026. The README says each post gets "Final Score = Σ (weight_i × P(action_i))": the predicted chance that a viewer takes each action, times that action's weight. These were the [weights in the parameter file](https://github.com/xai-org/x-algorithm/blob/main/home-mixer/params/param.rs), as we last checked them on December 16, 2026:
 
 | Action | Weight | What it means for a launch |
 | --- | --- | --- |
 | Copy link | 20 | Developers paste launch links into Slack and Discord. Make the post worth sharing. |
 | Reply | 5 (+15 between mutual follows) | Technical questions help, and so do your answers. |
-| Quote post | 5 | A creator's quote helps 5x as much as a plain repost. |
+| Quote post | 7 | A creator's quote is worth seven plain reposts. |
 | Share by DM | 5 | Same signal as a reply. |
 | Follow the author | 4 | A founder account earns this. A brand account rarely does. |
+| Other shares | 2.118 | Shares outside copy link and DM still count. |
 | Repost | 1 | Worth less than you'd think. |
 | Like | 0.708 | The weakest positive signal. |
-| Open the link | 0.2 | Clicks barely move ranking. |
-| Not interested, mute, block, report | −53, −58.8, −31.2, −234 | Hype that annoys people costs you. |
+| Click on the post | 0.274 | Opening the post barely moves ranking. |
+| Open the link | 0.2 | Clicks on your link barely move it either. |
+| Not interested, mute, block, report | −61.8, −58.8, −31.2, −234 | Hype that annoys people costs you. |
 
 A comment in the same file warns that the weights apply to predicted probabilities, not raw counts, so "one report cancels 468 likes" is the wrong reading. Many agency playbooks still quote the 2023 Twitter code, where a reply the author engaged with was worth 75. The 2026 code ranks differently.
 
