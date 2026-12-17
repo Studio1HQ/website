@@ -1,0 +1,208 @@
+---
+title: "GTM Engineering in 2027: 10 Real Examples Every Head of GTM Should Study"
+seoTitle: "GTM Engineering: 10 Real Examples for Heads of GTM"
+slug: gtm-engineering
+description: "GTM engineering for heads of GTM and sales: what GTM engineers do, the stack, and 10 real plays from Vercel, Clay, LangChain, Ramp and Intercom for 2027."
+tldrSummary: "GTM engineering is the practice of building software, data pipelines and AI agents that find, qualify and convert customers, instead of hiring more people to do that work by hand. A GTM engineer sits between sales, marketing ops and software engineering. The best public examples are Vercel's lead agent, which cut inbound triage from 10 people to 1 for about $5,000 a year; LangChain's GTM agent, which lifted lead-to-opportunity conversion 250%; Clay's CI/CD loop for sales plays; Intercom charging $0.99 per resolved conversation; and Gong turning its call data into research. Ramp's decision to shut down the AI SDR that drove 30% of its pipeline is the counterweight: automated outbound stops being an edge once everyone has it."
+tldrBullets:
+  - "Vercel's lead agent handles work that took 10 people, costs about $5,000 a year to run, and by Vercel's count returns 32 times that."
+  - "LangChain says its GTM agent raised lead-to-qualified-opportunity conversion 250% and saved each rep 40 hours a month between December 2025 and March 2026."
+  - "Ramp shut down OATs, the AI SDR it built in 2021 that drove 30% of its pipeline for years, citing cold-outbound fatigue and tools anyone can now buy."
+  - "Intercom charges $0.99 per conversation its Fin agent resolves, and Stripe reports Fin made tens of millions of dollars in less than a year."
+  - "Anthropic runs an internal project called CASH that uses Claude to run small growth experiments; its Head of Growth says it wins about as often as a junior PM."
+date: 2026-12-18
+updatedDate: 2026-12-18
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - go-to-market
+  - ai-agents
+  - strategy
+  - devtools
+---
+**The short answer:** GTM engineering is the practice of building software, data pipelines and AI agents that find, qualify and convert customers, instead of hiring more people to do that work by hand. A GTM engineer builds things like lead qualification agents, enrichment workflows and automated research, and keeps them working. The clearest public examples are Vercel's lead agent, which now does the work of 10 people for about $5,000 a year, and LangChain's GTM agent, which lifted lead-to-opportunity conversion 250%. Ramp's decision to shut down the AI SDR behind 30% of its pipeline shows the limit: automation stops being an edge once everyone has it.
+
+If you run GTM, sales or revenue and you're deciding where to put budget and headcount in 2027, this is the list I'd want if I were starting from zero. I co-founded Studio1, a DevRel and developer marketing agency, and we build parts of this for devtool teams. Below is what GTM engineering means, what a GTM engineer actually does, the tools that show up again and again, and ten real examples, each traced to the company's own blog, docs, pricing page or a founder's own words.
+
+## What is GTM engineering?
+
+GTM (go-to-market) engineering applies software engineering to sales and marketing. Instead of adding SDRs to research leads, write emails and update the CRM, a GTM engineer builds systems that do those jobs, with people reviewing the output and handling the conversations that need judgment.
+
+The term has caught on because AI agents made the work cheap to automate. Clay, which built much of the early tooling, describes running its sales plays like code: changes are proposed, tested against production and reviewed before they ship. Vercel had one GTM engineer build the agent that took inbound lead triage from ten people to one.
+
+## What does a GTM engineer do?
+
+From the examples below, the job usually covers five things:
+
+| Task | What it looks like | Example |
+| --- | --- | --- |
+| Lead qualification | An agent researches each inbound lead, sorts it and drafts the reply | Vercel's lead agent |
+| Rep assistance | An agent pulls CRM history and call notes and drafts outreach for each rep | LangChain's GTM agent |
+| Workflow testing | Sales plays changed through tests and reviewed changes, not edits in production | Clay's CI/CD loop |
+| Data and enrichment | Clean company and contact data that every tool runs on | Ramp's growth engineering team |
+| Experiments | Small growth tests run and measured automatically | Anthropic's CASH |
+
+## GTM engineer vs SDR vs RevOps
+
+An SDR does the outreach by hand. RevOps owns the CRM, the process and the reporting. A GTM engineer writes the code and agents that do the repetitive parts of both. At Vercel and LangChain, the engineer built the system and the sales team kept the human parts: approving drafts, running calls and closing deals. Ramp moved its AI SDR team into growth engineering for the same reason.
+
+## The GTM engineering stack
+
+The same kinds of tools show up across the examples:
+
+- **Data and enrichment:** Clay, plus your CRM, which is Salesforce at LangChain.
+- **Agent frameworks:** LangChain's Deep Agents with LangSmith for evaluation, and Vercel's AI SDK and Workflow DevKit in its open-source lead agent.
+- **Where people review:** Slack, where both Vercel's and LangChain's agents post drafts for a person to approve.
+- **Outreach:** sequencing tools such as lemlist, which ElevenLabs uses for its voice note campaigns.
+
+The brands will change. What stays the same is the setup: good data, an agent that does the work, a place where a person approves it, and a way to measure the result.
+
+## 10 GTM engineering examples worth studying
+
+### The 10 examples at a glance
+
+| Play | What it is | The number | Source |
+| --- | --- | --- | --- |
+| Vercel's lead agent | An agent that researches and qualifies inbound leads, with a human approving replies | 10 people to 1, about $5K a year | Vercel |
+| Clay's GTM CI/CD loop | Sales plays changed through tests and pull requests, like code | Draft time from about 7 minutes to about 1 | Clay |
+| Stripe's Collison installation | The founders installed Stripe on your laptop in the meeting | No number, a founding story | Paul Graham |
+| LangChain's GTM agent | An agent that drafts outreach and flags expansion for each rep | Lead-to-opportunity conversion up 250% | LangChain |
+| Ramp's AI SDR shutdown | Ramp retired the AI SDR that drove 30% of pipeline | 30% of pipeline, then shut down | Ramp co-founder |
+| ElevenLabs' voice notes | Outbound voice notes in the sender's cloned voice | Outbound from about 5% to 46% of pipeline | ElevenLabs' sales lead, via lemlist |
+| Snowflake's account-based marketing | Custom pages and AI targeting for top accounts | 2.3x more meetings in high-potential accounts | Snowflake |
+| Intercom's $0.99 Fin pricing | Pay only when the AI agent resolves a conversation | Tens of millions of dollars in under a year | Intercom, Stripe |
+| Gong Labs | Research published from aggregated sales call data | Billions of conversations, 5,000+ companies | Gong |
+| Anthropic's CASH | Claude running small growth experiments | Wins about as often as a junior PM | Lenny's Podcast |
+
+### 1. Vercel's lead agent
+
+In August 2025 Vercel started using an AI agent on its contact-sales form. It researches each lead, sorts it into a category, drafts a reply and posts it to Slack, where a person approves it before anything goes out. Vercel [wrote](https://vercel.com/blog/what-we-learned-building-agents-at-vercel) that the work now takes one person instead of ten, and the other nine moved to more complex deals.
+
+The details are the useful part. Vercel built it by shadowing its best SDR to learn how they qualified leads, then automating that first step. In a [later post](https://vercel.com/blog/introducing-eve), Vercel says the agent costs about $5,000 a year to run, returns 32 times that, and is maintained part-time by one engineer. Vercel then open-sourced a reference version as [vercel-labs/lead-agent](https://github.com/vercel-labs/lead-agent). The repo was archived in June 2026, so it no longer gets updates, but it's still public to read and fork.
+
+![Column chart: people handling inbound lead triage at Vercel, 10 before the lead agent and 1 with it](/blog/uploads/gtm-engineering/vercel-lead-triage-team.webp "Source: Vercel blog, What we learned building agents at Vercel (November 2025).")
+
+**What to copy:** write down how your best rep does the job before you automate it, keep a human approving the output until the agent has earned trust, and if you sell to developers, publish the pattern. Vercel's internal tool became a template that shows off its own platform.
+
+### 2. Clay's GTM CI/CD loop
+
+Clay borrowed continuous integration and deployment from software teams. In its October 2026 post on [self-learning GTM loops](https://www.clay.com/blog/gtm-self-learning-loops), Clay describes agents that propose a change to a sales play, such as a prompt edit for outbound emails, and test it against production. The change then goes in as a pull request that a person reviews. Changes reach Clay only through the deployment pipeline, so nothing ships without passing the checks.
+
+Clay says the time an SDR spends drafting a message fell from about seven minutes to about one, and a nightly audit caught 47 of 159 leads in one segment that didn't match their company size. It also admits its first loop made emails worse, because it ranked edits by how often they happened rather than by impact. It fixed that by writing down what good copy looks like and giving the loop memory across weeks.
+
+![Column chart: minutes an SDR at Clay spends drafting an outbound message, 7 six months earlier, 5 with the first generator, 1 now](/blog/uploads/gtm-engineering/clay-sdr-draft-time.webp "Source: Clay blog, GTM self-learning loops (October 2026).")
+
+**What to copy:** treat your GTM workflows like code, with versions, tests, review and rollback. That's what makes it safe to let agents change them.
+
+### 3. Stripe's Collison installation
+
+The oldest play on the list has no AI in it. When Stripe was in Y Combinator, Patrick and John Collison didn't send interested founders a link to try later. They asked for the person's laptop and set Stripe up on the spot. Paul Graham told the story in his 2013 essay [Do Things That Don't Scale](https://paulgraham.com/ds.html), and YC still calls the move a "Collison installation".
+
+**What to copy:** for a devtool, the strongest demo is doing the integration while the user watches. Pair on their repo, remove the setup steps, and get to their first working call in the same meeting. It's the human version of cutting your [time to first hello world](/blog/time-to-first-hello-world).
+
+### 4. LangChain's GTM agent
+
+LangChain built its sales agent on its own Deep Agents framework, with LangSmith for evaluation and tracing, and [wrote up how](https://www.langchain.com/blog/how-we-built-langchains-gtm-agent) in March 2026. When a new lead lands in Salesforce, the agent checks whether outreach should be skipped and pulls CRM history, call transcripts and LinkedIn data. It then posts a draft email, with its reasoning, to the rep in Slack. Reps approve every draft, except for a lower-priority tier that goes out on its own if a rep hasn't acted within two days. Once a week it also flags accounts that look ready to expand or at risk.
+
+LangChain reports that between December 2025 and March 2026, lead-to-qualified-opportunity conversion rose 250%, pipeline dollars tripled, and each rep got back about 40 hours a month. Half the sales team uses it daily and 86% weekly.
+
+![Bar chart: changes LangChain reports from its GTM agent, lead-to-opportunity rate up 250%, pipeline dollars up 200%, follow-up on low-intent leads up 97%, on high-intent leads up 18%](/blog/uploads/gtm-engineering/langchain-gtm-agent-results.webp "Source: LangChain blog, How we built LangChain's GTM Agent (March 2026).")
+
+**What to copy:** if your product can build the agent, build your GTM agent on it and publish the numbers. LangChain's sales tool is also its best case study.
+
+### 5. Ramp's AI SDR shutdown
+
+Ramp built OATs, short for Outbound Automation Team, in 2021, when it had five SDRs and millions of businesses to reach. It drafted messages, sorted replies and organized inboxes. On December 2, 2025, co-founder Gene Lee [announced on LinkedIn](https://www.linkedin.com/posts/genejaelee_today-marks-the-day-we-shut-down-oats-outbound-activity-7401761130664308736-zLqw) that Ramp was shutting it down, even though it had driven 30% of all pipeline for years.
+
+His reasons: dozens of tools now run automated outbound on the same data, buyers are tired of cold outreach, and Ramp's sales motions have become more complex. Ramp kept the data infrastructure and moved the team into growth engineering, so that every one of its roughly 500 salespeople gets the advantages OATs had.
+
+**What to copy:** an advantage that anyone can buy stops being an advantage. When a tactic becomes a product category, move your effort to what competitors can't buy, usually your own data and tools that make each person better.
+
+### 6. ElevenLabs' voice note outbound
+
+ElevenLabs' sales team sends prospects LinkedIn and WhatsApp voice notes in a cloned version of the sender's own voice, run as automated sequences in lemlist. The outreach is also the product demo: the prospect hears what ElevenLabs does before the first call.
+
+ElevenLabs hasn't published these numbers itself. They come from its sales lead, Jonathan Chemouny, speaking on pages run by lemlist, the outreach tool his team uses. In one [interview](https://www.lemlist.com/outbound-playbooks/jonathan-chemouny), outbound grew from about 5% of pipeline when he joined in early 2025 to 35% by mid-2025. In a later [case study](https://www.lemlist.com/success-stories/elevenlabs) he says outbound reached 46% of pipeline in January 2026, while total pipeline kept growing.
+
+![Column chart: outbound share of ElevenLabs pipeline, 5% in early 2025, 35% in mid-2025, 46% in January 2026](/blog/uploads/gtm-engineering/elevenlabs-outbound-share.webp "Source: lemlist interview and case study on ElevenLabs.")
+
+**What to copy:** if your product can be shown inside the outreach itself, make the outreach the demo. For a devtool, that might be a short video of your tool running on the prospect's public repo.
+
+### 7. Snowflake's account-based marketing
+
+Snowflake sorts its target accounts into tiers. Its CMO, Denise Persson, [described](https://www.snowflake.com/en/blog/how-to-get-true-roi-from-your-account-based-marketing-abm/) how the top tier gets one-to-one events, custom direct mail, one-to-one ads and microsites built for that account, while lower tiers get pages that personalize themselves for each visitor.
+
+In 2025 the team added AI. Snowflake [reports](https://www.snowflake.com/en/blog/ai-driven-abm-b2b-growth/) that a model predicting which accounts were most likely to take a meeting led to 2.3 times more meetings booked in the high-potential accounts than in the rest, and that ads with AI-written copy got 54% more clicks than the original versions.
+
+**What to copy:** give your best accounts something made for them, and let a model decide which accounts get that effort first. An agent can now draft account pages from public data, so the custom tier no longer has to stay small.
+
+### 8. Intercom's $0.99 pricing for Fin
+
+Intercom charges [$0.99 for each conversation](https://fin.ai/en/pricing) its AI agent Fin resolves, instead of charging per seat. A conversation [counts as resolved](https://www.intercom.com/help/en/articles/8205718-fin-ai-agent-pricing) when the customer confirms the answer helped, or asks for nothing more within 48 hours. Intercom's reasoning, in [Stripe's write-up](https://stripe.com/customers/intercom-pricing), was that seat pricing earns less as the AI gets better, and buyers didn't want to pay for an agent that might not work.
+
+Stripe's [Fin story](https://stripe.com/customers/fin-ai) says it brought in tens of millions of dollars in less than a year and now resolves more than a million conversations a week. Current pricing adds a $49 monthly minimum with 50 resolutions included, and voice resolutions cost $1.99.
+
+**What to copy:** if your AI does work a person used to do, charge for the finished result. It lowers the risk of trying you, and your revenue grows as the product improves. We cover the trade-offs in [how to price an AI devtool](/blog/how-to-price-ai-devtools).
+
+### 9. Gong Labs' sales call research
+
+Gong Labs is Gong's research arm. It mines anonymized, aggregated data from the sales calls, emails and deals recorded on Gong and [publishes findings](https://www.gong.io/gong-labs) that anyone can cite with credit. Gong says the research draws on billions of conversations from more than 5,000 companies.
+
+Its [2025 roundup](https://www.gong.io/blog/the-best-sales-insights-of-2025) shows the kind of finding that spreads: involving more people on the buyer's side raised win rates by 130% in deals over $50,000, across 1.8 million opportunities. Every one of those stats is also an ad for the product that measured it.
+
+**What to copy:** your product's aggregate data is content nobody else can publish. For a devtool, that could be what your users build, which errors they hit most, or how long setup takes.
+
+### 10. Anthropic's CASH experiments
+
+CASH, short for "Claude Accelerates Sustainable Hypergrowth", is a real internal project at Anthropic. Head of Growth Amol Avasare described it on [Lenny's Podcast](https://www.lennysnewsletter.com/p/anthropics-1b-to-19b-growth-run) in April 2026. The growth team uses Claude to find an opportunity, write the change (so far mostly copy and small interface tweaks), ship the test and read the result.
+
+It's early, and Avasare didn't oversell it. He said it had started only a couple of months earlier and wins about as often as a junior product manager with two or three years of experience, not yet a senior one. Anthropic's growth from $1 billion to over $19 billion in run-rate revenue is the backdrop of that episode, not a result of CASH.
+
+**What to copy:** small experiments like copy and button changes are now cheap enough to hand to an agent, which frees your team for the bigger bets.
+
+## What the best GTM engineering teams have in common
+
+Read together, the plays share a few habits:
+
+- **A person approves first.** Vercel's agent drafts replies that a person approves in Slack, and LangChain's reps approve most drafts. Neither let an agent contact customers unchecked.
+- **Encode the best person, not the average.** Vercel modelled its best SDR, and Clay wrote down what good copy looks like before its loop improved.
+- **Your own product and data are the edge.** LangChain and Vercel built on their own platforms, and Gong publishes what only Gong can measure.
+- **Retire what everyone can buy.** Ramp walked away from a tool that drove 30% of pipeline once the same thing was available to everyone.
+- **Price on the outcome when the AI does the work.** Intercom's $0.99 per resolution removed the buyer's risk.
+
+## What to fund first in 2027
+
+You don't need all ten. If I were leading GTM at a devtool company, I'd fund three things first, and the first one needs only a single GTM engineer. First, an inbound lead agent whose drafts a person approves, using Vercel's archived open-source version as a reference. Second, a Collison-style setup session for every serious trial. Third, one piece of research from your own product data. The first saves time, the second raises conversion, and the third gives developers a reason to talk about you.
+
+For the product side of growth, such as referral systems, free tools and template pages, see our companion post on [marketing engineering](/blog/marketing-engineering). The rest of developer GTM still applies. Agents now read your docs and pricing before people do, which we cover in [B2A marketing for devtools](/blog/b2a-marketing-devtools-ai-agents), and the basics of reaching developers are in our [developer go-to-market guide for AI startups](/blog/ai-startup-developer-go-to-market).
+
+## FAQ
+
+### What is GTM engineering?
+
+GTM engineering is the practice of building software, data pipelines and AI agents that find, qualify and convert customers, instead of adding people to do that work by hand. It sits between sales, marketing ops and software engineering.
+
+### What does a GTM engineer do?
+
+A GTM engineer builds and maintains those systems: lead routing and qualification agents, data enrichment, outbound workflows and the tests that keep them working. At Vercel, one GTM engineer built the agent that now handles work that used to take ten people.
+
+### What skills does a GTM engineer need?
+
+Enough coding to build and maintain agents and data pipelines, an understanding of how your sales process works, and the judgment to keep a person in the loop until an agent has earned trust. Vercel's lead agent was built by one GTM engineer who first shadowed the company's best SDR.
+
+### Is GTM engineering replacing SDRs?
+
+It's changing the job more than removing it. Vercel moved nine of ten people from lead triage to more complex sales work, and LangChain's reps still approve most drafts. The repetitive research and drafting goes to agents, and people keep the conversations.
+
+### Do AI SDRs work?
+
+They can, but the edge fades. Ramp's AI SDR drove 30% of its pipeline for years before Ramp shut it down, because the same automation had become available to everyone and buyers grew tired of cold outreach. Agents that help each rep, like LangChain's, have reported stronger results.
+
+### What is a Collison installation?
+
+It's Y Combinator's name for what Stripe's founders did early on: instead of sending a link, they asked for the founder's laptop and set up Stripe on the spot. Paul Graham described it in his 2013 essay "Do Things That Don't Scale".
+
+### How does Intercom price Fin?
+
+Intercom charges $0.99 for each conversation Fin resolves, with a $49 monthly minimum that includes 50 resolutions. A conversation counts as resolved when the customer confirms the answer helped or asks for nothing more within 48 hours.

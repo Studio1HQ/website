@@ -40,6 +40,11 @@ describe("autoCoverArt", () => {
     expect(autoCoverArt("How to Price an AI Devtool in 2027: Tokens, Credits and Gross vs Net Revenue")).toBe("ai-pricing");
   });
 
+  it("gives the GTM and marketing engineering posts their own art", () => {
+    expect(autoCoverArt("GTM Engineering in 2027: 10 Real Examples Every Head of GTM Should Study")).toBe("gtm-pipeline");
+    expect(autoCoverArt("Marketing Engineering in 2027: 11 Real Examples Every Head of Marketing Should Study")).toBe("growth-loop");
+  });
+
   it("leaves older posts that share those words alone", () => {
     expect(autoCoverArt("How to Distribute Technical Content to Developers on Reddit, X and YouTube (A Channel-by-Channel Playbook)")).toBe("content");
     expect(autoCoverArt("Fractional DevRel: What It Is, What It Costs, and Who It's For")).toBe("pricing");

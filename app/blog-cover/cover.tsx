@@ -1053,6 +1053,109 @@ function Calendar() {
 }
 
 /** A creator's sponsored post: avatar, media with a play button, and link chips. */
+/** A voice agent mid-call: a live waveform, the turn being taken, and the reply time. */
+function VoiceWave() {
+  const bars = [18, 34, 52, 80, 120, 96, 140, 110, 70, 128, 150, 104, 66, 92, 132, 84, 48, 72, 36, 22];
+  return (
+    <div style={card({ width: 600, padding: "26px 30px", gap: 18 })}>
+      <div style={flex({ alignItems: "center", justifyContent: "space-between" })}>
+        <Caption>VOICE AGENT · LIVE CALL</Caption>
+        <Tag>0.4s reply</Tag>
+      </div>
+      <div style={flex({ alignItems: "center", justifyContent: "center", gap: 7, height: 170 })}>
+        {bars.map((height, index) => (
+          <div
+            key={index}
+            style={flex({ width: 14, height, borderRadius: 999, background: index >= 9 && index <= 14 ? PRINT : INK })}
+          />
+        ))}
+      </div>
+      <div style={flex({ gap: 12 })}>
+        <div style={flex({ flex: 1, padding: "12px 14px", background: "rgba(20,20,20,0.06)", fontSize: 19, color: INK })}>Caller speaks</div>
+        <div style={flex({ flex: 1, padding: "12px 14px", background: PRINT, fontSize: 19, color: CREAM })}>Agent replies</div>
+      </div>
+    </div>
+  );
+}
+
+/** A lead flowing through an agent, with a person approving before anything goes out. */
+function GtmPipeline() {
+  const steps: { label: string; sub: string; dark?: boolean; hot?: boolean }[] = [
+    { label: "Inbound lead", sub: "contact form" },
+    { label: "Agent researches", sub: "CRM · web · calls", dark: true },
+    { label: "Draft in Slack", sub: "reply + reasoning" },
+    { label: "Rep approves", sub: "1 click", hot: true },
+    { label: "CRM updated", sub: "opportunity" },
+  ];
+  return (
+    <div style={flex({ flexDirection: "column", alignItems: "center", gap: 0, width: 520 })}>
+      {steps.map((step, index) => (
+        <div key={step.label} style={flex({ flexDirection: "column", alignItems: "center" })}>
+          <div
+            style={card({
+              width: 420,
+              padding: "14px 22px",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              background: step.dark ? INK : step.hot ? PRINT : "#fff",
+            })}
+          >
+            <span style={{ fontSize: 24, fontWeight: 600, color: step.dark || step.hot ? CREAM : INK }}>{step.label}</span>
+            <span style={{ fontSize: 16, color: step.dark || step.hot ? "rgba(244,239,231,0.75)" : MUTED }}>{step.sub}</span>
+          </div>
+          {index < steps.length - 1 ? <div style={flex({ width: 3, height: 18, background: "rgba(20,20,20,0.45)" })} /> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A product-led growth loop: every use shows the product to someone new. */
+function GrowthLoop() {
+  const nodes: { label: string; x: number; y: number; hot?: boolean }[] = [
+    { label: "User shares a link", x: 195, y: 0 },
+    { label: "New visitor sees it", x: 395, y: 170, hot: true },
+    { label: "Signs up", x: 195, y: 340 },
+    { label: "Invites the team", x: 0, y: 170 },
+  ];
+  return (
+    <div style={flex({ position: "relative", width: 600, height: 420 })}>
+      <div
+        style={flex({
+          position: "absolute",
+          left: 150,
+          top: 60,
+          width: 300,
+          height: 300,
+          borderRadius: 999,
+          border: `3px dashed rgba(20,20,20,0.35)`,
+        })}
+      />
+      <div style={flex({ position: "absolute", left: 235, top: 172, width: 130, flexDirection: "column", alignItems: "center", gap: 6 })}>
+        <span style={{ fontSize: 13, letterSpacing: "0.12em", color: MUTED }}>GROWTH LOOP</span>
+        <span style={{ fontSize: 40, fontWeight: 700, color: INK }}>↻</span>
+      </div>
+      {nodes.map((node) => (
+        <div
+          key={node.label}
+          style={card({
+            position: "absolute",
+            left: node.x,
+            top: node.y,
+            width: 210,
+            padding: "16px 14px",
+            alignItems: "center",
+            background: node.hot ? PRINT : "#fff",
+          })}
+        >
+          <span style={{ fontSize: 20, fontWeight: 600, color: node.hot ? CREAM : INK }}>{node.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Creator() {
   return (
     <div style={card({ width: 560, padding: "26px 28px" })}>
@@ -2402,6 +2505,9 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   "ad-slot": () => ({ label: "ad.fig", node: <AdSlot /> }),
   "open-core": () => ({ label: "open-core.fig", node: <OpenCore /> }),
   graveyard: () => ({ label: "graveyard.fig", node: <Graveyard /> }),
+  "gtm-pipeline": () => ({ label: "lead-agent.fig", node: <GtmPipeline /> }),
+  "voice-wave": () => ({ label: "voice-agent.fig", node: <VoiceWave /> }),
+  "growth-loop": () => ({ label: "growth-loop.fig", node: <GrowthLoop /> }),
   "ai-pricing": () => ({ label: "pricing.fig", node: <AiPricing /> }),
   mark: () => ({ label: "studio1-mark", node: <PrintMark /> }),
 };

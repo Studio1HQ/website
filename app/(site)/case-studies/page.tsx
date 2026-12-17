@@ -47,11 +47,6 @@ export default async function CaseStudiesPage() {
   // The top row is always on screen, so the clearest photos go first.
   const photos: MosaicPhoto[] = [
     {
-      slug: "jozu",
-      src: "/case-studies/jozu/devfest-pune-2025-portrait.webp",
-      alt: "Jozu at DevFest Pune 2025",
-    },
-    {
       slug: "openlore",
       src: "/case-studies/openlore/openlore-hackspire-talk.webp",
       alt: "OpenLore talk at Hackspire",
@@ -65,6 +60,11 @@ export default async function CaseStudiesPage() {
       slug: "jozu",
       src: "/case-studies/jozu/devfest-jozu-booth.webp",
       alt: "Jozu booth at DevFest",
+    },
+    {
+      slug: "jozu",
+      src: "/case-studies/jozu/devfest-pune-2025-portrait.webp",
+      alt: "Jozu at DevFest Pune 2025",
     },
   ];
 

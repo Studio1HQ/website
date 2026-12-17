@@ -31,13 +31,13 @@ describe("uploadedBanner", () => {
 
 describe("blogOgUrl", () => {
   it("names the banner in the URL, so a new banner is a new URL", () => {
-    expect(blogOgUrl("p", "2026-11-29")).toBe("/og/blog/p?v=7-2026-11-29");
+    expect(blogOgUrl("p", "2026-11-29")).toBe("/og/blog/p?v=10-2026-11-29");
     expect(
       blogOgUrl(
         "p",
         "2026-11-29",
         "/blog/uploads/p/cover-deep-agents-fa5d06.webp",
       ),
-    ).toBe("/og/blog/p?v=7-2026-11-29&b=cover-deep-agents-fa5d06");
+    ).toBe("/og/blog/p?v=10-2026-11-29&b=cover-deep-agents-fa5d06");
   });
 });
