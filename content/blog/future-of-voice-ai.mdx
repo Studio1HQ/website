@@ -35,6 +35,7 @@ If you build, sell or market a voice AI product, this is the picture I'd want be
 | Price of a minute of audio output, best frontier API | $0.018 (was $0.24 in Oct 2024) | Google, OpenAI |
 | Managed voice agent list price | $0.03 to $0.08 a minute, before LLM costs | Vendor pricing pages |
 | Fastest leading model's time to first audio | 0.41 seconds | Artificial Analysis |
+| Lowest speech-to-text word error rate | 1.67% across 68 models | Artificial Analysis |
 | Customer service AI spend growth | +38%, against +2% for total budgets | Gartner |
 | Largest voice-first valuation | ElevenLabs, $22B | ElevenLabs |
 | Fastest-growing voice platform | Retell, $100M run rate on $4.6M raised | Retell AI |
@@ -115,6 +116,21 @@ When OpenAI [launched its Realtime API](https://openai.com/index/introducing-the
 Full voice agents have become a commodity product too. On their December 2026 pricing pages, Cartesia [lists](https://cartesia.ai/pricing) its managed agents at $0.03 a minute, OpenAI's [GPT-Live-1](https://developers.openai.com/api/docs/pricing) costs $0.05, Deepgram's [Voice Agent API](https://deepgram.com/pricing) $0.075 and ElevenLabs' [realtime agents](https://elevenlabs.io/pricing/api) $0.08, before language model costs. Speech-to-text now costs a fraction of a cent a minute.
 
 ![Bar chart: list price per minute for a managed voice agent before LLM costs, Cartesia $0.03, OpenAI GPT-Live-1 $0.05, Deepgram $0.075, ElevenLabs $0.08](/blog/uploads/future-of-voice-ai/managed-voice-agent-price.webp "Source: Pricing pages of Cartesia, OpenAI, Deepgram and ElevenLabs, December 2026.")
+
+### Speech-to-text and text-to-speech
+
+Speech-to-speech models get the headlines, but separate speech-to-text (STT) and text-to-speech (TTS) models are still a large part of the market. A pipeline lets a team pick its own language model, change the voice and keep a transcript, and vendors price for that: Deepgram's [Voice Agent API](https://deepgram.com/pricing) drops from $0.075 to $0.05 a minute if you bring your own language model and voice.
+
+**Speech-to-text** is now very accurate on benchmark audio. On the [Artificial Analysis speech-to-text board](https://artificialanalysis.ai/speech-to-text), which covers 68 models, the lowest word error rate in December 2026 is 1.67%, from Fun-Realtime-ASR-preview. ElevenLabs Scribe v3 is at 1.87%, and the best open-weights model, Salesforce's SOV-Transcribe-1, is at 2.17%. Accuracy is no longer the main difference between models; speed and price are. Deepgram's Nova-3 has a higher error rate, 5.10%, but transcribes about 645 times faster than real time, the fastest on the board. Deepgram lists Nova-3 streaming at $0.0048 a minute, [AssemblyAI](https://www.assemblyai.com/pricing) charges $0.15 to $0.45 an hour depending on the model, and [ElevenLabs](https://elevenlabs.io/pricing/api) charges $0.20 an hour for Scribe batch and $0.22 for realtime.
+
+**Text-to-speech** competes on how natural the voice sounds, how fast it starts and the price per character. On the [Artificial Analysis text-to-speech board](https://artificialanalysis.ai/text-to-speech), Qwen-Audio-3.1-TTS-Plus has the highest quality score in December 2026. List prices run from $0.03 per 1,000 characters for Deepgram's Aura-2 to $0.04 for ElevenLabs Flash and $0.08 for its Multilingual models. The open Kokoro model costs $0.65 per million characters on Replicate. [Cartesia](https://cartesia.ai/pricing) counts about 750 to 800 characters per minute of speech, so ElevenLabs Flash works out to about 3 cents a minute.
+
+| | Speech-to-text | Text-to-speech |
+| --- | --- | --- |
+| Best benchmark result, Dec 2026 | 1.67% word error rate (Fun-Realtime-ASR-preview) | Highest quality score: Qwen-Audio-3.1-TTS-Plus |
+| List prices | $0.0048 a minute (Deepgram Nova-3) to $0.45 an hour (AssemblyAI realtime) | $0.03 to $0.08 per 1,000 characters |
+| Speed | Nova-3 at about 645x real time | 75 to 90 ms to first audio, by vendors' own figures |
+| Best open option | SOV-Transcribe-1, 2.17% word error rate | Kokoro 82M, $0.65 per million characters |
 
 ### On-device voice
 
@@ -220,6 +236,10 @@ There's no single agreed market size, but funding gives a clear signal: voice AI
 ### What is a speech-to-speech or full-duplex voice model?
 
 A speech-to-speech model takes audio in and produces audio out directly, instead of converting speech to text, running a language model and converting back. A full-duplex model can listen and speak at the same time, so it can handle interruptions and short acknowledgments the way people do. OpenAI's GPT-Live and Kyutai's open Moshi are examples.
+
+### What's the difference between speech-to-text, text-to-speech and speech-to-speech?
+
+Speech-to-text (STT) turns spoken audio into a transcript. Text-to-speech (TTS) turns text into a spoken voice. A voice agent built as a pipeline uses both, with a language model in between. A speech-to-speech model does all of it in one model. At the end of 2026 the best STT models get fewer than 2 words in 100 wrong on benchmark audio, and both cost a fraction of a cent to a few cents a minute.
 
 ### How much does a voice AI agent cost per minute?
 
