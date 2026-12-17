@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
 import Image from "next/image";
 import { SealCheck, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { Container } from "@/components/home/ui";
@@ -30,15 +28,6 @@ import {
   pageUrl,
 } from "@/lib/seo";
 import { cn } from "@/lib/utils";
-
-/**
- * The Studio1 mascot, stepping out of the waitlist card. Saved with a
- * transparent background so it stands on the orange band.
- */
-const MASCOT = "/assets/site/ambassador-mascot.webp";
-
-/** Whether the mascot file is in place; the card lays out without it until then. */
-const HAS_MASCOT = existsSync(path.join(process.cwd(), "public", MASCOT));
 
 /** A soft orange tint, for the circle behind the Studio1 card's heading. */
 const TINT = "#fde3cf";
@@ -123,20 +112,9 @@ function Studio1Ambassador() {
         "relative scroll-mt-28 rounded-[14px] bg-white text-[#141414] shadow-[0_30px_70px_-45px_rgba(80,25,0,0.45)]",
       )}
     >
-      {HAS_MASCOT ? (
-        // The mascot steps out of the card's left edge, onto the orange band
-        <Image
-          src={MASCOT}
-          alt="The Studio1 mascot, arms open"
-          width={900}
-          height={1620}
-          className="pointer-events-none absolute bottom-0 -left-[70px] hidden w-[290px] select-none lg:block"
-        />
-      ) : null}
       <div
         className={cn(
           "grid gap-12 px-6 py-12 sm:px-10 md:px-14 md:py-16 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-12",
-          HAS_MASCOT && "lg:pl-[240px]",
         )}
       >
         <div className="relative isolate pt-2">

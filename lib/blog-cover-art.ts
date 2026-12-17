@@ -67,6 +67,9 @@ export const COVER_ARTS = [
   { key: "open-core", name: "Open core tiers" },
   { key: "graveyard", name: "Startup graveyard" },
   { key: "ai-pricing", name: "Credit economics" },
+  { key: "gtm-pipeline", name: "Lead agent pipeline" },
+  { key: "growth-loop", name: "Growth loop" },
+  { key: "voice-wave", name: "Voice agent waveform" },
   { key: "mark", name: "Studio1 mark" },
 ] as const;
 
@@ -106,6 +109,10 @@ const RULES: Rule[] = [
   ["role-card", (t) => /become an? (developer advocate|devrel)/i.test(t)],
   ["journey", (t) => /developer journey/i.test(t)],
   ["api-adoption", (t) => /go-to-market/i.test(t)],
+  // Posts from 17 and 18 December 2026.
+  ["gtm-pipeline", (t) => /^gtm engineering\b/i.test(t)],
+  ["growth-loop", (t) => /^marketing engineering\b/i.test(t)],
+  ["voice-wave", (t) => /\bvoice ai\b/i.test(t)],
   ["graveyard", (t) => /shutting down|startup graveyard|dead ai startups/i.test(t)],
   ["agent-pick", (t) => /\bb2a\b|buyer is an ai agent/i.test(t)],
   ["ai-pricing", (t) => /\bprice an ai\b|gross vs net/i.test(t)],
