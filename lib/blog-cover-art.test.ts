@@ -34,6 +34,12 @@ describe("autoCoverArt", () => {
     expect(autoCoverArt("AI Agents Now Read Your Docs More Than Developers Do: What the 2026 Data Says")).toBe("llms-txt");
   });
 
+  it("gives the AI graveyard posts their own art", () => {
+    expect(autoCoverArt("Why AI Startups Are Shutting Down: Lessons From 43 That Didn't Make It")).toBe("graveyard");
+    expect(autoCoverArt("B2A Marketing: How to Sell a Devtool When Your Buyer Is an AI Agent")).toBe("agent-pick");
+    expect(autoCoverArt("How to Price an AI Devtool in 2027: Tokens, Credits and Gross vs Net Revenue")).toBe("ai-pricing");
+  });
+
   it("leaves older posts that share those words alone", () => {
     expect(autoCoverArt("How to Distribute Technical Content to Developers on Reddit, X and YouTube (A Channel-by-Channel Playbook)")).toBe("content");
     expect(autoCoverArt("Fractional DevRel: What It Is, What It Costs, and Who It's For")).toBe("pricing");

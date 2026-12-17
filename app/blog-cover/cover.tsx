@@ -2008,6 +2008,133 @@ function OpenCore() {
   );
 }
 
+/** Three headstones for dead AI startups; one sprouts a second-life idea. */
+function Graveyard() {
+  const stones: [string, string, number][] = [
+    ["Wrapper", "2023 – 2025", 290],
+    ["App builder", "2024 – 2026", 350],
+    ["Agent", "2022 – 2026", 310],
+  ];
+  return (
+    <div style={flex({ gap: 18, alignItems: "flex-end", position: "relative" })}>
+      {stones.map(([name, years, height], index) => {
+        const hero = index === 1;
+        return (
+          <div
+            key={name}
+            style={flex({
+              flexDirection: "column",
+              alignItems: "center",
+              width: 200,
+              height,
+              padding: "38px 18px 22px",
+              borderRadius: "100px 100px 10px 10px",
+              background: hero ? "#fff" : "#e6dfd4",
+              border: hero ? `3px solid ${PRINT}` : "none",
+              boxShadow: "0 24px 44px -28px rgba(20,20,20,0.45)",
+              gap: 10,
+            })}
+          >
+            <Caption>HERE LIES</Caption>
+            <div style={flex({ fontSize: 26, fontWeight: 500, letterSpacing: "-0.03em", textAlign: "center" })}>{name}</div>
+            <div style={flex({ fontSize: 17, color: MUTED })}>{years}</div>
+            <div
+              style={flex({
+                marginTop: 10,
+                padding: "4px 12px",
+                border: `2px solid ${hero ? PRINT : INK}`,
+                color: hero ? PRINT : INK,
+                borderRadius: 6,
+                fontSize: 14,
+                fontWeight: 600,
+                letterSpacing: "0.12em",
+                transform: "rotate(-6deg)",
+              })}
+            >
+              {["SHUT DOWN", "PIVOTED", "ACQUI-HIRED"][index]}
+            </div>
+            {hero ? (
+              <div
+                style={flex({
+                  marginTop: "auto",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "8px 14px",
+                  borderRadius: 999,
+                  background: PRINT,
+                  color: "#fff",
+                  fontSize: 16,
+                  fontWeight: 500,
+                })}
+              >
+                <svg width={18} height={18} viewBox="0 0 24 24">
+                  <path d="M12 21V11M12 11C12 7 9 5 5 5c0 4 3 6 7 6zM12 13c0-4 3-6 7-6 0 4-3 6-7 6z" stroke="#fff" strokeWidth={2} fill="none" />
+                </svg>
+                <span>Second life</span>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One credit's economics: the token cost underneath, the price on top, and gross vs net. */
+function AiPricing() {
+  const rows: [string, string, boolean][] = [
+    ["Credit price", "$1.00", false],
+    ["Token cost", "−$0.38", false],
+    ["Margin", "62%", true],
+  ];
+  return (
+    <div style={flex({ position: "relative" })}>
+      <div style={card({ width: 540, padding: "30px 34px" })}>
+        <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+          <Caption>1 CREDIT = 1 AGENT RUN</Caption>
+          <Tag dark>usage</Tag>
+        </div>
+        <div style={flex({ flexDirection: "column", marginTop: 14 })}>
+          {rows.map(([label, value, hero]) => (
+            <div
+              key={label}
+              style={flex({
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "15px 0",
+                borderTop: hero ? `2px solid ${INK}` : "1px dashed rgba(20,20,20,0.18)",
+                fontSize: hero ? 26 : 22,
+                fontWeight: hero ? 600 : 400,
+              })}
+            >
+              <span>{label}</span>
+              <span style={{ color: hero ? PRINT : INK }}>{value}</span>
+            </div>
+          ))}
+        </div>
+        <div style={flex({ gap: 10, marginTop: 16 })}>
+          {["Gross", "Net"].map((option, index) => (
+            <div
+              key={option}
+              style={flex({
+                padding: "8px 18px",
+                borderRadius: 999,
+                fontSize: 17,
+                fontWeight: 500,
+                background: index === 1 ? INK : "transparent",
+                color: index === 1 ? CREAM : INK,
+                border: `2px solid ${INK}`,
+              })}
+            >
+              {option}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** A rate card for technical content: what each format costs, per piece or per month. */
 function RateCard() {
   const rows: [string, string, number][] = [
@@ -2274,6 +2401,8 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   integrations: () => ({ label: "integrations.fig", node: <Integrations />, scale: 1.3 }),
   "ad-slot": () => ({ label: "ad.fig", node: <AdSlot /> }),
   "open-core": () => ({ label: "open-core.fig", node: <OpenCore /> }),
+  graveyard: () => ({ label: "graveyard.fig", node: <Graveyard /> }),
+  "ai-pricing": () => ({ label: "pricing.fig", node: <AiPricing /> }),
   mark: () => ({ label: "studio1-mark", node: <PrintMark /> }),
 };
 
