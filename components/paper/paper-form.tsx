@@ -443,6 +443,29 @@ export function FormAlert({ children }: { children: ReactNode }) {
  * Focuses the first control (by `name`) that has an error. A dropdown's
  * visible trigger carries `data-field`; its `name` sits on a hidden select.
  */
+/**
+ * The line next to Send while something is still missing, so a press never
+ * looks like nothing happened: the red notes can sit far up the form, or
+ * below the fold on a phone.
+ */
+export function invalidMessage(
+  errors: Partial<Record<string, string | undefined>>,
+): string {
+  const missing = Object.keys(errors).filter((key) => errors[key]);
+  if (!missing.length) return "";
+  const consent = missing.includes("contactConsent");
+  const updates = missing.includes("emailUpdates");
+  if (missing.length === (consent ? 1 : 0) + (updates ? 1 : 0)) {
+    if (consent && updates) return "Tick both boxes above to send.";
+    return consent
+      ? "Tick the box above to let us store your details, then send."
+      : "Tick the email updates box above to send.";
+  }
+  return missing.length === 1
+    ? "One field above needs fixing. It's marked in red."
+    : `${missing.length} fields above need fixing. They're marked in red.`;
+}
+
 export function focusFirstError(
   form: HTMLFormElement | null,
   order: readonly string[],
@@ -450,8 +473,16 @@ export function focusFirstError(
 ) {
   const field = order.find((name) => errors[name]);
   if (!field || !form) return;
-  (
+  const control =
     form.querySelector<HTMLElement>(`[data-field="${field}"]`) ??
-    form.querySelector<HTMLElement>(`[name="${field}"]`)
-  )?.focus();
+    form.querySelector<HTMLElement>(`[name="${field}"]`);
+  if (!control) return;
+  // Centred, so a fixed header never hides it; a hidden file input scrolls
+  // its visible label into view instead.
+  const target =
+    control.classList.contains("sr-only") && control.closest("label")
+      ? control.closest("label")!
+      : control;
+  target.scrollIntoView({ block: "center", behavior: "smooth" });
+  control.focus({ preventScroll: true });
 }

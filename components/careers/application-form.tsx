@@ -9,6 +9,7 @@ import {
   ERROR_TEXT,
   Field,
   FormAlert,
+  invalidMessage,
   Honeypot,
   Segments,
   Select,
@@ -474,7 +475,9 @@ export function ApplicationForm({
         </div>
       </div>
 
-      {message ? <FormAlert>{message}</FormAlert> : null}
+      {message || invalidMessage(errors) ? (
+        <FormAlert>{message || invalidMessage(errors)}</FormAlert>
+      ) : null}
 
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <SubmitPill submitting={submitting} busyLabel="Sending…">
