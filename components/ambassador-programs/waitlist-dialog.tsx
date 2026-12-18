@@ -62,7 +62,7 @@ export function WaitlistDialog({
             <div
               className={cn(
                 "mt-6",
-                "[&_input:-webkit-autofill]:[box-shadow:0_0_0_1000px_#fff_inset] [&_input]:rounded-full [&_form>div]:mx-0 [&_form>div]:max-w-none",
+                "[&_input:-webkit-autofill]:[-webkit-text-fill-color:#141414] [&_input:-webkit-autofill]:[box-shadow:0_0_0_1000px_#fff_inset] [&_input]:rounded-full [&_input]:[color-scheme:light] [&_form>div]:mx-0 [&_form>div]:max-w-none",
               )}
             >
               <Subscribe
