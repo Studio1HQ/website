@@ -1,0 +1,222 @@
+---
+title: "AI Coding Tools Policy Template: Ship It in Two Weeks"
+seoTitle: "AI Coding Policy Template for Engineering Teams (2027)"
+slug: "ai-coding-policy-template"
+description: "Free AI coding policy template for engineering teams: approved tools, data rules, secrets, code review and AI agents, plus a two-week plan to roll it out."
+tldrSummary: "Your developers already use AI coding tools, but few teams have rules for them. This guide gives you a copy-paste AI coding policy covering tools, data, secrets, code review and agents, plus a two-week plan to roll it out."
+tldrBullets:
+  - "66% of developers use AI coding tools, but only 24% have approved tools or guidance from their employer."
+  - "Shadow AI incidents more than doubled to 43% in IBM's 2026 breach report."
+  - "Claude Code commits leaked secrets at about twice the normal rate, 3.2% vs 1.5%."
+  - "Veracode found security flaws in 45% of AI-written code, so review still matters."
+date: 2026-12-18
+updatedDate: 2026-12-18
+draft: false
+authors:
+  - "Piuli"
+tags:
+  - "ai-coding-tools"
+  - "ai-policy"
+  - "engineering-management"
+  - "security"
+  - "ai-agents"
+bannerImage: "/blog/uploads/ai-coding-policy-template/cover-ai-coding-policy-template-e762bb.webp"
+bannerImageAlt: "AI coding tools policy template covering approved tools, data rules, secrets, code review and agents, with data and secrets marked as the highest risk\""
+---
+## Why your team needs an AI coding policy now
+
+Most teams have never chosen to adopt AI coding tools. Developers have just started using them, and the rules never caught up. The numbers below show how wide that gap is.
+
+* **Use is high; rules are rare.** In the [2026 Stack Overflow Developer Survey](https://stackoverflow.blog/2026/10/06/the-results-of-the-2026-developer-survey-are-here/), [IT Brief reports](https://itbrief.co.uk/story/stack-overflow-survey-shows-developers-trust-ai-with-caveats) that 66% of respondents used coding assistants or agents. Three in ten said AI use at work was optional and left to the individual, and only 24% said their employer had published approved tools or formal AI guidance.
+* **Developers are careful, and a policy backs them up.** Only 6.6% said they would trust AI output for an important decision. Nearly half trust it when they can verify it easily. A policy turns that habit into a team rule: check before you merge.
+* **Shadow AI is getting expensive.** [IBM's 2026 Cost of a Data Breach Report](https://www.ibm.com/reports/data-breach) puts the global average breach at $4.99 million. [A legal summary of the report](https://www.bakerdonelson.com/ten-takeaways-from-ibms-2026-cost-of-a-data-breach-report) says incidents involving shadow AI more than doubled to 43%, up from 20% in 2025, and that they cost more, at $5.39 million.
+* **Secrets slip through AI-assisted commits.** [GitGuardian's 2026 report](https://gitguardian.com/state-of-secrets-sprawl-report-2026) counted about 29 million new hardcoded secrets in public GitHub commits in 2025, up 34%. [SC Media's coverage](https://www.scworld.com/news/ai-coding-assistants-twice-as-likely-to-leak-secrets-as-overall-leaks-rise-34) notes that AI-assisted commits were about twice as likely to leak one. The developer still approves every commit, which is why review rules matter.
+* **Generated code can be insecure.** [Veracode's 2025 report](https://www.veracode.com/blog/2025-genai-code-security-report/) tested more than 100 models on 80 coding tasks and found security flaws in 45% of the code they wrote.[Help Net Security](https://www.helpnetsecurity.com/2025/08/07/create-ai-code-security-risks/) adds that Java failed more than 70% of the time, while Python, C#, and JavaScript failed between 38% and 45%. Those models are a year old now, so read this as a warning sign, not a forecast.
+* **Feeling fast is not the same as being fast.** In a [METR randomized trial](https://arxiv.org/abs/2507.09089), 16 experienced open source developers worked on 246 real tasks. They expected AI to make them 24% faster. Tasks actually took 19% longer, and afterward they still believed they had been 20% faster. It was a small study on early 2025 tools, so it is not a verdict on every team. The lesson for your policy is to measure results instead of trusting gut feel.
+
+None of this says to ban the tools. It says to write the rules down so every engineer plays by the same ones.
+
+## What is an AI coding tools policy?
+
+An AI coding tools policy is a short document that sets the rules for using AI assistants, chat tools, and coding agents on company code. It names the approved tools, says what data can and cannot be shared, and says who reviews AI-written code before it ships.
+
+Think of it as the engineering companion to a company-wide AI policy. That one is usually written by legal and covers everything from marketing copy to hiring. A coding policy gets specific, in the terms engineers use: repos, pull requests, secrets, and production access. If you have no company-wide policy yet, this one still works on its own.
+
+It works best when it fits on one or two pages, sits next to your contributing guide, and has a named owner.
+
+**Key pointers:**
+
+* An AI coding policy sets rules for assistants, chat tools and agents on company code.
+* It names approved tools, data limits and who reviews AI-written code.
+
+## What a good AI coding policy covers
+
+A good policy answers eight questions an engineer will ask in the first week. Use them as a test for every rule: if a draft rule answers none of the eight, leave it out.
+
+| Area                      | The question it answers     | Example rule                                                                  |
+| ------------------------- | --------------------------- | ----------------------------------------------------------------------------- |
+| 1. Approved tools         | Which tools can I use?      | Only tools on the list, on company accounts                                   |
+| 2. Data                   | What can I paste in?        | Never customer data, secrets, or unreleased security fixes                    |
+| 3. Secrets                | How do I keep keys out?     | Keep .env and key files away from the tool, and scan before merge             |
+| 4. Code review            | Who checks AI-written code? | You own what you commit, and it gets the same review as any code              |
+| 5. Sensitive code         | Where do I slow down?       | Auth, payments, and encryption need a second reviewer                         |
+| 6. Agents                 | What can an agent do alone? | Sandbox only, no production keys, a human approves risky commands             |
+| 7. Licenses and IP        | Can I ship this suggestion? | Turn on public code matching and check licenses on anything that looks copied |
+| 8. Logging and exceptions | How do we learn and adjust? | Note AI use in PRs, ask in \[channel] for exceptions, review every 3 months   |
+
+The template in the next section turns each row into plain rules.
+
+## AI coding tools policy template (copy and paste)
+
+Copy this into your wiki or repo, replace everything in \[brackets], and delete what you do not need. Keep the language this plain so people actually read it.
+
+```
+# AI Coding Tools Policy
+
+Owner: [Name, role]
+Last reviewed: [date]
+Next review: [date, 3 months out]
+Questions: [Slack channel or email]
+
+## 1. Why we have this policy
+AI tools help us ship faster. These rules keep our code, our customers' data, and our keys safe while we use them.
+
+## 2. Who it covers
+Every employee and contractor who uses an AI tool on [Company] code, data, or systems. That includes autocomplete, chat assistants, and coding agents.
+
+## 3. Approved tools
+You may use: [Tool A], [Tool B], [Tool C], on your company account only.
+Any other tool needs written approval from [security contact] first.
+Do not use personal accounts for work code.
+
+## 4. What you can share
+- Green: public code, open source code, public docs. Fine in any approved tool.
+- Yellow: our internal code. Approved tools only, with the company settings turned on.
+- Red: never put these in any AI tool. Passwords, API keys, tokens, customer data, personal data, unreleased security fixes, and another company's confidential code.
+
+## 5. Secrets
+- Never paste a key, token, or password into a prompt.
+- Keep .env files and key files out of the tool's reach. Use exclusion settings where the tool has them.
+- Secret scanning runs on every pull request. Do not bypass it.
+- If a secret is exposed, rotate it right away and tell [channel]. Do not wait to see if anyone noticed.
+
+## 6. Code review
+- You own every line you commit, no matter who or what wrote it.
+- AI-written code gets the same review and the same tests as any other code.
+- Reviewers can ask you to explain any change. If you cannot, it does not merge.
+- If AI wrote a large part of a pull request, say so in the description.
+
+## 7. Extra care areas
+AI can help draft code for [authentication, payments, encryption, access control, data deletion, infrastructure permissions]. These changes need a second reviewer, and [security contact] signs off on [list].
+
+## 8. Agents and automation
+- Agents run in dev or sandbox environments only, never against production.
+- Give agents the least access they need. No production credentials.
+- No auto-merge. A human approves any command that deletes data, deploys, or sends messages outside the team.
+- New plugins and connectors, including MCP servers, need approval before you install them.
+
+## 9. Licenses and IP
+- Turn on public code matching where the tool offers it.
+- If a suggestion looks copied from somewhere, check the license or write it yourself.
+- Do not remove license headers or notices.
+- Do not paste code you do not have the right to share.
+
+## 10. Mistakes and exceptions
+- Need something this policy does not allow? Ask in [channel]. We answer within [2 business days].
+- If you slip up, tell us fast. Pasted a key? Ran an agent somewhere it should not be? Reporting early is never punished. Hiding it is.
+
+## 11. Review
+We review this policy every 3 months, and whenever we add a tool or have an incident. Send change requests to [owner].
+
+```
+
+This template is a starting point, not legal advice. Have your legal or security team read it before you publish it, especially if you handle regulated data.
+
+## How to roll out the policy in two weeks
+
+A policy nobody reads changes nothing. This plan fits into two sprints and needs no special tooling beyond what your approved tools and your CI already offer.
+
+1. **Find out what people already use (days 1 to 2).** Run a short anonymous poll in Slack. Ask which tools, on which accounts, for what. Since only 24% of developers report official guidance, expect a few surprises.
+2. **Pick the approved list (days 3 to 4).** Choose one or two tools. Buy business or team plans so you get admin controls, and get the vendor's data and training terms in writing.
+3. **Turn on the settings (days 5 to 7).** Look in each tool's admin panel for three things: a way to exclude files, a promise that your code is not used for training, and logs. See the Copilot example below.
+4. **Add two guardrails to your pipeline (days 8 to 9).** Add an "AI helped write this" checkbox to your pull request template, and run secret scanning on every pull request.
+5. **Walk the team through it (day 10).** Give it 30 minutes with real examples. Show the green, yellow, and red data list. Pin the policy in your engineering channel.
+6. **Book the first review (day 10).** Put it on the calendar for three months out, and pick two numbers to watch, such as pull request review time and secrets caught by scanning. The METR result above is the reason: do not rely on how fast the tools feel.
+
+### Example: GitHub Copilot settings
+
+GitHub's [content exclusion feature](https://docs.github.com/en/copilot/concepts/context/content-exclusion) lets you tell Copilot to ignore certain files, and it is available on Copilot Business and Enterprise plans. Once files are excluded, they will not inform suggestions in other files, and they will not shape Copilot's responses. GitHub's own docs list limits worth knowing:
+
+* Content exclusion is not a filesystem security boundary, so it cannot block every form of file access.
+* Copilot may still use semantic information from an excluded file if your IDE passes it along indirectly.
+
+So exclusion helps, but it is not a wall. The safest rule is the one in the template: keep secrets out of your repos and out of prompts in the first place.
+
+**Key pointers:**
+
+* Roll it out in two sprints: poll, pick tools, turn on settings, add guardrails, brief the team.
+* Copilot's content exclusion helps, but it isn't a security boundary.
+* Measure review time and caught secrets instead of trusting how fast AI feels.
+
+## How to adjust the template for your team
+
+The template keeps the same shape for every team. What changes is how tight each rule is. These are practical starting points, not rules from any standard.
+
+| Team type                                    | Tighten                                                                                                                                               | Can relax                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Startup, under 20 engineers                  | Keep it to one page. Name one approved tool and one owner. Turn on secret scanning on day one.                                                        | Second reviewer only for auth and payments               |
+| Growing team, 20 to 200 engineers            | Add a tool request process, an exceptions channel, and a named owner for the quarterly review                                                         | Yellow tier can cover most internal repos                |
+| Regulated team (fintech, health, government) | Move customer and patient data firmly to red. Keep logs. Ask legal about vendor terms and data location. Require security sign-off on every new tool. | Very little. Allow agents in sandboxes only.             |
+| Agency or contractors                        | Get written client approval before using any AI tool on client code. Follow the client's rules when they are stricter.                                | Your own internal repos can follow the standard policy   |
+| Open source project                          | Ask contributors to say when AI wrote a change. Let maintainers close low-effort AI submissions.                                                      | Data tiers, since the code is public. Still ban secrets. |
+
+## 6 mistakes teams make with AI coding policies
+
+* **Banning everything.** A ban pushes use out of sight to personal accounts, which is exactly what shadow AI is. Give people a safe, approved way instead.
+* **Writing a legal PDF.** If it takes a lawyer to read it, engineers will skip it. Write it for the people who will follow it.
+* **Staying vague.** "Use AI responsibly" tells nobody anything. Name the tools, name the data, name the owner.
+* **Treating all code the same.** A throwaway script and a payment flow do not carry the same risk. Use data tiers and an extra care list.
+* **Forgetting agents.** Many policies only cover autocomplete. Agents run commands and edit files. In [Stack Overflow's 2025 survey](https://survey.stackoverflow.co/2025/ai), 87% of respondents were concerned about the accuracy of agents, and 81% about security and data privacy.
+* **Never updating it.** Tools change every few months. A quarterly review keeps the policy honest.
+
+Want a second opinion before you publish? JetBrains also shares a [usage policy template for engineering teams](https://www.jetbrains.com/pages/ai-for-engineering-teams/ai-governance/how-to-create-an-ai-usage-policy-with-template/) that you can compare against this one.
+
+If you build developer tools and want practical guides like this for your own users, Studio1's [technical content](https://www.studio1hq.com/technical-content-marketing) team can help. [Book a strategy call](https://cal.com/studio1/collab) if that sounds useful.
+
+## FAQ
+
+### What should an AI coding tools policy include?
+
+It should include a list of approved tools, rules for what data can be shared, a secrets rule, code review expectations, limits for AI agents, a license and IP rule, and a named owner with a review date. Most teams can cover all of this in one or two pages.
+
+### Do small teams need an AI coding policy?
+
+Yes, but a small one. A team of five can use a single page with one approved tool, a red list of data that never goes into a prompt, and a rule that every change gets reviewed. It takes an hour to write and saves a lot of guessing.
+
+### Should we ban AI coding tools?
+
+No. A ban tends to push people toward personal accounts and tools you cannot see. It is safer to approve a few tools, set clear data rules, and review the code that comes out.
+
+### Who should own the policy?
+
+An engineering leader, such as a head of engineering or CTO, should own it, with security and legal reviewing changes. Engineers follow rules they helped shape, so ask a few of them to read the draft first.
+
+### Can developers paste company code into ChatGPT or similar chat tools?
+
+Only if the tool is on your approved list, the developer uses a company account, and the code is not on the red list. Personal accounts should be off-limits for work code.
+
+### Who owns AI-generated code?
+
+This is a legal question, and the answer depends on your country, your employment contracts, and the tool's terms of service. These rules are still developing. Ask a lawyer before you publish a policy that makes ownership claims.
+
+### How do you enforce an AI coding policy?
+
+Mostly with settings and checks, not trust alone. Use admin controls in the tools, secret scanning on pull requests, and a pull request checkbox for AI use. Rules that no tool or pipeline can check are the first ones people forget.
+
+### What should a developer do if they paste a secret into an AI tool?
+
+Rotate the secret right away, tell the team channel named in the policy, and check the tool's logs if they exist. Reward fast reporting. If people fear punishment, they will hide mistakes.
+
+### How often should the policy be updated?
+
+Review it every three months, and again whenever you add a tool or have an incident.
