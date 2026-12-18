@@ -1,0 +1,336 @@
+---
+title: "When to Open Source Your Product (and What to Keep Closed): A Developer's Guide for 2027"
+seoTitle: "When to Open Source Your Product (and What to Keep Closed)"
+slug: "when-to-open-source"
+description: "When to open source your product, what to keep closed, and which license to pick (MIT, AGPL, BSL). Lessons from Redis and HashiCorp, plus a 9-step playbook."
+tldrSummary: "Decide when to open source your product and what to keep closed: a 9-step playbook covering the code, the license, the free versus paid line, and what happened to Redis and Terraform when they changed the rules."
+tldrBullets:
+  - "Developers expect to read your code, and a Harvard Business School paper notes open source sits in 96% of codebases, so open the part they need to try and trust, and keep closed what companies pay for."
+  - "Run the copy test and write down how you will earn money before you publish, because GitLab's best month of donations brought in only about $1,000."
+  - "Pick your license before the first public commit, because Redis and HashiCorp both changed theirs later, and a community fork followed within weeks each time."
+  - "Publish your free versus paid line and never move a free feature behind a paywall, the promise GitLab makes on its stewardship page."
+date: 2026-12-18
+updatedDate: 2026-12-18
+draft: false
+authors:
+  - "Studio1 Team"
+tags:
+  - "open-source"
+  - "licensing"
+  - "open-core"
+  - "developer-tools"
+---
+Picture this. You push your project to GitHub on a Friday. By Monday, it has a few hundred stars, three feature requests, and one email from a large company asking about a commercial license. Do you answer the email? Do you merge the feature requests? Did you pick a license you can live with?
+
+So when should you open source your product? Open source it when trust, adoption, and outside contributors matter more than controlling every copy of the code. Keep closed the parts companies pay for, like team features, security controls, and the hosted version.
+
+Most teams work this out after the code is already public. This guide helps you decide before you publish: when open source pays off, when to stay closed, which license to pick, and nine steps from the copy test to a quarterly review. It's for developers and founders deciding whether to open source a project, a product, or part of one.
+
+## Why does the open source decision matter more now?
+
+Developers live inside open source, and they remember how companies treat it. A [Harvard Business School paper](https://www.hbs.edu/ris/Publication%20Files/24-038_51f8444f-502c-4139-8bf2-56eb4b65c58a.pdf) notes that open source appears in 96% of codebases, citing an industry audit of more than 1,700 of them. At the same time, the last few years showed how fast a community walks away when a company changes the rules.
+
+That means your choice affects more than your repo. It shapes who trusts you, who builds on you, and whether a fork can replace you.
+
+This guide links every number to its source. One honest note: we could not find a trustworthy industry-wide figure for how many open source startups end up making money, so we will not invent one. What we do have is clear data on how developers use open source and what happens when a company changes its license.
+
+| What was measured                                                             | Result                     | Source                                                                                                                                                                 |
+| ----------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Share of audited codebases containing open source                             | 96%                        | [Harvard Business School paper](https://www.hbs.edu/ris/Publication%20Files/24-038_51f8444f-502c-4139-8bf2-56eb4b65c58a.pdf), citing a 2023 industry audit             |
+| Extra software spending if open source did not exist                          | About 3.5 times more       | Same Harvard paper                                                                                                                                                     |
+| Large companies using Redis that adopted or tested the Valkey fork            | 83% (2024 Percona survey)  | [Techzine](https://techzine.eu/blogs/data-management/124341/flight-to-valkey-appears-to-be-response-to-removal-of-open-source-license-redis)                           |
+| Days from HashiCorp's license change to OpenTofu joining the Linux Foundation | 41                         | [HashiCorp](https://www.hashicorp.com/blog/hashicorp-adopts-business-source-license) and [Linux Foundation](https://www.linuxfoundation.org/press/announcing-opentofu) |
+| GitLab's best month of donations before it moved to open core                 | About $1,000               | [GitLab blog](https://about.gitlab.com/blog/monetizing-and-being-open-source/)                                                                                         |
+| GitLab's dollar-based gross retention                                         | 97% (fiscal 2020 and 2021) | [GitLab's IPO filing](https://www.sec.gov/Archives/edgar/data/1653482/000162828021018818/gitlab-sx1.htm)                                                               |
+
+> Percona, which ran the Valkey survey, sells Valkey support, so read that figure as a vendor number.
+
+Three things follow from this.
+
+Your users already expect open source, so a closed tool has to earn trust some other way. Goodwill alone does not pay the bills, so you need a plan for revenue before you publish. And a license change after people depend on you can cost you the community faster than it took to build.
+
+**Key pointers:**
+
+* Developers expect to read your code before they trust it.
+* Plan how money arrives before you publish, because goodwill alone does not pay.
+* A license change after people depend on you can cost you the community.
+
+## What is the difference between open source, source available, and closed source?
+
+Open source means anyone can read, use, change, and share your code under a license you pick. Source available means people can read the code but face limits on what they can do with it. Closed source means only you, and people you allow, can see it.
+
+The [Open Source Initiative](https://opensource.org/licenses) does not count source-available licenses as open source. Mixing the two up has caused real fights, which we cover below.
+
+|                                   | Open source | Source available | Closed source          |
+| --------------------------------- | ----------- | ---------------- | ---------------------- |
+| Can anyone read the code?         | Yes         | Yes              | No                     |
+| Can anyone use it freely?         | Yes         | With limits      | Only with permission   |
+| Can a rival sell it as a service? | Usually yes | Usually no       | No                     |
+| Community trust                   | High        | Mixed            | Depends on the company |
+
+The choice is not forever, but it is sticky. Moving from closed to open is easy, and people cheer. Moving from open to closed makes people angry, and sometimes they copy your project and keep going without you.
+
+**Key pointers:**
+
+* Source available is not open source by the OSI definition.
+* Going from closed to open is easy, but going from open to closed starts fights.
+
+## When should you open source your product?
+
+Open source it when you want trust, adoption, and contributors more than you want to control every copy of the code. It works best in these five cases.
+
+**1. People need to trust it before they use it.** If your tool sits near passwords, customer data, payments, or production servers, developers want to read the code first. Open code lets them check for themselves.
+
+**2. You want people to try it without talking to anyone.** A developer can clone a repo, run it, and decide in an afternoon. GitLab began as an open source project in 2011, and its enterprise customers [found the project on their own](https://guptadeepak.com/gtm-map/companies/gitlab/) before the company hired its first sales development reps in 2016.
+
+**3. You want other people to build on top of it.** Plugins, integrations, and language wrappers are a lot of work. If your code is open, the community writes some of them for you.
+
+**4. You are trying to become the standard.** When the goal is for a format, protocol, or tool to be the default, being free and open removes the biggest reason not to pick it.
+
+**5. Your edge is not the code itself.** If your real advantage is running it well, supporting it, or the data and network around it, showing the code gives away very little.
+
+**Key pointers:**
+
+* Open source fits when trust, self-serve trials, or an ecosystem matter more than control.
+* If your edge is running it, supporting it, or the data around it, showing the code costs little.
+
+## When should you keep your product closed?
+
+Keep it closed when the code itself is what customers pay for and a bigger company could copy it. Open source is not free marketing. It comes with work and sometimes with risk.
+
+**Your code is your secret.** If the value sits in a method, a trained model, or a data set that took years to build, publishing it hands that work to everyone, including companies with more people and money than you.
+
+**A cloud provider could sell it better than you.** If your product is easy to run as a hosted service, a large cloud company can package it and sell it without paying you. This is the fear behind the Redis and Terraform license changes covered below.
+
+**You cannot afford the upkeep.** Public code means issues, pull requests, security reports, and questions from strangers. A tiny team can drown in that work before the product has any paying users.
+
+**You are counting on goodwill to pay the bills.** GitLab's founders tried donations first, and [the best month brought in about $1,000](https://about.gitlab.com/blog/monetizing-and-being-open-source/). They then tried paid feature requests and support before settling on open core. Plan how the money arrives before you publish.
+
+**You do not own all of the code.** If parts of your product use code under licenses that do not allow publishing, or your contributors never signed over the rights, you could be stuck. Sort that out first.
+
+Staying closed does not mean staying hidden. You can still publish a great API, clear docs, and SDKs. Plenty of loved developer products are fully closed.
+
+**Key pointers:**
+
+* Keep it closed when the code itself is what customers pay for.
+* Budget time for issues, pull requests, and security reports before you publish.
+* Sort out who owns the code first.
+
+## What should you open and what should you keep closed?
+
+Open the part that makes people try you. Keep closed the part that makes companies pay you. That split is called open core, and it is the most common setup for developer products.
+
+The cleanest rule comes from GitLab, which calls its version [buyer-based open core](https://handbook.gitlab.com/handbook/product/product-processes/tiering-guidance-for-features/). The person most likely to care about a feature decides which tier it goes in. Features that help one developer stay open. Features that managers, security teams, and executives ask for go into paid tiers.
+
+| Part of your product                             | Usually open | Usually closed |
+| ------------------------------------------------ | ------------ | -------------- |
+| Core engine or CLI that one developer runs       | Yes          |                |
+| SDKs, client libraries, and API specs            | Yes          |                |
+| Plugins and integrations                         | Yes          |                |
+| Docs, examples, and templates                    | Yes          |                |
+| Single sign-on, audit logs, and role controls    |              | Yes            |
+| Compliance reports and advanced security         |              | Yes            |
+| Hosted version with backups and uptime promises  |              | Yes            |
+| Priority support and training                    |              | Yes            |
+| Trained models, private data, and tuning methods |              | Yes            |
+
+![Free side serves one developer trying the tool, paid side serves the company buying it](/blog/uploads/when-to-open-source/image-77bf83.webp "Open core: what developers get free vs what companies pay for")
+
+The free side serves one developer trying the tool. The paid side serves the people who buy it for a whole company.
+
+A few habits make this work better. Be honest about the line, and keep it public. GitLab does this on its [stewardship page](https://handbook.gitlab.com/handbook/company/stewardship/), which promises that once a feature is open source, it will not move to a paid tier. Do not cripple the free version on purpose, because people will leave or fork it. Move features toward open, not away: GitLab has [moved features into its free core](https://about.gitlab.com/blog/new-features-to-core) after reviewing which ones belonged there. And own the trademark, because even when the code is free, your name and logo can stay yours.
+
+**Key pointers:**
+
+* Open what one developer needs, and charge for what teams and companies need.
+* Publish the line, and only ever move features toward free.
+
+## Which open source license should you pick?
+
+Pick a permissive license for libraries you want everywhere, a copyleft license for server products you want to protect, and a source-available license only if you accept the pushback. Your license decides who can use your code, who can sell it, and how much trust you earn.
+
+| License type     | Examples                    | What it allows                                                                                                      | Best for                                                             |
+| ---------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Permissive       | MIT, Apache 2.0             | Almost anything, including closed-source use by others                                                              | Libraries, SDKs, anything you want everywhere                        |
+| Strong copyleft  | AGPLv3                      | Free use, but anyone offering it as a hosted service must share their changes                                       | Server products you want to protect from resellers                   |
+| Dual license     | AGPLv3 + commercial license | Everyone can use the open source version, and companies that can't meet its terms buy a commercial license from you | Server products where you want open source trust and license revenue |
+| Source available | BSL, SSPL                   | You can read it, but competing uses are restricted                                                                  | Companies worried about cloud resellers (and ready for pushback)     |
+
+The AGPL is worth a close look. It is a real open source license, so the community accepts it, and it makes cloud providers either share their changes or buy a commercial license from you. [Redis took exactly this route](https://linuxiac.com/welcome-back-to-the-open-source-family-redis/) when it adopted it.
+
+Offering both at once is called dual licensing. Everyone gets the code under the AGPL or GPL, and a company that wants to ship it inside a closed product, or skip the copyleft rules, pays you for a commercial license. [MySQL has sold licenses](https://www.mysql.com/about/legal/licensing/oem/) this way for years. The catch is that you must own the rights to all the code, because you can't sell a commercial license for code contributors still hold. That's why the contributor license agreement below matters.
+
+### Why is changing your license later so risky?
+
+Because people feel betrayed when the rules change after they have built on your work. Two stories show how it goes.
+
+**Redis.** In March 2024, Redis moved from a permissive license to source-available licenses, so cloud providers could not sell it without paying. The community answered with a fork called Valkey, backed by the Linux Foundation and large cloud companies. In May 2025, Redis went back to [open source with the AGPL](https://redis.io/blog/agplv3/).
+
+**Terraform.** In August 2023, HashiCorp moved Terraform and its other tools to the Business Source License. About 41 days later, the Linux Foundation accepted [OpenTofu, a community fork](https://dev.to/vivian-voss/the-terms-you-did-not-sign-hashicorps-bsl-opentofu-and-ibm-36g5). IBM went on to [buy HashiCorp](https://newsroom.ibm.com/2025-02-27-ibm-completes-acquisition-of-hashicorp,-creates-comprehensive,-end-to-end-hybrid-cloud-platform) at an enterprise value of $6.4 billion, closing in February 2025, and the fork is still going.
+
+![Timeline of the Redis and HashiCorp license changes and the forks that followed](/blog/uploads/when-to-open-source/image-05bc76.webp "Timeline of the Redis and HashiCorp license changes and the forks that followed")
+
+In both cases, a community fork appeared.
+
+The lesson is not that source-available licenses are evil. If you might ever need protection from resellers, pick the protective license on day one, not year five.
+
+Two more things to settle early. First, contributor rights: if you may ever change the license, make sure contributors sign a contributor license agreement, or you may not be allowed to relicense their code. Second, dependencies: check that every library you use is compatible with the license you pick.
+
+**Key pointers:**
+
+* Pick the protective license on day one, not year five.
+* Get contributor license agreements if you may ever relicense.
+* Check every dependency's license before you publish.
+
+## How to decide: a 9-step playbook for open sourcing your product
+
+Work through these in order. Each step ends with something you can write down, so you finish with a decision and not just an opinion.
+
+### 1. Write down how you will earn money
+
+One sentence is enough: "We charge for hosting, team features, and support." If you cannot write it, stop. Publishing code without a revenue plan is how projects end up with thousands of users and no income.
+
+### 2. Run the copy test
+
+Imagine a stranger copies your whole repo tomorrow. Would you still have a business next month? If yes, open source is likely safe. If no, work out what you would need to keep closed to say yes.
+
+### 3. Sort every feature by who buys it
+
+Make a list of your features and put each one in a bucket: one developer, a team, or a company. Individual features lean open. Team and company features lean closed. This is GitLab's buyer-based rule, and it keeps the debate short.
+
+### 4. Pick the license before the first public commit
+
+Use the table earlier in this guide. Libraries and SDKs usually fit a permissive license. A server product you fear a cloud provider will resell usually fits the AGPL. Add the license file to the repo on day one.
+
+### 5. Check that you own what you publish
+
+Check your dependencies for license conflicts. Check that everyone who wrote code for you has agreed that you can publish it. If you may ever change the license, set up a contributor license agreement now.
+
+### 6. Publish the free versus paid line
+
+Put it on a public page, in plain words. Here is a template you can copy:
+
+```
+Free and open source (Apache 2.0):
+- The core engine and CLI
+- SDKs and API specs
+- Plugins and examples
+
+Paid:
+- Single sign-on and audit logs
+- Hosted version with uptime promises
+- Priority support
+
+Our promise: we will not move a free feature behind a paywall.
+
+```
+
+That last line costs you nothing today and buys a lot of trust later.
+
+### 7. Clean the repo before it goes public
+
+Remove secrets, private keys, and internal links from the full git history, not just the latest files. Deleting a key in a new commit does not remove it from the old ones. Scan the history with a secrets scanner before you flip the repo to public.
+
+### 8. Launch small and ready
+
+A new visitor should understand your project on the first screen. That takes [a short README](https://www.studio1hq.com/blog/github-readme-best-practices) that says what it does in two sentences, a quickstart that works on a clean machine, a contributing guide, and a page that says how to report a security problem.
+
+If you want the docs to be found by search engines and AI assistants too, our guide on [developer docs as an AEO asset](https://www.studio1hq.com/blog/developer-docs-as-aeo-asset) covers how.
+
+### 9. Review every quarter
+
+Put a recurring date on the calendar and review the numbers in the measuring section below. That review tells you whether to keep going or change what you opened.
+
+**Key pointers:**
+
+* Write the revenue sentence and run the copy test before anything else.
+* Scan the full git history for secrets before going public.
+* Review usage and revenue every quarter.
+
+## What did real companies choose, and what happened?
+
+The teams that stayed steady decided early, drew a clear line between free and paid, and stuck to it. The teams that struggled changed the rules after many people had built on their work.
+
+| Company   | What they chose                                                                                                         | What happened                                                                                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitLab    | Open core early, with a public free versus paid line                                                                    | Kept its promise and [moved 18 paid features into open source](https://about.gitlab.com/blog/new-features-to-core) in 2020                                          |
+| Redis     | [BSD to source available](https://redis.io/blog/redis-adopts-dual-source-available-licensing/) (March 2024)             | The [Valkey fork](https://linuxfoundation.org/press/linux-foundation-launches-open-source-valkey-community) launched 8 days later; Redis added the AGPL in May 2025 |
+| HashiCorp | [MPL to Business Source License](https://www.hashicorp.com/blog/hashicorp-adopts-business-source-license) (August 2023) | [OpenTofu](https://www.linuxfoundation.org/press/announcing-opentofu) joined the Linux Foundation 41 days later; IBM bought HashiCorp in 2025                       |
+
+One honest note. A fork only works out when the conditions are right. A [developer write-up on the OpenTofu story](https://dev.to/lightcloud/what-open-means-after-hashicorp-4c2p) points out that it worked because a permissive license existed to fork from, the affected companies had real money behind them, and a neutral foundation was ready to host it. A small project is more likely to lose its users than to see a strong fork.
+
+**Key pointers:**
+
+* Steady teams drew the free versus paid line early and kept it.
+* A strong fork needs a permissive base, funded backers, and a foundation, and small projects usually just lose users.
+
+## How do you know if open source is working?
+
+Track use, not applause. Stars on GitHub feel good, but they are the weakest signal you have. A repo can collect thousands of stars and almost no real use. Track these instead:
+
+* **People who cloned it and got it running.** One speaker at Write the Docs argued that [clones of a repo say more than page views](https://www.knowledgeowl.com/blog/posts/perfect-technical-tutorial). The same idea applies here.
+* **Outside contributions.** Count issues, fixes, and plugins from people who do not work for you. Our guide on [growing an open source project](https://www.studio1hq.com/blog/how-to-grow-an-open-source-project) covers how to earn the first outside contributors.
+* **Free to paid.** Of your paying customers, how many started on the free version?
+* **Support load.** If questions pile up faster than your team can answer, slow down and fix your docs before you add features.
+
+If people use it, contribute to it, and some of them pay, you made the right call. If they only star it, rethink what you opened or what you charge for.
+
+**Key pointers:**
+
+* Stars are the weakest signal, so track working installs and outside contributions.
+* Count how many paying customers started on the free version.
+
+## What mistakes make open source projects fail?
+
+* Publishing before you have a plan for revenue.
+* Picking a license in a hurry, then changing it after people depend on you.
+* Making the free version feel broken on purpose.
+* Moving a free feature behind a paywall.
+* Leaving secrets in the git history.
+* Ignoring issues and pull requests until contributors give up.
+* Opening the one thing customers were paying for.
+
+## Open source launch checklist
+
+* Can you say in one sentence how you will earn money?
+* Did the copy test pass?
+* Is every feature sorted by who buys it?
+* Is the license file in the repo?
+* Do you own, or have the right to publish, all the code?
+* Is the free versus paid line public?
+* Is the git history free of secrets?
+* Does the README work on a clean machine?
+* Is there a contributing guide and a security reporting page?
+* Is a quarterly review on the calendar?
+
+If you decide to open source, our [GitHub growth](https://www.studio1hq.com/github-growth-agency) team works on steps 7 and 8: README and onboarding fixes, demos, and the launch itself. If developers star the repo but never get it running, our [developer documentation and DX audit](https://www.studio1hq.com/developer-documentation-dx-audit) starts with the quickstart. Either way, [book a call](https://cal.com/studio1/collab) and bring your copy test answer.
+
+## FAQ
+
+### How do open source companies make money?
+
+Open-source companies make money, but usually not from the code itself. Companies earn from hosting, support, paid features for teams, and dual licensing, where companies pay for a commercial license instead of following the open source terms. GitLab is a well-known case: it sells paid tiers on top of a free open source core.
+
+### What is open core?
+
+Open core means the main product is open source, and extra features are sold under a paid license. The free part brings people in. The paid part funds the work.
+
+### Can I change my license later?
+
+Technically, yes, if you own all the rights. In practice, it is risky. Redis and HashiCorp both changed licenses, and both saw community forks appear. Choose the first time carefully.
+
+### Will a big company just copy my project?
+
+It can happen, especially with permissive licenses. A copyleft license like the AGPL, or keeping your hosted service and team features closed, lowers that risk.
+
+### Is open source good for a startup?
+
+It can be, when developers are your buyers and your product is easy to try. It is a poor fit when your whole advantage is the code, and you have no other way to earn.
+
+### Do I need a contributor license agreement?
+
+If you might ever change your license or offer a commercial version, it is smart to have one. Ask a lawyer who knows open source licensing. This guide is general information, not legal advice.
+
+### Should I open source part of my product or all of it?
+
+Most developer products open-source part of it. Open what one developer needs to try and trust it, and keep the team, security, and hosting features paid.
