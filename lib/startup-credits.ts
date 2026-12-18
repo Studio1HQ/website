@@ -154,6 +154,8 @@ export type CreditProgram = {
   needsPartner: boolean;
   eligibility: string;
   howToApply: string;
+  /** Something a reader should know before applying, e.g. the company is being acquired. */
+  note?: string;
   /** YYYY-MM-DD: when this listing was last updated. */
   updatedAt: string;
 };

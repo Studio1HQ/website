@@ -1,0 +1,239 @@
+---
+title: "System Design in 2027: 11 Real Case Studies Every Engineering Leader Should Study"
+seoTitle: "System Design Case Studies: 11 Real Examples to Study"
+slug: system-design-case-studies
+description: "11 system design case studies from Netflix, Google, Stripe, Cloudflare, Discord, Figma, Shopify, WhatsApp, Zerodha and 37signals, with sourced numbers for 2027."
+tldrSummary: "The most useful system design lessons come from companies that published what they built and what broke. These 11 case studies cover reliability, APIs, databases, architecture, team size and cost, each checked against the company's own engineering posts."
+tldrBullets:
+  - "Discord moved trillions of messages from Cassandra to ScyllaDB in 2022, going from 177 nodes to 72 and cutting p99 read latency from as much as 125 ms to 15 ms."
+  - "Figma stayed on Postgres as its database stack grew nearly 100x from 2020 to 2024, first splitting tables into separate databases and then sharding behind its own query proxy."
+  - "37signals cut its AWS bill from $3.2M in 2022 to $1.3M in 2024 after buying about $700K of servers, then moved its remaining S3 data out in 2025."
+  - "WhatsApp had 35 engineers when Facebook bought it in 2014 with about 450 million users. The often-quoted figure of 50 engineers is from 2015."
+  - "Four of Cloudflare's six major outages since 2019 were caused by its own changes, which led to its 2026 rule that configuration ships through the same staged rollout as code."
+date: 2026-12-18
+updatedDate: 2026-12-18
+draft: false
+authors:
+  - Amitesh Anand
+tags:
+  - strategy
+  - developer-experience
+  - technical-content
+  - startups
+---
+**The short answer:** The best system design case studies are the ones companies published themselves, with real numbers: Netflix's chaos engineering, Google's SRE book, Stripe's API versioning, Cloudflare's outage postmortems, Discord's move to ScyllaDB, Figma's Postgres sharding, Shopify's modular monolith, WhatsApp's small Erlang team, Zerodha's boring stack, 37signals' cloud exit and the latency numbers from Jeff Dean's talks. Between them they cover reliability, APIs, databases, architecture, team size and cost.
+
+Most of what the industry knows about running software at scale comes from a few dozen public write-ups. These eleven are the ones I'd give an engineering leader planning 2027, because each one shows a decision, the tradeoff behind it and what happened next. Every number below is from the company's own engineering blog, paper, talk or book unless I say otherwise. Where a popular version of the story has drifted from the source, I've corrected it.
+
+At Studio1 we work with developer tool companies on technical content, and these posts matter to us for a second reason. They are also some of the best engineering writing published anywhere, which is a big part of why everyone still reads them. More on that at the end.
+
+## What is system design?
+
+System design is deciding how the parts of a software system fit together so it stays fast, reliable and affordable as usage grows. It covers data storage, APIs, service boundaries, failure handling, capacity planning and cost. Interview prep tends to treat it as a whiteboard exercise. In practice it is a series of tradeoffs made under real constraints, which is why case studies teach it better than diagrams do.
+
+## The 11 case studies at a glance
+
+| # | Case study | Area | What to take from it |
+| --- | --- | --- | --- |
+| 1 | Netflix's chaos engineering | Reliability | Test failure in production, on a tiny slice of traffic |
+| 2 | Google's SRE book | Reliability | Set an error budget and agree what happens when it runs out |
+| 3 | Stripe's API design | APIs | Never break a customer's integration |
+| 4 | Cloudflare's postmortems | Incidents | Most big outages come from your own changes |
+| 5 | Discord's database migrations | Databases | Put a service layer in front of the database before you swap it |
+| 6 | Figma's Postgres scaling | Databases | Stretch the database you know before adopting a new one |
+| 7 | Shopify's modular monolith | Architecture | Fix boundaries inside one app before splitting it up |
+| 8 | WhatsApp's small team | Team size | The right runtime can replace a lot of headcount |
+| 9 | Zerodha's boring stack | Team size | Well-understood tools keep a small team fast |
+| 10 | 37signals leaving the cloud | Cost | Price steady workloads against owned hardware |
+| 11 | Jeff Dean's latency numbers | Estimation | Do the napkin math before the benchmark |
+
+### 1. Netflix's chaos engineering
+
+After moving to AWS, Netflix accepted that machines would fail and built [Chaos Monkey](https://github.com/Netflix/chaosmonkey), a tool that randomly terminates production instances so every service has to survive losing one. A wider set of failure-injection tools, the Simian Army, followed. Its [repository](https://github.com/Netflix/SimianArmy) was archived in 2021, so treat it as history.
+
+What came next is the part worth studying. Netflix wrote the practice down as the [Principles of Chaos Engineering](https://principlesofchaos.org/) and built ChAP, a platform for running experiments automatically. As its [2016 paper](https://arxiv.org/abs/1702.05849) describes, ChAP sends 0.15% of traffic to a control group and 0.15% to an experiment group, injects a fault only into the experiment group, and compares stream starts per second between the two. By [2019](https://arxiv.org/abs/1905.04648) experiments used 1% of users on each side, with a hard rule that all experiments running at once could touch no more than 5% of traffic in any one region.
+
+The modern version of chaos engineering is small and measured. A team can copy it today: pick one business metric, run fault experiments on a tiny slice of real traffic, and cap the total blast radius in advance.
+
+### 2. Google's SRE book
+
+Google's [*Site Reliability Engineering*](https://sre.google/books/) (2016) gave the industry its vocabulary for reliability. Two ideas from it are worth adopting as written.
+
+The first is the [error budget](https://sre.google/sre-book/embracing-risk/). A service level objective (SLO) sets the reliability target, and the gap between that target and 100% is a budget the team can spend on releases and experiments. When the budget runs out, launches slow down. The second is the [toil cap](https://sre.google/sre-book/eliminating-toil/): Google aims to keep repetitive operational work below 50% of each SRE's time, and its surveys found the average was about 33%.
+
+Here is what different SLOs allow in a year. These figures are our own arithmetic, and they help when someone asks for "five nines":
+
+| SLO | Downtime allowed per year | Per 30-day month |
+| --- | --- | --- |
+| 99% | 3.65 days | 7.2 hours |
+| 99.9% | 8.8 hours | 43 minutes |
+| 99.99% | 53 minutes | 4.3 minutes |
+| 99.999% | 5.3 minutes | 26 seconds |
+
+The first book, *The Site Reliability Workbook* and *Building Secure and Reliable Systems* are free to read online. A rewritten [second edition](https://cloud.google.com/blog/products/devops-sre/sre-book-second-edition), announced in October 2026, covers burn-rate alerting, platform engineering and reliability for AI infrastructure. That one is paid.
+
+### 3. Stripe's API design
+
+Stripe has [kept every version of its API working](https://stripe.com/blog/api-versioning) since it launched in 2011. Each account is pinned to the API version it first used, and a request can ask for a different one with a `Stripe-Version` header. Inside Stripe, each breaking change lives in a small module that translates responses back to older versions, so the core code only deals with the current shape. By 2017 Stripe had made close to 100 backwards-incompatible changes this way, and old integrations kept working through all of them.
+
+Two other habits make the API safe to build on. Every request that changes data accepts an [idempotency key](https://stripe.com/blog/idempotency), so a client can retry after a timeout without charging a customer twice. And every API change goes through a formal review that started in 2013. Stripe's [Sessions 2025 keynote](https://stripe.com/en-ee/sessions/2025/developer-keynote) put numbers on it: review #149 in 2018 and #3,328 in 2024, now more than 500 reviews a year with over 100 reviewers.
+
+One update to the usual story: in [October 2024](https://stripe.com/blog/introducing-stripes-new-api-release-process) Stripe moved from rolling date-based versions to named releases. There are now two breaking releases a year, each named after a plant (the first was Acacia), plus monthly releases with no breaking changes. The principle of never surprising an existing integration hasn't changed.
+
+### 4. Cloudflare's postmortems
+
+Cloudflare usually publishes a detailed postmortem within a day or two of a major outage, with a timeline, the root cause and what it's changing. Reading them in order is a short course in how large systems fail:
+
+| Date | What happened | Impact |
+| --- | --- | --- |
+| [July 2019](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/) | A badly written regular expression in a firewall rule pushed CPUs to near 100% worldwide | About 27 minutes |
+| [November 2023](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/) | A power failure at a third-party data center took down the control plane and analytics | About 40 hours |
+| [June 2025](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/) | A failure in third-party storage under Workers KV | 2 hours 28 minutes; about 90% of KV requests failed |
+| [November 2025](https://blog.cloudflare.com/18-november-2025-outage/) | A database permissions change doubled the size of a bot-detection file, and the proxy crashed | About 3 hours of core traffic impact; all services back after about 6 |
+| [December 2025](https://blog.cloudflare.com/5-december-2025-outage/) | A configuration change | 25 minutes; about 28% of HTTP traffic |
+| [February 2026](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/) | A bug in a cleanup job withdrew customer IP ranges | 6 hours 7 minutes; about 1,100 of 4,306 prefixes |
+
+Four of those six were caused by a change Cloudflare pushed itself. Cloudflare called November 2025 its worst outage since 2019, and after December it started a program called [Code Orange: Fail Small](https://blog.cloudflare.com/fail-small-resilience-plan/). Configuration and data files now go through the same staged, health-checked rollout as code. Cloudflare [declared the work complete](https://blog.cloudflare.com/code-orange-fail-small-complete/) in May 2026.
+
+If your deploy pipeline is careful with code and careless with config, that is where your next outage is likely to come from.
+
+### 5. Discord's database migrations
+
+Discord has moved its message storage twice, and both moves are [well](https://discord.com/blog/how-discord-stores-billions-of-messages) [documented](https://discord.com/blog/how-discord-stores-trillions-of-messages). In 2015, at 100 million messages, its MongoDB data and indexes no longer fit in memory, so it moved to a 12-node Cassandra cluster. By 2022 that cluster had grown to 177 nodes holding trillions of messages, and it suffered from hot partitions and garbage-collection pauses.
+
+Discord moved to ScyllaDB, a Cassandra-compatible database written in C++, but the database swap wasn't the clever part. First it put data services written in Rust in front of the database. These combine identical requests for the same channel into one query, so a burst of traffic on a busy channel no longer hammers a single partition. It then wrote a migrator in Rust that copied up to 3.2 million messages a second and cut the estimated migration time from about three months to nine days. The cutover happened in May 2022.
+
+![Column chart: Discord's message database cluster, 177 Cassandra nodes before the 2022 migration and 72 ScyllaDB nodes after](/blog/uploads/system-design-case-studies/discord-cassandra-to-scylladb.webp "Source: Discord engineering blog, March 2023.")
+
+The results: 72 nodes in place of 177, p99 latency for reading old messages down from 40–125 ms to 15 ms, and p99 inserts down from 5–70 ms to a steady 5 ms. You'll often see "200 ms to 5 ms" quoted for this migration. That figure isn't in Discord's post.
+
+### 6. Figma's Postgres scaling
+
+Figma ran on a single Postgres database on Amazon RDS until 2020. As usage grew, the [first step](https://www.figma.com/blog/how-figma-scaled-to-multiple-databases/) was vertical partitioning: moving groups of related tables onto their own databases. Each move caused about 30 seconds of partial impact, and peak CPU on the busiest database fell from 65% or more to about 10% on the largest partition.
+
+![Column chart: peak CPU on Figma's busiest Postgres database, 65% on the single database and 10% on the largest partition after vertical partitioning](/blog/uploads/system-design-case-studies/figma-peak-cpu.webp "Source: Figma blog, April 2023.")
+
+When single tables reached several terabytes and billions of rows, Figma [sharded them horizontally](https://www.figma.com/blog/how-figmas-databases-team-lived-to-tell-the-scale/) while staying on Postgres. It built DBProxy, a query router in Go that parses SQL and sends each query to the right shard. Tables that are queried together share a shard key so they live on the same shard. Rollouts happened "logically" before they happened physically, so every step could be reversed. The first sharded table went live in September 2023, after about nine months of work. Figma says its database stack grew nearly 100x from 2020 to 2024. The "12x" figure you may have seen isn't in its posts.
+
+The story keeps going. In May 2026 Figma [replaced PgBouncer](https://www.figma.com/blog/pgkeeper-building-the-bouncer-we-needed-for-postgres/) with PGKeeper, its own connection manager written in Go, and reports its database SLO has stayed above 99.99% since. The lesson for most teams is to get much more out of the database you already understand before betting on a new one.
+
+### 7. Shopify's modular monolith
+
+By 2016, Shopify's Rails application, in development since about 2006, had become hard to change safely. Shopify chose not to break it into microservices. In 2017 it started [componentization](https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity): one deployable application, reorganized into components with clear owners and public interfaces. By [2020](https://shopify.engineering/shopify-monolith) the core monolith had more than 2.8 million lines of Ruby and 37 components.
+
+To enforce the boundaries, Shopify open-sourced [Packwerk](https://shopify.engineering/enforcing-modularity-rails-apps-packwerk), a tool that flags code reaching into a package it hasn't declared as a dependency. Its [2024 retrospective](https://railsatscale.com/2024-01-26-a-packwerk-retrospective/) is just as useful: Shopify removed Packwerk's privacy checks in version 3.0, relies on the tool less than it used to, and calls it a sharp knife to use with care.
+
+The scale around all this keeps growing. Over the Black Friday Cyber Monday weekend, Shopify's databases served 10.5 trillion queries in [2024](https://shopify.engineering/bfcm-readiness-2025), 14.8 trillion in [2025](https://cloud.google.com/customers/shopify-compute?hl=en) (figures from a Google Cloud case study) and 20.8 trillion in [2026](https://shopify.com/news/bfcm-data-2026), when edge traffic peaked at 13.1 million requests a second. Shopify runs many systems beyond the monolith, so read these as the scale of the company rather than of one application.
+
+![Column chart: database queries over Shopify's Black Friday Cyber Monday weekend, 10.5 trillion in 2024, 14.8 trillion in 2025 and 20.8 trillion in 2026](/blog/uploads/system-design-case-studies/shopify-bfcm-database-queries.webp "Sources: Shopify Engineering (2025); Google Cloud customer story (2025); Shopify News (December 2026).")
+
+The takeaway: get the boundaries right inside one application first. Split a component out into its own service only once its boundary has held up for a while.
+
+### 8. WhatsApp's small team at huge scale
+
+WhatsApp ran its servers on Erlang, a language built for telecom systems that keep millions of connections open and update code while running, on top of FreeBSD. In January 2012 the company [wrote](https://blog.whatsapp.com/1-million-is-so-2011) that a single server was holding more than 2 million connections. At Erlang Factory in March 2014, engineer Rick Reed [presented](https://www.erlang-factory.com/sfbay2014/rick-reed) the numbers: 465 million monthly users, 19 billion messages received and 40 billion sent each day, about 550 servers, and roughly 10 people working on the Erlang side, handling both development and operations.
+
+When Facebook [announced the acquisition](https://about.fb.com/news/2014/02/facebook-to-acquire-whatsapp/) in February 2014, WhatsApp had about 450 million monthly users. According to [Wired](https://www.wired.com/2015/09/whatsapp-serves-900-million-users-50-engineers/), it had 35 engineers at the time. The "50 engineers" usually quoted is from 2015, when WhatsApp reached 900 million users. It passed 2 billion in [2020](https://blog.whatsapp.com/two-billion-users-connecting-the-world-privately) and, by Mark Zuckerberg's count reported by [TechCrunch](https://techcrunch.com/2025/05/01/whatsapp-now-has-more-than-3-billion-users/), 3 billion in 2025.
+
+![Column chart: WhatsApp monthly users, 0.45 billion in February 2014, 0.9 billion in September 2015, 2 billion in February 2020 and 3 billion in April 2025](/blog/uploads/system-design-case-studies/whatsapp-monthly-users.webp "Sources: Facebook (2014); Wired (2015); WhatsApp blog (2020); TechCrunch (2025).")
+
+The Erlang and FreeBSD details are documented for 2012 to 2014, so present them as history and leave today's stack out of it. The lesson still holds: choosing a runtime that fits the core workload, and running fewer, bigger servers, can stand in for a lot of people and services.
+
+### 9. Zerodha's boring tech stack
+
+Zerodha is one of India's largest retail stock brokers. When CTO Kailash Nadh [started its tech blog](https://zerodha.tech/blog/hello-world/) in April 2020, the tech team was 30 people in a company of about 1,200, and Zerodha handled 15–20% of India's retail trading volume. The stack is deliberately plain: Go for high-throughput services, Python for back-office systems, self-managed Postgres, Redis and Kafka, and self-hosted open-source tools for most internal work.
+
+The numbers that make the case are from [July 2021](https://zerodha.tech/blog/being-future-ready-with-common-sense/). Daily trades had grown from about 2 million in January 2020 to more than 12 million, and the tech team had grown from 30 to 31. Zerodha's Postgres held about 20 TB and hundreds of billions of rows, and the team [sharded it in two hours](https://zerodha.tech/blog/working-with-postgresql/) with no schema changes. Nadh estimated that self-hosting its ticketing system cost under $10,000 a year, against more than $1 million for a SaaS equivalent.
+
+![Column chart: Zerodha daily retail trades, 2 million in January 2020, 7 million in April 2020 and 12 million in July 2021, while the tech team grew from 30 to 31](/blog/uploads/system-design-case-studies/zerodha-daily-trades.webp "Source: Kailash Nadh, zerodha.tech (2020, 2021).")
+
+In 2024 Nadh was [reported](https://indianstartupnews.com/news/zerodha-hired-only-5-employees-for-its-tech-team-in-4-years-says-cto-kailash-nadh-7238408) as saying the team had hired about five people in four years. His own summary, from [Scaling with common sense](https://zerodha.tech/blog/scaling-with-common-sense/), is that boring technology is battle-tested and well understood. For an engineering leader, the useful habit is to make every new tool and every new hire justify itself.
+
+### 10. 37signals leaving the cloud
+
+In 2022, 37signals, the company behind Basecamp and HEY, [spent $3.2 million on AWS](https://dev.37signals.com/our-cloud-spend-in-2022/). S3 was the largest line, at about $908,000. It decided to move off the cloud, bought Dell servers for [about $600,000](https://world.hey.com/dhh/we-stand-to-save-7m-over-five-years-from-our-cloud-exit-53996caa) in the first order, and put them in two leased data centers. Its apps were off the cloud by the summer of 2023.
+
+By October 2024, co-founder David Heinemeier Hansson [wrote](https://world.hey.com/dhh/our-cloud-exit-savings-will-now-top-ten-million-over-five-years-c7d9b5bd), the AWS bill was down to $1.3 million, all of it S3, and total hardware spend of about $700,000 had paid for itself during 2023. In 2025 the company bought 18 petabytes of flash storage for about $1.5 million and [moved its S3 data out](https://dev.37signals.com/moving-mountains-of-data-off-s3/): about 10 PB and 5 billion objects, transferred in under ten days while AWS waived its egress fees.
+
+![Column chart: 37signals' yearly AWS spend, $3.2 million in 2022 and $1.3 million in 2024](/blog/uploads/system-design-case-studies/37signals-aws-bill.webp "Sources: 37signals Dev blog (January 2023); DHH (October 2024).")
+
+One correction to how this is usually told: the "$10 million saved" headline is a five-year projection. The confirmed figure is about $2 million a year in savings as of 2024. That's still large for a company its size, and the logic travels well. Steady, predictable workloads are often cheaper on owned or leased hardware, and the cloud earns its price on spiky or uncertain load. Run that comparison once a year.
+
+### 11. Jeff Dean's latency numbers
+
+"Numbers everyone should know" is a short table of how long basic operations take, from reading the CPU's L1 cache to sending a packet across an ocean. Jeff Dean showed it in Google talks, most citably his [2009 LADIS keynote](https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf), to teach back-of-the-envelope estimation. Peter Norvig published an almost identical table in [Teach Yourself Programming in Ten Years](https://norvig.com/21-days.html), and it's unclear who wrote it first.
+
+The numbers have aged unevenly. Memory and speed-of-light delays barely moved, while storage got dramatically faster:
+
+| Operation | Dean, 2009 | Measured today |
+| --- | --- | --- |
+| Main memory reference | 100 ns | About 150 ns (random 64-byte read) |
+| Random storage read | 10 ms (disk seek) | About 200 µs (8 KiB SSD read) |
+| Round trip inside a data center | 500 µs | About 250 µs (same cloud zone) |
+| Round trip, California to the Netherlands | 150 ms | About 100 ms (transatlantic) |
+
+The modern figures come from Simon Eskildsen's [napkin-math](https://github.com/sirupsen/napkin-math), which measures them on current hardware. Colin Scott's popular [interactive version](https://colin-scott.github.io/personal_website/research/interactive_latency.html) is useful for seeing the trend, but it projects values from formulas, and some of its present-day numbers are unrealistic. The habit matters more than any single figure: estimate before you build, then check the estimate against measurements on your own infrastructure.
+
+## What these case studies have in common
+
+Read side by side, the eleven share a handful of habits:
+
+- **They measure first.** Netflix judges experiments by stream starts, Google by the error budget, and 37signals by its AWS invoice.
+- **They stretch what they know.** Figma stayed on Postgres, Shopify kept its monolith, and Zerodha runs tools that are decades old. New technology was always the last resort.
+- **They make change safe before making it fast.** Stripe's version modules, Figma's reversible shard rollouts and Cloudflare's staged config pushes all exist so a mistake can be undone.
+- **They keep teams small on purpose.** WhatsApp, Zerodha and 37signals treated headcount as a cost to justify. None of them saw it as a sign of progress.
+- **They write it down in public.** Every case here is known because an engineer published the details, including the failures.
+
+## Five things people get wrong about these stories
+
+These stories get retold so often that some details drift. Here is what the sources actually say:
+
+1. **WhatsApp had 35 engineers at the 2014 acquisition.** The 50 figure is from 2015.
+2. **37signals' $10 million is a projection.** The confirmed saving is about $2 million a year.
+3. **Figma's database stack grew nearly 100x from 2020 to 2024.** The "12x" figure isn't in Figma's posts.
+4. **Stripe no longer uses pure date-based versions.** Since October 2024 it has made two named breaking releases a year.
+5. **Shopify relies on Packwerk less than it used to.** It removed the privacy checks in version 3.0.
+
+## How to use these with your team
+
+You don't need a reading club for all eleven. Three uses work well:
+
+- **In design reviews,** ask for a napkin estimate using latency numbers before anyone runs a benchmark, and ask what the rollback plan is, the way Figma and Cloudflare would.
+- **For reliability,** write one SLO per user-facing service, agree in writing what happens when its error budget runs out, and run postmortems that read like Cloudflare's: a timeline, a cause and a fix, with no blame.
+- **For cost and architecture,** review your largest steady workloads against hardware prices once a year, and before any database migration or service split, ask whether a proxy or a module boundary would buy another two years.
+
+## Why engineering blogs work as developer marketing
+
+There's a reason these case studies are famous when thousands of equally good systems are not: someone wrote them up well. Discord's two posts on message storage, Cloudflare's postmortems and the free SRE books have probably done more for those companies' hiring and reputation with developers than any campaign could. Developers trust an engineer explaining a real tradeoff with real numbers, including the parts that went wrong.
+
+If you run a developer tool company, your engineering team is likely sitting on posts like these: a migration, an outage, a design decision customers keep asking about. We help devtool teams turn that work into [technical content](/blog/technical-content-marketing-for-devtools) developers actually read, and we've written about [why software companies invest in content](/blog/why-software-companies-invest-in-content) and how to [measure it beyond pageviews](/blog/developer-tool-content-roi-beyond-pageviews). For how product and GTM teams are applying the same build-it-yourself thinking, see our posts on [GTM engineering](/blog/gtm-engineering) and [marketing engineering](/blog/marketing-engineering).
+
+## FAQ
+
+### What are the best system design case studies to study?
+
+Start with sources that publish real numbers: Discord's posts on storing messages, Figma's posts on scaling Postgres, Stripe's posts on API versioning and idempotency, Cloudflare's outage postmortems, Shopify's posts on its modular monolith, 37signals' cloud exit posts and Google's free SRE books. Each shows a real decision and what happened after it.
+
+### What is chaos engineering?
+
+Chaos engineering is deliberately injecting failures into a system, such as killing servers or adding latency, to find weaknesses before they cause outages. Netflix popularized it with Chaos Monkey. Its later platform, ChAP, ran experiments on a small slice of real traffic and compared a business metric between a control group and an experiment group.
+
+### What is an error budget in SRE?
+
+An error budget is the amount of unreliability a service is allowed, equal to 100% minus its SLO. A 99.9% SLO gives a budget of about 8.8 hours of downtime a year. Teams spend it on releases and experiments, and when it runs out they slow down launches and focus on reliability.
+
+### Is a modular monolith better than microservices?
+
+For most teams, a modular monolith is the better place to start. Shopify kept one deployable Rails application and split it into components with clear owners and interfaces. That gave it many of the organizational benefits of microservices without the operational cost of running many separate services. Move a component out into its own service only once its boundary has proven stable.
+
+### Should companies leave the cloud?
+
+It depends on the workload. 37signals cut its AWS bill from $3.2 million in 2022 to $1.3 million in 2024 by moving steady workloads to about $700,000 of owned servers, then moved its S3 data out in 2025. Predictable, steady workloads are often cheaper on owned hardware, while spiky or uncertain workloads usually suit the cloud.
+
+### What are the latency numbers every programmer should know?
+
+They are rough timings for basic operations, popularized by Jeff Dean and Peter Norvig. In Dean's 2009 version, a main memory reference took 100 nanoseconds, a disk seek 10 milliseconds and a round trip from California to the Netherlands 150 milliseconds. Memory and network round-trip times have barely changed since, while SSDs made random storage reads roughly 50 times faster than a disk seek.
+
+### How did WhatsApp scale with so few engineers?
+
+WhatsApp ran its servers on Erlang and FreeBSD, which handle millions of open connections per machine. In 2012 one server held more than 2 million connections. When Facebook bought WhatsApp in 2014 it had about 450 million monthly users and 35 engineers, with about 10 people working on the Erlang servers.

@@ -14,7 +14,8 @@ export const LABEL = "text-[11px] font-medium uppercase tracking-[0.14em] text-[
 /** All startups · AI era · Shut down by Google, on every graveyard page. */
 export function GraveyardTabs({ active, counts }: { active: GraveyardTab; counts?: Partial<Record<GraveyardTab, number>> }) {
   return (
-    <nav aria-label="Graveyards" className="flex flex-wrap gap-1.5 rounded-full bg-white/70 p-1 ring-1 ring-inset ring-[#141414]/10 w-fit">
+    // Sits in the charcoal hero band, so it's drawn light on dark.
+    <nav aria-label="Graveyards" className="flex w-fit flex-wrap gap-1.5 rounded-full bg-white/[0.08] p-1 ring-1 ring-inset ring-white/10">
       {GRAVEYARD_TABS.map((tab) => {
         const on = tab.key === active;
         return (
@@ -24,7 +25,7 @@ export function GraveyardTabs({ active, counts }: { active: GraveyardTab; counts
             aria-current={on ? "page" : undefined}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors",
-              on ? "bg-[#141414] text-[#f4efe7]" : "text-[#141414]/70 hover:bg-white hover:text-[#141414]",
+              on ? "bg-[#f4efe7] text-[#141414]" : "text-[#f4efe7]/70 hover:bg-white/10 hover:text-[#f4efe7]",
             )}
           >
             {tab.label}

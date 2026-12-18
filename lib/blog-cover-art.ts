@@ -70,6 +70,7 @@ export const COVER_ARTS = [
   { key: "gtm-pipeline", name: "Lead agent pipeline" },
   { key: "growth-loop", name: "Growth loop" },
   { key: "voice-wave", name: "Voice agent waveform" },
+  { key: "system-diagram", name: "System design diagram" },
   { key: "mark", name: "Studio1 mark" },
 ] as const;
 
@@ -113,6 +114,7 @@ const RULES: Rule[] = [
   ["gtm-pipeline", (t) => /^gtm engineering\b/i.test(t)],
   ["growth-loop", (t) => /^marketing engineering\b/i.test(t)],
   ["voice-wave", (t) => /\bvoice ai\b/i.test(t)],
+  ["system-diagram", (t) => /^system design\b/i.test(t)],
   ["graveyard", (t) => /shutting down|startup graveyard|dead ai startups/i.test(t)],
   ["agent-pick", (t) => /\bb2a\b|buyer is an ai agent/i.test(t)],
   ["ai-pricing", (t) => /\bprice an ai\b|gross vs net/i.test(t)],

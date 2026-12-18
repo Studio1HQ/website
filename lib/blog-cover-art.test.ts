@@ -43,6 +43,7 @@ describe("autoCoverArt", () => {
   it("gives the GTM and marketing engineering posts their own art", () => {
     expect(autoCoverArt("GTM Engineering in 2027: 10 Real Examples Every Head of GTM Should Study")).toBe("gtm-pipeline");
     expect(autoCoverArt("Marketing Engineering in 2027: 11 Real Examples Every Head of Marketing Should Study")).toBe("growth-loop");
+    expect(autoCoverArt("System Design in 2027: 11 Real Case Studies Every Engineering Leader Should Study")).toBe("system-diagram");
   });
 
   it("leaves older posts that share those words alone", () => {
