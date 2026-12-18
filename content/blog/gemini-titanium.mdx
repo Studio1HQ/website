@@ -1,0 +1,237 @@
+---
+title: "Gemini Titanium: Pricing, Access and 2027"
+seoTitle: "Gemini Titanium: Pricing, Access, Benchmarks vs Mythos"
+slug: "gemini-titanium"
+description: "Gemini Titanium is Google's gated cyber model. See its $6/$30 price, benchmark scores, who gets Fairwind Beacon access, and what developers should do in 2027."
+tldrSummary: "Google DeepMind launched Gemini Titanium on December 16, 2026. It is a dedicated cybersecurity model that finds bugs, proves they can be exploited, and writes the patch. It costs $6 per million input tokens and $30 per million output tokens, and only vetted partners can use it."
+tldrBullets:
+  - "Gemini Titanium is Google DeepMind's security-only model. It finds bugs, proves they are exploitable, and writes patches."
+  - "Only vetted partners can use it, through a new tier called Fairwind Beacon. No mainstream release is planned."
+  - "It costs $6 per million input tokens and $30 per million output tokens, double Gemini 4 Neon."
+  - "Google reports 92.2% on SEC-bench Pro, 63.5% on ExploitBench PLUS, and 99.2% on SRE-Bench. All numbers are vendor numbers, with no outside reruns yet."
+date: 2026-12-18
+updatedDate: 2026-12-18
+draft: false
+authors:
+  - "Piuli"
+tags:
+  - "gemini"
+  - "cybersecurity"
+  - "ai-agents"
+  - "new-launch"
+bannerImage: "/blog/uploads/gemini-titanium/gemini-titanium-pricing-interface-b1ff23.webp"
+bannerImageAlt: "Gemini Titanium: Pricing, Access and 2027"
+---
+## What is Gemini Titanium?
+
+Gemini Titanium is a cybersecurity model from Google DeepMind, announced on December 16, 2026. [Google's launch post](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/), written by Raluca Ada Popa, says it covers seven jobs: finding vulnerabilities, exploiting them to prove they are real, penetration testing, patching, reverse engineering malware, security operations, and red teaming AI systems. The last three are new to Gemini.
+
+| At a glance         | Gemini Titanium                                                        |
+| ------------------- | ---------------------------------------------------------------------- |
+| Maker               | Google DeepMind                                                        |
+| Announced           | December 16, 2026                                                      |
+| Price               | $6 input, $30 output per 1M tokens                                     |
+| Access              | Fairwind Beacon partners only                                          |
+| Mainstream release  | None planned                                                           |
+| Headline claim      | 140 new Chromium bugs, 100+ zero-days from outside testers in 48 hours |
+| Independent results | None yet                                                               |
+
+Why a separate model? Popa told reporters that mainstream Gemini keeps the defensive skills, such as secure coding and bug fixing, while Titanium got extra training on tasks that could also help an attacker, per [VentureBeat](https://venturebeat.com/security/google-unveils-gemini-titanium-a-cybersecurity-ai-model-that-found-more-than-100-critical-vulnerabilities-in-48-hours). She told [CNBC](https://www.cnbc.com/2026/12/16/google-gemini-titanium-cybersecurity-ai-wiz.html) there are "no plans right now" for a mainstream launch, and [9to5Google](https://9to5google.com/2026/12/16/gemini-titanium/) agrees.
+
+It follows a year of Google cyber models getting stronger and more restricted: Gemini 3.5 Flash Cyber in July for [governments and trusted partners](https://securityaffairs.com/?p=195869), then Gemini 4 Carbon on October 28 for [cyber defenders first](https://betanews.com/article/gemini-4-carbon-cyber-defenders/). Titanium is the first with its own tier above the existing program.
+
+## Who can use Gemini Titanium, and how Fairwind Beacon works
+
+Fairwind is Google's cyber defense program. The core tier serves vetted enterprises, application security and SOC teams, and defensive security vendors with safeguarded Gemini models. Beacon sits above it for approved critical infrastructure operators, allied governments, and authorized red team and research providers. Google named Armadin, Chainguard, CrowdStrike, Fortinet, Menlo Security, Palo Alto Networks, SentinelOne, Snowflake, and Zscaler as testers.
+
+| Route to Titanium                                  | Status                           | Who gets it                                                             |
+| -------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| Direct API through Fairwind Beacon                 | Live now                         | Select approved partners                                                |
+| Gemini for business API                            | Coming as rollout widens         | More partners, government agencies, infrastructure providers            |
+| CodeMender (Google's bug finding and fixing agent) | Coming weeks                     | Beacon partners                                                         |
+| Wiz Red Agent swarm                                | Launch partners, private preview | Verified domains only                                                   |
+| Wiz Scan for Good                                  | Live                             | Free assessments for critical infrastructure and public interest groups |
+| Gemini app or public API                           | No plans                         | Nobody                                                                  |
+
+> Source: Google's launch post, [Wiz](https://www.wiz.io/blog/gemini-titanium-offensive-security-wiz), VentureBeat.
+
+VentureBeat reports that Google is prioritizing local governments, hospitals, utilities, universities, nonprofits, and open source maintainers. To apply, use the Fairwind Program page or your Google Cloud account team.
+
+Wiz matters here. Google bought it for $29.5 billion in March, [per StockAnalysis](https://stockanalysis.com/news/google-gemini-titanium-cybersecurity-model/), and the two teams spent about three months training and testing Titanium together. It also gives Google a sales channel to customers who will never qualify for Beacon directly.
+
+Google has not published a context window, a model card, cache or batch prices, or an API model string. People noticed. The [Hacker News thread](https://news.ycombinator.com/item?id=50921547) had plenty of "how do I get in," with one commenter calling Google's admin processes "a specific circle of hell". Nobody is checking our names at this door either.
+
+## How much does Gemini Titanium cost?
+
+Titanium costs $6 per million input tokens and $30 per million output tokens. [Neowin](https://www.neowin.net/news/google-unveils-gemini-titanium-its-most-powerful-ai-cybersecurity-model-yet/) points out that this is twice the price of Gemini 4 Neon.
+
+Next to the other labs' restricted cyber models, it is the cheapest. VentureBeat lists Claude Mythos 5.2 at $8 and $40, and OpenAI's GPT-6 Cyber at $20 and $100.
+
+| Model             | Input per 1M tokens | Output per 1M tokens | How you get access                     |
+| ----------------- | ------------------- | -------------------- | -------------------------------------- |
+| Gemini Titanium   | $6                  | $30                  | Fairwind Beacon (Google)               |
+| Claude Mythos 5.2 | $8                  | $40                  | Cyber Verification Program (Anthropic) |
+| GPT-6 Cyber       | $20                 | $100                 | Daybreak program (OpenAI)              |
+
+> Prices as reported on launch day. Source: VentureBeat, [Hokai's access guide](https://hokai.io/guides/best-ai-models-for-cybersecurity-2026).
+
+A lower rate card does not settle the cost question. Google says Titanium used 40% fewer tool calls than Neon on PostExploitBench and 16% fewer on its internal Cyber Range test, which can offset a higher per-token price. What you want is cost per confirmed fix, and nobody can calculate that yet. [OrcaRouter](https://www.orcarouter.ai/blog/gemini-titanium-cyber-defense-model) notes there is no public cost per task score for Titanium. It sells competing models, so read it with that in mind. The gap is real either way.
+
+## Gemini Titanium benchmarks
+
+Google published the results as one table, and [OfficeChai's breakdown](https://officechai.com/ai/gemini-titanium/) is the clearest way to see where the lead is big and where it is small.
+
+![Google's own comparison across eight cyber benchmarks. Source: Google.](/blog/uploads/gemini-titanium/image-52-5da6a6.webp "Source: Google.")
+
+Before you quote any of these:
+
+* **They are vendor numbers.** Google ran the tests and has not published raw traces. OrcaRouter did not find Titanium on the public SEC-bench Pro leaderboard, and says no outside board had reproduced anything as of December 17.
+* **Some leads are thin.** About 1.7 points over Neon on SEC-bench Pro, and roughly 2 points over Claude Fable 5.2 on CWE-Bench v2.
+* **The comparison is lopsided.** Anthropic appears in 3 of the 8 tests and OpenAI in 6, and the GPT column mixes three model versions, per OfficeChai. On patching, VentureBeat notes the rivals shown are general models, not their restricted cyber ones.
+* **One row reads backwards.** On red teaming, the score is how often Titanium succeeds when it attacks other AI systems: 65.3% on prompt injection and 58.4% on cyber jailbreaking. Higher means a better red team tool, not a safer model. The safety number is Gray Swan's indirect prompt injection test, where Titanium hit 0.3% attack success after 15 tries, against 2.3% for Neon.
+* **One number disagrees.** Google's benchmark chart and Sundar Pichai's launch posts give 77.1% pass@1 on CWE-bench v2 (matching the leaderboard), while VentureBeat and 9to5Google report 76.9% from preliminary figures shared ahead of launch.
+
+![Indirect prompt injection resistance, where lower is better. Source: Google.](/blog/uploads/gemini-titanium/image-51-d400e3.webp "Source: Google.")
+
+## What testers found with Gemini Titanium
+
+Benchmarks are one thing. The field results are more interesting, and the missing details matter more.
+
+| Tester                                | What they report                                                                                                                           | What is missing                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| Chrome security team (via CodeMender) | 140 new Chromium vulnerabilities, about 5x the verified findings of competing models, better patches in 97%+ of cases                      | Rivals unnamed, no sample size for the patch claim |
+| Five outside researchers (48 hours)   | 100+ zero-days on critical systems, now in responsible disclosure                                                                          | Unclear how many maintainers confirmed them        |
+| Hacktron AI                           | Critical zero-days across browser engines, kernels, runtimes, and inference infrastructure in 12 hours                                     | Statement supplied by Google                       |
+| Searchlight Cyber Labs                | Multiple critical pre-auth RCEs in enterprise platforms in one overnight session                                                           | Statement supplied by Google                       |
+| Wiz, codebase test                    | Neon stalled after 400+ hours, Titanium found more within 10                                                                               | Finding counts and severity not shared             |
+| Wiz, SaaS target                      | Critical chain in one 15 minute run, after 370+ agent-hours found nothing critical                                                         | One run, one target                                |
+| Mandiant                              | 99.05% byte for byte program rebuild (earlier model: under 1%), every known privilege escalation path on a 37 bug network in under 2 hours | Partner test, not independent                      |
+| Google SecOps                         | 85.2% accuracy on real alerts, 79.9% on root cause analysis, 2.3x faster                                                                   | Google's own benchmarks                            |
+
+> Source: Google's launch post, CNBC, VentureBeat, Wiz. The five outside testers were Justin Gardner, Hacktron AI, Ian Carroll, Searchlight Cyber Labs, and Sam Curry.
+
+The Wiz SaaS result started from a clue in a frontend JavaScript file, went through a proxy allowlist bypass, and ended in unauthenticated cloud access. Neon in shambles. Wiz and DeepMind also built a joint benchmark from 42 simulated environments based on real attack paths. Averaged over three runs, Titanium solved 76.19% on the first try, Neon 46.03%, and Gemini 4 Carbon 11.90%.
+
+&#x20;Wiz's own post has limits: the 15-minute case is a single run, and it gives no false positive rate, cost, or compute figures. A Hacker News commenter asked the obvious question, which is how many candidate reports were triaged to find those 100+ zero-days. Still open.
+
+Chainguard's CEO Dan Lorenc called Titanium the best model his company has tried on cost, speed, and depth, then added the line for every maintainer's sticky note: ["we all now have a lot more bugs to fix."](https://venturebeat.com/security/google-unveils-gemini-titanium-a-cybersecurity-ai-model-that-found-more-than-100-critical-vulnerabilities-in-48-hours)
+
+## Why the 2027 numbers matter
+
+Titanium makes more sense next to the year it launched into. Start with the bug count.
+
+![Bar chart of CVE vulnerability records published per year, 2023 to 2026, showing 2026 passing 100,000](/blog/uploads/gemini-titanium/cve-volume-2023-2026-6e2e9b.webp)
+
+> CVE records published per year. Source: NVD counts via [Brandefense](https://brandefense.io/blog/cve-statistics-2026-why-vulnerability-volume-is-surging/), VulnCheck via [The Register](https://www.theregister.com/security/2026/11/13/this-years-bug-count-just-passed-100k/5309882). Chart by Studio1.
+
+| Signal                                                             | Number                                       | Source                                 |
+| ------------------------------------------------------------------ | -------------------------------------------- | -------------------------------------- |
+| CVEs published in 2026                                             | 100,000+, more than double 2025              | VulnCheck via The Register, Black Kite |
+| CVEs with confirmed exploitation                                   | About 1.4%                                   | VulnCheck via The Register             |
+| Average data breach cost                                           | $4.99 million, up 12%                        | IBM 2026 report                        |
+| Malicious breaches that were AI enabled                            | 1 in 4, averaging $6 million                 | IBM 2026 report                        |
+| Savings from heavy AI and automation in security ops               | Nearly $2 million per breach                 | IBM, same report                       |
+| Spending on securing AI systems                                    | $2.8 billion in 2026, $4.8 billion in 2027   | Gartner via Enterprise Times           |
+| Agentic AI in cybersecurity market                                 | $30.3 billion in 2026, $40.7 billion in 2027 | Grand View Research                    |
+| Total information security spending, 2027                          | $276.1 billion                               | Gartner via Software Strategies        |
+| Organizations with no defined approach to limiting AI agent access | 54%                                          | Gartner via Cybersecurity Insiders     |
+
+How to read it:
+
+* The pile of bugs is growing much faster than the part that hurts. Under 1% of CVEs show confirmed exploitation, and Black Kite lists AI-assisted discovery as a main driver of the surge.
+* Do not add the two AI market numbers together. Gartner's $4.8 billion is security for AI. Grand View's $40.7 billion is AI used for security. Different questions.
+* IBM also found that 92% of organizations hit by AI-related breaches lacked proper access controls on their AI systems, [per TechRepublic](https://www.techrepublic.com/article/news-ibm-ai-enabled-data-breach-costs/).
+
+Regulation sets the calendar. Under the EU Cyber Resilience Act, mandatory vulnerability and incident reporting began on September 11, 2026, with a 24 hour clock for actively exploited bugs, per [HackerOne](https://www.hackerone.com/eu-cyber-resilience-act). Full application follows on December 11, 2027, when [TechTarget](https://www.techtarget.com/cybersecurity/feature/EU-Cyber-Resilience-Act-reporting-What-CISOs-need-to-know) says machine readable SBOMs become mandatory. If you ship software into Europe, 2027 is when this stops being optional.
+
+## Gemini Titanium vs Claude Mythos 5.2 vs GPT-6 Cyber
+
+Every lab gates its best cyber model now. Here is how the three compare on what is public.
+
+|                                   | Gemini Titanium                                                                         | Claude Mythos 5.2                                                            | GPT-6 Cyber                                         |
+| --------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------- |
+| Maker                             | Google DeepMind                                                                         | Anthropic                                                                    | OpenAI                                              |
+| Date                              | December 16, 2026                                                                       | November 9, 2026                                                             | GPT-6.2 Cyber announced December 1, details pending |
+| Access program                    | Fairwind Beacon                                                                         | Cyber Verification Program                                                   | Daybreak                                            |
+| Who can apply                     | Critical infrastructure operators, allied governments, vetted red teams and researchers | Verified organizations, plus individuals on a paid plan for the Defense tier | Select organizations first, plus model approval     |
+| Price per 1M tokens (in / out)    | $6 / $30                                                                                | $8 / $40                                                                     | $20 / $100                                          |
+| Relation to the public model      | Separate model, no mainstream plans                                                     | Same model as Claude Fable 5.2 minus the safeguards                          | Not stated in coverage                              |
+| Shown in Google's benchmark chart | 8 of 8                                                                                  | 3 of 8 (Fable and Mythos)                                                    | 6 of 8 (Astra general models)                       |
+| Independent results               | None yet                                                                                | None cited                                                                   | None cited                                          |
+
+> Source: [DataCamp](https://www.datacamp.com/blog/gpt-6-2-cyber-openai), [Hokai](https://hokai.io/guides/best-ai-models-for-cybersecurity-2026), [a December check of Anthropic's program pages](https://swapbiswas.com/blog/claude-mythos/), VentureBeat, OfficeChai. Anthropic also opened Mythos 5.2 to verified US public sector teams in [AWS GovCloud](https://claude.com/resources/articles/claude-mythos-5-2-in-aws-govcloud) on November 30.
+
+Google's version is the tightest at launch, since Anthropic lets individuals apply. The catch is that nobody can run a clean head-to-head. VentureBeat says there is not enough comparable data to name a winner, and we agree. If a post says Titanium beats Mythos, ask which test, which version, and who ran it.
+
+## What to do in 2027
+
+The model is the headline. The volume is the story. If we owned a codebase or a security backlog, this is the list.
+
+| Move                                   | What it looks like                                                                                  | Why now                                                                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Build a triage lane                    | One owner per repo, a working reproduction required, response times by severity                     | More reports from researchers, customers, and tools                                                                     |
+| Count cost per confirmed fix           | Track bugs that were real, reproduced, and patched                                                  | Google says engineers accepted over 85% of 10,000+ vulnerability patches from its broader cybersecurity AI work         |
+| Treat the EU dates as engineering work | Someone with authority to file within 24 hours, SBOMs built before December 2027                    | Reporting is live, full application is December 11, 2027                                                                |
+| Use what you can get today             | Run Opus 5.5 or Gemini 4 Neon on your own code with a fixed budget, or apply to Anthropic's program | Beacon is not open to most teams                                                                                        |
+| Lock down your own agents              | Scoped tokens, tool output treated as untrusted input                                               | Gartner expects over half of successful attacks on agents by 2029 to exploit access control issues via prompt injection |
+| Plan for gated tiers                   | Budget time for vetting and applications, not just an API key                                       | Google, Anthropic, and OpenAI all gate their top cyber models                                                           |
+
+Palo Alto Networks, one of the launch partners, says Titanium's findings come backed by evidence. Hold every report, human or machine, to that standard.
+
+## What this means if you build developer tools
+
+We work on documentation, technical content, and [search visibility](https://www.studio1hq.com/aeo-agency) for devtool teams, and this launch is a tidy case study in how a product gets explained when most people cannot use it.
+
+* **Numbers get copied; methods get cited.** Skim day one coverage and you will see the same six figures everywhere: 92.2%, 63.5%, 99.2%, 140, 100+, and 15 minutes. Few posts say what the test measures or what it leaves out. AI search tools favor pages that state a fact, show where it came from, and say what it does not prove. Wiz linked a [full evaluation methodology](https://deepmind.google/models/evals-methodology/gemini-titanium), which is the right move.
+* **Gated products need a public page.** People who cannot get in still search for how to get in. If you sell something with an application process, answer who qualifies, what it costs, how long approval takes, and what day one looks like. Google left out the model card and context window, and third-party blogs filled the hole.
+* **Write for people and agents.** Short answers under clear question headings, tables, and linked sources. Our guide on [getting your tool recommended by AI search](https://www.studio1hq.com/blog/how-to-get-your-tool-recommended-by-chatgpt-perplexity-google) goes deeper.
+
+## Where Gemini Titanium still falls short
+
+| Gap                    | Why it matters                                                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No independent results | Every benchmark and field result is from Google or a partner, so treat margins as claims                                                                                           |
+| Missing basics         | No model card, context window, max output, or cache and batch pricing at launch                                                                                                    |
+| No false positive rate | Hundreds of reports are a burden if a large share are noise                                                                                                                        |
+| Access                 | Indie developers, small startups, and maintainers outside Google's priority groups cannot use it today                                                                             |
+| Dual use               | Safeguards for CBRN threats and distillation stay on, but cyber misuse controls are configurable for authorized testing in Beacon. That is the design, and the reason for the gate |
+
+## Wrapping up
+
+Gemini Titanium looks like a real step up for security work, and the field results from Chrome, Wiz, Mandiant, and the outside researchers are more convincing than any single benchmark. It is also a model most developers will meet through someone else's product, not through an API key of their own.
+
+Our take: if you qualify for Fairwind Beacon, apply, and run it against a repo you know well with a fixed budget. Count confirmed fixes, not findings. If you do not qualify, the lesson does not depend on Titanium. Bug reports are going up, deadlines are getting tighter, and the teams that win in 2027 will be the ones with a clean intake process, working patch pipelines, and locked-down agents.
+
+For more model breakdowns, read our [Claude Opus 5.5 review](https://www.studio1hq.com/blog/claude-opus-5-5-review-motion-videos).
+
+If you're launching a gated or hard-to-try developer product and need the public pages that answer "who qualifies, what it costs, and how to get in," [we're happy to talk it through](https://cal.com/studio1/collab).
+
+## FAQ
+
+### What is Gemini Titanium?
+
+Gemini Titanium is Google DeepMind's dedicated cybersecurity model, announced on December 16, 2026. It finds vulnerabilities, tests whether they can be exploited, writes patches, reverse engineers malware, helps with security operations, and red teams AI systems.
+
+### How much does Gemini Titanium cost?
+
+Google lists $6 per million input tokens and $30 per million output tokens. That is double the price of Gemini 4 Neon and lower than the restricted cyber models from Anthropic and OpenAI. Context window and cache pricing were not published at launch.
+
+### Can I use Gemini Titanium?
+
+Only if Google approves you. Access is through Fairwind Beacon, which is for critical infrastructure operators, allied governments, and authorized red team and security research providers. You can apply through the Fairwind Program or by contacting your Google Cloud account team.
+
+### Is Gemini Titanium better than Claude Mythos 5.2?
+
+Google's chart shows Titanium ahead on every test it includes, but Anthropic's models appear in only three of the eight tests, and the figures are Google's own. There is no clean independent head-to-head yet.
+
+### Is Gemini Titanium in the Gemini app or free?
+
+No. Google has no current plans to release Titanium as a mainstream Gemini model. It is a paid, restricted API model for approved partners.
+
+### What is Fairwind Beacon?
+
+Fairwind Beacon is a new tier of Google's Fairwind cyber defense program. It adds stricter vetting and governance on top of the core tier, and it is the only direct way to get Titanium at launch.
+
+### How should developers prepare for AI-found vulnerabilities in 2027?
+
+Set up a triage process for the extra reports, require a working reproduction, and track cost per confirmed fix. If you ship software into the EU, assign someone to handle the 24-hour reporting clock and have machine-readable SBOMs ready before December 11, 2027.
