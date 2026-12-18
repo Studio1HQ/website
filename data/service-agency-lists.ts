@@ -786,6 +786,24 @@ const AEO: AgencyList = {
       bestFor: "Early-stage devtool, AI, and infrastructure startups.",
     },
     {
+      ...HACKMAMBA,
+      focus:
+        "GEO and AEO work inside a technical content program for developer tools: clearer content, then tracking how it shows up in search and AI answers.",
+      services: [
+        "GEO and AEO optimization",
+        "Developer SEO articles",
+        "AI answer monitoring",
+        "Technical content",
+        "Distribution",
+      ],
+      bestFor:
+        "Devtool teams that want AI search handled as part of a wider content program.",
+      pricing:
+        "From $5,000 for one focused project; connected programs from $15,000 a month",
+      source:
+        "https://hackmamba.io/services/technical-content-marketing-agency/",
+    },
+    {
       name: "EveryDeveloper",
       url: "https://everydeveloper.com/",
       logo: logo("everydeveloper"),
