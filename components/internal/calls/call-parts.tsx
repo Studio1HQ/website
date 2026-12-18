@@ -101,6 +101,30 @@ function StateBadge({ state }: { state: ReturnType<typeof callState> }) {
   return null;
 }
 
+/** Who of `emails` is away on `day`. */
+function offOn(
+  away: Readonly<Record<string, readonly { email: string; half: boolean }[]>> | undefined,
+  day: string,
+  emails: readonly string[],
+) {
+  const wanted = new Set(emails.map((email) => email.toLowerCase()));
+  return (away?.[day] ?? []).filter((entry) => wanted.has(entry.email));
+}
+
+/** "Riya on leave", "Riya and Arjun (½) on leave", "Riya, Arjun +2 on leave". */
+function offLine(off: readonly { email: string; half: boolean }[], names: Readonly<Record<string, string>>) {
+  const label = (entry: { email: string; half: boolean }) =>
+    `${nameOf(names, entry.email).split(" ")[0]}${entry.half ? " (½ day)" : ""}`;
+  const shown = off.slice(0, 2).map(label);
+  const who =
+    off.length === 1
+      ? shown[0]
+      : off.length === 2
+        ? `${shown[0]} and ${shown[1]}`
+        : `${shown.join(", ")} +${off.length - 2}`;
+  return `${who} on leave`;
+}
+
 /** A call on a day: its time, name and people; opens the details. */
 export function CallCard({
   item,
@@ -111,13 +135,14 @@ export function CallCard({
   now: { date: string; time: string };
   showDay?: boolean;
 }) {
-  const { calls, team, me, open, tone } = useCalls();
+  const { calls, team, me, open, tone, names, away } = useCalls();
   const call = calls[item.call_id];
   if (!call) return null;
   const state = callState(item, now);
   const past = state === "past";
   const people = attendees(call, team);
   const mine = isIn(call, me);
+  const off = offOn(away, item.day, people);
 
   return (
     <article
@@ -149,6 +174,11 @@ export function CallCard({
         >
           {call.title}
         </span>
+        {off.length && !item.cancelled ? (
+          <span className="mt-0.5 block truncate text-[11px] text-amber-700 dark:text-amber-300">
+            {offLine(off, names)}
+          </span>
+        ) : null}
         {item.moved_from ? (
           <span className="mt-0.5 block text-[11px] text-amber-700 dark:text-amber-300">
             Moved from {item.moved_from.day === item.day ? clock(item.moved_from.start) : `${shortDay(item.moved_from.day)}, ${clock(item.moved_from.start)}`}
@@ -188,7 +218,7 @@ function CallDetails({
   onOpenChange: (open: boolean) => void;
   item: Occurrence;
 }) {
-  const { calls, names, team, canPlan, today, now: serverNow } = useCalls();
+  const { calls, names, team, canPlan, today, now: serverNow, away } = useCalls();
   const now = useNow(serverNow);
   const { pending, run } = useTeamAction();
   const [mode, setMode] = useState<"view" | "move" | "cancel">("view");
@@ -355,6 +385,11 @@ function CallDetails({
               <dt className="text-[var(--i-muted)]">Who</dt>
               <dd>
                 {call.whole_team ? <p className="mb-1.5">The whole team{call.people.length ? ", and:" : ""}</p> : null}
+                {call.whole_team && offOn(away, item.day, attendees(call, team)).length ? (
+                  <p className="mb-1.5 text-[12.5px] text-amber-700 dark:text-amber-300">
+                    {offLine(offOn(away, item.day, attendees(call, team)), names)}
+                  </p>
+                ) : null}
                 <ul className="space-y-1.5">
                   {(call.whole_team ? [call.host, ...call.people].filter((email): email is string => Boolean(email)) : people).map((email) => (
                     <li key={email} className="flex min-w-0 items-center gap-2">
@@ -363,6 +398,11 @@ function CallDetails({
                       {email === call.host ? (
                         <span className="inline-flex items-center gap-0.5 text-[11.5px] text-[var(--i-muted)]">
                           <Crown size={11} /> host
+                        </span>
+                      ) : null}
+                      {offOn(away, item.day, [email]).length ? (
+                        <span className="rounded-full bg-amber-500/15 px-1.5 text-[11px] text-amber-800 dark:text-amber-200">
+                          {offOn(away, item.day, [email])[0].half ? "Half day" : "On leave"}
                         </span>
                       ) : null}
                     </li>

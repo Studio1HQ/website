@@ -156,8 +156,16 @@
     @apply border-border;
   }
   :root {
-    /* Only Regular and Medium exist; never fake bold or italics. */
+    /* Only Regular and Medium exist: never fake bold. */
     font-synthesis: none;
+  }
+  /* There's no italic file, so emphasis (blog italics, the editor's Italic
+     button) gets the browser's slant; without it italic text renders
+     upright and can't be told apart. */
+  em,
+  i {
+    font-style: italic;
+    font-synthesis: style;
   }
   body {
     @apply bg-background text-foreground;

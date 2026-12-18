@@ -1085,6 +1085,9 @@ export function InternalNav({
               </SubNav>
             </>
           ) : null}
+          {team.money ? (
+            <NavLink href="/founders" label="Founders board" icon={Nav.Lightbulb} active={isActive("/founders")} />
+          ) : null}
         </NavGroup>
       ) : null}
       {/* Archive: programs on hold for now, closed until someone opens it. */}
