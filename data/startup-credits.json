@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-18",
   "programs": [
     {
       "id": "cloudflare-startups",
@@ -19,9 +19,9 @@
         "startup"
       ],
       "needsPartner": true,
-      "eligibility": "Tech product, incorporated within 10 years, up to Series B with funding in last 12 months; higher tiers need a partner investor.",
+      "eligibility": "Tech product, incorporated within 10 years, up to Series B with funding in last 12 months; higher tiers need a partner investor. Credits no longer cover Workers AI for new startups.",
       "howToApply": "Apply via the startups page; reviews take up to 48 hours.",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "google-for-startups-cloud",
@@ -2570,27 +2570,6 @@
       "updatedAt": "2026-12-12"
     },
     {
-      "id": "aigateway-startups",
-      "company": "AIgateway",
-      "program": "AIgateway for Startups",
-      "url": "https://aigateway.sh/startups",
-      "domain": "aigateway.sh",
-      "category": "ai-models",
-      "useCases": [
-        "llm api",
-        "inference"
-      ],
-      "valueUsd": 5000,
-      "valueText": "Up to $5,000 in credits for a multi-model AI API gateway",
-      "audience": [
-        "startup"
-      ],
-      "needsPartner": false,
-      "eligibility": "Pre-Series B companies building their own AI product with a public website; no resellers.",
-      "howToApply": "Apply with your company email through the Apply for credits form; each application is reviewed by hand.",
-      "updatedAt": "2026-12-12"
-    },
-    {
       "id": "alchemy-startup-program",
       "company": "Alchemy",
       "program": "Alchemy Startup Program",
@@ -5008,6 +4987,7 @@
       "needsPartner": true,
       "eligibility": "Seed to Series A, VC-funded under $15M, incorporated in the last 5 years, with a website and business email.",
       "howToApply": "Apply on the Adobe for Startups page; Adobe verifies eligibility.",
+      "note": "Adobe's startup page was unreachable when we last checked; confirm the current terms on the page before applying.",
       "updatedAt": "2026-12-12"
     },
     {
@@ -6771,27 +6751,6 @@
       "needsPartner": true,
       "eligibility": "Angel or VC-backed startups up to 25 people in the US, Canada, UK, Australia or NZ, tied to a listed accelerator.",
       "howToApply": "Apply on the page and pick your accelerator or VC from the partner list.",
-      "updatedAt": "2026-12-12"
-    },
-    {
-      "id": "digitalocean-startups",
-      "company": "DigitalOcean",
-      "program": "DigitalOcean Startups",
-      "url": "https://www.digitalocean.com/startups",
-      "domain": "digitalocean.com",
-      "category": "cloud-hosting",
-      "useCases": [
-        "cloud",
-        "gpu"
-      ],
-      "valueUsd": null,
-      "valueText": "12 months of cloud credits (amount varies)",
-      "audience": [
-        "startup"
-      ],
-      "needsPartner": false,
-      "eligibility": "AI-native startups that raised $10M or less, with a company site and email. Service businesses are not eligible.",
-      "howToApply": "Create a DigitalOcean team with a company email, then apply on the startups page.",
       "updatedAt": "2026-12-12"
     },
     {
@@ -9173,27 +9132,6 @@
       "updatedAt": "2026-12-12"
     },
     {
-      "id": "orca-aws-activate",
-      "company": "Orca Security",
-      "program": "AWS Activate Offer",
-      "url": "https://orca.security/lp/aws-activate/",
-      "domain": "orca.security",
-      "category": "auth-security",
-      "useCases": [
-        "security",
-        "cloud"
-      ],
-      "valueUsd": null,
-      "valueText": "45 days of Orca cloud security free plus a special business offer",
-      "audience": [
-        "startup"
-      ],
-      "needsPartner": true,
-      "eligibility": "AWS Activate members with under $5M in funding who aren't Orca customers",
-      "howToApply": "Request the offer from Orca's AWS Activate page",
-      "updatedAt": "2026-12-12"
-    },
-    {
       "id": "outlaw-practice-startups",
       "company": "Outlaw Practice",
       "program": "Startup Program",
@@ -11344,26 +11282,6 @@
       "updatedAt": "2026-12-12"
     },
     {
-      "id": "zimt-startups",
-      "company": "Zimt",
-      "program": "Zimt for Startups",
-      "url": "https://www.zimt.ai/startup-program",
-      "domain": "zimt.ai",
-      "category": "marketing-sales",
-      "useCases": [
-        "marketing"
-      ],
-      "valueUsd": null,
-      "valueText": "60% off year 1, 40% year 2, 30% year 3 on Signals+ annual",
-      "audience": [
-        "startup"
-      ],
-      "needsPartner": false,
-      "eligibility": "Up to $2M raised, under 5 years old, fewer than 50 staff, new customer applying within 90 days of sign-up.",
-      "howToApply": "Fill in the form on the startup program page.",
-      "updatedAt": "2026-12-12"
-    },
-    {
       "id": "zitadel-startups",
       "company": "ZITADEL",
       "program": "ZITADEL Startup Program",
@@ -11509,77 +11427,659 @@
       "eligibility": "New AWS accounts.",
       "howToApply": "Open a new AWS account and finish the listed activities in the console",
       "updatedAt": "2026-12-16"
+    },
+    {
+      "id": "runware-startup-program",
+      "company": "Runware",
+      "program": "Runware Startup Program",
+      "url": "https://runware.ai/startup-program",
+      "domain": "runware.ai",
+      "category": "ai-models",
+      "useCases": [
+        "image generation",
+        "video generation",
+        "inference api"
+      ],
+      "valueUsd": 1000,
+      "valueText": "Up to $1,000 in free API credits; a top-up of $2,500+ is matched with up to $30,000 in bonus credits",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "AI startups with a live product, a website and early traction; work email on the company domain required.",
+      "howToApply": "Fill in the form on the program page; Runware replies by email within a few working days.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "truto-for-startups",
+      "company": "Truto",
+      "program": "Truto for Startups",
+      "url": "https://truto.one/startups/",
+      "domain": "truto.one",
+      "category": "devtools",
+      "useCases": [
+        "integrations",
+        "unified api",
+        "mcp"
+      ],
+      "valueUsd": 10000,
+      "valueText": "$10,000 in Truto credits plus a shared Slack channel with Truto engineers for 3 months",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": true,
+      "eligibility": "AI agent or B2B SaaS startups in YC, Techstars or another recognized accelerator, under $10M raised, new to Truto.",
+      "howToApply": "Apply on the startups page, verify your accelerator status, then add a card to activate credits.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "rootly-startup-program",
+      "company": "Rootly",
+      "program": "Rootly Startup Program",
+      "url": "https://rootly.com/startups",
+      "domain": "rootly.com",
+      "category": "observability-analytics",
+      "useCases": [
+        "incident management",
+        "on-call"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 50% off the Rootly platform; teams under 25 people can pay what they can",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "Under 100 employees, under $50M raised and under 5 years old; pay-what-you-can tier for under 25 employees.",
+      "howToApply": "Click Apply on the startups page to book a call with Rootly.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "wasmer-for-startups",
+      "company": "Wasmer",
+      "program": "Wasmer for Startups",
+      "url": "https://wasmer.io/startup-credits",
+      "domain": "wasmer.io",
+      "category": "cloud-hosting",
+      "useCases": [
+        "edge hosting",
+        "webassembly",
+        "agents sandboxes"
+      ],
+      "valueUsd": 40000,
+      "valueText": "Up to $40K in credits plus up to $60K in matched spending ($100K total) on the AI/Agents tier; Starter tier $5K + $5K",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "Pre-Series B startups with a real product and a Wasmer-compatible workload; one benefit per company; credits last 12 months.",
+      "howToApply": "Submit the form on the startup credits page; Wasmer confirms your tier by email.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "grafana-labs-startup-program",
+      "company": "Grafana Labs",
+      "program": "Grafana Labs Startup Program",
+      "url": "https://grafana.com/blog/grafana-labs-startup-program/",
+      "domain": "grafana.com",
+      "category": "observability-analytics",
+      "useCases": [
+        "monitoring",
+        "logs",
+        "metrics"
+      ],
+      "valueUsd": 100000,
+      "valueText": "Up to $100,000 in Grafana Cloud credits for 12 months, then 20% off list prices",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "Ideally under $10M raised and under 25 employees; new Grafana Cloud customers; must agree to be a reference customer.",
+      "howToApply": "Fill in the short Typeform application linked from the announcement post.",
+      "note": "Grafana has no dedicated program page; the offer comes from its 2024 announcement and the application form is still open.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "fivetran-startup-program",
+      "company": "Fivetran",
+      "program": "Fivetran Startup Program",
+      "url": "https://www.fivetran.com/pricing/startups",
+      "domain": "fivetran.com",
+      "category": "database-storage",
+      "useCases": [
+        "data pipelines",
+        "etl",
+        "data integration"
+      ],
+      "valueUsd": 50000,
+      "valueText": "$50,000 of free Fivetran Standard plan usage over 12 months",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": true,
+      "eligibility": "Companies in any Y Combinator batch with 50 or fewer employees that are not current or past Fivetran customers.",
+      "howToApply": "Submit the form on the startups page; Fivetran checks eligibility within 2 business days.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "koyeb-startup-program",
+      "company": "Koyeb",
+      "program": "Koyeb Startup Program",
+      "url": "https://www.koyeb.com/blog/koyeb-for-startups-accelerate-with-credits-for-high-performance-infrastructure",
+      "domain": "koyeb.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "serverless",
+        "gpu",
+        "hosting"
+      ],
+      "valueUsd": 30000,
+      "valueText": "Up to $30,000 in compute credits for Standard CPU and GPU instances",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": true,
+      "eligibility": "Startups with a partner accelerator or $1M to $5M VC funding; bootstrapped teams reviewed case by case.",
+      "howToApply": "Fill in the Tally form linked from the post; Koyeb replies within a week.",
+      "note": "Koyeb has announced it is joining Mistral AI, so this program may change.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "typeform-for-startups",
+      "company": "Typeform",
+      "program": "Typeform for Startups",
+      "url": "https://www.typeform.com/typeform-startups",
+      "domain": "typeform.com",
+      "category": "marketing-sales",
+      "useCases": [
+        "forms",
+        "surveys"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 75% off annual Typeform Business plans",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "Not a paying Typeform customer, under $5M raised, under 50 employees and under 5 years old.",
+      "howToApply": "Use the Apply for discount link on the startups page.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "pendo-for-startups",
+      "company": "Pendo",
+      "program": "Pendo for Startups",
+      "url": "https://www.pendo.io/pendo-for-startups/",
+      "domain": "pendo.io",
+      "category": "design-product",
+      "useCases": [
+        "product analytics",
+        "in-app guides",
+        "nps"
+      ],
+      "valueUsd": null,
+      "valueText": "Free Pendo plan with analytics, in-app guides, roadmaps and NPS for up to 500 monthly active users",
+      "audience": [
+        "startup",
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Aimed at pre-seed to Series A SaaS startups; no funding check; paid plan needed past 500 MAUs.",
+      "howToApply": "Sign up for Pendo for Free from the startups page; no card needed.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "autohand-startup-program",
+      "company": "Autohand",
+      "program": "Autohand Startup Program",
+      "url": "https://autohand.ai/community/startups",
+      "domain": "autohand.ai",
+      "category": "ai-tools",
+      "useCases": [
+        "ai coding agents",
+        "code review"
+      ],
+      "valueUsd": 200,
+      "valueText": "$200 in Autohand credits plus a Squad license for up to 5 AI engineering agents",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "Under $10M raised, incorporated in the last 5 years, product built or shipped, no paid Autohand plan.",
+      "howToApply": "Apply on the startups page; reviews take about 48 hours and credits are allocated each quarter.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "arm-flexible-access-startups",
+      "company": "Arm",
+      "program": "Arm Flexible Access for Startups",
+      "url": "https://www.arm.com/resources/program-reg/flexible-access-startup",
+      "domain": "arm.com",
+      "category": "other",
+      "useCases": [
+        "chip design",
+        "semiconductor ip"
+      ],
+      "valueUsd": null,
+      "valueText": "No-cost access to Arm's SoC design portfolio, no license fee for prototypes, plus free tools and training",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "Privately owned chip startups with no more than $50M raised and no more than $5M annual revenue.",
+      "howToApply": "Fill in the application form on the program page; Arm follows up.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "hugging-face-community-gpu-grants",
+      "company": "Hugging Face",
+      "program": "Community GPU Grants",
+      "url": "https://huggingface.co/docs/hub/spaces-gpus#community-gpu-grants",
+      "domain": "huggingface.co",
+      "category": "cloud-hosting",
+      "useCases": [
+        "gpu",
+        "model demos",
+        "spaces"
+      ],
+      "valueUsd": null,
+      "valueText": "Free GPU hardware upgrade for selected Hugging Face Spaces",
+      "audience": [
+        "anyone",
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Anyone with an innovative Space that needs GPU hardware; grants are at Hugging Face's discretion.",
+      "howToApply": "Request a grant from your Space's hardware settings, under sleep time settings.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "halesis-for-startups",
+      "company": "Halesis",
+      "program": "Halesis for Startups",
+      "url": "https://halesis.com/blog/introducing-halesis-for-startups",
+      "domain": "halesis.com",
+      "category": "ai-models",
+      "useCases": [
+        "llm api",
+        "tokens"
+      ],
+      "valueUsd": null,
+      "valueText": "Grant of 1 to 10 million daily tokens on the Halesis LLM API, sized by product and funding stage",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "Private AI companies founded in the last 5 years with under 10 employees and an MVP or live product.",
+      "howToApply": "Use the contact page, choose Higher usage limits and describe your product and plans.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "spoki-startup-program",
+      "company": "Spoki",
+      "program": "Spoki Startup Program",
+      "url": "https://spoki.com/en/startup-program",
+      "domain": "spoki.com",
+      "category": "email-messaging",
+      "useCases": [
+        "whatsapp",
+        "messaging",
+        "customer support"
+      ],
+      "valueUsd": null,
+      "valueText": "Free activation and up to 12 months of the Spoki WhatsApp Business platform free",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": false,
+      "eligibility": "Pre-seed to Series A, under 3 years old, active or near-launch product; accelerator ties preferred, not required.",
+      "howToApply": "Fill in the 3-minute form; Spoki replies within 48 business hours and sets up a call.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "paypal-for-startups",
+      "company": "PayPal",
+      "program": "PayPal for Startups",
+      "url": "https://www.paypal.com/us/business/startups",
+      "domain": "paypal.com",
+      "category": "payments-finance",
+      "useCases": [
+        "payments",
+        "checkout"
+      ],
+      "valueUsd": null,
+      "valueText": "Processing fees waived on up to $350,000 (seed) or $500,000 (Series A) of volume for 12 months",
+      "audience": [
+        "startup"
+      ],
+      "needsPartner": true,
+      "eligibility": "US, VC-backed seed or Series A startups new to PayPal Checkout; one live transaction within 6 months.",
+      "howToApply": "Click Get started and fill in the contact form; PayPal reaches out.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "mapbox-community-nonprofit",
+      "company": "Mapbox",
+      "program": "Mapbox Community (nonprofits)",
+      "url": "https://www.mapbox.com/nonprofit",
+      "domain": "mapbox.com",
+      "category": "other",
+      "useCases": [
+        "maps",
+        "geospatial"
+      ],
+      "valueUsd": null,
+      "valueText": "Donated or discounted Mapbox services, mentorship and promotion for nonprofits",
+      "audience": [
+        "nonprofit"
+      ],
+      "needsPartner": false,
+      "eligibility": "Nonprofits and impact organizations whose usage exceeds Mapbox free tiers; renew yearly.",
+      "howToApply": "Apply through the form; reviews happen in May and November, support starts in July or January.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "fastly-fast-forward",
+      "company": "Fastly",
+      "program": "Fast Forward",
+      "url": "https://www.fastly.com/fast-forward",
+      "domain": "fastly.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "cdn",
+        "edge compute",
+        "security"
+      ],
+      "valueUsd": null,
+      "valueText": "Free and discounted Fastly services for open source projects and the nonprofits that support them",
+      "audience": [
+        "open-source",
+        "nonprofit"
+      ],
+      "needsPartner": false,
+      "eligibility": "Openly licensed, community-centered open source projects and supporting foundations.",
+      "howToApply": "Submit the Fast Forward application form; Fastly confirms eligibility and contacts you.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-codex-for-oss",
+      "company": "OpenAI",
+      "program": "Codex for Open Source",
+      "url": "https://developers.openai.com/codex/community/codex-for-oss",
+      "domain": "openai.com",
+      "category": "ai-tools",
+      "useCases": [
+        "ai coding",
+        "code review",
+        "security"
+      ],
+      "valueUsd": null,
+      "valueText": "Six months of ChatGPT Pro with Codex, API credits from a $1M fund, and conditional Codex Security access",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Core maintainers of widely used public projects; others important to the ecosystem can explain why.",
+      "howToApply": "Apply through the Codex for OSS form linked on the page.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "github-secure-open-source-fund",
+      "company": "GitHub",
+      "program": "GitHub Secure Open Source Fund",
+      "url": "https://github.com/open-source/github-secure-open-source-fund",
+      "domain": "github.com",
+      "category": "auth-security",
+      "useCases": [
+        "security",
+        "open source funding"
+      ],
+      "valueUsd": 10000,
+      "valueText": "$10,000 cash per project plus $10,000 in Azure credits; eligible projects may get more Azure credits",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Active maintainers 18+ of openly licensed projects with real use, in a GitHub Sponsors region.",
+      "howToApply": "Apply through the form on the page; selected projects get a virtual interview.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "neon-open-source-program",
+      "company": "Neon",
+      "program": "Neon Open Source Program",
+      "url": "https://neon.com/programs/open-source",
+      "domain": "neon.com",
+      "category": "database-storage",
+      "useCases": [
+        "postgres",
+        "open source funding"
+      ],
+      "valueUsd": null,
+      "valueText": "GitHub Sponsors payments from a $200K+ yearly pool, plus Neon and AI Gateway credits",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Actively maintained OSI-licensed public projects on GitHub Sponsors; they need not use Neon.",
+      "howToApply": "Submit the form on the program page; terms run six months and you can reapply.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "algolia-docsearch",
+      "company": "Algolia",
+      "program": "DocSearch",
+      "url": "https://docsearch.algolia.com/",
+      "domain": "algolia.com",
+      "category": "web-search-scraping",
+      "useCases": [
+        "docs search",
+        "site search"
+      ],
+      "valueUsd": null,
+      "valueText": "Free Algolia search for open source and technical documentation",
+      "audience": [
+        "open-source",
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Open source projects and technical docs or blogs.",
+      "howToApply": "Sign up through the DocSearch link in the Algolia dashboard.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "browserstack-open-source",
+      "company": "BrowserStack",
+      "program": "BrowserStack for Open Source",
+      "url": "https://www.browserstack.com/open-source",
+      "domain": "browserstack.com",
+      "category": "devtools",
+      "useCases": [
+        "browser testing",
+        "visual testing"
+      ],
+      "valueUsd": null,
+      "valueText": "Unlimited Live, Automate and Percy testing for up to 5 users and 5 parallel sessions",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Open source projects; you must link the project URL.",
+      "howToApply": "Create an account on the open source page and enter your project URL.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "mintlify-oss-program",
+      "company": "Mintlify",
+      "program": "Mintlify OSS Program",
+      "url": "https://www.mintlify.com/oss-program",
+      "domain": "mintlify.com",
+      "category": "devtools",
+      "useCases": [
+        "documentation",
+        "api docs"
+      ],
+      "valueUsd": null,
+      "valueText": "Mintlify Pro free with no end date for non-commercial open source projects",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Openly licensed, community-maintained projects that are not venture-backed or revenue-funded.",
+      "howToApply": "Submit the application form on the OSS program page.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "cloudflare-project-alexandria",
+      "company": "Cloudflare",
+      "program": "Project Alexandria",
+      "url": "https://blog.cloudflare.com/expanding-our-support-for-oss-projects-with-project-alexandria/",
+      "domain": "cloudflare.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "cdn",
+        "workers",
+        "r2"
+      ],
+      "valueUsd": null,
+      "valueText": "Recurring yearly credits and plan upgrades for open source projects, sized to each project",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Projects under a recognized open source license that run on a non-profit basis or fit the program mission.",
+      "howToApply": "Apply on the Project Alexandria page linked from the post.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "azure-for-students",
+      "company": "Microsoft",
+      "program": "Azure for Students",
+      "url": "https://azure.microsoft.com/en-us/free/students",
+      "domain": "azure.microsoft.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "cloud",
+        "vm",
+        "ai services"
+      ],
+      "valueUsd": 100,
+      "valueText": "$100 Azure credit for 12 months plus free services, renewable each year as a student",
+      "audience": [
+        "student"
+      ],
+      "needsPartner": false,
+      "eligibility": "Full-time university students with a school email; no credit card needed.",
+      "howToApply": "Click Start free on the page and sign up with your school email.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "azure-free-account",
+      "company": "Microsoft",
+      "program": "Azure free account",
+      "url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
+      "domain": "azure.microsoft.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "cloud",
+        "vm",
+        "databases"
+      ],
+      "valueUsd": 200,
+      "valueText": "$200 credit for the first 30 days plus 12 months of popular free services and 65+ always-free services",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New Azure customers in supported countries; phone number and card needed for verification.",
+      "howToApply": "Sign up for a free account on the page.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "github-copilot-pro-oss-maintainers",
+      "company": "GitHub",
+      "program": "Copilot Pro for open source maintainers",
+      "url": "https://docs.github.com/en/copilot/how-tos/manage-your-account/get-free-access-to-copilot-pro",
+      "domain": "github.com",
+      "category": "ai-tools",
+      "useCases": [
+        "ai coding"
+      ],
+      "valueUsd": null,
+      "valueText": "Free GitHub Copilot Pro for maintainers of popular open source repositories (also teachers and students)",
+      "audience": [
+        "open-source",
+        "student"
+      ],
+      "needsPartner": false,
+      "eligibility": "Maintainers of popular open source repositories; GitHub rechecks eligibility monthly.",
+      "howToApply": "Open Copilot settings in GitHub; if eligible, you can claim free Copilot Pro there.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "coderabbit-open-source",
+      "company": "CodeRabbit",
+      "program": "CodeRabbit for open source",
+      "url": "https://www.coderabbit.ai/pricing",
+      "domain": "coderabbit.ai",
+      "category": "devtools",
+      "useCases": [
+        "code review",
+        "ai review"
+      ],
+      "valueUsd": null,
+      "valueText": "Free AI pull request reviews on public repositories, with rate limits",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Public repositories on GitHub or GitLab.",
+      "howToApply": "Sign up with GitHub or GitLab and install CodeRabbit on a public repo.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "heroku-github-students",
+      "company": "Heroku",
+      "program": "Heroku for GitHub Students",
+      "url": "https://www.heroku.com/github-students/",
+      "domain": "heroku.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "hosting",
+        "paas"
+      ],
+      "valueUsd": 312,
+      "valueText": "$13 a month in Heroku credits for 24 months ($312 total)",
+      "audience": [
+        "student"
+      ],
+      "needsPartner": false,
+      "eligibility": "Students 18+ in the GitHub Student Developer Pack; card on file for usage above the credit.",
+      "howToApply": "Activate the offer in the GitHub Student Pack, then apply from your Heroku account.",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "cloudflare-for-students",
+      "company": "Cloudflare",
+      "program": "Cloudflare for Students",
+      "url": "https://www.cloudflare.com/students/",
+      "domain": "cloudflare.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "workers",
+        "serverless"
+      ],
+      "valueUsd": null,
+      "valueText": "Workers Paid plan base fee ($5/month) waived for 12 months",
+      "audience": [
+        "student"
+      ],
+      "needsPartner": false,
+      "eligibility": "US students 18+ with a verified .edu email; usage above plan limits is billed.",
+      "howToApply": "Sign up with your .edu email, add a card, then add Workers Paid; the fee is waived.",
+      "updatedAt": "2026-12-18"
     }
   ],
   "seasonal": [
-    {
-      "id": "hostinger-black-friday-cyber-week-2026",
-      "company": "Hostinger",
-      "program": "Black Friday & Cyber Week sale",
-      "url": "https://www.hostinger.com/black-friday-web-hosting-deals",
-      "domain": "hostinger.com",
-      "category": "cloud-hosting",
-      "useCases": [
-        "web hosting",
-        "vps",
-        "domains"
-      ],
-      "valueUsd": null,
-      "valueText": "Up to 85% off web hosting; Premium from $1.99/mo on a 48-month term",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "New purchases; the lowest prices need long terms paid upfront and renew at regular rates.",
-      "howToApply": "Pick a plan on the sale page; the discount is applied automatically",
-      "endsAt": "2026-12-14",
-      "updatedAt": "2026-12-12"
-    },
-    {
-      "id": "ssojet-bf2026",
-      "company": "SSOJet",
-      "program": "Black Friday offer",
-      "url": "https://ssojet.com/blog/black-friday-deals",
-      "domain": "ssojet.com",
-      "category": "auth-security",
-      "useCases": [
-        "sso",
-        "scim",
-        "b2b auth"
-      ],
-      "valueUsd": null,
-      "valueText": "20% off SSOJet paid plans",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "No extra rules stated; applies when buying a paid plan.",
-      "howToApply": "Enter code BF2026 at checkout",
-      "endsAt": "2026-12-15",
-      "updatedAt": "2026-12-12"
-    },
-    {
-      "id": "mailerlite-litefriday26",
-      "company": "MailerLite",
-      "program": "Black Friday offer",
-      "url": "https://www.mailerlite.com/black-friday-deal",
-      "domain": "mailerlite.com",
-      "category": "email-messaging",
-      "useCases": [
-        "email marketing",
-        "newsletters"
-      ],
-      "valueUsd": null,
-      "valueText": "26% off annual Comfort or Power plans",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Accounts in good standing; annual plans only (monthly excluded); not for Shopify-billed accounts; can't be combined.",
-      "howToApply": "Enter code LITEFRIDAY26 at checkout",
-      "endsAt": "2026-12-18",
-      "updatedAt": "2026-12-12"
-    },
     {
       "id": "dreamhost-holiday-sale-2026",
       "company": "DreamHost",
@@ -11594,15 +12094,15 @@
         "wordpress hosting"
       ],
       "valueUsd": null,
-      "valueText": "Up to 85% off hosting, up to 76% off VPS, up to 75% off domains",
+      "valueText": "Up to 85% off web hosting, up to 76% off VPS, up to 75% off domains",
       "audience": [
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "New and existing customers who never had a promo on that product; best prices on longest terms billed upfront; monthly plans excluded.",
+      "eligibility": "New and existing customers who never had a promo on that product; lowest prices need the longest term paid upfront; monthly plans excluded.",
       "howToApply": "No code needed; the sale price shows in the cart",
       "endsAt": "2026-12-21",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "synthesia-holiday-season-2026",
@@ -11622,9 +12122,9 @@
       ],
       "needsPartner": false,
       "eligibility": "New customers and free-plan users upgrading; not current paid subscribers. Discount covers the first billing period only.",
-      "howToApply": "Pick Pro or Team on the pricing page and pay before the deadline",
+      "howToApply": "Pick Pro or Team on the pricing page before the deadline. Some plan cards show Pro at $49, so check the price at checkout.",
       "endsAt": "2026-12-21",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "github-copilot-fusion-discount",
@@ -11646,7 +12146,7 @@
       "eligibility": "Users on paid GitHub Copilot plans.",
       "howToApply": "Use Copilot Fusion on a paid Copilot plan; the discount applies to usage automatically",
       "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "nuntly-blackfriday26",
@@ -11668,7 +12168,7 @@
       "eligibility": "New customers who never paid for a Nuntly plan; Enterprise excluded.",
       "howToApply": "Enter code BLACKFRIDAY26 at checkout",
       "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "every-all-access-holiday-sale",
@@ -11691,7 +12191,7 @@
       "eligibility": "Open to anyone; paying members see a prorated price. Renews at $625/year. Each partner perk says if it works on existing accounts.",
       "howToApply": "Buy All Access from the holiday page (link applies coupon BUILD2027), then claim each perk on the Builder Pack page",
       "endsAt": null,
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "pressable-yearend20",
@@ -11713,7 +12213,7 @@
       "eligibility": "Aimed at new Pressable customers; annual Signature 1-4 plans only.",
       "howToApply": "Enter code YEAREND20 at checkout",
       "endsAt": null,
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "replit-holiday-2026",
@@ -11736,7 +12236,7 @@
       "eligibility": "New sign-ups with an eligible business email.",
       "howToApply": "Sign up through the promo page with a work email",
       "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-16"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "github-copilot-code-review-holiday-2026",
@@ -11755,10 +12255,10 @@
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "Copilot plans that use automatic code review; applies Dec 15 to 31 (Pacific time).",
+      "eligibility": "Automatic Copilot code reviews at Adaptive effort on GitHub.com or GHE.com, Dec 15 to 31 (Pacific). Manual reviews don't count.",
       "howToApply": "Nothing to claim; the discount is applied automatically",
       "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-16"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "fireworks-free-fine-tuning-2026",
@@ -11772,15 +12272,15 @@
         "llm api"
       ],
       "valueUsd": null,
-      "valueText": "Free serverless training runs on Inkling 2 Small and GLM-5.3-Flash, with no dollar cap",
+      "valueText": "Free serverless training on Inkling 2 Small and GLM-5.3-Flash",
       "audience": [
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "One free run per model at a time.",
+      "eligibility": "Any Fireworks account; needs Training SDK 1.2.44 or later.",
       "howToApply": "Start a serverless training job on either model from your Fireworks account",
       "endsAt": "2027-01-07",
-      "updatedAt": "2026-12-16"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "build-io-scout-launch",
@@ -11800,33 +12300,10 @@
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "New customers only.",
+      "eligibility": "Build discount for new Build customers (up to $10K/month of spend); Scout offer for new Scout customers, including existing Build users.",
       "howToApply": "Claim it on the launch page before Jan 15, 2027",
       "endsAt": "2027-01-15",
-      "updatedAt": "2026-12-16"
-    },
-    {
-      "id": "luxor-merry-shipmas",
-      "company": "Luxor",
-      "program": "Merry Shipmas",
-      "url": "https://luxor.ai/events/merry-shipmas",
-      "domain": "luxor.ai",
-      "category": "ai-tools",
-      "useCases": [
-        "ai agents",
-        "gpu",
-        "inference"
-      ],
-      "valueUsd": 250,
-      "valueText": "$250 in Luxor Agent Cloud credits",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Sign-ups through the event page, while the event budget lasts.",
-      "howToApply": "Sign up from the Merry Shipmas page",
-      "endsAt": null,
-      "updatedAt": "2026-12-16"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "hyperset-december-build-pass",
@@ -11845,10 +12322,10 @@
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "New and existing users.",
+      "eligibility": "New and existing Hyperset users, once per account. macOS now; Windows and Linux on Jan 12, 2027, same deadline.",
       "howToApply": "Claim the pass on the December page",
       "endsAt": "2027-01-03",
-      "updatedAt": "2026-12-16"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "elevenlabs-holiday-2026",
@@ -11870,7 +12347,7 @@
       "eligibility": "First month of a new Starter or Creator subscription.",
       "howToApply": "Pick the plan on the pricing page; the price is applied at checkout",
       "endsAt": "2026-12-29",
-      "updatedAt": "2026-12-16"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "qoder-december-first-purchase",
@@ -11889,10 +12366,10 @@
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "First-time paying users only, while places last.",
+      "eligibility": "Accounts that never made a payment; Lite and Pro discounts limited, first come first served. End date not yet announced.",
       "howToApply": "Buy your first monthly plan in Qoder",
       "endsAt": null,
-      "updatedAt": "2026-12-16"
+      "updatedAt": "2026-12-18"
     },
     {
       "id": "cometapi-christmas-2026",
@@ -11914,7 +12391,411 @@
       "eligibility": "Runs Dec 18 to 31 (UTC).",
       "howToApply": "Use the models listed on the campaign page during the sale",
       "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-16"
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "chemicloud-year-end-sale-2026",
+      "company": "ChemiCloud",
+      "program": "Year-End Sale",
+      "url": "https://chemicloud.com/year-end-sale",
+      "domain": "chemicloud.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "web hosting",
+        "wordpress hosting",
+        "vps"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 84% off shared and WordPress hosting; Managed WordPress, reseller, VPS and domains also on sale",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Sale prices cover the first term only, then renew at the regular rate. Best prices on 36-month plans.",
+      "howToApply": "Pick a plan on the sale page; no code needed, the price applies at checkout",
+      "endsAt": "2026-12-31",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "expressvpn-holiday-sale-2026",
+      "company": "ExpressVPN",
+      "program": "Holiday Sale",
+      "url": "https://www.expressvpn.com/pricing",
+      "domain": "expressvpn.com",
+      "category": "auth-security",
+      "useCases": [
+        "vpn",
+        "privacy"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 80% off a 2-year plan plus 4 extra months (28 months billed upfront)",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New subscriptions; renews at the regular annual price after the first 28 months.",
+      "howToApply": "Choose a 2-year plan on the pricing page; the sale price is applied automatically",
+      "endsAt": "2026-12-29",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "surfshark-winter-deal-2026",
+      "company": "Surfshark",
+      "program": "Winter deal",
+      "url": "https://surfshark.com/deals",
+      "domain": "surfshark.com",
+      "category": "auth-security",
+      "useCases": [
+        "vpn",
+        "privacy"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 89% off 24-month Starter or One plans, plus 3 extra months",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "24-month Surfshark Starter and Surfshark One plans; renews at the renewal price unless cancelled.",
+      "howToApply": "Pick a 24-month plan from the deals page; the discount is applied at checkout",
+      "endsAt": "2027-01-04",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "zapier-free-mcp-calls-2026",
+      "company": "Zapier",
+      "program": "Free Zapier MCP tool calls",
+      "url": "https://zapier.com/pricing",
+      "domain": "zapier.com",
+      "category": "ai-tools",
+      "useCases": [
+        "mcp",
+        "automation",
+        "ai agents"
+      ],
+      "valueUsd": null,
+      "valueText": "Zapier MCP tool calls cost 0 tasks until Jan 5, 2027 (normally 1 task each)",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Zapier accounts using Zapier MCP; ends at 12 p.m. ET on Jan 5, 2027.",
+      "howToApply": "Connect your AI agent to Zapier MCP; calls are not counted against tasks during the offer",
+      "endsAt": "2027-01-05",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "higgsfield-winter-sale-2026",
+      "company": "Higgsfield",
+      "program": "Winter sale (extended)",
+      "url": "https://higgsfield.ai/pricing",
+      "domain": "higgsfield.ai",
+      "category": "ai-tools",
+      "useCases": [
+        "ai video",
+        "image generation"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 70% off Premium plans",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Paid Higgsfield plans bought before the sale ends at 23:59 UTC on Dec 20.",
+      "howToApply": "Choose a plan on the pricing page; the sale price shows at checkout",
+      "endsAt": "2026-12-20",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "replicate-kling-v4-image-december-2026",
+      "company": "Replicate",
+      "program": "Kling Image 4.0 at 70% off",
+      "url": "https://replicate.com/kwaivgi/kling-v4-image",
+      "domain": "replicate.com",
+      "category": "ai-models",
+      "useCases": [
+        "image generation",
+        "model api"
+      ],
+      "valueUsd": null,
+      "valueText": "70% off Kling Image 4.0 runs: from $0.0189 per 2K image instead of $0.063",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Any Replicate account; normal prices return on Jan 1, 2027.",
+      "howToApply": "Run kwaivgi/kling-v4-image on Replicate; the discounted price is billed automatically",
+      "endsAt": "2026-12-31",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "google-gemini-3-8-flash-intro-pricing",
+      "company": "Google",
+      "program": "Gemini 3.8 Flash introductory pricing",
+      "url": "https://ai.google.dev/gemini-api/docs/pricing",
+      "domain": "ai.google.dev",
+      "category": "ai-models",
+      "useCases": [
+        "llm api",
+        "ai agents",
+        "coding"
+      ],
+      "valueUsd": null,
+      "valueText": "Gemini 3.8 Flash at half price: $0.75 input / $3.75 output per 1M tokens, rising to $1.50 / $7.50 on Jan 1, 2027",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Paid tier of the Gemini API; batch, flex and priority tiers are also at half price until the deadline.",
+      "howToApply": "Call gemini-3.8-flash on a paid Gemini API key; the lower rate applies automatically",
+      "endsAt": "2026-12-31",
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "1password-holiday-sale-2026",
+      "company": "1Password",
+      "program": "Holiday sale",
+      "url": "https://1password.com/promo/individual-family/holiday-sale",
+      "domain": "1password.com",
+      "category": "auth-security",
+      "useCases": [
+        "password manager",
+        "security"
+      ],
+      "valueUsd": null,
+      "valueText": "25% off the first year of Individual or Families plans (Individual $2.99/mo instead of $3.99)",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New customers buying on 1password.com with annual billing; not through app stores; gift cards excluded.",
+      "howToApply": "Subscribe from the holiday sale page; the price applies for the first 12 months",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "gitkraken-holiday-sale-2026",
+      "company": "GitKraken",
+      "program": "Holiday Sale",
+      "url": "https://www.gitkraken.com/holiday-sale",
+      "domain": "gitkraken.com",
+      "category": "devtools",
+      "useCases": [
+        "git client",
+        "gitlens",
+        "code review"
+      ],
+      "valueUsd": null,
+      "valueText": "50% off GitKraken Pro (Desktop, GitLens and the rest of the platform)",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "No extra rules stated on the page.",
+      "howToApply": "Use the button on the holiday page; checkout applies code HOLIDAY26",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "laracasts-holiday-sale-2026",
+      "company": "Laracasts",
+      "program": "Holiday Sale",
+      "url": "https://laracasts.com/",
+      "domain": "laracasts.com",
+      "category": "other",
+      "useCases": [
+        "courses",
+        "laravel",
+        "php"
+      ],
+      "valueUsd": null,
+      "valueText": "50% off all Laracasts accounts",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "No extra rules stated on the page.",
+      "howToApply": "Pick a plan from the site banner; the sale price shows at checkout",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "greengeeks-holiday-sale-2026",
+      "company": "GreenGeeks",
+      "program": "Holiday sale",
+      "url": "https://www.greengeeks.com/shared-hosting",
+      "domain": "greengeeks.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "web hosting",
+        "wordpress hosting"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 87% off shared hosting; Lite from $1.95/mo",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "12-month term on Lite, Pro or Premium; renews at the regular rate.",
+      "howToApply": "Choose a plan on the shared hosting page; the sale price applies automatically",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "purevpn-holiday-deal-2026",
+      "company": "PureVPN",
+      "program": "Holiday Season Deal",
+      "url": "https://www.purevpn.com/",
+      "domain": "purevpn.com",
+      "category": "auth-security",
+      "useCases": [
+        "vpn",
+        "privacy"
+      ],
+      "valueUsd": null,
+      "valueText": "88% off plus 3 extra months, $1.49/mo",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Long-term plan paid upfront; 31-day money-back guarantee.",
+      "howToApply": "Click Get Holiday Deal on the homepage and check out. Prices can vary by region.",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "pia-holiday-sale-2026",
+      "company": "Private Internet Access",
+      "program": "Holiday Sale",
+      "url": "https://www.privateinternetaccess.com/",
+      "domain": "privateinternetaccess.com",
+      "category": "auth-security",
+      "useCases": [
+        "vpn",
+        "privacy"
+      ],
+      "valueUsd": null,
+      "valueText": "83% off a 3-year plan plus 3 extra months, $2.03/mo",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Billed upfront; renews at $79 every 3 years. Money-back guarantee for new subscribers only.",
+      "howToApply": "Pick the 3-year plan from the homepage deal. Prices can vary by region.",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "macpaw-holiday-deal-2026",
+      "company": "MacPaw",
+      "program": "Holiday deal",
+      "url": "https://macpaw.com/cleanmymac",
+      "domain": "macpaw.com",
+      "category": "productivity-ops",
+      "useCases": [
+        "mac apps",
+        "cleanmymac"
+      ],
+      "valueUsd": null,
+      "valueText": "30% off MacPaw apps such as CleanMyMac",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "No extra rules stated on the page.",
+      "howToApply": "Follow Shop Now from the holiday banner to the MacPaw store",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "brilliant-holiday-2026",
+      "company": "Brilliant",
+      "program": "Holiday Season discount",
+      "url": "https://brilliant.org/subscribe/",
+      "domain": "brilliant.org",
+      "category": "other",
+      "useCases": [
+        "courses",
+        "math",
+        "computer science"
+      ],
+      "valueUsd": null,
+      "valueText": "20% off annual Premium plans (Individual and Family)",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Annual plans only.",
+      "howToApply": "Choose an annual plan on the subscribe page. Prices can vary by region.",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "treehouse-holiday-give-one-2026",
+      "company": "Treehouse",
+      "program": "Holiday get-one-give-one sale",
+      "url": "https://teamtreehouse.com/",
+      "domain": "teamtreehouse.com",
+      "category": "other",
+      "useCases": [
+        "courses",
+        "coding",
+        "ai"
+      ],
+      "valueUsd": null,
+      "valueText": "$50 off plus a free subscription to gift a friend",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "No extra rules stated on the page.",
+      "howToApply": "Use the holiday banner link on the homepage to sign up",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "invideo-christmas-sale-2026",
+      "company": "invideo",
+      "program": "Christmas sale",
+      "url": "https://invideo.io/pricing",
+      "domain": "invideo.io",
+      "category": "ai-tools",
+      "useCases": [
+        "ai video",
+        "video editing"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 55% off, shown on annual billing",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Appears to apply to annual plans; the page gives no other rules.",
+      "howToApply": "Pick an annual plan on the pricing page",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "hitpaw-christmas-sale-2026",
+      "company": "HitPaw",
+      "program": "Christmas Sale",
+      "url": "https://www.hitpaw.com/sales-promotion.html",
+      "domain": "hitpaw.com",
+      "category": "ai-tools",
+      "useCases": [
+        "ai video",
+        "photo enhancement",
+        "voice"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 53% off credits, up to 50% off bundles, up to 30% off single apps",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "No extra rules stated on the page.",
+      "howToApply": "Buy from the Christmas sale page",
+      "endsAt": null,
+      "updatedAt": "2026-12-18"
     }
   ]
 }

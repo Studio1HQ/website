@@ -8,6 +8,7 @@ import {
   SectionHead,
 } from "@/components/paper/paper-sections";
 import { CreditsDirectory } from "@/components/startup-credits/credits-directory";
+import { FaqBand } from "@/components/paper/brand-bands";
 import {
   CREDITS,
   CREDITS_JSON_PATH,
@@ -275,23 +276,15 @@ export function CreditsPage({ category }: { category?: CreditCategory }) {
               </ul>
             </nav>
           ) : null}
-
-          <div className="mt-16 max-w-3xl">
-            <h2 className="text-[30px] font-medium tracking-[-0.045em] md:text-[36px]">FAQ</h2>
-            <div className="mt-6 divide-y divide-[#141414]/[0.1] border-y border-[#141414]/[0.1]">
-              {questions.map((faq) => (
-                <details key={faq.question} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium tracking-[-0.02em]">
-                    <h3>{faq.question}</h3>
-                    <span aria-hidden className="text-[20px] text-[#f97316] transition-transform group-open:rotate-45">+</span>
-                  </summary>
-                  <p className={cn("mt-3 text-[15px] leading-[1.65]", MUTED)}>{faq.answer}</p>
-                </details>
-              ))}
-            </div>
-          </div>
         </Container>
       </PaperSection>
+
+      <FaqBand
+        questions={questions}
+        subject="Startup credits"
+        updated={formatCreditDate(CREDITS.updatedAt)}
+        intro="Can't find your answer, or know a program we should add? Write to the Studio1 team."
+      />
 
       <PaperCta
         index={3}

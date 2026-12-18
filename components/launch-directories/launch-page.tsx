@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpRight, RocketLaunch } from "@phosphor-icons/react/dist/ssr";
 import { Container } from "@/components/home/ui";
-import { PaperPageHeader } from "@/components/paper/paper-page-header";
-import { Accent, IndexBar, MUTED, PaperCta, PaperSection } from "@/components/paper/paper-sections";
+import { DarkHero, FaqBand, HeroCrumb, HeroPill, HeroStats, HeroSummary, HeroTitle } from "@/components/paper/brand-bands";
+import { IndexBar, MUTED, PaperCta, PaperSection } from "@/components/paper/paper-sections";
 import { LaunchDirectory } from "@/components/launch-directories/launch-directory";
 import { CARD, SmallLogo } from "@/components/startup-graveyard/graveyard-shared";
 import {
@@ -17,7 +17,7 @@ import {
   launchSummary,
   type LaunchCategory,
 } from "@/lib/launch-directories";
-import { withUtm } from "@/lib/startup-credits";
+import { formatCreditDate, withUtm } from "@/lib/startup-credits";
 import { PAPER_SCOPE, PRINT } from "@/lib/paper";
 import { breadcrumbJsonLd, faqPageJsonLd, ORGANIZATION_ID, pageUrl } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -116,46 +116,29 @@ export function LaunchPage({ category }: { category?: LaunchCategory }) {
         <script key={position} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(json) }} />
       ))}
 
-      <PaperPageHeader className="pb-14 pt-36 md:pb-20 md:pt-44">
-        <Container>
-          {meta ? (
-            <nav aria-label="Breadcrumb" className="text-[13px] font-medium text-[#141414]/55">
-              <Link href={LAUNCH_PATH} className="underline-offset-4 hover:underline">
-                Launch directories
-              </Link>
-              <span aria-hidden> / </span>
-              <span className="text-[#141414]">{meta.label}</span>
-            </nav>
-          ) : (
-            <p className="text-[13px] font-medium uppercase tracking-[0.16em] text-[#141414]/55">Studio1 / Launch directories</p>
-          )}
-          <h1 className="mt-6 max-w-[900px] text-[42px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[60px] md:text-[72px]">
-            {meta ? (
-              <>
-                {meta.label} <Accent>to launch on</Accent>
-              </>
-            ) : (
-              <>
-                Where to <Accent>launch</Accent> your product
-              </>
-            )}
-          </h1>
-          <p className="mt-6 max-w-[680px] text-[17px] leading-[1.6] text-[#141414]/75">{answer}</p>
-          <dl className="mt-9 grid max-w-[680px] grid-cols-2 gap-x-6 gap-y-5 border-t border-[#141414]/[0.12] pt-6 sm:grid-cols-4">
-            {[
-              { value: summary.count, label: "places checked" },
-              { value: summary.free, label: "free" },
-              { value: summary.devtool, label: "good for devtools" },
-              { value: summary.dofollow, label: "dofollow stated" },
-            ].map((stat) => (
-              <div key={stat.label}>
-                <dt className="text-[12.5px] text-[#141414]/55">{stat.label}</dt>
-                <dd className="mt-1 text-[26px] font-medium leading-none tracking-[-0.045em]">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Container>
-      </PaperPageHeader>
+      <DarkHero>
+        {meta ? (
+          <HeroCrumb href={LAUNCH_PATH} parent="Launch directories" current={meta.label} />
+        ) : (
+          <HeroPill icon={<RocketLaunch weight="fill" className="size-4" />}>Updated {formatCreditDate(LAUNCH.updatedAt)}</HeroPill>
+        )}
+        <HeroTitle
+          wide
+          className="max-w-[1100px]"
+          lead={meta ? meta.label : "Where to launch"}
+          accent={meta ? "to launch on" : "your product"}
+        />
+        <HeroSummary className="max-w-[680px]">{answer}</HeroSummary>
+        <HeroStats
+          className="max-w-[680px]"
+          stats={[
+            { value: summary.count, label: "places checked" },
+            { value: summary.free, label: "free" },
+            { value: summary.devtool, label: "good for devtools" },
+            { value: summary.dofollow, label: "dofollow stated" },
+          ]}
+        />
+      </DarkHero>
 
       {picks.length ? (
         <PaperSection id="start-here" tone="paper" className="!pt-4 pb-14 md:!pt-6 md:pb-16">
@@ -251,25 +234,15 @@ export function LaunchPage({ category }: { category?: LaunchCategory }) {
               </ul>
             </nav>
           ) : null}
-
-          <div className="mt-16 max-w-3xl">
-            <h2 className="text-[30px] font-medium tracking-[-0.045em] md:text-[36px]">FAQ</h2>
-            <div className="mt-6 divide-y divide-[#141414]/[0.1] border-y border-[#141414]/[0.1]">
-              {questions.map((faq) => (
-                <details key={faq.question} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium tracking-[-0.02em]">
-                    <h3>{faq.question}</h3>
-                    <span aria-hidden className="text-[20px] text-[#f97316] transition-transform group-open:rotate-45">
-                      +
-                    </span>
-                  </summary>
-                  <p className={cn("mt-3 text-[15px] leading-[1.65]", MUTED)}>{faq.answer}</p>
-                </details>
-              ))}
-            </div>
-          </div>
         </Container>
       </PaperSection>
+
+      <FaqBand
+        questions={questions}
+        subject="Launch directories"
+        updated={formatCreditDate(LAUNCH.updatedAt)}
+        intro="Can't find your answer, or know a place we should add? Write to the Studio1 team."
+      />
 
       <PaperCta
         index={picks.length ? 4 : 3}

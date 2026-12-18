@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CaretDown, Lightbulb, MagnifyingGlass, Shuffle, SlidersHorizontal, XCircle } from "@phosphor-icons/react/dist/ssr";
 import { Container } from "@/components/home/ui";
-import { PaperPageHeader } from "@/components/paper/paper-page-header";
-import { Accent, IndexBar, MUTED, PaperSection } from "@/components/paper/paper-sections";
+import { DarkHero, HeroCrumb, HeroStats, HeroSummary, HeroTitle } from "@/components/paper/brand-bands";
+import { PageWindow, Pagination, usePagedListId, usePagination } from "@/components/paper/pagination";
+import { IndexBar, MUTED, PaperSection } from "@/components/paper/paper-sections";
 import { CONTROL, FilterSelect } from "@/components/paper/paper-form";
 import {
   CARD,
@@ -50,8 +51,6 @@ const SORTS: { label: string; value: StartupSort }[] = [
   { label: "Most funding", value: "funding" },
   { label: "A–Z", value: "name" },
 ];
-/** Rows rendered before "Show more"; the server sends them all for search engines. */
-const PAGE = 80;
 
 type Stat = { value: string; label: string };
 
@@ -210,7 +209,6 @@ export function StartupsDirectory({
 }) {
   const [filters, setFilters] = useState<StartupFilters>(EMPTY_STARTUP_FILTERS);
   const [sort, setSort] = useState<StartupSort>("died");
-  const [limit, setLimit] = useState(PAGE);
   const [showFilters, setShowFilters] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -262,8 +260,9 @@ export function StartupsDirectory({
   }, []);
 
   const visible = useMemo(() => sortGraveStartups(filterGraveStartups(startups, filters), sort), [startups, filters, sort]);
+  const listId = usePagedListId();
+  const paging = usePagination({ total: visible.length, size: 25, resetKey: visible, scrollId: listId });
   const set = (patch: Partial<StartupFilters>) => {
-    setLimit(PAGE);
     setFilters((current) => ({ ...current, ...patch }));
   };
   const decades = useMemo(
@@ -289,7 +288,7 @@ export function StartupsDirectory({
     setFilters(EMPTY_STARTUP_FILTERS);
     setSort("died");
     const position = sortGraveStartups(startups, "died").findIndex((item) => item.id === startup.id);
-    setLimit((current) => Math.max(current, position + 1));
+    paging.reveal(position);
     setHighlight(startup.id);
     requestAnimationFrame(() =>
       document.getElementById(`grave-${startup.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
@@ -395,38 +394,25 @@ export function StartupsDirectory({
 
   return (
     <>
-      <PaperPageHeader className="pb-16 pt-36 md:pb-24 md:pt-44">
-        <Container>
-          <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-16">
-            <div className="min-w-0">
-              {category ? (
-                <nav aria-label="Breadcrumb" className="text-[13px] font-medium text-[#141414]/55">
-                  <Link href={STARTUP_GRAVEYARD_PATH} className="underline-offset-4 hover:underline">
-                    Startup graveyard
-                  </Link>
-                  <span aria-hidden> / </span>
-                  <span className="text-[#141414]">{getStartupCategory(category)?.label}</span>
-                </nav>
-              ) : (
-                <GraveyardTabs active="all" counts={tabCounts} />
-              )}
-              <h1 className="mt-7 text-[42px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[60px] md:text-[72px]">
-                {title.lead} <Accent>{title.accent}</Accent>
-              </h1>
-              <p className="mt-6 max-w-[600px] text-[17px] leading-[1.6] text-[#141414]/75">{summary}</p>
-              <dl className="mt-9 grid max-w-[600px] grid-cols-2 gap-x-6 gap-y-5 border-t border-[#141414]/[0.12] pt-6 sm:grid-cols-4">
-                {stats.map((stat) => (
-                  <div key={stat.label}>
-                    <dt className="text-[12.5px] text-[#141414]/55">{stat.label}</dt>
-                    <dd className="mt-1 text-[26px] font-medium leading-none tracking-[-0.045em]">{stat.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            {resurrect.length ? <Resurrector pool={resurrect} onShow={showGrave} /> : null}
+      <DarkHero>
+        <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-16">
+          <div className="min-w-0">
+            {category ? (
+              <HeroCrumb href={STARTUP_GRAVEYARD_PATH} parent="Startup graveyard" current={getStartupCategory(category)?.label} />
+            ) : (
+              <GraveyardTabs active="all" counts={tabCounts} />
+            )}
+            <HeroTitle lead={title.lead} accent={title.accent} />
+            <HeroSummary>{summary}</HeroSummary>
+            <HeroStats stats={stats} />
           </div>
-        </Container>
-      </PaperPageHeader>
+          {resurrect.length ? (
+            <div className="text-[#141414]">
+              <Resurrector pool={resurrect} onShow={showGrave} />
+            </div>
+          ) : null}
+        </div>
+      </DarkHero>
 
       {afterHero}
 
@@ -518,22 +504,13 @@ export function StartupsDirectory({
 
               {visible.length ? (
                 <>
-                  <ul role="list" className={cn("overflow-hidden", CARD)}>
-                    {visible.slice(0, limit).map((startup) => (
+                  <PageWindow listId={listId} start={paging.start} end={paging.end} />
+                  <ul id={listId} role="list" className={cn("scroll-mt-40 overflow-hidden", CARD)}>
+                    {visible.map((startup) => (
                       <GraveRow key={startup.id} startup={startup} open={highlight === startup.id ? true : undefined} />
                     ))}
                   </ul>
-                  {visible.length > limit ? (
-                    <div className="mt-5 flex justify-center">
-                      <button
-                        type="button"
-                        onClick={() => setLimit((current) => current + PAGE * 2)}
-                        className="inline-flex h-11 items-center rounded-full bg-[#141414] px-5 text-[13.5px] font-medium text-[#f4efe7]"
-                      >
-                        Show more ({visible.length - limit} left)
-                      </button>
-                    </div>
-                  ) : null}
+                  <Pagination {...paging} noun={noun} />
                 </>
               ) : (
                 <div className={cn("flex flex-col items-center gap-4 px-6 py-14 text-center", CARD)}>
