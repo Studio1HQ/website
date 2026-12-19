@@ -83,6 +83,7 @@ const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
     "buildathon-share": buildathon("share", "Show your build", "Post your build on X or LinkedIn with #Buildathon2026."),
     "buildathon-lastday": buildathon("lastday", "Closes tomorrow", "Buildathon 2026 submissions close on 19 Dec at 11:59 PM IST."),
     "buildathon-lastcall": buildathon("lastcall", "Last call", "Buildathon 2026 submissions close tonight at 11:59 PM IST."),
+    "buildathon-extended": buildathon("extended", "Deadline extended", "Buildathon 2026 registrations and submissions now close on 20 Dec at 11:59 PM IST."),
     "buildathon-closed": buildathon("closed", "Submissions", "Buildathon 2026 submissions are closed. Judging is under way."),
     "buildathon-final": buildathon("final", "The final", "You're in the Buildathon 2026 final on 26 Dec."),
     "buildathon-list": buildathon("list", "The final", "The Buildathon 2026 final list is out."),

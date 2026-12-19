@@ -113,6 +113,7 @@ const SITE_LINK = "[the Buildathon site](https://www.buildathon.studio1hq.com)";
 const GENIFFY_LINK = "[Geniffy](https://dub.sh/geniffy)";
 const FEEDBACK_FORM = "https://forms.gle/vZpmcMR9K6dwgeNK7";
 const SUBMIT_FORM = "https://forms.gle/5ttugoNXW1uiDgPd9";
+const REGISTER_FORM = "https://forms.gle/XpffuAsXmFkRS7FW7";
 const DISCORD_LINK = "[our Discord](https://discord.gg/cCbjnxVhzx)";
 const REGISTERED =
   "You're getting this because you registered for Buildathon 2026 by Studio1.";
@@ -132,6 +133,7 @@ function buildathonStarter(
     | "share"
     | "lastday"
     | "lastcall"
+    | "extended"
     | "closed"
     | "final"
     | "list"
@@ -267,15 +269,36 @@ Good luck,`,
     REGISTERED,
   ),
   buildathonStarter(
+    "buildathon-deadline-extended",
+    "extended",
+    "Deadline extended to 20 Dec",
+    "Deadline extended: one more day to build 🚨",
+    `Good news: we've extended Buildathon 2026 by one day. Registrations and project submissions now close on 20 Dec at 11:59 PM IST.
+
+- Make sure your team is registered: [Register for Buildathon 2026](${REGISTER_FORM}). If you've only joined on Luma, please fill in the registration form too.
+- Then submit your project here: [Submit your project](${SUBMIT_FORM})
+
+[[Register now]](${REGISTER_FORM}) [[Submit your project]](${SUBMIT_FORM})
+
+That's one more day to finish your build, polish your demo and test it end to end. The full checklist is in [the rulebook](https://www.buildathon.studio1hq.com/rulebook#checklist).
+
+Know someone who'd like to join? Send them to ${SITE_LINK}. Stuck on something? Ask on ${DISCORD_LINK}.
+
+Don't leave it to the last minute. Let's see what you've got!
+
+Happy building,`,
+    REGISTERED,
+  ),
+  buildathonStarter(
     "buildathon-submissions-closed",
     "closed",
-    "You shipped: submissions closed (20 Dec)",
+    "You shipped: submissions closed (21 Dec)",
     "You shipped 🎉",
-    `Submissions for Buildathon 2026 closed on 19 Dec. Thank you for building with us this week!
+    `Submissions for Buildathon 2026 closed on 20 Dec. Thank you for building with us this week!
 
 Here's what happens next:
 
-- 20–22 Dec: our judges check every project for ${GENIFFY_LINK} and score the eligible ones.
+- 21–22 Dec: our judges check every project for ${GENIFFY_LINK} and score the eligible ones.
 - 23 Dec: we announce the shortlisted teams, and email them the details.
 - 26 Dec: shortlisted teams build and demo live at the final in Kolkata.
 
