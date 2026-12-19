@@ -236,6 +236,7 @@ export const Nav = {
   Building2: make("NavBuilding2", L.Building2),
   Building: make("NavBuilding", L.Building),
   FolderKanban: make("NavFolderKanban", L.FolderKanban),
+  Lightbulb: make("NavLightbulb", L.Lightbulb),
   LayoutList: make("NavLayoutList", L.LayoutList),
   CalendarRange: make("NavCalendarRange", L.CalendarRange),
   Scale: make("NavScale", L.Scale),

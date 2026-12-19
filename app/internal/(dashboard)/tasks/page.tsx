@@ -17,6 +17,7 @@ import { BoardView } from "./_views/board-view";
 import { WeekView } from "./_views/week-view";
 import { MonthView } from "./_views/month-view";
 import { TeamView } from "./_views/team-view";
+import { TodayView } from "./_views/today-view";
 import { SearchView } from "./_views/search-view";
 import { VIEWS, isViewKey, type ViewKey, type ViewProps } from "./_views/types";
 
@@ -65,7 +66,7 @@ export default async function TasksPage({
 
   // "day" was the old Today view: its links open the week.
   const requested: ViewKey = isViewKey(params.view) ? params.view : "week";
-  const view: ViewKey = requested === "team" && !others ? "week" : requested;
+  const view: ViewKey = (requested === "team" || requested === "today") && !others ? "week" : requested;
   const person =
     people.find((item) => item.email === params.person?.toLowerCase()) ??
     people.find((item) => item.email === staff.email) ??
@@ -93,7 +94,12 @@ export default async function TasksPage({
 
   const tabs = [
     ...VIEWS.map((item) => ({ key: item.key, label: item.label, href: keep({ view: item.key === "week" ? null : item.key }) })),
-    ...(others ? [{ key: "team", label: "Team", href: tasksHref({ view: "team" }) }] : []),
+    ...(others
+      ? [
+          { key: "today", label: "Today", href: tasksHref({ view: "today" }) },
+          { key: "team", label: "Team", href: tasksHref({ view: "team" }) },
+        ]
+      : []),
   ];
 
   return (
@@ -102,7 +108,9 @@ export default async function TasksPage({
         eyebrow="Team"
         title="Tasks"
         description={
-          view === "team"
+          view === "today"
+            ? "One day across the team: who's away, whose leave is coming, and what each person is on."
+            : view === "team"
             ? "Everyone's week: time logged, what got done, and whose report is in."
             : own
               ? "Your week, day by day: add what you did or plan to, and tag the client it's for. Your reports build from it."
@@ -127,7 +135,7 @@ export default async function TasksPage({
         <LinkTabs items={tabs} active={searching ? "" : view} />
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           <TaskSearch query={searching ? query : ""} base={searchBase} />
-          {others && view !== "team" ? (
+          {others && view !== "team" && view !== "today" ? (
             <PersonPicker
               people={people.map((item) => ({ email: item.email, name: item.name }))}
               value={person.email}
@@ -148,6 +156,7 @@ export default async function TasksPage({
           {view === "week" ? <WeekView {...props} /> : null}
           {view === "month" ? <MonthView {...props} /> : null}
           {view === "team" ? <TeamView {...props} /> : null}
+          {view === "today" ? <TodayView {...props} /> : null}
           {/* Opened from a search result: ring that card. */}
           {view === "week" && params.focus ? <FocusCard card={params.focus} /> : null}
         </>

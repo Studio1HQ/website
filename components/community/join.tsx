@@ -99,7 +99,7 @@ export function Subscribe({
           placeholder="you@company.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className={cn("h-11 min-w-0 flex-1 bg-transparent px-4 text-[16px] sm:text-[15px] outline-none", light ? "text-[#141414] placeholder:text-[#141414]/35" : "text-white placeholder:text-white/35")}
+          className={cn("h-11 min-w-0 flex-1 bg-transparent px-4 text-[16px] sm:text-[15px] outline-none", light ? "text-[#141414] caret-[#141414] [color-scheme:light] placeholder:text-[#141414]/35" : "text-white caret-white [color-scheme:dark] placeholder:text-white/35")}
         />
         <button
           type="submit"
