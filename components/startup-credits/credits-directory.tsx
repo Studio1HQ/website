@@ -22,9 +22,9 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import { Container } from "@/components/home/ui";
-import { PaperPageHeader } from "@/components/paper/paper-page-header";
+import { PageWindow, Pagination, usePagedListId, usePagination } from "@/components/paper/pagination";
+import { DarkHero, HeroCrumb, HeroPill, HeroStats, HeroSummary, HeroTitle } from "@/components/paper/brand-bands";
 import {
-  Accent,
   IndexBar,
   MUTED,
   PaperSection,
@@ -51,7 +51,8 @@ import {
   type CreditSort,
   type SeasonalOffer,
 } from "@/lib/startup-credits";
-import { GRAIN, INK, PRINT } from "@/lib/paper";
+import { GRAIN, INK, PAPER, PRINT } from "@/lib/paper";
+import { StepEdge } from "@/components/ambassador-programs/step-edge";
 import { cn } from "@/lib/utils";
 
 const CARD =
@@ -170,7 +171,7 @@ function Receipt({
   updatedAt: string;
 }) {
   return (
-    <div className="relative mx-auto w-full max-w-[400px] rotate-[1.5deg] lg:mr-0">
+    <div className="relative mx-auto w-full max-w-[400px] rotate-[1.5deg] text-[#141414] lg:mr-0">
       <span
         aria-hidden
         className="absolute -top-4 left-1/2 z-10 h-8 w-28 -translate-x-1/2 -rotate-[4deg] bg-[#f4efe7]/80 shadow-[0_2px_6px_-2px_rgba(20,20,20,0.25)] ring-1 ring-[#141414]/[0.06]"
@@ -338,6 +339,12 @@ function LedgerRow({ program }: { program: CreditProgram }) {
                 <dd className={cn("mt-0.5", MUTED)}>{program.howToApply}</dd>
               </div>
             ) : null}
+            {program.note ? (
+              <div>
+                <dt className={LABEL}>Note</dt>
+                <dd className="mt-0.5 text-[#c2410c]">{program.note}</dd>
+              </div>
+            ) : null}
             <p className="text-[12px] tabular-nums text-[#141414]/45">
               Updated {formatCreditDate(program.updatedAt)} · {program.domain}
             </p>
@@ -371,9 +378,10 @@ function SeasonalOffers({ offers }: { offers: SeasonalOffer[] }) {
   return (
     <section
       aria-labelledby="seasonal-title"
-      className="relative isolate overflow-hidden py-14 text-white md:py-16"
+      className="relative isolate overflow-hidden pb-[calc(4*clamp(10px,1.6vw,24px)+48px)] pt-6 text-white md:pt-8"
       style={{ background: PRINT }}
     >
+      <StepEdge colour={PAPER} direction="up" shift={11} grain className="absolute inset-x-0 bottom-0" />
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 opacity-[0.16] mix-blend-multiply"
@@ -552,6 +560,8 @@ export function CreditsDirectory({
     () => sortPrograms(filterPrograms(programs, filters), sort),
     [programs, filters, sort],
   );
+  const listId = usePagedListId();
+  const paging = usePagination({ total: visible.length, size: 25, resetKey: visible, scrollTo: listRef });
   // The shortlist follows the filters: the biggest direct-apply programs in view.
   const spotlightShown = !category && spotlight.length > 0;
   const picks = useMemo(
@@ -710,48 +720,26 @@ export function CreditsDirectory({
 
   return (
     <>
-      <PaperPageHeader className="pb-16 pt-36 md:pb-24 md:pt-44">
-        <Container>
-          <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-20">
-            <div className="min-w-0">
-              {category ? (
-                <nav aria-label="Breadcrumb" className="text-[13px] font-medium text-[#141414]/55">
-                  <Link href={CREDITS_PATH} className="underline-offset-4 hover:underline">
-                    Startup credits
-                  </Link>
-                  <span aria-hidden> / </span>
-                  <span className="text-[#141414]">{getCreditCategory(category)?.label}</span>
-                </nav>
-              ) : (
-                <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-[13px] font-medium ring-1 ring-inset ring-[#141414]/10">
-                  <Ticket weight="duotone" className="size-4" style={{ color: PRINT }} />
-                  Updated {formatCreditDate(updatedAt)}
-                </p>
-              )}
-              <h1 className="mt-7 text-[42px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[60px] md:text-[72px]">
-                {title.lead} <Accent>{title.accent}</Accent>
-              </h1>
-              {/* Answer-first: the paragraph answer engines quote */}
-              <p className="mt-6 max-w-[600px] text-[17px] leading-[1.6] text-[#141414]/75">
-                {summary}
-              </p>
-              <dl className="mt-9 grid max-w-[600px] grid-cols-2 gap-x-6 gap-y-5 border-t border-[#141414]/[0.12] pt-6 sm:grid-cols-4">
-                {stats.map((stat) => (
-                  <div key={stat.label}>
-                    <dt className="text-[12.5px] text-[#141414]/55">{stat.label}</dt>
-                    <dd className="mt-1 text-[26px] font-medium leading-none tracking-[-0.045em]">
-                      {stat.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            {receipt.length ? (
-              <Receipt programs={receipt} total={totalUsd} updatedAt={updatedAt} />
-            ) : null}
+      <DarkHero edge={!category && seasonal.length ? PRINT : PAPER}>
+        <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-20">
+          <div className="min-w-0">
+            {category ? (
+              <HeroCrumb href={CREDITS_PATH} parent="Startup credits" current={getCreditCategory(category)?.label} />
+            ) : (
+              <HeroPill icon={<Ticket weight="duotone" className="size-4" />}>
+                Updated {formatCreditDate(updatedAt)}
+              </HeroPill>
+            )}
+            <HeroTitle lead={title.lead} accent={title.accent} />
+            {/* Answer-first: the paragraph answer engines quote */}
+            <HeroSummary>{summary}</HeroSummary>
+            <HeroStats stats={stats} />
           </div>
-        </Container>
-      </PaperPageHeader>
+          {receipt.length ? (
+            <Receipt programs={receipt} total={totalUsd} updatedAt={updatedAt} />
+          ) : null}
+        </div>
+      </DarkHero>
 
       {!category && seasonal.length ? <SeasonalOffers offers={seasonal} /> : null}
 
@@ -947,11 +935,15 @@ export function CreditsDirectory({
               </p>
 
               {visible.length ? (
-                <ul role="list" className={cn("overflow-hidden", CARD)}>
-                  {visible.map((program) => (
-                    <LedgerRow key={program.id} program={program} />
-                  ))}
-                </ul>
+                <>
+                  <PageWindow listId={listId} start={paging.start} end={paging.end} />
+                  <ul id={listId} role="list" className={cn("overflow-hidden", CARD)}>
+                    {visible.map((program) => (
+                      <LedgerRow key={program.id} program={program} />
+                    ))}
+                  </ul>
+                  <Pagination {...paging} noun="programs" />
+                </>
               ) : (
                 <div className={cn("flex flex-col items-center gap-4 px-6 py-14 text-center", CARD)}>
                   <p className="text-[20px] font-medium tracking-[-0.035em]">

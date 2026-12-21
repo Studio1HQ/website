@@ -1078,6 +1078,45 @@ function VoiceWave() {
   );
 }
 
+/** A system design sketch: requests flow through a load balancer and app to a sharded database. */
+function SystemDiagram() {
+  const box = (label: string, sub: string, tone: "light" | "dark" | "hot" = "light", width = 420) => (
+    <div
+      style={card({
+        width,
+        padding: "12px 20px",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        background: tone === "dark" ? INK : tone === "hot" ? PRINT : "#fff",
+      })}
+    >
+      <span style={{ fontSize: 22, fontWeight: 600, color: tone === "light" ? INK : CREAM }}>{label}</span>
+      <span style={{ fontSize: 15, color: tone === "light" ? MUTED : "rgba(244,239,231,0.75)" }}>{sub}</span>
+    </div>
+  );
+  const link = <div style={flex({ width: 3, height: 16, background: "rgba(20,20,20,0.45)" })} />;
+  return (
+    <div style={flex({ flexDirection: "column", alignItems: "center", width: 560 })}>
+      {box("Clients", "requests")}
+      {link}
+      {box("Load balancer", "staged rollout")}
+      {link}
+      {box("App", "modular monolith", "dark")}
+      {link}
+      {box("Query proxy", "routes by key", "hot")}
+      <div style={flex({ width: 3, height: 16, background: "rgba(20,20,20,0.45)" })} />
+      <div style={flex({ gap: 12 })}>
+        {["Shard 1", "Shard 2", "Shard 3"].map((name) => (
+          <div key={name} style={card({ width: 132, padding: "12px 0", alignItems: "center", justifyContent: "center" })}>
+            <span style={{ fontSize: 19, fontWeight: 600, color: INK }}>{name}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** A lead flowing through an agent, with a person approving before anything goes out. */
 function GtmPipeline() {
   const steps: { label: string; sub: string; dark?: boolean; hot?: boolean }[] = [
@@ -2507,6 +2546,7 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   graveyard: () => ({ label: "graveyard.fig", node: <Graveyard /> }),
   "gtm-pipeline": () => ({ label: "lead-agent.fig", node: <GtmPipeline /> }),
   "voice-wave": () => ({ label: "voice-agent.fig", node: <VoiceWave /> }),
+  "system-diagram": () => ({ label: "architecture.fig", node: <SystemDiagram /> }),
   "growth-loop": () => ({ label: "growth-loop.fig", node: <GrowthLoop /> }),
   "ai-pricing": () => ({ label: "pricing.fig", node: <AiPricing /> }),
   mark: () => ({ label: "studio1-mark", node: <PrintMark /> }),

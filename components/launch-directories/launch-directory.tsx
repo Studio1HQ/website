@@ -6,6 +6,7 @@ import { Container } from "@/components/home/ui";
 import { IndexBar, MUTED, PaperSection } from "@/components/paper/paper-sections";
 import { CONTROL, FilterSelect } from "@/components/paper/paper-form";
 import { CARD, LABEL, SmallLogo, writeQuery } from "@/components/startup-graveyard/graveyard-shared";
+import { PageWindow, Pagination, usePagedListId, usePagination } from "@/components/paper/pagination";
 import {
   AUDIENCE_LABELS,
   EMPTY_LAUNCH_FILTERS,
@@ -138,6 +139,8 @@ export function LaunchDirectory({
   }, [filters, sort, category]);
 
   const visible = useMemo(() => sortLaunchSites(filterLaunchSites(sites, filters), sort), [sites, filters, sort]);
+  const listId = usePagedListId();
+  const paging = usePagination({ total: visible.length, size: 25, resetKey: visible, scrollId: listId });
   const set = (patch: Partial<LaunchFilters>) => setFilters((current) => ({ ...current, ...patch }));
   const active =
     [filters.query, filters.pricing, filters.audience, filters.devtoolOnly, filters.dofollowOnly].filter(Boolean).length +
@@ -258,11 +261,15 @@ export function LaunchDirectory({
               {visible.length === sites.length ? `${sites.length} places` : `${visible.length} of ${sites.length} places`}
             </p>
             {visible.length ? (
-              <ul role="list" className={cn("overflow-hidden", CARD)}>
-                {visible.map((site) => (
-                  <SiteRow key={site.id} site={site} />
-                ))}
-              </ul>
+              <>
+                <PageWindow listId={listId} start={paging.start} end={paging.end} />
+                <ul id={listId} role="list" className={cn("scroll-mt-40 overflow-hidden", CARD)}>
+                  {visible.map((site) => (
+                    <SiteRow key={site.id} site={site} />
+                  ))}
+                </ul>
+                <Pagination {...paging} noun="places" />
+              </>
             ) : (
               <p className={cn("p-8 text-center text-[15px]", CARD, MUTED)}>Nothing matches those filters.</p>
             )}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/home/ui";
 import { IndexBar, MUTED, PaperCta, PaperSection, SectionHead } from "@/components/paper/paper-sections";
+import { FaqBand } from "@/components/paper/brand-bands";
 import {
   BiggestBurns,
   CiteDataset,
@@ -64,25 +65,6 @@ function JsonLd({ items }: { items: object[] }) {
         <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(json) }} />
       ))}
     </>
-  );
-}
-
-function Faq({ questions }: { questions: { question: string; answer: string }[] }) {
-  return (
-    <div className="mt-16 max-w-3xl">
-      <h2 className="text-[30px] font-medium tracking-[-0.045em] md:text-[36px]">FAQ</h2>
-      <div className="mt-6 divide-y divide-[#141414]/[0.1] border-y border-[#141414]/[0.1]">
-        {questions.map((faq) => (
-          <details key={faq.question} className="group py-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium tracking-[-0.02em]">
-              <h3>{faq.question}</h3>
-              <span aria-hidden className="text-[20px] text-[#f97316] transition-transform group-open:rotate-45">+</span>
-            </summary>
-            <p className={cn("mt-3 text-[15px] leading-[1.65]", MUTED)}>{faq.answer}</p>
-          </details>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -331,9 +313,10 @@ export function StartupGraveyardPage({ category }: { category?: StartupCategory 
             csvPath={STARTUP_GRAVEYARD_CSV_PATH}
             updatedAt={STARTUP_GRAVEYARD.updatedAt}
           />
-          <Faq questions={questions} />
         </Container>
       </PaperSection>
+
+      <FaqBand questions={questions} subject="Startup graveyard" updated={formatMonth(STARTUP_GRAVEYARD.updatedAt.slice(0, 7))} />
 
       <PaperCta
         index={category ? 4 : 7}
@@ -443,9 +426,11 @@ export function GoogleGraveyardPage() {
             csvPath={GOOGLE_GRAVEYARD_CSV_PATH}
             updatedAt={GOOGLE_GRAVEYARD.updatedAt}
           />
-          <Faq questions={questions} />
         </Container>
       </PaperSection>
+
+      <FaqBand questions={questions} subject="Google graveyard" updated={formatMonth(GOOGLE_GRAVEYARD.updatedAt.slice(0, 7))} />
+
       <PaperCta
         index={3}
         title="Building a devtool or AI product?"
