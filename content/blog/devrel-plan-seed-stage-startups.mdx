@@ -1,0 +1,276 @@
+---
+title: "DevRel Plan for a Seed-Stage Startup: The First 90 Days"
+seoTitle: "DevRel Plan for Seed-Stage Startups: 30-60-90 Day Guide"
+slug: "devrel-plan-seed-stage-startups"
+description: "A 30-60-90-day DevRel plan for seed-stage startups: find where developers get stuck, fix onboarding, publish tutorials, start a community, track results."
+tldrSummary: "A seed-stage DevRel plan should answer one question in 90 days: where do developers get stuck, and how fast can you fix it? Month one finds the sticking points, month two fixes them and adds a few tutorials, and month three builds one community habit and a small scorecard."
+tldrBullets:
+  - "Pick one type of developer, one \"first win\" for them, and one person who owns the plan."
+  - "Start with the path from signup to first working result. Early gains usually come from fixing what already exists, not from publishing more."
+  - "Track four or five numbers, not twenty. The two that tell you the most are how long a new developer takes to get a working result and how many signups get there."
+  - "Pick one place for your community. Being everywhere with a team of one means being nowhere."
+date: 2026-12-21
+updatedDate: 2026-12-21
+draft: false
+authors:
+  - "Piuli"
+tags:
+  - "devrel"
+  - "startups"
+  - "developer-experience"
+  - "developer-onboarding"
+  - "developer-community"
+bannerImage: "/blog/uploads/devrel-plan-seed-stage-startups/cover-devrel-plan-seed-stage-startups-20fa74.webp"
+bannerImageAlt: "Seed-stage DevRel plan as a 30-60-90 day board: find where developers get stuck, fix onboarding and publish tutorials, then build one community habit and a day-90 scorecard"
+---
+What an early-stage developer product needs first depends on what happens after people find it. If developers are signing up and leaving during setup, you have a getting-started problem, and onboarding comes first. If very few developers are signing up at all, you have a discovery problem, and getting found comes first. Most teams have a bit of both, but one is usually bigger. This plan starts by working out which one you have.
+
+At Studio1, we work with developer-focused companies on exactly this: DX audits, documentation, technical content, community, and distribution. A question we hear from early-stage teams is simple: what should we do first? This post is our answer for the first 90 days, built on public survey data and what we see when we audit developer experience.
+
+## What does DevRel mean for a seed-stage startup?
+
+DevRel is short for developer relations. In plain terms, it refers to the work of helping developers find your product, get it working, and keep using it.
+
+At a large company, DevRel is a whole team. At a seed-stage startup, it usually falls to a founder or the first engineer, on top of their main job. That is normal. In the 2024 [State of Developer Relations survey](https://www.stateofdeveloperrelations.com/2024devrelreport) of 310 practitioners, the most common team size was 2 to 5 people (35.2%), and 18.2% worked alone. The most common goal was to drive awareness and adoption of the product (66.1%).
+
+Most DevRel work falls into four buckets: advocacy (talking to developers and carrying their feedback back to your team), marketing (reaching the right developers), enablement (docs, samples, and tutorials), and community (a place where developers help each other). We cover those in more detail in our [fractional DevRel guide](https://www.studio1hq.com/blog/fractional-devrel). At seed stage, you will not do all four. You will pick the one or two that fix your biggest problem. If you're still deciding who should own DevRel at each stage, see our guide to [DevRel for startups](https://www.studio1hq.com/blog/devrel-for-startups).
+
+**Key pointers:**
+
+* At seed stage, DevRel usually falls to a founder or the first engineer.
+* Pick one or two of the four areas (advocacy, marketing, enablement, community) that fix your biggest problem.
+
+## Before day one: settle three things
+
+Spend one afternoon on these. They save weeks later.
+
+1. **Who is the developer?** Write one sentence. "Backend developers at small SaaS companies who need to add payments" is useful. "Developers" is not.
+2. **What is their first win?** This is the first moment your product works for them. For an API, it is a successful first call. For a library, it is a sample running. For a deploy tool, it is a live app.
+3. **Who owns this?** One name. If three people half-own it, nobody does.
+
+## What does the data say works?
+
+Docs and the first-run experience matter more than almost anything else you can spend time on. Here is what the public surveys show.
+
+| What we found                                                                                               | Number | Source                            |
+| ----------------------------------------------------------------------------------------------------------- | ------ | --------------------------------- |
+| Developers who use technical documentation to learn                                                         | 68%    | Stack Overflow 2025 survey        |
+| Developers who use or plan to use AI tools                                                                  | 84%    | Stack Overflow 2025 press release |
+| Said lack of documentation was the biggest obstacle to using an API                                         | 52%    | Postman 2023 report               |
+| Developers who lose 10 or more hours a week to organizational friction (finding information is a top cause) | 50%    | Atlassian 2025 report             |
+| DevRel teams who say content marketing is their most effective outreach                                     | 54.5%  | State of DevRel 2024              |
+| DevRel teams who say SEO and paid ads work best                                                             | 4.9%   | State of DevRel 2024              |
+
+Two things stand out. First, docs and the first run come before events and ads. Second, developers now ask an AI tool before they open your docs, so unclear pages cost you twice.
+
+A fair warning: the DevRel numbers come from practitioners describing their own programs, and the Postman figure is from 2023. Use these as a guide, not as proof.
+
+**Key pointers:**
+
+* Docs and the first run come before events and ads.
+* Content marketing is the outreach tactic DevRel teams rate highest (54.5%).
+
+## The 30-60-90-day plan at a glance
+
+Three phases, each with one clear output.
+
+| Days     | Goal                            | What you should have at the end                                                             |
+| -------- | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1 to 30  | Find where developers get stuck | A friction list, notes from 5 to 10 real conversations, and your starting numbers           |
+| 31 to 60 | Fix the path and publish        | The top three blockers fixed, a rewritten quickstart, three tutorials, one community home   |
+| 61 to 90 | Build one habit and measure     | A regular community routine, one public moment, a one-page scorecard, and a clear next step |
+
+## Days 1 to 30: find where developers get stuck
+
+### Week 1: do a cold run
+
+Open a private browser window. Search for your product the way a stranger would. Sign up with a fresh email, start a timer, and follow your own quickstart exactly as written.
+
+Write down every pause, every guess, and every extra tab you open. Then break something on purpose and see whether the error message tells you what to do.
+
+The time it takes to get from signup to a working result has a name: time to first hello world. Adam DuVander wrote about it in 2012, and [Taylor Barnett's DevRelCon talk](https://developerrelations.com/talks/breaking-down-barriers-to-hello-world) explains how it became a standard way to judge onboarding. Your first number will probably be worse than you expect. That is the point of measuring it. Our guide on [time to first hello world](https://www.studio1hq.com/blog/time-to-first-hello-world) shows how to measure it and cut it down.
+
+Our [30-minute mini audit](https://www.studio1hq.com/blog/what-a-dx-audit-covers) is a good template if you want a checklist. It follows the same cold run we use in our [DX audits](https://www.studio1hq.com/developer-documentation-dx-audit).
+
+### Week 2: talk to developers
+
+Have 5 to 10 short calls with people who tried your product. Include some who gave up. Ask three questions:
+
+* What were you trying to build?
+* Where did you get stuck?
+* What did you do next?
+
+Do not pitch. Just listen and take notes. Five or six calls will usually confirm most of what your cold run found.
+
+### Week 3: read what you already have
+
+Support emails, GitHub issues, community threads, and sales call notes tend to repeat the same handful of complaints. Put every complaint in one spreadsheet. Count how often each one shows up.
+
+### Week 4: pick three problems and write down your starting numbers
+
+Rank the problems by how many developers they hit and how badly. Pick the top three. Then record your baseline:
+
+* Median minutes from signup to first working result
+* Share of signups who reach it within seven days
+* Number of developers using the product each week
+
+You cannot show progress at day 90 without a starting line. The [State of DevRel survey](https://www.stateofdeveloperrelations.com/2024devrelreport) found that 60.7% of practitioners name proving impact as their biggest challenge. Without a baseline from week four, week twelve is guesswork.
+
+**Key pointers:**
+
+* Do a cold run, talk to 5 to 10 developers, and read your support history.
+* Record your time to first working result and activation rate as a baseline.
+
+## Days 31 to 60: fix the path and publish
+
+### Fix the top three blockers first
+
+This step is not glamorous, and it is where most of the value sits. Sit down with an engineer and fix the three biggest problems from your list. Common ones are an out-of-date quickstart, vague error messages, and too many steps between signup and an API key.
+
+A developer who cannot get started will not read your blog post, no matter how good it is.
+
+### Rewrite the quickstart
+
+Aim for one page that takes a new developer from zero to a working result. Include a ready-to-run example and a test key or sandbox that works right away. Run it in a clean environment every month, and treat a broken quickstart like a failing test.
+
+A reasonable goal for day 60 is to cut your time to first working result in half and to raise the share of signups who reach it within seven days above your week four baseline. Track both together, because the median can improve even when fewer developers make it through setup. These are targets we suggest, not industry standards, so adjust them for your product.
+
+### Publish three tutorials that answer real questions
+
+Do not guess topics. Use your week 2 calls and week 3 spreadsheet. If five developers asked how to connect your product to a certain tool, that is tutorial number one.
+
+For each tutorial:
+
+* Name the page after the task ("Send your first webhook with X"), not the feature.
+* Put the answer near the top.
+* Include code that runs as written.
+* End with the next logical step.
+
+### Make your docs easy for AI tools to read
+
+Developers ask ChatGPT, Claude, and Copilot before they visit your site. If your docs are hidden behind a login, buried in PDFs, or loaded by scripts, those tools may skip you or get you wrong. Keep docs public and in plain text, use clear headings, and put the direct answer first.
+
+Two of our guides go deeper: [developer docs as your best AEO asset](https://www.studio1hq.com/blog/developer-docs-as-aeo-asset) and [llms.txt explained](https://www.studio1hq.com/blog/llms-txt-explained-developer-tools-guide). Once you have published a few pages, our [free spreadsheet audit](https://www.studio1hq.com/blog/how-to-measure-devtool-visibility-in-ai-answers) shows how often AI tools mention your product.
+
+### Pick one home for your community
+
+Choose a single place where your early users can ask questions and get answers. That might be GitHub Discussions, Discord, Slack, or a forum. Pick the one your own users already use.
+
+To find it, look at where your existing users already go for help. Check your support inbox, your GitHub issues, and the places where people mention your product. Start in the place that shows up most. Do not open five channels and leave four empty. An empty community tells a new developer to leave.
+
+**Key pointers:**
+
+* Fix the top three blockers before you publish anything.
+* Write three tutorials from real questions, and keep docs readable for AI tools.
+* Pick one community home where your users already are.
+
+## Days 61 to 90: build one habit and measure
+
+### Start one regular community habit
+
+Pick something you can keep up every week for a year. Good options are a weekly "ask us anything" thread, a short office hours call, or a Friday post showing what shipped. Answer questions in public so the next person finds the answer. When the same question comes up twice, turn the answer into a doc.
+
+### Make one public moment
+
+Now that the path works, give people a reason to look. A launch post, a demo video, a talk at a local meetup, or a "build this in 20 minutes" walkthrough all work. One good moment beats a pile of small ones.
+
+### Build a one-page scorecard
+
+Use the same numbers you recorded in week four. Add a few more (see the table below) and update them every month. Keep it to one page so someone on your team actually reads it.
+
+### Day 90 review: keep, change, or hire
+
+Sit down with your founders and answer three questions:
+
+1. Did time to first working result drop?
+2. Did more signups reach it?
+3. Did the content and community bring in developers who stayed?
+
+If yes, keep going and consider more help. If the answers are mixed, the pattern tells you what to do. Here is one example of each, where two numbers improve, and the third stays flat:
+
+* **Keep going.** Time to first working result dropped, and more signups reach it, but few new developers have stuck around yet. Onboarding is working. Keep publishing tutorials and give the community another quarter.
+* **Change course.** Time to first working result dropped, and the developers who stay are growing, but the share of signups who reach the first win did not move. Those who get through are doing better, while the same share still drops out. Go back to your drop-off data, find where people leave, and fix that before you publish more.
+* **Hire.** More signups reach the first win and more developers stay, but time to first working result is flat because it was already short. Questions are piling up, and you are turning down tutorial ideas. The direction is right and hours are the limit, so this is the point to get help.
+
+If the product itself is the problem, DevRel can point at it, but someone has to fix it.
+
+**Key pointers:**
+
+* Start one weekly community habit you can keep for a year.
+* At day 90, use your scorecard to decide whether to keep going, change course, or hire.
+
+## What should you measure?
+
+Pick four or five numbers. More than that, and you will spend your time on reports.
+
+| Number                       | How to count it                                               | Why it matters                                                                 |
+| ---------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Time to first working result | Median minutes from signup to first successful call or run    | Shows whether onboarding works                                                 |
+| Activation rate              | Share of signups who reach the first win within seven days    | Shows how many signups reach the first win                                     |
+| Quickstart completion        | Share of people who open it and finish it                     | Shows where the guide loses people                                             |
+| Weekly active developers     | Developers using the product in a given week                  | Active users were the top success metric (44.3%) in the State of DevRel survey |
+| Repeat usage                 | Share of developers who use the product again in a later week | Shows how many developers you keep                                             |
+| Signups from content         | Signups that came from tutorials, using tracking links        | Shows which pages earn their keep                                              |
+| Reply time in community      | Median time to first answer                                   | Shows whether people feel heard                                                |
+
+For context, 7.3% of respondents in the same survey said they do not measure their program at all. Do not be in that group.
+
+## How the plan changes by product type
+
+The three phases stay the same. The first win and the first tutorial change. These are our suggested starting points, not survey results.
+
+| Product type               | First win to aim for               | First tutorial to write                   | Where to start the community                                     |
+| -------------------------- | ---------------------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
+| API                        | A successful first request         | "Make your first call in five minutes"    | Docs plus one community channel                                  |
+| SDK or library             | Install it and run a sample        | "Add X to an existing app"                | GitHub issues and discussions                                    |
+| Open source project        | Clone it and run it locally        | "Fix your first issue"                    | GitHub Discussions or Discord (see our open source growth guide) |
+| Command line tool          | One command to install, one to run | A short screen recording of a real task   | GitHub and YouTube                                               |
+| AI or LLM tool             | A working demo with a test key     | Build a small working app from scratch    | Wherever your early users already talk                           |
+| Infrastructure or platform | Deploy a sample app                | "Move from \[what people use today] to X" | Docs and comparison pages                                        |
+
+## Six mistakes that waste the first 90 days
+
+1. **Starting with events.** In the [State of DevRel survey](https://www.stateofdeveloperrelations.com/2024devrelreport), the 47 respondents who knew their budget split put an average of 41.1% into events. It is a small sample, but at seed stage, that is money you probably do not have.
+2. **Writing posts with no goal.** Every piece should tie to a first-run problem or a question a real developer asked.
+3. **Skipping the cold run.** Your team knows the product too well to see the problems. A fresh account shows them.
+4. **Counting reach.** Impressions feel good. Developers who finish setup pay the bills.
+5. **Opening too many channels.** One active place beats five quiet ones.
+6. **Ignoring the product.** If developers are stuck because something is broken, a better blog post will not fix it.
+
+## What does DevRel cost, and when do you need help?
+
+Doing this yourself costs time, not money. Many seed-stage teams run the first 90 days with one founder or engineer spending a few hours a week. The [State of DevRel survey](https://www.stateofdeveloperrelations.com/2024devrelreport) found that 51.3% of programs have no set budget or are unsure of it, so you are in good company.
+
+When you want outside help, our fractional DevRel breakdown found that most part-time engagements run $4,000 to $15,000 a month. A full-time senior hire costs $180,000 to $250,000 or more a year once benefits and taxes are included. Those ranges come from vendors who sell DevRel, so treat them as ballparks. Our comparison of a [DevRel agency vs an in-house hire](https://www.studio1hq.com/blog/devrel-agency-vs-in-house-devrel-hire) covers timelines and when each makes sense.
+
+A good rule: hire when your scorecard is moving and the limit is hours in the day, not direction. Studio1 does this kind of work for devtool teams through [DevRel as a service](https://www.studio1hq.com/developer-relations-growth-campaigns), from DX audits to technical tutorials, so we have seen where outside help pays off and where it does not. Most seed-stage teams can run the first 90 days themselves. If you want a second opinion on your plan, [book a strategy call with Studio1](https://cal.com/studio1/collab).
+
+## FAQ
+
+### What should a seed-stage startup's DevRel plan include?
+
+Three phases over 90 days. First, audit the developer experience and talk to 5 to 10 real users. Second, fix the top three blockers and publish a rewritten quickstart and three tutorials. Third, start one community habit, run one public moment, and build a one-page scorecard.
+
+### How much time does a founder need to spend on DevRel?
+
+Plan on a few hours a week for the first month and a bit more in month two when you are fixing and writing. One named owner makes it much more likely to happen.
+
+### When should a startup hire its first developer advocate?
+
+Hire when your first 90 days show clear movement in your numbers and the main limit is time. If developers still cannot get a working result, fix that first. A new hire cannot make up for a broken first run.
+
+### Should we start with content or community?
+
+Start with docs and the first-run path, then content, then community. In the [State of DevRel survey](https://www.stateofdeveloperrelations.com/2024devrelreport), 54.5% of respondents named content marketing as their most effective way to reach new developers. A community works better once there is something useful for people to talk about.
+
+### How do you measure DevRel in the first 90 days?
+
+Record a baseline in week four. Track the median time from signup to first working result, the share of signups who get there within seven days, and the number of developers who use your product each week. Add signups from content and reply time in your community.
+
+### How long until DevRel shows results?
+
+No one can promise a date. Fixes to onboarding and docs often show up in the numbers within 30 to 60 days. Steady growth in adoption usually takes a few quarters.
+
+### Is DevRel worth it for a very small startup?
+
+If developers use your product, yes. Docs are a top resource developers use to learn, and half of developers lose 10 or more hours a week to friction, according to the surveys above. Fixing the first-run path is cheap and helps every developer who tries your product.
