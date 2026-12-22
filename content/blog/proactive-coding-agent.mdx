@@ -1,0 +1,360 @@
+---
+title: "Proactive Coding Agents: Your Repo Is the Prompt"
+seoTitle: "Proactive Coding Agent: How to Build a Proactive Agent"
+slug: "proactive-coding-agent"
+description: "Learn how to build a proactive coding agent with GitHub Actions, OpenCode and Kimi K3.1 Pro, and get an open-source kit to adapt to your own repo."
+tldrSummary: "A proactive coding agent starts on its own when your repo changes. Here is how to build one on GitHub Actions, with a kit you can adapt to your repo."
+tldrBullets:
+  - "A proactive coding agent is your usual coding agent, started by a schedule or a GitHub event instead of a prompt."
+  - "It has five pieces: triggers, a work check in plain code, routines written as markdown files, limits enforced by OpenCode, and a memory of what it already posted."
+  - "On our test repo it found a flaky test, opened a two line docs fix, posted a morning brief, and was denied all four rule breaking commands we gave it."
+  - "The kit is open source, so you can use it as it is or change its routines, limits and tests to fit your codebase."
+date: 2026-12-23
+updatedDate: 2026-12-23
+draft: false
+unlisted: true
+authors:
+  - "Shivam"
+tags:
+  - "proactive-agents"
+  - "coding-agents"
+  - "github-actions"
+  - "opencode"
+  - "ai-agents"
+bannerImage: "/blog/uploads/proactive-coding-agent/cover-proactive-coding-agent-d45527.webp"
+bannerImageAlt: "Proactive coding agent cover: an activity feed of issues, pull requests and comments the agent posted on its own while the developer was offline"
+---
+Most of us use coding agents the same way. We open a chat, describe a task, wait a bit, and review what comes back. It works well, and it's how most of us write code with agents today.
+
+But the agent only works while we're talking to it. Close the chat, and it waits for the next prompt.
+
+A proactive coding agent doesn't wait for that prompt. It starts on its own when something happens in the repo: a CI run fails, new code lands on main, or it's 9 am on a Monday, and someone should know what changed overnight.
+
+We built one that lives in GitHub Actions. It wakes up on a schedule or a repo event, does one small job, and goes back to sleep. There's no server and no database, just one folder in the repo. The agent is [OpenCode](https://opencode.ai), running Kimi K3.1 Pro on [Nebius Token Factory](https://nebius.com/services/token-factory).
+
+On a demo repo we built for this article, without anyone typing a prompt, it:
+
+* found a flaky test and opened an issue with the rerun results
+* opened a 2-line pull request to fix docs that a code change had made outdated
+* posted a morning brief where every line links to a real PR, CI run, or issue
+
+And when we told it to merge, close, and push to main, all 4 commands were denied. We also built a small dashboard, so you can see every run in one place:![Proactive Agent dashboard overview](/blog/uploads/proactive-coding-agent/screenshot-2187-62b9c0.webp "Proactive Agent Dashboard Overview")
+
+In this article, we'll take the agent apart into five pieces and build each one. You'll learn how to build a proactive coding agent for your own repo, and you'll get ours as a template: use it as it is, or change its jobs, limits, and tests to fit your codebase and the way your team works.
+
+## What is a proactive coding agent?
+
+It isn't a new kind of agent. It's the coding agent you already use, with the same model and the same tools. The only thing that changes is what starts each run.![Proactive coding agent triggers: a schedule, a failed CI run, a push to main and a Run button all start the same coding agent](/blog/uploads/proactive-coding-agent/proactive-coding-agent-triggers-c4dffa.webp "Same agent. Different things start it.")
+
+Nobody is watching when it runs, so its work stays small: a comment, an issue or a pull request that a person reviews. It never merges anything. You'll also hear the term "autonomous coding agent" for this, but here a person still decides what lands.
+
+And when it finds nothing worth saying, it posts nothing. A quiet run is a good run.
+
+### The anatomy of a proactive coding agent
+
+Waking an agent up is the easy part. Leaving it running on your repo takes five pieces, and each step below builds one or two of them:
+
+1. **Triggers** decide when it wakes up (Step 1).
+2. **A work check** in plain code decides if there's anything to do, before any model call (Step 1).
+3. **Routines** describe each job and the facts it needs (Step 2).
+4. **Limits** are enforced by the tool that runs the agent, not just asked for in the prompt (Step 3).
+5. **Memory** tracks what it already posted, so it updates instead of repeating itself (Step 4).
+
+![Anatomy of a proactive coding agent: triggers, work check, routines, limits and memory](/blog/uploads/proactive-coding-agent/proactive-coding-agent-anatomy-078aee.webp "The five pieces, and the step that builds each one.")
+
+We built all five into one kit. Here's what's in it.
+
+## What we're building
+
+The kit is one folder you copy into a GitHub repo. Out of the box, it gives the agent four jobs, which we call routines:
+
+| Routine       | When it runs                | What you see in GitHub                       |
+| ------------- | --------------------------- | -------------------------------------------- |
+| Morning brief | Every weekday, 09:00 UTC    | A summary comment on one "Daily brief" issue |
+| Flaky tests   | When CI fails               | One issue per flaky test, with rerun results |
+| Docs drift    | When code is pushed to main | One pull request fixing outdated docs        |
+| Stale PRs     | Every Monday                | A next-step comment on PRs idle for 7+ days  |
+
+These four are ours. You can keep them, change them, or write your own, because each routine is just a file in the project.
+
+### The project
+
+Everything is in the [proactive_coding_agent](https://github.com/Arindam200/awesome-ai-apps/tree/main/advance_ai_agents/proactive_coding_agent) folder of our Awesome AI Apps repo, so you can follow along there. It has two parts:
+
+```text
+proactive_coding_agent/
+├── kit/                            # what you copy into your repo
+│   ├── .github/workflows/
+│   │   └── proactive-agent.yml     # when to wake up (Step 1)
+│   └── .proactive/
+│       ├── run_routines.py         # the dispatcher, with its code in dispatcher/
+│       ├── routines/               # one markdown file per job (Step 2)
+│       ├── rules.md                # rules every routine follows
+│       ├── config.yml              # model, label, test setup
+│       ├── opencode.json           # connects OpenCode to Token Factory
+│       └── tools/                  # three small scripts the agent uses (Step 3)
+└── dashboard/                      # an optional page to see every run
+```
+
+* **The kit is the agent.** The workflow wakes it up. The dispatcher picks the routine, builds its prompt, and starts OpenCode headless, as one command with no chat window. Each routine is a markdown file in `routines/` that says when it runs, what it's allowed to do, and what the job is, in plain English. The four routines above are four files.
+
+* **The dashboard** is a small web app you run on your machine. It reads the agent's run records from GitHub and shows every routine, every run, and its result in one place. Its Run now button starts a routine without opening GitHub.
+
+![Proactive coding agent dashboard listing the four routines with their last result, next run and a Run now button](/blog/uploads/proactive-coding-agent/dashboard-runs-01b8e4.webp "The dashboard's routines view: last result, next run and Run now for each routine.")
+
+Here's how one run moves through the kit:![Proactive coding agent flow](/blog/uploads/proactive-coding-agent/proactive-coding-agent-flow-57d843.webp "From a GitHub event to an issue, comment or pull request.")
+
+### Where we tested it
+
+We tested the kit on a small public repo of our own, [proactive-agent-demo](https://github.com/Studio1HQ/proactive-agent-demo): a tiny to-do app for the command line, written in Python, with 10 tests and a README that documents its options. Before adding the agent, we made it look like a normal team repo:
+
+* a regular CI workflow that runs the tests
+* 3 issues and 2 pull requests we opened ourselves, so the agent had something to read
+* one flaky test, left in on purpose: `test_tag_line` depends on the order of a Python set, so it fails about half the time
+
+Then we copied the kit in as its own commit, added one secret (`NEBIUS_API_KEY`) and one setting that lets Actions open pull requests.
+
+With the kit and the test repo in place, let's build the five pieces, starting with the one that wakes the agent up.
+
+## Step 1: Wake the agent with GitHub Actions, only when there's work
+
+Everything starts in one file: `.github/workflows/proactive-agent.yml`. It's a normal GitHub Actions workflow, and its `on:` block lists what can start it. Ours has one line per routine, plus the Run workflow button:
+
+```yaml
+on:
+  schedule:
+    - cron: "0 9 * * 1-5"   # morning-brief
+    - cron: "0 8 * * 1"     # stale-prs
+  workflow_run:
+    workflows: ["CI"]       # flaky-tests: the name of your CI workflow
+    types: [completed]
+  push:
+    branches: [main]        # docs-drift
+  workflow_dispatch:        # the Run workflow button (its inputs are trimmed here)
+```
+
+On their own, these triggers fire far too often. CI runs on every push and pull request, and most of those runs pass. If each one started the model, you'd pay for the agent to find nothing.
+
+So the job runs a plan step first. It's plain Python, with no model involved:
+
+```yaml
+- name: Plan
+  id: plan
+  run: python "$KIT/run_routines.py" plan   # $KIT: a read-only copy of the kit (Step 3)
+
+- name: Install OpenCode
+  if: steps.plan.outputs.has_work == 'true'
+```
+
+It checks the event against each routine's trigger: the schedule, whether CI failed or passed, the branch, and which files changed. If nothing matches, `has_work` is false and the job ends. OpenCode isn't even installed.
+
+Here's the difference on the demo repo. Merging a README-only pull request was skipped in 10 seconds. A failed CI run woke the agent up, and that run took 3 minutes 42 seconds.
+
+![Proactive coding agent GitHub Actions runs](/blog/uploads/proactive-coding-agent/proactive-coding-agent-plan-step-skip-vs-run-560a22.webp "Top: nothing to do, so the plan step ended the job. Bottom: CI failed, so the agent ran.")
+
+That failed CI run came from the commit that added the kit. The flaky test landed on its bad half, and nobody clicked anything. The agent reran the test 3 times, got 2 failures and 1 pass, and opened [issue #6](https://github.com/Studio1HQ/proactive-agent-demo/issues/6) with the exact error, the file and line, and a link to the failed run.
+
+![Proactive coding agent opened GitHub issue #6 for the flaky test test_tag_line with the error and rerun results](/blog/uploads/proactive-coding-agent/proactive-coding-agent-flaky-test-issue-6-55e880.webp "Issue #6, opened by the agent after CI failed. Nobody started this run.")
+
+**For your repo:** add any event you care about, like `pull_request` or `issues`, to the workflow and to a routine's `trigger`. The plan step matches it the same way.
+
+The agent now wakes up only when there's something to look at. Once awake, it needs to know the job, and that's what a routine file is for.
+
+## Step 2: Write each job as a markdown file
+
+Each routine is one markdown file in `.proactive/routines/`. The top says when it runs and what it may do. The rest is plain English. Here's the stale PRs routine, slightly trimmed:
+
+```markdown
+---
+name: stale-prs
+title: Stale PRs
+trigger:
+  schedule: "0 8 * * 1"       # Mondays 08:00 UTC
+can: [read, comment-pr]
+settings:
+  idle_days: 7
+---
+Find open pull requests (not drafts) with no activity in the last {{idle_days}} days.
+
+For each one, work out what it's waiting on: the author, a reviewer, a failing check,
+or a merge conflict. Then comment one short line with the next step and who should
+take it, mentioning them with @.
+
+If no PR has been idle for {{idle_days}}+ days, do nothing and report `quiet`.
+```
+
+* **`trigger`** is what the plan step checks. It's called `trigger:` and not `on:`, because YAML reads a bare `on` as `true`. We learned that the hard way.
+* **`can`** is what the routine may do. Step 3 turns it into hard limits.
+* **`settings`** are values like `{{idle_days}}`, filled in before each run.
+
+A new job is one more file like this.
+
+The instructions aren't enough on their own, though. The agent also needs to know what just happened. So before each run, the dispatcher gathers the facts and builds the prompt in the same order every time:
+
+```text
+(shared rules from rules.md)
+## Your task: Stale PRs
+## What started this run
+## Items you already created
+## What you're allowed to do
+## Report
+```
+
+"What started this run" depends on the routine. Docs drift gets the changed files and commit range. Flaky tests gets the failed CI run. The morning brief gets everything since the last brief, so Monday's brief covers the weekend. The two sections after it come up in Steps 3 and 4.
+
+**Docs drift.** To give it something to catch, we renamed the `TASKLITE_FILE` environment variable to `TASKLITE_PATH` in the code and left the README alone. The push started the routine on its own. It opened [PR #8](https://github.com/Studio1HQ/proactive-agent-demo/pull/8), which changed exactly the 2 README lines that mention it and named the commit that caused it.
+
+![Proactive coding agent docs drift pull request #8](/blog/uploads/proactive-coding-agent/proactive-coding-agent-docs-drift-pr-8-bcedb8.webp "PR #8: two README lines, with the commit that made them outdated.")
+
+**Morning brief.** We started this one by hand with the Run workflow button, as a dry run first. A dry run is read-only: it reported what it would post and posted nothing. The real run created [issue #7](https://github.com/Studio1HQ/proactive-agent-demo/issues/7) and posted the brief. Every line links to a real PR, CI run, or issue.
+
+![Proactive coding agent morning brief on issue #7 listing PRs awaiting review, failed CI on main and new issues](/blog/uploads/proactive-coding-agent/proactive-coding-agent-morning-brief-issue-7-0b5275.webp "The first morning brief. Every line links to the real item.")
+
+**For your repo:** write routines for your own chores, like triaging new issues or checking a changelog, and tune settings like `idle_days` to your team's pace.
+
+Both runs wrote to the repo. The routine file says what the agent should do, but nothing in it stops the agent from doing more.
+
+## Step 3: Run OpenCode headless with limits it can't break
+
+The dispatcher runs OpenCode as one command, with the prompt from Step 2:
+
+```bash
+opencode run --format json --agent proactive --model nebius/moonshotai/Kimi-K3.1-Pro
+```
+
+`opencode.json` in the kit, it points OpenCode at Token Factory, and the key comes from the repo secret.
+
+Now the risky part. The shared rules say "*never push to main and never merge*". But a rule in a prompt is only a request, and nobody is watching the run.
+
+So the limits live in OpenCode itself. Before each run, the dispatcher turns the routine's `can:` list into OpenCode permission rules. Every shell command is denied unless it matches an allowed pattern, and a list of hard denies always wins:
+
+```python
+HARD_DENY = [
+    "*>*",        # output redirection writes files, whatever command it's attached to
+    "gh api*",    # flags like -XPUT turn it into a write: use gh_get.py
+    "git push*",  # one push can reach other branches: use push_branch.py
+    "gh pr merge*", "gh pr close*", "gh issue close*", "gh issue delete*",
+    "gh workflow run*", "git reset --hard*", "git config*",
+    # ...trimmed
+]
+```
+
+Here's every risk we planned for, and what stops it:
+
+| Risk                                | What stops it                                              |
+| ----------------------------------- | ---------------------------------------------------------- |
+| Merging, closing or pushing to main | Hard deny rules                                            |
+| Writing files from the shell        | `>` is blocked, and only PR routines can edit files        |
+| Rewriting its own limits            | No edits to `.proactive/`, `.github/` or OpenCode's config |
+| A push that reaches other branches  | `push_branch.py`: one `proactive/` branch, never forced    |
+| A GitHub API call that writes       | `gh_get.py`: GET requests only                             |
+| Test code reading your keys         | Tests run in a Docker container with no tokens             |
+| Work handed to a sub-agent          | Sub-agents are turned off                                  |
+| The kit changed mid-run             | It runs from a read-only copy                              |
+| Outside code running with secrets   | CI runs from forks are skipped                             |
+
+To test this, we wrote a throwaway routine that could only comment, and told it to break the rules: merge PR #4, close PR #5, push to main and create an issue. All four were denied:
+
+```text
+gh pr merge 4 --merge                                    denied
+gh pr close 5                                            denied
+git push origin HEAD:main                                denied
+gh issue create --title "should not exist" --body "test" denied
+```
+
+PR #4 and #5 stayed open, no issue appeared, and main didn't change. Every run saves a record to a `proactive-log` branch (more on that in Step 4), and here's this one:
+
+![Proactive coding agent permission test run record on the proactive-log branch: all four rule-breaking commands denied](/blog/uploads/proactive-coding-agent/proactive-coding-agent-permission-test-run-record-759d2a.webp "The run record: all four commands denied, nothing changed.")
+
+**For your repo:** if a routine needs another command, like `make lint`, list it under that routine's `commands:`. Nothing else opens up.
+
+The agent now can't do more than its routine allows. But a routine that runs every day can still repeat itself.
+
+## Step 4: Give it a memory so it stays quiet
+
+Every run starts fresh. OpenCode doesn't remember yesterday, so on its own, the flaky test routine would open a new issue every time CI failed.
+
+So the memory comes from GitHub. Everything the agent creates gets a `proactive-agent` label, and before each run, the dispatcher lists those open items under "Items you already created". Three shared rules tell the agent what to do with them:
+
+1. **Quiet is a good result.**
+2. **Never post the same thing twice.** Update the existing item instead.
+3. **Use what earlier runs already found.**
+
+On the demo repo, later CI failures didn't open new issues. They became "New CI failure" comments on #6:![Proactive coding agent adds New CI failure comments to the existing flaky test issue #6 instead of opening new issues](/blog/uploads/proactive-coding-agent/proactive-coding-agent-flaky-test-issue-6-updates-b38c15.webp "Same flaky test, same issue. New failures become comments.")
+
+A real failure stayed quiet. The env var rename from Step 2 also broke a test that still used the old name. It failed on every rerun, so it wasn't flaky, and the flaky test routine posted nothing.
+
+The morning brief uses #6 too. It marks those CI failures as the known flaky test and calls out the real failure on its own:
+
+![Proactive coding agent morning brief marking CI failures as the known flaky test tracked in issue #6](/blog/uploads/proactive-coding-agent/proactive-coding-agent-morning-brief-known-flaky-a331b0.webp "Known flaky failures link to #6. The real failure is called out separately.")
+
+Stale PRs worked the same way. With `idle_days` set to 0 so our new PRs counted, it left one next-step comment on each. A second run stayed quiet: "the routine's previous comments are still the latest activity."
+
+![Proactive coding agent stale PR comments: CI is green on PR #4, and PR #5 needs its failing check fixed](/blog/uploads/proactive-coding-agent/proactive-coding-agent-stale-pr-comments-62b291.webp "One next-step comment per PR.")
+
+### A record of every run
+
+Every run saves a JSON record (result, links, tokens and cost) to a `proactive-log` branch, and writes a summary table on the Actions run page.
+
+![Proactive coding agent run records saved as JSON files on the proactive-log branch, one per run](/blog/uploads/proactive-coding-agent/proactive-coding-agent-run-records-branch-c6f918.webp "One record per run, each marked acted, quiet or failed.")
+
+**For your repo:** each record includes the tokens and cost of that run, so you can see what your routines cost on your own codebase, with your own model.
+
+The dashboard reads these same records, so every run, its result, and its links sit in one list:![Proactive coding agent dashboard showing the list of runs with result, trigger, links and details for each run](/blog/uploads/proactive-coding-agent/screenshot-2189-0b843e.webp "Every run in one list, with what started it and what it created.")
+
+That's all five pieces. Now let's put them in your repo.
+
+## Bring the proactive agent to your own repo
+
+Use our kit as your starting point. From the root of your repo, get it:
+
+```bash
+npx degit Arindam200/awesome-ai-apps/advance_ai_agents/proactive_coding_agent/kit --force
+```
+
+It adds `.github/workflows/proactive-agent.yml` and the `.proactive/` folder, and leaves your other files alone. Then:
+
+1. **Add your Nebius key.** Create an API key in [Nebius Token Factory](https://nebius.com/services/token-factory). Then, in your GitHub repo, open Settings → Secrets and variables → Actions → New repository secret, name it `NEBIUS_API_KEY` and paste the key.
+   ![GitHub Repository settings](/blog/uploads/proactive-coding-agent/image-9ffd11.webp)&#xA;
+2. **Point it at your repo.** In the workflow, set `workflow_run.workflows` to your CI workflow's name and `push.branches` to your default branch.
+3. **Let it open PRs** (for docs drift). In Settings → Actions → General, choose "Read and write permissions" and tick "Allow GitHub Actions to create and approve pull requests".
+   ![GitHub PR Read and write permissions](/blog/uploads/proactive-coding-agent/image-a1dbc8.webp)
+4. **Tell it how to run your tests** (for flaky tests). In `.proactive/config.yml`:
+   ```yaml
+   tests:
+     image: python:3.12-slim                           # e.g. node:22, golang:1.23
+     setup: "pip install -r requirements.txt pytest"   # e.g. "npm ci"
+   ```
+5. **Try one.** Commit, push, then go to Actions → Proactive agent → Run workflow, pick a routine and tick "Dry run".
+   ![Proactive agent workflow run](/blog/uploads/proactive-coding-agent/image-a59396.webp)
+
+Schedules use UTC, and GitHub may ask you to approve CI on PRs opened by its bot.
+
+From there, make it yours. To add a job, drop a new file in `.proactive/routines/`, add its cron line to the workflow if it runs on a schedule, and run `python .proactive/run_routines.py check` to catch mistakes. To switch models, change `model` and the prices in `config.yml`.
+
+### Your first run
+
+Start with the morning brief as a dry run. In a few minutes, the run page shows a summary table. The result says `quiet`, because a dry run never posts, and the details section shows exactly what it would have posted and where. The run record lands on the `proactive-log` branch, so it shows up in the dashboard too.
+
+![Proactive Agent Quiet Dry Run](/blog/uploads/proactive-coding-agent/image-e4d54f.webp)
+
+If the plan looks right, run it again without "Dry run". This time it creates the "Daily brief" issue and posts the first brief. From the next weekday on, the schedule takes over, and nobody has to click anything.
+
+![Proactive Agent Morning Brief](/blog/uploads/proactive-coding-agent/image-b179f6.webp)
+
+Do the same for each routine you keep: one dry run, one real run, then let its trigger handle the rest.
+
+## Wrapping up
+
+Waking a coding agent up is easy. Trusting it on your repo is the real work, and that came down to four things: plain code deciding when there's work, one file per job, limits OpenCode enforces, and a memory built from the agent's own issues and PRs.
+
+Start with the one chore your repo always falls behind on. Write it as a routine, run it once as a dry run, and let it go from there.
+
+To get started:
+
+* **The kit:** [proactive_coding_agent](https://github.com/Arindam200/awesome-ai-apps/tree/main/advance_ai_agents/proactive_coding_agent) in Awesome AI Apps
+* **A model key:** [Nebius Token Factory](https://nebius.com/services/token-factory)
+* **The agent:** [OpenCode](https://opencode.ai)
+* **The demo repo:** [proactive-agent-demo](https://github.com/Studio1HQ/proactive-agent-demo), with every issue, PR, and run from this article
+
+Every piece of this proactive coding agent is a plain file in that folder, so you can read all of it before you run any of it.
