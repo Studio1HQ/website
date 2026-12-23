@@ -76,6 +76,21 @@ export function getAuthorByName(name: string): Author | undefined {
   return authorsByName.get(name);
 }
 
+/**
+ * A byline as its author's full name: "Arindam", which the dashboard makes
+ * from arindam@, is Arindam Majumder, so every post shows the same name,
+ * photo and profile link. Any other name is returned as written.
+ */
+export function fullAuthorName(name: string): string {
+  const wanted = name.trim().toLowerCase();
+  const matches = AUTHORS.filter(
+    (author) =>
+      author.name.toLowerCase() === wanted ||
+      author.name.split(" ")[0].toLowerCase() === wanted,
+  );
+  return matches.length === 1 ? matches[0].name : name.trim();
+}
+
 const teamMembers = TEAM.flatMap((tier) => tier.members).filter(
   (member): member is TeamMember & { name: string; portrait: string } =>
     !member.open && Boolean(member.name && member.portrait),
@@ -89,7 +104,7 @@ const teamMembers = TEAM.flatMap((tier) => tier.members).filter(
  * takes local images without a query string (next.config.ts).
  */
 export function bylinePhoto(name: string): string | undefined {
-  const profile = getAuthorByName(name);
+  const profile = getAuthorByName(fullAuthorName(name));
   if (profile) return profile.image;
   const wanted = name.trim().toLowerCase();
   if (!wanted) return undefined;

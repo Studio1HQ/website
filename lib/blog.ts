@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
+import { fullAuthorName } from "@/lib/authors";
 import { blogCoverUrl, blogOgUrl, uploadedBanner } from "@/lib/blog-cover";
 
 /** Shown when a post names no author; the dashboard editor starts from it too. */
@@ -346,10 +347,10 @@ function normalizeAuthors(authors?: string[], author?: string): string[] {
   const source = Array.isArray(authors) && authors.length ? authors : [author];
   const cleaned = source
     .filter((item): item is string => typeof item === "string")
-    .map((item) => item.trim())
+    .map(fullAuthorName)
     .filter(Boolean);
 
-  return cleaned.length ? cleaned : [DEFAULT_AUTHOR];
+  return cleaned.length ? [...new Set(cleaned)] : [DEFAULT_AUTHOR];
 }
 
 function normalizeSlug(slug?: string): string | undefined {
