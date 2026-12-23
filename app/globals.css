@@ -156,8 +156,31 @@
     @apply border-border;
   }
   :root {
-    /* Only Regular and Medium exist; never fake bold or italics. */
+    /* Only Regular and Medium exist: never fake bold. */
     font-synthesis: none;
+  }
+  /* There's no italic file, so emphasis (blog italics, the editor's Italic
+     button) gets the browser's slant; without it italic text renders
+     upright and can't be told apart. */
+  em,
+  i {
+    font-style: italic;
+    font-synthesis: style;
+  }
+  /* Browser autofill paints its own text and background (light text in a
+     dark-mode browser, white or yellow fills): on our light fields the
+     email went white on white. Keep each field's own colours instead. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: currentColor;
+    caret-color: currentColor;
+    transition: background-color 100000s ease-out 0s;
+  }
+  input:autofill {
+    -webkit-text-fill-color: currentColor;
   }
   body {
     @apply bg-background text-foreground;

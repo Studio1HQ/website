@@ -40,7 +40,7 @@ export const mdxComponents = {
     </li>
   ),
   em: (props: ComponentPropsWithoutRef<"em">) => (
-    <em className="font-medium text-foreground" {...props} />
+    <em className="italic text-foreground" {...props} />
   ),
   strong: (props: ComponentPropsWithoutRef<"strong">) => (
     <strong className="font-medium text-foreground" {...props} />

@@ -24,6 +24,8 @@ export type CallsData = {
   today: string;
   /** IST now when the page was made. */
   now: { date: string; time: string };
+  /** Who's on leave each day ("2026-12-18" → people), to note on their calls. */
+  away?: Readonly<Record<string, readonly { email: string; half: boolean }[]>>;
 };
 
 /** A series' colour: the block's classes and its dot's. */
