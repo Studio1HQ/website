@@ -25,6 +25,7 @@ from studio1_worker.slack import (
     DEFAULT_DASHBOARD,
     HIDDEN_AMOUNT,
     LEAD_EVENT_TYPE,
+    MAX_ASK_CHARS,
     LeadPoster,
     LeadsSettings,
     ThreadBook,
@@ -35,6 +36,7 @@ from studio1_worker.slack import (
     lead_poster_from_env,
     list_text,
     org_of_metadata,
+    quote,
     shown,
 )
 from studio1_worker.sorter import Mail, Verdict
@@ -717,15 +719,16 @@ def test_a_held_mail_is_asked_about_with_the_guess_and_how_to_answer(tmp_path: P
     assert json.loads(post["metadata"]) == review_metadata(MAIL, guess)
     shown = texts(post)
     assert "New mail: is this a lead?" in shown
-    assert "*From*\nSam Rivera &lt;sam@gmail.com&gt;" in shown
-    assert "*Sent from*\ngmail.com (free mail)" in shown
-    assert "*Our guess*\nAcme · acme.dev" in shown
-    assert "*Subject*\n&lt;@U0EVIL&gt; &lt;!channel&gt;" in shown
+    assert (
+        "*&lt;@U0EVIL&gt; &lt;!channel&gt;*\nSam Rivera · sam@gmail.com · personal address" in shown
+    )
+    assert "*They want:* launch content" in shown
+    assert "*Company:* Acme (acme.dev), our guess: the mail links it" in shown
     assert "$8,000" not in shown and HIDDEN_AMOUNT in shown
-    assert "Held because the sender uses free mail. Guess: the mail links it." in shown
-    assert "Other sites in the mail: acme.io" in shown
+    assert "Held because the sender uses free mail. Only a founder's reply counts." in shown
+    assert "*Also linked:* acme.io" in shown
     (ask,) = [b for b in post["blocks"] if b.get("block_id") == "review_ask"]
-    assert "`yes` to make Acme (acme.dev) a lead" in ask["text"]["text"]
+    assert "`yes`: Acme (acme.dev) is a lead" in ask["text"]["text"]
     assert f"<{DASH}/inbound/review|Open the review list>" in shown
 
 
@@ -734,8 +737,21 @@ def test_without_a_guess_the_question_asks_for_the_website(tmp_path: Path) -> No
     guess = Guess(why="the mail names no company website and was sent from gmail.com")
     poster_for(slack, tmp_path).mail_review(MAIL, question_mail(), None, guess, "not sure")
     shown = texts(slack.posts()[0])
-    assert "*Our guess*\nNot found" in shown and "`yes`" not in shown
-    assert "the company's website (like `acme.dev`)" in shown
+    assert "*Company:*" not in shown and "`yes`" not in shown
+    assert "`acme.dev` (the company's website): it's a lead" in shown
+    assert "The sorter couldn't read this mail" in shown
+
+
+def test_the_question_quotes_their_words_in_paragraphs_without_the_older_mail() -> None:
+    body = (
+        "Hi team,\n\nCan you help\nwith our launch?\n\nSam\n\n"
+        "On Sun, 20 Dec 2026 10:57:58 +0600, Sam <sam@acme.dev>\nwrote:\n> an older mail"
+    )
+    assert quote(body) == ">Hi team,\n>\n>Can you help with our launch?\n>\n>Sam"
+    assert quote("> only a quoted mail") == ">&gt; only a quoted mail"
+    long = quote("a" * 400 + "\n\n" + "b" * 400 + "\n\nnever shown")
+    assert long.endswith("...") and "never" not in long
+    assert len(long) < MAX_ASK_CHARS + 20
 
 
 class QuestionSlack(LeadsSlack):
