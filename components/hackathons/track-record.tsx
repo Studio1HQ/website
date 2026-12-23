@@ -49,24 +49,11 @@ export function TrackRecord({
 }) {
   const [active, setActive] = useState<number | null>(null);
   const cities = new Set(partnerships.map((item) => item.city)).size;
-  const placeholder = partnerships.some((item) => item.placeholder);
 
   return (
     <PaperSection id="track-record" tone="paper" className="scroll-mt-24 !pt-0">
       <Container>
-        <IndexBar
-          index={index}
-          name="Track record"
-          aside={
-            placeholder ? (
-              <span className="border border-dashed border-[#141414]/30 px-1.5 py-[2px] text-[11px] text-[#141414]/50">
-                Placeholder list
-              </span>
-            ) : (
-              "Across India"
-            )
-          }
-        />
+        <IndexBar index={index} name="Track record" aside="Across India" />
         <SectionHead
           title={
             <>

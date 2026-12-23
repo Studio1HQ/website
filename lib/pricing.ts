@@ -5,11 +5,14 @@ import { pageUrl } from "@/lib/seo";
  * /pricing and in llms.txt; every other engagement is scoped on a call.
  * Change the price here and every place that shows it follows.
  */
+const DX_AUDIT_WEEKS = 2;
+
 export const DX_AUDIT = {
   name: "Studio1 DX Audit",
   priceUsd: 2000,
   price: "$2,000",
-  turnaround: "2 weeks",
+  turnaroundWeeks: DX_AUDIT_WEEKS,
+  turnaround: `${DX_AUDIT_WEEKS} weeks`,
   payment: "50% upfront, 50% on delivery",
   path: "/developer-documentation-dx-audit",
   summary:

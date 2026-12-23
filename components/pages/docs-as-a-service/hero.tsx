@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { StoryHero } from "@/components/pages/shared/service-story";
 import { DOCS_SIDES } from "@/components/pages/shared/hero-sides";
+import { DX_AUDIT } from "@/lib/pricing";
 
 export default function Hero() {
   const t = useTranslations("ServiceHero.docs");
@@ -14,6 +15,10 @@ export default function Hero() {
       titleAccent={t("titleAccent")}
       titleRest={t("titleRest")}
       description={t("description")}
+      note={t("priceLine", {
+        price: DX_AUDIT.price,
+        weeks: DX_AUDIT.turnaroundWeeks,
+      })}
       primaryCta={t("primaryCta")}
       secondaryCta={t("secondaryCta")}
       stats={[

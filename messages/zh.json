@@ -76,6 +76,7 @@
       "description": "面向开发者产品的文档审计、DX 评审和快速入门指南。",
       "primaryCta": "预约策略沟通",
       "secondaryCta": "查看服务",
+      "priceLine": "Studio1 DX 审计固定价格 {price}，{weeks, plural, other {# 周}}内交付。",
       "stats": {
         "audits": "文档审计",
         "pages": "文档编辑与改版",

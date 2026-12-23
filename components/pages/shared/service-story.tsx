@@ -218,6 +218,7 @@ export function StoryHero({
   stats = [],
   sides,
   highlights = [],
+  note,
 }: {
   eyebrow: string;
   /** Short line in the pill beside the eyebrow tag. */
@@ -233,6 +234,8 @@ export function StoryHero({
   sides: HeroSides;
   /** Phrases in the description to mark with the orange highlighter. */
   highlights?: string[];
+  /** One plain sentence under the description, e.g. a fixed price. */
+  note?: string;
 }) {
   return (
     <PaperPageHeader className="pb-14 pt-[112px] md:pb-20 md:pt-[140px]">
@@ -273,6 +276,11 @@ export function StoryHero({
           <p className="mt-7 max-w-[560px] text-[16px] leading-[1.6] text-[#141414]/70 sm:text-[17px]">
             <Highlighted text={description} phrases={highlights} />
           </p>
+          {note ? (
+            <p className="mt-3 max-w-[560px] text-[15px] font-medium leading-[1.6] text-[#141414]">
+              {note}
+            </p>
+          ) : null}
           <div className="mt-10 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
             <BookCall label={primaryCta} />
             <a

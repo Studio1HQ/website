@@ -16,13 +16,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function HackathonsIndexPage() {
+  // Only confirmed partnerships are shown; with none, the section is left out.
+  const partnerships = PAST_PARTNERSHIPS.filter((item) => !item.placeholder);
+
   return (
     <HackathonsPage
       track={{
-        partnerships: PAST_PARTNERSHIPS,
+        partnerships,
         // Pins are keyed by each partnership's position in the list.
         map: indiaMap(
-          PAST_PARTNERSHIPS.map((item, index) => ({
+          partnerships.map((item, index) => ({
             id: `${index}`,
             lat: item.lat,
             lng: item.lng,

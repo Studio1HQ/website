@@ -76,6 +76,7 @@
       "description": "Audits de documentation, revues DX et quickstarts pour produits développeur.",
       "primaryCta": "Réserver un appel stratégique",
       "secondaryCta": "Explorer les services",
+      "priceLine": "L’audit DX de Studio1 coûte {price}, prix fixe, et est livré en {weeks, plural, one {# semaine} other {# semaines}}.",
       "stats": {
         "audits": "audits docs",
         "pages": "éditions et refontes docs",

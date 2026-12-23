@@ -76,6 +76,7 @@
       "description": "Docs audits, DX reviews, and quickstarts for developer products.",
       "primaryCta": "Book a Strategy Call",
       "secondaryCta": "Explore Services",
+      "priceLine": "The Studio1 DX audit is a fixed {price}, delivered in {weeks, plural, one {# week} other {# weeks}}.",
       "stats": {
         "audits": "docs audits",
         "pages": "docs edits & revamps",
