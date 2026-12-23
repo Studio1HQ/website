@@ -79,13 +79,15 @@ function streamOf(
 
 /** The checks a campaign's text has to pass before anything goes. */
 export function campaignProblem(
-  campaign: Pick<MailCampaign, "subject" | "body" | "tags">,
+  campaign: Pick<MailCampaign, "subject" | "body" | "tags" | "reason">,
 ) {
   if (!campaign.tags.length)
     return "Pick the tags of the people to send it to.";
   if (!campaign.subject.trim()) return "Add a subject.";
   if (!campaign.body.trim()) return "Write the email first.";
-  const unfilled = unfilledParts(`${campaign.subject}\n${campaign.body}`);
+  const unfilled = unfilledParts(
+    `${campaign.subject}\n${campaign.body}\n${campaign.reason}`,
+  );
   if (unfilled.length) return `Fill in "[${unfilled[0]}]" before sending.`;
   return null;
 }

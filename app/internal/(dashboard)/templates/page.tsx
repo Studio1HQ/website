@@ -35,22 +35,28 @@ export default async function TemplatesPage({ searchParams }: Props) {
   // Only the pipelines this person works on: hiring staff see job and cohort
   // emails, community staff the hackathon ones.
   const pipelines = PIPELINES.filter((key) => sectionAccess(staff, SECTIONS[key]));
-  // The Buildathon tab shows Mail's campaign starters, to anyone who can open Mail.
+  // The Buildathon and Any event tabs show Mail's campaign starters, to anyone who can open Mail.
   const mail = mailAccess(staff) !== null;
   if (!pipelines.length && !mail) redirect(homeFor(staff));
   const params = await searchParams;
-  const onMail = mail && (params.for === "buildathon" || !pipelines.length);
+  const onMail = mail && (params.for === "buildathon" || params.for === "events" || !pipelines.length);
+  const mailTab = params.for === "events" ? "events" : "buildathon";
   const pipeline = pipelines.find((key) => key === params.for) ?? pipelines[0];
   const tabs = [
     ...pipelines.map((key) => ({ key: key as string, label: SECTIONS[key].nav, current: !onMail && key === pipeline })),
-    ...(mail ? [{ key: "buildathon", label: "Buildathon", current: onMail }] : []),
+    ...(mail
+      ? [
+          { key: "buildathon", label: "Buildathon", current: onMail && mailTab === "buildathon" },
+          { key: "events", label: "Any event", current: onMail && mailTab === "events" },
+        ]
+      : []),
   ];
 
   const header = (
     <PageHeader
       eyebrow="Mail"
       title="Email templates"
-      description="What each email looks like, filled in with sample details. Send them from the Email button on any entry, and the Buildathon ones as a campaign from Mail. Everything stays editable before it goes."
+      description="What each email looks like, filled in with sample details. Send them from the Email button on any entry, and the Buildathon and event ones as a campaign from Mail. Everything stays editable before it goes."
     />
   );
   const nav = (
@@ -74,7 +80,7 @@ export default async function TemplatesPage({ searchParams }: Props) {
   );
 
   if (onMail) {
-    const starters = MAIL_STARTERS.filter((starter) => starter.group === "Buildathon");
+    const starters = MAIL_STARTERS.filter((starter) => starter.group === (mailTab === "events" ? "Any event" : "Buildathon"));
     const chosen = starters.find((starter) => starter.key === params.t) ?? starters[0];
     const toFill = [...new Set(unfilledParts(`${chosen.subject}\n${chosen.body}`))];
     const { html } = renderEmail({
@@ -92,14 +98,14 @@ export default async function TemplatesPage({ searchParams }: Props) {
         <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
           <Card className="p-2 max-lg:flex max-lg:gap-1 max-lg:overflow-x-auto max-lg:p-1.5">
             <p className="px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--i-faint)] max-lg:hidden">
-              Buildathon 2026
+              {mailTab === "events" ? "Any hackathon or event" : "Buildathon 2026"}
             </p>
             {starters.map((starter) => {
               const active = starter.key === chosen.key;
               return (
                 <Link
                   key={starter.key}
-                  href={`/templates?for=buildathon&t=${starter.key}`}
+                  href={`/templates?for=${mailTab}&t=${starter.key}`}
                   scroll={false}
                   aria-current={active ? "true" : undefined}
                   className={cn(
@@ -122,7 +128,7 @@ export default async function TemplatesPage({ searchParams }: Props) {
                 <Link href="/mail" className="underline underline-offset-2 hover:text-[var(--i-ink)]">
                   Mail
                 </Link>
-                : New campaign, then start from &ldquo;{chosen.label}&rdquo;. Nobody gets it twice.
+                : New campaign, then start from &ldquo;{chosen.label}&rdquo;. {mailTab === "events" ? "Nobody gets it twice from one campaign." : "Nobody gets it twice."}
                 {toFill.length ? ` Fill in first: ${toFill.map((part) => `[${part}]`).join(", ")}.` : ""}
               </p>
             </div>
