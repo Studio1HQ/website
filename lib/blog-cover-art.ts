@@ -70,6 +70,8 @@ export const COVER_ARTS = [
   { key: "gtm-pipeline", name: "Lead agent pipeline" },
   { key: "growth-loop", name: "Growth loop" },
   { key: "voice-wave", name: "Voice agent waveform" },
+  { key: "code-tests", name: "Terminal: sample tests" },
+  { key: "docs-test", name: "Docs test notes" },
   { key: "mark", name: "Studio1 mark" },
 ] as const;
 

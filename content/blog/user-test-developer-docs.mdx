@@ -1,0 +1,253 @@
+---
+title: "How to User-Test Developer Docs: A Script, Tasks and Scorecard"
+seoTitle: "How to User-Test Developer Docs: Script and Scorecard"
+slug: user-test-developer-docs
+description: "How to user-test developer documentation before a rewrite: who to recruit, five tasks to give them, a script to read aloud, a scorecard and a decision rule."
+tldrSummary: "Before you rewrite your docs, watch five developers use them. Give each person the same realistic tasks, stay quiet while they work, and record where they get stuck. The results show whether you need to fix a few pages, change the navigation or start again."
+tldrBullets:
+  - "Test with five developers who match your users and have never used the product. Run another small round after you fix the problems."
+  - "Give people a goal, not directions. If a task names the page or the menu, you are testing your hint."
+  - "Record four things per task: finished without help, time, first place they looked, and where they got stuck."
+  - "Fix pages when people find the right page and fail there. Fix navigation when they never reach it."
+date: 2026-12-23
+updatedDate: 2026-12-23
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - documentation
+  - developer-experience
+  - dx-audit
+  - onboarding
+coverArt: docs-test
+bannerImage: /blog/uploads/user-test-developer-docs/cover.png
+bannerImageAlt: "Documentation test notes showing which tasks two testers finished and where one got stuck"
+---
+
+**The short answer:** To user-test developer docs, recruit five developers who match your users and have never used your product. Give each one the same four or five realistic tasks, ask them to think aloud, and don't help. For each task, record whether they finished, how long it took, where they looked first and where they got stuck. Then rank the problems by severity and by how many people hit them, fix the top few, and test again.
+
+Docs rewrites are expensive, and teams often start one because the docs "feel" bad. A week of testing tells you what is really wrong. Sometimes it's three broken pages and a confusing menu, not the whole site.
+
+This guide covers the full test: people, tasks, script, scorecard and what to do with the results. If you only want to time a new user's first success, use our shorter [stopwatch test](/blog/time-to-first-hello-world).
+
+## What a docs user test tells you
+
+A docs user test means watching real developers try to finish real tasks with your documentation. You're testing the docs, not the person.
+
+It answers questions that other methods can't:
+
+| Method | What it tells you | What it misses |
+| --- | --- | --- |
+| Page analytics | Which pages people visit | Whether the page helped |
+| Support tickets | What people complain about | People who left quietly |
+| Code sample tests | Whether the code runs | Whether people understand it |
+| Expert review or DX audit | Known problems and good practice | How newcomers really think |
+| **User test** | **Where and why people get stuck** | **How common it is across all users** |
+
+These methods work well together. Start with the cheap ones. When we [ran 222 README samples](/blog/test-code-samples-in-docs), only 11 of the 29 first samples worked when pasted as published. You don't need five people to find that kind of problem, so clear it out before they arrive.
+
+**Key pointers:**
+
+- Run your code samples and fix broken links before you book anyone.
+- Write down the decision you need to make, such as "Do we rewrite the guides?"
+- Use a user test to learn why people struggle, not to measure how many do.
+
+## Plan the test in one week
+
+![One-week docs test plan: fix the basics, write tasks, run a pilot, test with five developers, then rank and decide](/blog/uploads/user-test-developer-docs/docs-test-week.webp "The pilot is the step people skip, and the one that saves the other sessions.")
+
+Here is a plan one person can run, once your testers are booked:
+
+1. **Monday:** test every sample on the pages you plan to use, and write your tasks.
+2. **Tuesday:** run a pilot with a teammate from another team. Fix any task they misread.
+3. **Wednesday and Thursday:** run five one-hour sessions, with 30 minutes between them for notes.
+4. **Friday:** rank the problems, choose what to fix and share the clips.
+
+Recruiting takes longer than the test, so start it a week or two earlier.
+
+**Key pointers:**
+
+- Always run a pilot. A confusing task ruins every session after it.
+- Leave time after each session, while you still remember the details.
+- Invite one engineer to watch each session silently.
+
+## Recruit five developers who don't know your product
+
+Five is enough to start. Nielsen Norman Group's research found that [five people reveal about 85% of usability problems](https://www.nngroup.com/articles/why-you-only-need-to-test-with-5-users/), based on each person finding 31% on average. They also recommend three rounds of five people over one round of 15, because you can fix things in between.
+
+Your own numbers will vary, and the math assumes your testers are similar. If you serve two very different groups, such as frontend developers and platform engineers, test three or four people from each.
+
+Use a short form to pick people:
+
+```text
+1. Which language do you use most at work?
+2. When did you last add a new API or SDK to a project?
+3. Have you used [product] before?            (Yes = not this time)
+4. Have you used [competitor or category]?    (Aim for a mix)
+5. Can you share your screen for an hour?
+```
+
+Good places to look are your waitlist, communities where your users already talk, and people who signed up last month but never made a call. Pay people for their time, and pay them the same amount whether they succeed or not.
+
+**Key pointers:**
+
+- Don't test with teammates. They already know where everything is.
+- Match testers to the developers you want, not the ones who are easy to find.
+- Book six people for five sessions, because someone will cancel.
+
+## Write tasks that don't give away the answer
+
+A good task gives a goal and a reason. It never names the page, the menu or the feature. Nielsen Norman Group gives the same advice: make tasks [realistic and actionable, and avoid clues](https://www.nngroup.com/articles/task-scenarios-usability-testing/).
+
+| Weak task | Better task |
+| --- | --- |
+| "Open the Quickstart and follow it." | "You want to send a test message from your own code. Get it working." |
+| "Find the page about rate limits." | "Your app starts getting 429 errors. Work out what to change." |
+| "Use the pagination guide." | "A customer has 5,000 orders. Get all of them." |
+
+Pick five tasks that cover how developers use docs over time:
+
+1. **Start:** get a first working result.
+2. **Build:** do one common job from your product's main use case.
+3. **Fix:** recover from a real error. Give them a broken key or a bad request.
+4. **Look up:** find one exact detail, such as a default value or a limit.
+5. **Decide:** answer "Can this product do X?" using only the docs.
+
+It is tempting to test only the first one. The third is often the most useful, because an error is when people need your docs most.
+
+**Key pointers:**
+
+- Take the words for your tasks from support tickets, not from your menu.
+- Define what "finished" means for each task before the first session.
+- Mix the order of the later tasks, so tiredness doesn't always hit the same one.
+
+## Use this script in every session
+
+Read the same words to everyone, so the sessions stay comparable. You can copy this:
+
+```text
+BEFORE
+"Thanks for helping. We're testing our docs, not you. If something is
+confusing, that's our problem, and it's exactly what we want to see.
+
+Please think aloud: tell me what you're looking for, what you expect,
+and what surprises you. Use anything you normally would, including
+search and AI assistants.
+
+I won't answer questions while you work, but I'll write them down and
+answer them at the end. Is it OK if I record the screen and audio? Only
+our team will see it, and you can stop at any time."
+
+DURING EACH TASK
+Read the task aloud, paste it in the chat, then start the timer.
+If they go quiet:      "What are you thinking right now?"
+If they ask for help:  "What would you do if I weren't here?"
+If they're stuck for 5 minutes, or reach 12 in total: stop the task,
+write "not finished", and move on.
+
+AFTER EACH TASK
+"From 1 to 7, how easy was that? Why that number?"
+
+AT THE END
+"What almost made you give up?"
+"What did you expect to find, but didn't?"
+"Would you use this product after today? Why?"
+```
+
+The hardest part is staying quiet. Each hint you give hides a problem that the next developer will hit alone.
+
+Let people use AI assistants if they normally do. If someone asks a chatbot before opening your docs, that is a finding too. Write down what it answered and whether it was right. Our guide on [developer docs and AI answers](/blog/developer-docs-as-aeo-asset) explains what to do about wrong answers.
+
+**Key pointers:**
+
+- Ask for permission to record before you start.
+- Give each tester a fresh account and a test key, so no real data is on screen.
+- If you do help, write down the minute and count the task as "not finished without help".
+
+## Score what you saw
+
+Fill in one row for each person and task:
+
+```text
+Tester | Task | Finished without help? | Minutes | First place they looked | Where they got stuck | Ease (1-7)
+```
+
+Then add it up. This example uses **made-up numbers** for five testers:
+
+| Task | Finished without help | Median time | Median ease |
+| --- | --- | --- | --- |
+| Start: first message | 4 of 5 | 9 min | 5 |
+| Build: send to a list | 3 of 5 | 11 min | 4 |
+| Fix: a 401 error | 2 of 5 | 12 min | 3 |
+| Look up: message size limit | 5 of 5 | 2 min | 6 |
+| Decide: does it support webhooks? | 1 of 5 | 8 min | 2 |
+
+In total, 15 of 25 attempts succeeded. The quickstart that everyone worries about is fine. The real problems are errors and the "can it do this?" question.
+
+Next, list each problem and give it a priority. Use Nielsen Norman Group's [0 to 4 severity scale](https://www.nngroup.com/articles/how-to-rate-the-severity-of-usability-problems/), where 4 is a problem you must fix. I multiply that by the number of people who hit it. It's a simple rule of thumb, but it stops the loudest opinion from winning:
+
+| Problem | Severity | People | Priority |
+| --- | --- | --- | --- |
+| No page says webhooks are supported | 3 | 4 | 12 |
+| The 401 message doesn't link to the fix | 3 | 3 | 9 |
+| The list sample is missing an import | 3 | 2 | 6 |
+| A menu name in one screenshot is old | 1 | 2 | 2 |
+
+**Key pointers:**
+
+- Write "4 of 5 people", not "80% of developers". Five people can't give you a reliable percentage.
+- Have two people rate severity separately, then compare.
+- Attach a short clip to each of the top three problems. It ends most arguments.
+
+## Decide: fix, reorganize or rewrite
+
+Look at where people failed, not only at how often.
+
+![Decision guide for docs test results: fix pages, fix navigation, or rewrite, based on where testers got stuck](/blog/uploads/user-test-developer-docs/fix-or-rewrite.webp "Try the first two before a rewrite. They cost far less.")
+
+- **They found the right page, then failed on it.** Fix that page. Look for broken samples, missing steps and unclear errors.
+- **They never reached the right page.** Fix the navigation, page titles and search. The content may already be good.
+- **They read the right pages and still had the wrong idea of the product.** This is when a rewrite makes sense. Start with the page that explains how the product works.
+
+Two of our client projects show the difference. For [Corsair](/case-studies/corsair), two onboarding audits led to a reworked hosted app and a quick start that reaches a working example in under a minute. For [LiteLLM](/case-studies/litellm), the bigger job was structure: a new Learn section, separate quickstarts for the SDK and the Gateway, and clear hubs for guides and tutorials.
+
+Whichever you choose, test the same tasks again with new people. If fewer of them get stuck in the same place, the change worked.
+
+**Key pointers:**
+
+- Fix the top three problems before you plan anything bigger.
+- Keep your tasks the same between rounds, so you can compare.
+- Test again after a big release or a new navigation.
+
+## Get an outside team to test your docs
+
+You can run this test yourself, and I'd suggest you do it at least once. Outside help makes sense when you can't find the right testers, or when your team is too close to the product to stay quiet.
+
+Studio1's [documentation and DX audit](/developer-documentation-dx-audit) starts with a cold run of your docs by someone who has never used your product, and ends with a ranked list of fixes. We can also write the fixes. [Book a call](https://cal.com/studio1/collab) and tell us which page gets the most support questions.
+
+**Key pointers:**
+
+- Ask who will do the testing, and whether they write code.
+- Ask for the ranked list and the recordings, not only a slide deck.
+
+## FAQ
+
+### How many people do you need to test documentation?
+
+Start with five people from one user group. If you have two very different groups, use three or four from each. Then fix what you found and run another small round, instead of doing one large study.
+
+### What is the difference between a docs audit and a user test?
+
+In an audit, an expert reviews your docs and tries the product against known good practice. In a user test, you watch your target developers do real tasks. An audit is quicker to set up. A user test shows you why people get stuck.
+
+### How long should each session take?
+
+Plan one hour: 5 minutes to explain, 45 for tasks and 10 for questions. Limit each task to 12 minutes and move on if someone runs out of time, even if you don't reach every task.
+
+### Can you use AI agents to test your docs?
+
+Yes, as a first check. An agent can follow your quickstart and report missing steps or broken code, and many developers now read docs through one. It doesn't replace people, because it won't show you what confuses them or makes them give up.
+
+### When should you test your docs?
+
+Test before you commit to a rewrite, after you change the navigation, and after a major release. A round of five people every quarter is a good habit for an active product.
