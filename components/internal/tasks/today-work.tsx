@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ArrowRight } from "@/components/internal/icons";
 import { Card, CardTitle } from "@/components/internal/ui";
 import { DayList } from "@/components/internal/tasks/week-calendar";

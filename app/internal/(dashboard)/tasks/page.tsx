@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { CheckSquare } from "@/components/internal/icons";
 import { requireMember } from "@/lib/internal/session";
 import { istNow } from "@/lib/internal/team/shared";

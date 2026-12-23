@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ArrowRight, CalendarCheck, WarningCircle } from "@/components/internal/icons";
 import { Card, CardTitle } from "@/components/internal/ui";
 import { timeRange } from "@/lib/internal/calls/shared";

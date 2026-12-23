@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Briefcase, PencilSimple, Plus } from "@/components/internal/icons";
 import { inScope } from "@/lib/internal/clients/scope";

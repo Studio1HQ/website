@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, DownloadSimple } from "@/components/internal/icons";
 import { getHackathon } from "@/data/hackathons";

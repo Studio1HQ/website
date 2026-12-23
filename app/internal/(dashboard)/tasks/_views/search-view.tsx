@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { CheckCircle, Circle, MagnifyingGlass, UserCircle } from "@/components/internal/icons";
 import { Card, EmptyState, Notice } from "@/components/internal/ui";
 import { ForChip } from "@/components/internal/tasks/kit";

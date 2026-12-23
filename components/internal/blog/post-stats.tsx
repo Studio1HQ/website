@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ArrowSquareOut, PencilSimple } from "@/components/internal/icons";
 import {
   Card,

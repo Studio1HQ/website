@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,

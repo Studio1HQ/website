@@ -115,15 +115,17 @@ export function RefreshButton({ className }: { className?: string }) {
 /**
  * A link that fetches its whole page as soon as the pointer (or keyboard
  * focus) reaches it, so the click that follows shows the page at once. For
- * tabs and the sidebar; list rows keep the plain <Link>, or a sweep of the
- * mouse down a list would load every entry.
+ * tabs and the sidebar; list rows keep the plain <Link> (link.tsx), or a
+ * sweep of the mouse down a list would load every entry. Nothing loads before
+ * that: with next/link's default, every page view asked the server for the
+ * whole sidebar.
  */
 export function HoverLink({ onMouseEnter, onFocus, ...props }: Omit<ComponentProps<typeof Link>, "prefetch">) {
   const [near, setNear] = useState(false);
   return (
     <Link
       {...props}
-      prefetch={near ? true : null}
+      prefetch={near}
       onMouseEnter={(event) => {
         setNear(true);
         onMouseEnter?.(event);

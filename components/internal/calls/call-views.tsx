@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ArrowRight, PencilSimple, VideoCamera } from "@/components/internal/icons";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle, buttonClass } from "@/components/internal/ui";

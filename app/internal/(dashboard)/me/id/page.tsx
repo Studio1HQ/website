@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { CaretLeft } from "@/components/internal/icons";
 import { IdCardView } from "@/components/internal/team/id-card-view";
 import { PageHeader } from "@/components/internal/ui";

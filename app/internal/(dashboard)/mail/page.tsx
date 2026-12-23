@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { EnvelopeSimple } from "@/components/internal/icons";
 import { Card, EmptyState, PageHeader } from "@/components/internal/ui";
 import { MigrationNotice } from "@/components/internal/community/ui";

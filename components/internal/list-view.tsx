@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { Megaphone, Plus } from "@/components/internal/icons";
 import { saveInfluencer } from "@/app/internal/(dashboard)/influencers/actions";
 import { formatMoney } from "@/lib/internal/community/schema";

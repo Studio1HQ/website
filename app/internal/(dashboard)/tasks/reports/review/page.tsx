@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { redirect } from "next/navigation";
 import { CaretLeft, CaretRight } from "@/components/internal/icons";
 import { requireMember, staffName } from "@/lib/internal/session";

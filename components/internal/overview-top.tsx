@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ArrowRight, CheckCircle } from "@/components/internal/icons";
 import { NeedsYou } from "@/components/internal/needs-you";
 import { TodayCard, todayIsEmpty, type TodayCalls, type TodayTasks } from "@/components/internal/today-card";

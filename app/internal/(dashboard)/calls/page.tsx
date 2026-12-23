@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { awayByDay } from "@/lib/internal/calls/away";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { redirect } from "next/navigation";
 import { homeFor, requireMember } from "@/lib/internal/session";
 import { addDays, shiftWeek, weekDays, weekLabel, weekStart } from "@/lib/internal/clients/schema";

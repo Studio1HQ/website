@@ -1,0 +1,34 @@
+name: Clear Cloudflare cache
+
+# Cloudflare keeps the public pages for two hours (Cache Rules on the
+# studio1hq.com zone). Clear them once a production deploy of the website is
+# live, so new content shows at once. Needs two repository secrets:
+# CLOUDFLARE_ZONE_ID, and CLOUDFLARE_PURGE_TOKEN (an API token with only
+# Zone > Cache Purge on studio1hq.com). Without them it does nothing and
+# pages catch up within two hours.
+
+on: deployment_status
+
+permissions: {}
+
+jobs:
+  purge:
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment.environment, 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+        run: |
+          if [ -z "$ZONE_ID" ] || [ -z "$TOKEN" ]; then
+            echo "::notice::Cloudflare secrets are not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body -sS -X POST \
+            "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"hosts":["www.studio1hq.com"]}'

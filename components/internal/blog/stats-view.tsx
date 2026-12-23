@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { Card, CardTitle, Notice, PageHeader } from "@/components/internal/ui";
 import {
   BarList,

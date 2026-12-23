@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ArrowRight, CalendarBlank, Plus } from "@/components/internal/icons";
 import type { HackathonStats } from "@/lib/internal/data";
 import { formatDay, formatEventDate, todayKey } from "@/lib/internal/community/schema";

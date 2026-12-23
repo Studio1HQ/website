@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { SiteLogo } from "@/components/internal/site-logo";
 import { Pill } from "@/components/internal/community/ui";
 import { BoardStatus } from "@/components/internal/inbound/board-status";
