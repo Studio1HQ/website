@@ -26,6 +26,7 @@ import {
   WebcrumbsFull,
 } from "@/constants/image";
 import Corsair from "@/public/case-studies/corsair/corsair-logo.webp";
+import Geniffy from "@/public/case-studies/geniffy/geniffy-logo.webp";
 import Olostep from "@/public/case-studies/olostep/olostep-logo.webp";
 import Velt from "@/public/assets/logos/velt.webp";
 import VeltFull from "@/public/assets/logos/Velt-full.webp";
@@ -46,6 +47,7 @@ export const clientLogos: Record<string, ClientLogo> = {
   corsair: { icon: Corsair },
   eachlabs: { icon: Eachlab, full: EachlabFull },
   "entelligence-ai": { icon: Entelligence, full: EntelligenceFull },
+  geniffy: { icon: Geniffy },
   insforge: { icon: InsForge, full: InsForgeFull },
   ittybit: { icon: Ittybit, full: IttybitFull },
   jozu: { icon: Jozu, full: JozuFull },
