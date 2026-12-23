@@ -774,6 +774,24 @@ const AEO: AgencyList = {
       source: "https://growthplays.com/",
     },
     {
+      name: "DevMarkLab",
+      url: "https://devmarklab.com/",
+      logo: logo("devmarklab"),
+      focus:
+        "Technical SEO and AI search for developer tools, with engineering-grade content and Reddit marketing run as one acquisition system.",
+      services: [
+        "Technical SEO and AI search",
+        "Comparison and integration content",
+        "Schema and structured data",
+        "Reddit and developer community marketing",
+      ],
+      bestFor:
+        "API-first and developer-focused SaaS that want search, content and community run by one team.",
+      clients: "Scrapingdog, ChartDB, Templated.io, Supapin, Sembark, Easy Retro",
+      pricing: "Custom; most engagements begin with a paid audit",
+      source: "https://devmarklab.com/services/",
+    },
+    {
       ...INFRASITY,
       focus:
         "AI search (GEO) work for devtool startups, alongside technical content, docs, and Reddit.",

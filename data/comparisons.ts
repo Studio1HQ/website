@@ -49,9 +49,9 @@ export const COMPARISONS: Comparison[] = [
     competitor: "Draft.dev",
     competitorUrl: "https://draft.dev/",
     logo: "/assets/compare/draft-dev.webp",
-    title: "Studio1 vs Draft.dev: Developer Marketing Agencies Compared",
+    title: "Draft.dev Alternative: Studio1 vs Draft.dev Compared",
     description:
-      "Studio1 vs Draft.dev compared on content, AEO, GitHub growth, launches, DevRel, terms, and pricing, using each company's own site.",
+      "A Draft.dev alternative for devtools: Studio1 vs Draft.dev compared on content, AEO, GitHub growth, launches, DevRel, terms, and pricing.",
     keywords: [
       "Draft.dev alternative",
       "Studio1 vs Draft.dev",
@@ -59,7 +59,7 @@ export const COMPARISONS: Comparison[] = [
       "technical content agency comparison",
     ],
     shortAnswer:
-      "Draft.dev is a content-led go-to-market agency for developer tools and AI platforms: technical content, SEO and AEO, distribution through its 7,000+ developer network, video, and paid growth, from $9K a month with a 3-month minimum. Studio1 also writes technical content and runs AEO, and adds GitHub and open-source growth, product launches, docs and DX audits, and DevRel such as talks and hackathons, with no lock-in. Choose Draft.dev for a large content program with paid ads; choose Studio1 when content has to drive open-source adoption, launches, and community.",
+      "Studio1 is a Draft.dev alternative for devtool teams whose content has to drive open-source adoption, launches and community as well as search traffic. Draft.dev is a content-led go-to-market agency for developer tools and AI platforms: technical content, SEO and AEO, distribution through its 7,000+ developer network, video, and paid growth, from $9K a month with a 3-month minimum. Studio1 also writes technical content and runs AEO, and adds GitHub and open-source growth, product launches, docs and DX audits, and DevRel such as talks and hackathons, with no lock-in. Choose Draft.dev for a large content program with paid ads; choose Studio1 when content has to drive open-source adoption, launches, and community.",
     rows: [
       {
         label: "Focus",
@@ -185,9 +185,9 @@ export const COMPARISONS: Comparison[] = [
     competitor: "Infrasity",
     competitorUrl: "https://www.infrasity.com/",
     logo: "/assets/compare/infrasity.webp",
-    title: "Studio1 vs Infrasity: Devtool Marketing Agencies Compared",
+    title: "Infrasity Alternative: Studio1 vs Infrasity Compared",
     description:
-      "Studio1 vs Infrasity compared on technical content, GitHub growth, launches, DevRel, docs, video, pricing, and clients, using each company's own site.",
+      "An Infrasity alternative for devtools: Studio1 vs Infrasity compared on technical content, GitHub growth, launches, DevRel, docs, video, and pricing.",
     keywords: [
       "Infrasity alternative",
       "Studio1 vs Infrasity",
@@ -195,7 +195,7 @@ export const COMPARISONS: Comparison[] = [
       "devtool marketing agency comparison",
     ],
     shortAnswer:
-      "Infrasity and Studio1 cover similar ground for devtool teams: technical content, docs, video, Reddit, GitHub marketing, AEO, and DevRel. Infrasity positions itself as a technical content marketing agency for B2B SaaS, with packaged monthly plans for early-stage infra, AI, and devtool startups. Studio1 is a DevRel and developer marketing agency for DevTools; GitHub and open-source growth is one of its strengths, alongside product launches and in-person DevRel, with public results such as Memori's 12,000+ GitHub stars.",
+      "Studio1 is an Infrasity alternative for devtool teams that want GitHub and open-source growth, launches and in-person DevRel alongside technical content. Infrasity and Studio1 cover similar ground for devtool teams: technical content, docs, video, Reddit, GitHub marketing, AEO, and DevRel. Infrasity positions itself as a technical content marketing agency for B2B SaaS, with packaged monthly plans for early-stage infra, AI, and devtool startups. Studio1 is a DevRel and developer marketing agency for DevTools; GitHub and open-source growth is one of its strengths, alongside product launches and in-person DevRel, with public results such as Memori's 12,000+ GitHub stars.",
     rows: [
       {
         label: "Focus",
@@ -315,9 +315,9 @@ export const COMPARISONS: Comparison[] = [
     competitor: "Hackmamba",
     competitorUrl: "https://hackmamba.io/",
     logo: "/assets/compare/hackmamba.webp",
-    title: "Studio1 vs Hackmamba: Developer Marketing Agencies Compared",
+    title: "Hackmamba Alternative: Studio1 vs Hackmamba Compared",
     description:
-      "Studio1 vs Hackmamba compared on content, docs, DevRel, GitHub growth, launches, pricing, and clients, using each company's own site.",
+      "A Hackmamba alternative for devtools: Studio1 vs Hackmamba compared on content, docs, DevRel, GitHub growth, launches, pricing, and clients.",
     keywords: [
       "Hackmamba alternative",
       "Studio1 vs Hackmamba",
@@ -325,7 +325,7 @@ export const COMPARISONS: Comparison[] = [
       "developer marketing agency comparison",
     ],
     shortAnswer:
-      "Hackmamba and Studio1 both market developer tools with technical content, docs, and DevRel. Hackmamba runs full-cycle developer marketing that includes paid media and paid creator campaigns, with published prices: writers on demand from $3,500 a month and a connected programme from $15,000 a month. Studio1 is a DevRel and developer marketing agency for DevTools that runs GitHub and open-source growth and product launches as services, with public results such as Memori's 12,000+ GitHub stars and InsForge's 1.5M+ view Launch Week.",
+      "Studio1 is a Hackmamba alternative for devtool teams that want GitHub and open-source growth and product launches run as services, with public results such as Memori's 12,000+ GitHub stars. Hackmamba and Studio1 both market developer tools with technical content, docs, and DevRel. Hackmamba runs full-cycle developer marketing that includes paid media and paid creator campaigns, with published prices: writers on demand from $3,500 a month and a connected programme from $15,000 a month. Studio1 is a DevRel and developer marketing agency for DevTools that runs GitHub and open-source growth and product launches as services, with public results such as Memori's 12,000+ GitHub stars and InsForge's 1.5M+ view Launch Week.",
     rows: [
       {
         label: "Focus",
@@ -447,9 +447,9 @@ export const COMPARISONS: Comparison[] = [
     competitor: "Literally.dev",
     competitorUrl: "https://www.literally.dev/",
     logo: "/assets/compare/literally-dev.webp",
-    title: "Studio1 vs Literally.dev: Developer Marketing Compared",
+    title: "Literally.dev Alternative: Studio1 vs Literally.dev",
     description:
-      "Studio1 vs Literally.dev compared on AEO, technical content, launches, GitHub growth, DevRel, terms, and pricing, using each company's own site.",
+      "A Literally.dev alternative for devtools: Studio1 vs Literally.dev compared on AEO, technical content, launches, GitHub growth, DevRel, and pricing.",
     keywords: [
       "Literally.dev alternative",
       "Studio1 vs Literally.dev",
@@ -457,7 +457,7 @@ export const COMPARISONS: Comparison[] = [
       "AEO agency comparison",
     ],
     shortAnswer:
-      "Literally.dev is an AEO and content marketing agency for tech companies, based in Oslo. Its 90-Day AI Recommendation Sprint includes 10 engineer-written articles and a publication and newsletter feature each month, at $5,990 a month with a 3-month minimum, and it runs launches across publications, newsletters, creators, and communities. Studio1 also writes technical content and runs AEO and launches, and adds GitHub and open-source growth, docs and DX audits, and DevRel such as talks and hackathons, with no lock-in. Choose Literally.dev for a priced, measured AEO program; choose Studio1 when content has to drive open-source adoption, launches, and community.",
+      "Studio1 is a Literally.dev alternative for devtool teams that need AEO and content plus GitHub growth, docs and DX audits, and DevRel. Literally.dev is an AEO and content marketing agency for tech companies, based in Oslo. Its 90-Day AI Recommendation Sprint includes 10 engineer-written articles and a publication and newsletter feature each month, at $5,990 a month with a 3-month minimum, and it runs launches across publications, newsletters, creators, and communities. Studio1 also writes technical content and runs AEO and launches, and adds GitHub and open-source growth, docs and DX audits, and DevRel such as talks and hackathons, with no lock-in. Choose Literally.dev for a priced, measured AEO program; choose Studio1 when content has to drive open-source adoption, launches, and community.",
     rows: [
       {
         label: "Focus",
