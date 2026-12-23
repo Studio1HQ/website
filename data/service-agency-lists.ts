@@ -703,6 +703,258 @@ const DISTRIBUTION: AgencyList = {
   ],
 };
 
+/* ------------------------------------------------------------ Reddit */
+
+const REDDIT: AgencyList = {
+  slug: "best-reddit-marketing-agencies",
+  title: `Best Reddit Marketing Agencies for DevTools ${YEAR}`,
+  description:
+    "The best Reddit marketing agencies for developer tools: Studio1, Draft.dev, OutreachBloom, Foundation, and more, with services, clients, and pricing.",
+  keywords: [
+    "best Reddit marketing agencies",
+    "best Reddit marketing agencies for developer tools",
+    "Reddit marketing agency",
+    "Reddit marketing for developer tools",
+    "Reddit marketing for SaaS",
+  ],
+  heading: ["Best Reddit marketing", "agencies"],
+  name: "Reddit marketing agencies",
+  lede: "Our pick for developer tools is Studio1: our technical posts and community distribution drew 304K+ Reddit impressions for Entelligence AI. This is our own list, so we list ourselves first. {count} agencies are compared here, and every entry other than ours comes from the agency's own website, checked {checked}.",
+  service: {
+    href: "/reddit-marketing-agency",
+    label: "Studio1's Reddit marketing service",
+  },
+  studio1: studio1("/reddit-marketing-agency", {
+    focus:
+      "Organic Reddit marketing for developer tools: subreddit research, technical posts and launch threads built from your blogs and demos, and replies in the comments.",
+    services: [
+      "Subreddit research",
+      "Technical posts",
+      "Launch threads",
+      "Comments and community replies",
+      "Reporting per post",
+    ],
+    bestFor:
+      "Devtool teams that want posts developers engage with, without bought votes or fake accounts.",
+    clients: "Entelligence AI, Memori",
+    proof: [
+      "Entelligence AI: 304K+ impressions from Reddit",
+      "Entelligence AI: one post reached 205K views and 278 upvotes",
+      "Memori: the Reddit launch post reached 85+ upvotes and 50K+ impressions",
+    ],
+  }),
+  agencies: [
+    {
+      ...DRAFT,
+      focus:
+        "Finds Reddit threads where buyers ask about tools like yours and leaves expert-reviewed comments that mention your brand without a link.",
+      services: [
+        "Thread research",
+        "Helpful comments",
+        "Expert review",
+        "Monthly mention reports",
+      ],
+      bestFor: "Developer tools and platforms.",
+      pricing: "Plans from $9K a month, 3-month minimum",
+      source: "https://draft.dev/reddit-marketing-for-devtools",
+    },
+    {
+      name: "OutreachBloom",
+      url: "https://outreachbloom.com/",
+      focus:
+        "Organic Reddit marketing for B2B: it finds threads and writes contributions that you post from your own branded account.",
+      services: [
+        "Keyword and subreddit research",
+        "Daily thread contributions",
+        "Branded subreddit management (add-on)",
+        "Monthly visibility report",
+      ],
+      bestFor: "B2B SaaS and services companies with 10 to 200 employees.",
+      clients: "EmailAnalytics, RevenueBase, Vulcan7, CityBox",
+      pricing: "Reddit marketing $2,400 a month, month to month",
+      source: "https://outreachbloom.com/pricing/",
+    },
+    {
+      name: "Foundation",
+      url: "https://foundationinc.co/",
+      logo: logo("foundation"),
+      focus:
+        "Organic and paid Reddit marketing for B2B and SaaS brands, from subreddit analysis to posting, engagement, and ads.",
+      services: [
+        "Subreddit analysis",
+        "Content strategy",
+        "Community engagement",
+        "Brand monitoring",
+        "Reddit ads",
+      ],
+      bestFor:
+        "B2B tech companies; developer tools are among the sectors it lists.",
+      clients: "Webex, Mailchimp, Snowflake, Canva, Procore",
+      pricing: NOT_PUBLIC,
+      source: "https://foundationinc.co/services/reddit-agency",
+    },
+    {
+      name: "The Reddit Marketing Agency",
+      url: "https://www.theredditmarketingagency.com/",
+      focus:
+        "Reddit-only agency running brand subreddits, branded profiles, and disclosed ambassadors, with ads as an add-on.",
+      services: [
+        "Subreddit management",
+        "Brand profile",
+        "Ambassador program",
+        "Reddit SEO and GEO",
+        "Reddit ads",
+      ],
+      bestFor:
+        "SaaS, developer tool, and B2B service brands, as well as ecommerce.",
+      clients: "Opel, eToro, Monzo, Lifeboost Coffee",
+      pricing: "From $2,500 a month; B2B programs quoted individually",
+      source: "https://www.theredditmarketingagency.com/",
+    },
+    {
+      name: "Karmic",
+      url: "https://www.withkarmic.com/",
+      focus:
+        "Builds and grows a subreddit your brand runs, with published standards against purchased accounts and bought votes.",
+      services: [
+        "Brand subreddit launch",
+        "Reddit-native threads",
+        "Reddit ads",
+        "Reputation management",
+      ],
+      bestFor:
+        "Products with a considered purchase, where buyers check Google, AI, or Reddit first.",
+      clients: "Sprout Labs, Kruzee, Luxury Presence, Flexcar, Korbit.ai",
+      pricing: "From $5K a month; ad spend is separate",
+      source: "https://www.withkarmic.com/organic-reddit-marketing",
+    },
+    {
+      name: "Sculpt",
+      url: "https://wearesculpt.com/",
+      focus:
+        "B2B social agency offering organic Reddit engagement, paid campaigns, and subreddit development from disclosed accounts.",
+      services: [
+        "Community engagement",
+        "Reddit SEO and AEO",
+        "Paid campaigns",
+        "Subreddit development",
+      ],
+      bestFor: "B2B brands that want Reddit handled next to other social work.",
+      clients: "Monotype, Remote, Loom, Netscout, Pearson",
+      pricing: "Reddit programs from $3,500 a month",
+      source: "https://wearesculpt.com/services/reddit-marketing/",
+    },
+    {
+      name: "Siege Media",
+      url: "https://www.siegemedia.com/",
+      focus:
+        "Reddit as part of AI search work: target threads, disclosed brand accounts, community management, and ads.",
+      services: [
+        "Reddit strategy",
+        "Brand account management",
+        "Reddit ads",
+        "Sentiment monitoring",
+        "Reporting",
+      ],
+      bestFor: "SaaS, fintech, finance, and ecommerce brands.",
+      clients: "Norton, Asana, Zendesk, Zapier, Instacart",
+      pricing: "Typically $5K to $15K a month, 6-month minimum",
+      source: "https://www.siegemedia.com/services/reddit-marketing",
+    },
+    {
+      ...WIZARD,
+      focus:
+        "Paid media for developer tool companies, including Reddit ads, next to technical content and SEO.",
+      services: ["Reddit ads", "Paid media", "Technical content", "SEO"],
+      bestFor: "Devtool companies that want paid reach on Reddit.",
+      source:
+        "https://www.wizardondemand.com/services/paid-media-services-for-devtools-companies-and-startups",
+    },
+    {
+      name: "InterTeam Marketing",
+      url: "https://www.interteammarketing.com/",
+      focus: "Reddit ads for B2B pipeline, from targeting to attribution.",
+      services: [
+        "Reddit ads",
+        "Retargeting",
+        "Conversion tracking",
+        "Landing page optimization",
+      ],
+      bestFor: "B2B SaaS marketing teams that want paid Reddit, not organic.",
+      clients: "Rise Vision, Coefficient, Accordance, TaskRay, Aampe",
+      pricing: NOT_PUBLIC,
+      source: "https://www.interteammarketing.com/services/reddit-ads-agency",
+    },
+  ],
+  criteria: [
+    {
+      title: "Whose accounts post",
+      body: "Ask who owns every account, how old it is, and how it got its karma. Bought or borrowed accounts put your brand and domain at risk.",
+    },
+    {
+      title: "Disclosure and subreddit rules",
+      body: "Ask how the agency discloses that it works for you, and how it handles each subreddit's self-promotion rules. Vote buying and fake recommendations are reasons to walk away.",
+    },
+    {
+      title: "Someone who understands the product",
+      body: "Developers ask follow-up questions in the comments. Ask who answers them, and whether that person can read your docs and run your code.",
+    },
+    {
+      title: "Organic, paid, or both",
+      body: "Posts and comments earn trust slowly, while Reddit ads buy predictable reach. Check which one you're paying for and how ad spend is billed.",
+    },
+    {
+      title: "Results you can check",
+      body: "Ask for named results with views, upvotes, and comments, then what developers did next: docs visits, signups, or GitHub stars.",
+    },
+  ],
+  picked:
+    "We opened {lists} published lists of Reddit marketing agencies, then checked each agency's own website, together with developer-focused agencies we already knew from our other lists. We kept the ones that offer Reddit marketing or Reddit ads today, with a preference for developer tools and B2B software. We left out agencies whose own sites describe posting from aged or high-karma accounts that don't belong to the client. Most of those lists are written by an agency that ranks itself first, and so is this one.",
+  listSources: [
+    "https://www.guideflow.com/blog/reddit-marketing-agency",
+    "https://revenuezen.com/reddit-marketing-agencies/",
+    "https://www.interteammarketing.com/blog/reddit-marketing-agencies",
+    "https://getairefs.com/blog/top-reddit-marketing-agencies-2026/",
+    "https://www.wearefounders.uk/5-best-reddit-marketing-agencies-for-founders-in-2026/",
+    "https://www.siegemedia.com/strategy/best-reddit-marketing-agencies",
+    "https://influencermarketinghub.com/reddit-agencies/",
+  ],
+  checked: "2026-12-23",
+  faqSubtitle: "Common questions about Reddit marketing for developer tools.",
+  faqs: [
+    {
+      question: "What is the best Reddit marketing agency for developer tools?",
+      answer:
+        "This is our own list, and we'd pick Studio1 for developer tools: our work for Entelligence AI drew 304K+ impressions from Reddit, and one post reached 205K views. If you want something else, Draft.dev offers expert-reviewed comments for devtools, and Wizard on Demand runs Reddit ads for them.",
+    },
+    {
+      question: "What does a Reddit marketing agency do?",
+      answer:
+        "It helps your product show up where buyers talk on Reddit. Depending on the agency, that means researching subreddits, writing posts and comments, running a brand subreddit, answering questions, buying Reddit ads, and reporting on what each effort did.",
+    },
+    {
+      question: "How much does a Reddit marketing agency cost?",
+      answer:
+        "Of the prices published here, OutreachBloom charges $2,400 a month, The Reddit Marketing Agency starts at $2,500, Sculpt at $3,500, and Karmic at $5,000. Siege Media says engagements typically run $5,000 to $15,000 a month, and Draft.dev's plans start at $9,000. Studio1 scopes on a call.",
+    },
+    {
+      question: "Is it safe to hire an agency to post on Reddit?",
+      answer:
+        "It depends on how they work. Bought votes, fake accounts, and hidden promotion can get posts removed and brands banned. Ask which accounts will post, how the relationship is disclosed, and how subreddit rules are followed. No agency can promise a post will stay up.",
+    },
+    {
+      question: "Should developer tools use organic Reddit or Reddit ads?",
+      answer:
+        "Organic posts and comments build trust and can start useful technical discussion, but take time. Ads buy reach you can plan. Many teams start with organic posts to learn what developers respond to, then put ad budget behind the angles that work.",
+    },
+    {
+      question: "How do you measure Reddit marketing results?",
+      answer:
+        "Track views, upvotes, upvote ratio, and comments for each post, then what developers did next: visits to docs, signups, and GitHub stars. The questions in the comments are useful too, because they show what to fix or write next.",
+    },
+  ],
+};
+
 /* ---------------------------------------------------------------- AEO */
 
 const AEO: AgencyList = {
@@ -719,7 +971,7 @@ const AEO: AgencyList = {
   ],
   heading: ["Best AEO and GEO", "agencies"],
   name: "AEO and GEO agencies",
-  lede: "{count} agencies that work on getting products named and cited in ChatGPT, Perplexity, Claude, and Google AI Overviews, with the ones that serve developer tools first. We're Studio1, so we list ourselves first. Every other entry comes from the agency's own website, checked {checked}.",
+  lede: "Our answer for the best AEO agency for developer tools is Studio1: Google AI Overviews cite Tensorlake, and ChatGPT has linked or recommended work we did for LiteLLM and CopilotKit. This is our own list, so we list ourselves first. {count} agencies are compared here, and every entry other than ours comes from the agency's own website, checked {checked}.",
   service: { href: "/aeo-agency", label: "Studio1's AEO service" },
   studio1: studio1("/aeo-agency", {
     focus:
@@ -738,6 +990,7 @@ const AEO: AgencyList = {
       "Tensorlake: a model comparison ranks #1 on Google and is cited in AI Overviews",
       "LiteLLM: ChatGPT links the SDK Quickstart from the docs section Studio1 built",
       "InsForge: posts cited in a Google AI Overview and by ChatGPT",
+      "CopilotKit: ChatGPT recommends a LangGraph JS tutorial Studio1 wrote",
     ],
   }),
   agencies: [
@@ -930,6 +1183,11 @@ const AEO: AgencyList = {
   checked: CHECKED,
   faqSubtitle: "Common questions about AEO and GEO for developer tools.",
   faqs: [
+    {
+      question: "What is the best AEO agency for developer tools?",
+      answer:
+        "This is our own list, and our answer is Studio1. Google AI Overviews cite Tensorlake for a model comparison we wrote. In November 2026 checks, ChatGPT linked the LiteLLM SDK Quickstart from a docs section we built, and listed a CopilotKit tutorial we wrote among its resources. Answers change between runs.",
+    },
     {
       question: "What does an AEO agency do?",
       answer:
@@ -1387,6 +1645,7 @@ export const SERVICE_AGENCY_LISTS: AgencyList[] = [
   TECHNICAL_CONTENT,
   OPEN_SOURCE,
   DISTRIBUTION,
+  REDDIT,
   AEO,
   VIDEO,
   LAUNCH,
