@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, MagnifyingGlass, XCircle } from "@phosphor-icons/react/dist/ssr";
 import { Container } from "@/components/home/ui";
-import { PaperPageHeader } from "@/components/paper/paper-page-header";
-import { Accent, IndexBar, MUTED, PaperSection } from "@/components/paper/paper-sections";
+import { DarkHero, HeroStats, HeroSummary, HeroTitle } from "@/components/paper/brand-bands";
+import { PageWindow, Pagination, usePagedListId, usePagination } from "@/components/paper/pagination";
+import { IndexBar, MUTED, PaperSection } from "@/components/paper/paper-sections";
 import { CONTROL, FilterSelect } from "@/components/paper/paper-form";
 import { CARD, GraveyardTabs, writeQuery } from "@/components/startup-graveyard/graveyard-shared";
 import {
@@ -23,7 +24,6 @@ import {
 } from "@/lib/startup-graveyard";
 import { cn } from "@/lib/utils";
 
-const PAGE = 90;
 type Stat = { value: string; label: string };
 
 function ProductStone({ product }: { product: GoogleProduct }) {
@@ -70,7 +70,6 @@ export function GoogleDirectory({
   tabCounts: Partial<Record<GraveyardTab, number>>;
 }) {
   const [filters, setFilters] = useState<GoogleFilters>(EMPTY_GOOGLE_FILTERS);
-  const [limit, setLimit] = useState(PAGE);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -97,8 +96,9 @@ export function GoogleDirectory({
   }, [filters]);
 
   const visible = useMemo(() => sortGoogleProducts(filterGoogleProducts(products, filters)), [products, filters]);
+  const listId = usePagedListId();
+  const paging = usePagination({ total: visible.length, size: 24, resetKey: visible, scrollId: listId });
   const set = (patch: Partial<GoogleFilters>) => {
-    setLimit(PAGE);
     setFilters((current) => ({ ...current, ...patch }));
   };
   const decades = useMemo(
@@ -113,23 +113,12 @@ export function GoogleDirectory({
 
   return (
     <>
-      <PaperPageHeader className="pb-14 pt-36 md:pb-20 md:pt-44">
-        <Container>
-          <GraveyardTabs active="google" counts={tabCounts} />
-          <h1 className="mt-7 text-[42px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[60px] md:text-[72px]">
-            Shut down by <Accent>Google</Accent>
-          </h1>
-          <p className="mt-6 max-w-[680px] text-[17px] leading-[1.6] text-[#141414]/75">{summary}</p>
-          <dl className="mt-9 grid max-w-[680px] grid-cols-2 gap-x-6 gap-y-5 border-t border-[#141414]/[0.12] pt-6 sm:grid-cols-4">
-            {stats.map((stat) => (
-              <div key={stat.label}>
-                <dt className="text-[12.5px] text-[#141414]/55">{stat.label}</dt>
-                <dd className="mt-1 text-[26px] font-medium leading-none tracking-[-0.045em]">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Container>
-      </PaperPageHeader>
+      <DarkHero>
+        <GraveyardTabs active="google" counts={tabCounts} />
+        <HeroTitle lead="Shut down by" accent="Google" wide />
+        <HeroSummary className="max-w-[680px]">{summary}</HeroSummary>
+        <HeroStats stats={stats} className="max-w-[680px]" />
+      </DarkHero>
 
       <PaperSection id="products" tone="paper" className="!pt-4 pb-24 md:!pt-6 md:pb-28">
         <Container>
@@ -191,22 +180,13 @@ export function GoogleDirectory({
 
           {visible.length ? (
             <>
-              <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {visible.slice(0, limit).map((product) => (
+              <PageWindow listId={listId} start={paging.start} end={paging.end} />
+              <ul id={listId} role="list" className="grid scroll-mt-40 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {visible.map((product) => (
                   <ProductStone key={product.id} product={product} />
                 ))}
               </ul>
-              {visible.length > limit ? (
-                <div className="mt-6 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => setLimit((current) => current + PAGE * 2)}
-                    className="inline-flex h-11 items-center rounded-full bg-[#141414] px-5 text-[13.5px] font-medium text-[#f4efe7]"
-                  >
-                    Show more ({visible.length - limit} left)
-                  </button>
-                </div>
-              ) : null}
+              <Pagination {...paging} noun="products" />
             </>
           ) : (
             <div className={cn("flex flex-col items-center gap-4 px-6 py-14 text-center", CARD)}>

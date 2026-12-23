@@ -1,0 +1,272 @@
+---
+title: "AI Agents Are Now Your Biggest Docs Audience: What to Change in Your Developer Docs"
+seoTitle: "Developer Docs for AI Agents: 7 Changes to Make Now"
+slug: "developer-docs-for-ai-agents"
+description: "AI agents now make 78% of traffic on Mintlify-hosted docs. Here are 7 changes, from Markdown and llms.txt to MCP, that make your developer docs work for them."
+tldrSummary: "AI agents now read developer docs more than people do, but they land deep, ask for Markdown, and guess URLs. This guide covers what the data shows, why analytics miss it, and seven changes, from Markdown pages and llms.txt to MCP, that make your docs work for agents and humans."
+tldrBullets:
+  - "On docs hosted by Mintlify, agents made 471 million requests in October 2026 against 134 million human page loads, 78% of traffic, up from 21% in February."
+  - "Agents ask for raw Markdown, guess page addresses, and land deep inside your docs instead of on the homepage."
+  - "In a 2,400-run test, Markdown plus a link to llms.txt cut dead-link errors from 2.23 to 0.11 per request."
+  - "Most teams haven't acted yet. Only 7% of companies in Mintlify's survey say all their knowledge sources are ready for agents."
+date: 2026-12-22
+updatedDate: 2026-12-22
+draft: false
+authors:
+  - "Arindam"
+tags:
+  - "developer-docs"
+  - "ai-agents"
+  - "llms-txt"
+  - "aeo"
+  - "developer-experience"
+bannerImage: "/blog/uploads/developer-docs-for-ai-agents/cover-developer-docs-for-ai-agents-40dce6.webp"
+bannerImageAlt: "Docs access log where most requests are AI agents fetching Markdown and llms.txt, beside a chart of agent share of docs traffic rising from 21% to 78% in 2026"
+---
+Most of the readers hitting developer docs right now are not people. On docs sites hosted by Mintlify, [agents made 471 million requests in October 2026, compared with 134 million human page loads](https://www.mintlify.com/blog/modern-docs-playbook). That is 78% of all traffic. In February, it was 21%.
+
+The pattern is easy to picture. A developer tells their coding tool to add webhooks to an app. The tool reads your docs, writes the code, and the developer never opens your site. Your docs did the job, but no human visit shows up in your analytics.
+
+This guide covers what the data says, how agents read differently from people, and seven changes that make your docs work for both. Every number links to where it came from.
+
+## What counts as agent traffic on a docs site?
+
+Agent traffic is any request for your docs that comes from software working for a developer, not from a person with a browser. Think Claude Code, Cursor, or ChatGPT reading your quickstart while someone else watches the terminal.
+
+In a March analysis of about 790 million requests, [Mintlify found](https://www.mintlify.com/blog/state-of-ai) that Claude Code and Cursor drove about 95% of the agent traffic it could identify. The same post notes that OpenAI's Codex does not send an identifying signature, so the real agent share is probably higher than reported.
+
+## How fast is agent traffic growing?
+
+Fast. Here is the agent share of traffic on Mintlify-powered docs, month by month, from [Mintlify's 2026 State of Knowledge report](https://www.mintlify.com/state-of-knowledge/2026) and its [October playbook](https://www.mintlify.com/blog/modern-docs-playbook).
+
+| Month (2026) | Agent share of docs traffic |
+| ------------ | --------------------------- |
+| February     | 20.8%                       |
+| April        | 29%                         |
+| June         | 50.8%                       |
+| August       | 66%                         |
+| October      | 78%                         |
+
+![Agent share of docs traffic on Mintlify-hosted sites, February to October 2026](/blog/uploads/developer-docs-for-ai-agents/image-23-24320c.webp)
+
+Agent share of docs traffic, February to October 2026. Redrawn from figures in Mintlify's [State of Knowledge report](https://www.mintlify.com/state-of-knowledge/2026) and [Modern docs playbook](https://www.mintlify.com/blog/modern-docs-playbook). Mintlify's own version of the chart is in the playbook.
+
+In July, Mintlify said that if the trend held, [agents would reach nearly 90% by the end of the year](https://www.mintlify.com/blog/state-of-docs-traffic). October came in lower, at 78%, so the curve is flattening a little. It is still the biggest shift in who reads docs that most teams will see this year.
+
+One warning. Mintlify measures people with a browser script and agents with server logs, and its report says direct comparisons between the two are estimates. Its reports also give different figures for early 2026. Read the direction, not the decimals.
+
+**Key pointers:**
+
+* On Mintlify-hosted docs, agents went from about 21% of traffic in February to 78% in October.
+* Treat the numbers as a direction, since people and agents are counted differently.
+
+## Why don't you see this in your analytics?
+
+Because most agents never run your tracking script. [Mintlify explains](https://www.mintlify.com/library/how-to-track-ai-traffic-to-your-documentation) that coding agents rarely show up in Google Analytics, since they fetch the page content without loading the browser code that reports a visit. To see them, you need server, CDN, or hosting logs.
+
+When you read those logs, look for these names: GPTBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot, and Google-Extended. Mintlify lists them as [declared agent signatures](https://www.mintlify.com/blog/state-of-docs-traffic). A small bonus from the same report: Claude-User traffic drops by almost 60% on weekends, which says something about when developers actually work.
+
+## How do agents read docs differently from people?
+
+They skip the front door, ignore the design, and ask for text.
+
+|                    | A person                      | An agent                              |
+| ------------------ | ----------------------------- | ------------------------------------- |
+| How they arrive    | Homepage, search, a blog post | Straight to a page, or a guess at one |
+| What they want     | A page that looks clear       | Plain text with no menus or banners   |
+| When they get lost | Click around, use search      | Guess URLs, hit dead ends, retry      |
+| What they remember | The brand                     | Nothing, each task starts fresh       |
+
+**Agents ask for Markdown.** In July, [83.7% of agent requests arrived through an explicit machine route](https://www.mintlify.com/blog/state-of-docs-traffic), such as a direct `.md` address, instead of an ordinary page. Direct `.md` requests grew from 25.1% of that volume in February to 54.4% in July.
+
+**Agents land deep.** At Coinbase, [59% of developer docs traffic comes from agents and 98% of sessions start somewhere other than the docs homepage](https://www.mintlify.com/blog/modern-docs-playbook). Your reference pages and error pages are the front door now.
+
+**Agents search when lost and read directly when sure.** Across Mintlify's hosted docs servers, [search made up 56.57% of agent tool calls](https://www.mintlify.com/blog/state-of-docs-traffic), and reading a page at a known path made up another 43.30%.
+
+Meanwhile, the human side is smaller than the old reports suggested, but not gone. Developers still read docs when something is confusing or when they are choosing a tool. Write for both.
+
+**Key pointers:**
+
+* Agents skip the homepage and land on deep pages.
+* Most agent requests ask for Markdown, not HTML.
+* Agents search when lost and read directly when they know the path.
+
+## How much work do agents waste on bad docs?
+
+A lot, and it is measurable. Mintlify ran [2,400 tests across 20 doc sites](https://www.mintlify.com/blog/state-of-docs-traffic), asking coding agents (Claude Code and Codex) the same questions under four setups. Plain pages and plain Markdown led to guessed dead URLs, irrelevant reads, and back-and-forth searching.
+
+The average number of dead links (404 errors) per retrieval request:
+
+| How the docs were served         | 404s per request |
+| -------------------------------- | ---------------- |
+| HTML pages                       | 2.23             |
+| Plain markdown                   | 1.42             |
+| Markdown plus a link to llms.txt | 0.11             |
+
+![Average 404 errors per agent request for HTML, plain Markdown, and Markdown with llms.txt](/blog/uploads/developer-docs-for-ai-agents/image-24-f1c04e.webp)
+
+Average 404 errors per retrieval request across 2,400 runs. Redrawn from figures in Mintlify's [2026 midyear docs traffic report](https://www.mintlify.com/blog/state-of-docs-traffic), which has the original chart.
+
+That is close to a 90% drop in errors from one extra file. Mintlify also points out a side effect: better docs should lower your total agent request count, because fewer wrong guesses mean fewer retries. So the number to watch is not total requests. It is how often agents waste a request.
+
+**Key pointers:**
+
+* In Mintlify's 2,400-run test, Markdown plus an llms.txt link cut 404s from 2.23 per request to 0.11.
+* Track wasted agent requests, not total requests.
+
+## 7 changes that make your docs work for agents
+
+### 1. Find out how many of your readers are agents
+
+Start with the logs, not a guess. Pull a week of requests from your CDN or hosting provider and group them by user agent using the names above. Note which pages agents hit most and how many of their requests return a 404.
+
+If you host on a docs platform, check whether it already splits human and agent traffic. Some do.
+
+### 2. Serve a Markdown version of every page
+
+Agents do not need navigation bars, dark mode toggles, or animated code blocks. They need the words and the code. In [Vercel's tests on agent-readable docs](https://vercel.com/kb/guide/make-your-documentation-readable-by-ai-agents), 65.1% of agent web fetches asked for Markdown. Make it easy to get:
+
+* A `.md` address for every page (for example, `/docs/webhooks.md`).
+* The same address returns Markdown when a tool asks for it with an Accept: text/markdown header.
+* A `<link rel="alternate" type="text/markdown">` tag in the page head, so tools know a markdown copy exists.
+
+You can test it in one line:
+
+```
+curl -H "Accept: text/markdown" https://yourdocs.com/docs/webhooks
+
+```
+
+Two details save headaches. Send a `Vary: Accept` header, as Vercel's guide recommends, so caches keep the HTML and Markdown versions apart. And put a title, the canonical URL, and a last-updated date at the top of every Markdown page, so an agent can link back to you and judge whether the page is stale.
+
+### 3. Publish an llms.txt file
+
+An llms.txt file is a short index of your docs, written in markdown, that sits at the root of your site. It tells a tool where the important pages are, so it stops guessing. Here is a small sample:
+
+```
+# Acme Payments
+> Payments API for subscriptions. Docs for developers and coding agents.
+
+## Start here
+- [Quickstart](https://docs.acme.com/quickstart.md): Take a first payment in 10 minutes
+- [Authentication](https://docs.acme.com/auth.md): API keys and scopes
+
+## Reference
+- [Webhooks](https://docs.acme.com/webhooks.md): Events, retries, signature checks
+- [Error codes](https://docs.acme.com/errors.md): Every error, its cause, and the fix
+
+```
+
+Be clear about what it does. The proof above is for coding agents finding pages, not for search rankings. Studio1 covers the evidence on that in [llms.txt Explained](https://www.studio1hq.com/blog/llms-txt-explained-developer-tools-guide), including a fuller template.
+
+### 4. Write every page so it works on its own
+
+An agent often reads one page and nothing else. If your page says "as covered earlier" or "see the previous step," it breaks.
+
+* Open with the answer in the first two sentences.
+* Name the product and the endpoint in full instead of writing "it."
+* Give complete code, with imports and expected output.
+* Print the exact text of common errors, since people and agents paste those straight into their prompts.
+
+The longer playbook for this is in [Developer Docs as Your Best AEO Asset](https://www.studio1hq.com/blog/developer-docs-as-aeo-asset).
+
+### 5. Add an MCP server
+
+MCP stands for Model Context Protocol. In plain terms, it is a standard way for an AI tool to ask your docs a question and get an answer back, without scraping pages.
+
+It is already in use. Coinbase reports that agents have made [more than 30,000 MCP tool calls](https://www.mintlify.com/blog/modern-docs-playbook) to its docs since launch. Across all Mintlify-hosted servers, [calls per active server were 46% higher in July than in January](https://www.mintlify.com/blog/state-of-docs-traffic). If your docs platform offers a hosted MCP server, turning it on is usually a few clicks.
+
+### 6. Give coding agents an AGENTS.md file
+
+Add a short AGENTS.md file to your repo with install steps, config, and usage notes written for coding agents. Think of it as a README for the tool, not the human. Keep it to the setup steps an agent will get wrong without help: package names, required environment variables, the one command that starts things. Our guide to [agent experience (AX)](https://www.studio1hq.com/blog/agent-experience-ax) has a checklist and copy-paste files for this.
+
+### 7. Show dates and versions on every page
+
+An agent that cannot tell whether a page is current will happily repeat an old answer. Without a canonical URL and a last-updated date, an agent cannot link back to the source or judge whether the information is stale. Add the date and the SDK or API version near the top. Keep old versions up, clearly marked, with a link to the current one.
+
+**Key pointers:**
+
+* Serve Markdown, publish llms.txt, and make every page stand alone.
+* Add an MCP server and an AGENTS.md file if your platform supports them.
+* Show dates and versions so agents don't repeat stale answers.
+
+## Can templated pages help your docs reach agents?
+
+Often, yes. Docs are a natural fit for programmatic SEO: one template, filled with real facts, producing hundreds of useful pages. Agents tend to land on exactly these narrow pages, as the Coinbase numbers above suggest.
+
+| Page type              | Question it answers                           | Facts each page needs                           |
+| ---------------------- | --------------------------------------------- | ----------------------------------------------- |
+| Error code             | What does error 429 mean and how do I fix it? | Exact message, causes, a working fix            |
+| Endpoint or SDK method | How do I call this and what comes back?       | Parameters, sample request and response, limits |
+| Integration            | How do I use our tool with Next.js?           | Tested setup steps, known issues                |
+| Migration              | How do I move from Tool X to ours?            | Concept mapping, code before and after          |
+
+The rule is simple. Do not publish a templated page until it has facts that no other page has. If it reads the same with one word swapped, people and agents both skip it.
+
+## How do you know it is working?
+
+Use four checks, and run them monthly.
+
+* **Agent 404 rate.** Count how many agent requests hit dead pages. This should fall after you add Markdown and llms.txt.
+* **A task test.** Write 20 real jobs your users do, like "verify a webhook signature." Give each to Claude Code or Cursor with only your docs available. Record which ones fail and why.
+* **MCP search terms.** If you run an MCP server, read what agents search for. Searches with no good results point to missing pages.
+* **Human feedback and agent feedback.** Anthropic's Claude Code docs show one version of this. [Scheduled jobs pull in page feedback, broken code reports, and comments, then an agent drafts the fixes](https://www.mintlify.com/blog/modern-docs-playbook), and one writer reviews and merges them. That team runs more than 3,000 pages with 10 million or more monthly visits.
+
+One caution on feedback. In Mintlify's data, feedback submissions made up only [0.13% of MCP calls](https://www.mintlify.com/blog/state-of-docs-traffic). Agents rarely tell you when something is wrong, so do not wait for them to.
+
+## What do these numbers not tell you?
+
+Three limits are worth saying out loud.
+
+**It is one vendor's platform.** Mintlify sells docs tooling, and the figures cover sites it hosts. Your own agent share could be lower or higher.
+
+**Requests are not people.** An agent that guesses three wrong URLs logs four requests for one task. That inflates the agent share.
+
+**Counting is imperfect.** Mintlify notes that [a tool switching to markdown requests can raise measured agent share even if its task volume stays flat](https://www.mintlify.com/blog/state-of-docs-traffic), and some agents pose as browsers and land in the human column.
+
+None of that changes the advice. Even if the real number for your site is half of 78%, you have a large audience you are not serving on purpose.
+
+## What mistakes keep docs hard for agents?
+
+* **Treating the homepage as the front door.** Agents arrive on deep pages, so every page must stand alone.
+* **Only optimizing the docs.** In Mintlify's survey, [53% of companies say their knowledge lives across five or more places](https://www.mintlify.com/blog/modern-docs-playbook), such as forums, changelogs, and help portals. Only 7% say all of them are ready for agents, and 18% say none or not sure.
+* **Measuring page views.** Fewer wasted agent requests is the better score.
+* **Hiding the date.** Undated pages look stale to an agent.
+* **Code with gaps.** A snippet with "..." in the middle cannot be copied or trusted.
+* **Forgetting people.** The 134 million human page loads still matter, and they tend to come from developers who are stuck or comparing options.
+
+## A simple plan for this week
+
+* Monday: pull your logs and count agent requests and 404s.
+* Tuesday: turn on Markdown output, or ask your docs platform how.
+* Wednesday: publish llms.txt and check that every link in it works.
+* Thursday: run the 20-task test and fix the three worst failures.
+* Friday: add dates and versions to your top 20 pages.
+
+If you would rather have an outside review of where your docs lose developers, Studio1 runs [developer documentation and DX audits](https://www.studio1hq.com/developer-documentation-dx-audit), and our guide on [what a DX audit covers](https://www.studio1hq.com/blog/what-a-dx-audit-covers) shows what's included. To check how AI tools describe your product today, see [how to measure your devtool's visibility in AI answers](https://www.studio1hq.com/blog/how-to-measure-devtool-visibility-in-ai-answers). If that sounds useful, [book a strategy call with Studio1](https://cal.com/studio1/collab).
+
+## FAQ
+
+### What share of docs traffic comes from AI agents?
+
+On Mintlify-hosted docs, agents made up 78% of traffic in October 2026, up from 21% in February. Your own site may differ, so check your logs. Earlier in the year, Mintlify measured agents at 45.3% of requests, close to the 45.8% from browsers, though it counted differently then.
+
+### Do I need an llms.txt file?
+
+It is cheap, and it helps coding agents find the right pages. Mintlify's 2,400-run test found that adding a link to llms.txt on top of Markdown cut dead-link errors from 1.42 per request to 0.11. Do not expect it to improve search rankings, since the evidence there is thin.
+
+### What is the difference between llms.txt and an MCP server?
+
+llms.txt is a static list of your pages. An MCP server lets an AI tool search your docs and read pages through a live connection. Many teams use both: the file for discovery, the server for answering questions.
+
+### How do I serve markdown without breaking my normal pages?
+
+Serve markdown only when a tool asks for it, through a `.md` address or an `Accept: text/markdown` header, and send a `Vary: Accept` header so caches keep the two versions apart. Vercel's guide walks through this.
+
+### How do I track agent traffic if Google Analytics misses it?
+
+Use server, CDN, or hosting logs and filter by user agent names such as ClaudeBot, ChatGPT-User, and PerplexityBot. Then track the share of agent requests that return a 404. Some docs platforms report this for you.
+
+### Should I stop writing docs for humans?
+
+No. Humans still made 134 million page loads in Mintlify's October data, and they are often the readers who are stuck or deciding whether to adopt your tool. Write pages a person can skim and a tool can lift from. The two goals overlap more than they conflict.

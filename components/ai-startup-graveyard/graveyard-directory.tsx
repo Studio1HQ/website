@@ -12,8 +12,9 @@ import {
   XCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import { Container } from "@/components/home/ui";
-import { PaperPageHeader } from "@/components/paper/paper-page-header";
-import { Accent, IndexBar, MUTED, PaperSection } from "@/components/paper/paper-sections";
+import { DarkHero, HeroCrumb, HeroStats, HeroSummary, HeroTitle } from "@/components/paper/brand-bands";
+import { PageWindow, Pagination, usePagedListId, usePagination } from "@/components/paper/pagination";
+import { IndexBar, MUTED, PaperSection } from "@/components/paper/paper-sections";
 import { CONTROL, FilterSelect } from "@/components/paper/paper-form";
 import {
   CAUSE_LABELS,
@@ -336,6 +337,8 @@ export function GraveyardDirectory({
   }, []);
 
   const visible = useMemo(() => sortStartups(filterStartups(startups, filters), sort), [startups, filters, sort]);
+  const listId = usePagedListId();
+  const paging = usePagination({ total: visible.length, size: 12, resetKey: visible, scrollId: listId });
   const set = (patch: Partial<GraveyardFilters>) => setFilters((current) => ({ ...current, ...patch }));
   const activeCount = [
     filters.query !== "",
@@ -354,6 +357,7 @@ export function GraveyardDirectory({
   /** Clear the filters and bring one grave into view, flipped. */
   const showGrave = (startup: DeadStartup) => {
     setFilters(EMPTY_GRAVEYARD_FILTERS);
+    paging.reveal(sortStartups(filterStartups(startups, EMPTY_GRAVEYARD_FILTERS), sort).findIndex((item) => item.id === startup.id));
     setHighlight(startup.id);
     requestAnimationFrame(() =>
       document.getElementById(`grave-${startup.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
@@ -462,42 +466,27 @@ export function GraveyardDirectory({
 
   return (
     <>
-      <PaperPageHeader className="pb-16 pt-36 md:pb-24 md:pt-44">
-        <Container>
-          <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-16">
-            <div className="min-w-0">
-              {category ? (
-                <nav aria-label="Breadcrumb" className="text-[13px] font-medium text-[#141414]/55">
-                  <Link href={GRAVEYARD_PATH} className="underline-offset-4 hover:underline">
-                    AI startup graveyard
-                  </Link>
-                  <span aria-hidden> / </span>
-                  <span className="text-[#141414]">{getGraveyardCategory(category)?.label}</span>
-                </nav>
-              ) : (
-                <GraveyardTabs active="ai" counts={tabCounts} />
-              )}
-              <h1 className="mt-7 text-[42px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[60px] md:text-[72px]">
-                {title.lead} <Accent>{title.accent}</Accent>
-              </h1>
-              {/* Answer-first: the paragraph answer engines quote */}
-              <p className="mt-6 max-w-[600px] text-[17px] leading-[1.6] text-[#141414]/75">{summary}</p>
-              <dl className="mt-9 grid max-w-[600px] grid-cols-2 gap-x-6 gap-y-5 border-t border-[#141414]/[0.12] pt-6 sm:grid-cols-4">
-                {stats.map((stat) => (
-                  <div key={stat.label}>
-                    <dt className="text-[12.5px] text-[#141414]/55">{stat.label}</dt>
-                    <dd className="mt-1 text-[26px] font-medium leading-none tracking-[-0.045em]">{stat.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            {revivable.length ? (
-              // Opens on an idea that isn't already in the "most revivable" band below.
-              <Resurrector pool={revivable} onShow={showGrave} start={category ? 0 : 6} />
-            ) : null}
+      <DarkHero>
+        <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-16">
+          <div className="min-w-0">
+            {category ? (
+              <HeroCrumb href={GRAVEYARD_PATH} parent="AI startup graveyard" current={getGraveyardCategory(category)?.label} />
+            ) : (
+              <GraveyardTabs active="ai" counts={tabCounts} />
+            )}
+            <HeroTitle lead={title.lead} accent={title.accent} />
+            {/* Answer-first: the paragraph answer engines quote */}
+            <HeroSummary>{summary}</HeroSummary>
+            <HeroStats stats={stats} />
           </div>
-        </Container>
-      </PaperPageHeader>
+          {revivable.length ? (
+            // Opens on an idea that isn't already in the "most revivable" band below.
+            <div className="text-[#141414]">
+              <Resurrector pool={revivable} onShow={showGrave} start={category ? 0 : 6} />
+            </div>
+          ) : null}
+        </div>
+      </DarkHero>
 
       {afterHero}
 
@@ -627,7 +616,9 @@ export function GraveyardDirectory({
               </p>
 
               {visible.length ? (
-                <ul role="list" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <>
+                <PageWindow listId={listId} start={paging.start} end={paging.end} />
+                <ul id={listId} role="list" className="grid scroll-mt-40 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {visible.map((startup) => (
                     <li key={startup.id} className="min-w-0">
                       <Tombstone
@@ -638,6 +629,8 @@ export function GraveyardDirectory({
                     </li>
                   ))}
                 </ul>
+                <Pagination {...paging} noun="startups" />
+                </>
               ) : (
                 <div className={cn("flex flex-col items-center gap-4 px-6 py-14 text-center", CARD)}>
                   <p className="text-[20px] font-medium tracking-[-0.035em]">No startups match those filters</p>
