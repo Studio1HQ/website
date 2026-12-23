@@ -25,8 +25,9 @@ export const VIEWS = [
   { key: "month", label: "Month" },
 ] as const;
 
-export type ViewKey = (typeof VIEWS)[number]["key"] | "team";
+/** "team" and "today" are for those who see others (founders, the associate, intern reviewers). */
+export type ViewKey = (typeof VIEWS)[number]["key"] | "team" | "today";
 
 export function isViewKey(value: unknown): value is ViewKey {
-  return value === "team" || VIEWS.some((view) => view.key === value);
+  return value === "team" || value === "today" || VIEWS.some((view) => view.key === value);
 }

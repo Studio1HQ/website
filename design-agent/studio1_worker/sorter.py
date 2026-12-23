@@ -45,6 +45,9 @@ DEFAULT_KEY_ENV = "NEBIUS_API_KEY"
 DEFAULT_THRESHOLD = 0.7
 DEFAULT_EXAMPLES = 8
 MAX_PROMPT_BODY = 4000
+# The model thinks before it answers and the thinking counts: at 400 the answer came back empty.
+MAX_ANSWER_TOKENS = 4000
+ANSWER_TIMEOUT_SECONDS = 90.0
 MAX_LEAD_MESSAGE = 20000
 EXCERPT_LENGTH = 300
 INTERNAL_DOMAIN = "studio1hq.com"
@@ -394,7 +397,12 @@ class OpenAIClient:
         if not key:
             raise SorterConfigError(f"Set {settings.key_env} (the sorter's key variable).")
         self._model = settings.model
-        self._client = OpenAI(api_key=key, base_url=settings.base_url, timeout=30.0, max_retries=0)
+        self._client = OpenAI(
+            api_key=key,
+            base_url=settings.base_url,
+            timeout=ANSWER_TIMEOUT_SECONDS,
+            max_retries=0,
+        )
 
     def complete(self, system: str, user: str) -> str:
         reply = self._client.chat.completions.create(
@@ -402,7 +410,7 @@ class OpenAIClient:
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             response_format={"type": "json_object"},
             temperature=0.1,
-            max_tokens=400,
+            max_tokens=MAX_ANSWER_TOKENS,
         )
         return reply.choices[0].message.content or ""
 
@@ -420,7 +428,8 @@ for AI agents and want help with launch content. What do you charge?"
 address, or a vague "let's connect" with no ask.
 - selling_to_us: someone selling to Studio1. Examples: SEO or link-building offers, lead lists, \
 dev-shop and outsourcing pitches, guest post and backlink offers.
-- job_ask: someone asking for work or a job. Example: "Are you hiring writers?"
+- job_ask: someone asking for work or a job, or a creator or influencer offering to post for \
+Studio1's clients. Examples: "Are you hiring writers?", "Add me to your creator list."
 - partner_ask: an event or community asking Studio1 for sponsorship or support. Example: a \
 meetup asking for a sponsor.
 - noise: receipts, product updates, junk, anything that needs no answer.

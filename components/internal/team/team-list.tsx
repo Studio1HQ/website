@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { useState, type ReactNode } from "react";
 import { Crown, UserPlus } from "@/components/internal/icons";
 import {

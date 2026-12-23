@@ -10,7 +10,8 @@ vi.mock(
 vi.mock("@/lib/internal/team/audit", () => ({ audit: vi.fn(async () => {}) }));
 
 const { db } = await import("@/lib/internal/team/test-db");
-const { handleLeadsEmail } = await import("@/lib/internal/inbound/mail");
+const { addressedToLeads, handleLeadsEmail } =
+  await import("@/lib/internal/inbound/mail");
 
 const FORGED = "mx.studio1hq.com; dmarc=pass header.from=prospect.example";
 
@@ -111,5 +112,47 @@ describe("mail kept for the sorter", () => {
     });
     expect(saved.ok).toBe(true);
     expect(db.rows("inbound_mail")[0].sender_verified).toBe(false);
+  });
+});
+
+describe("the sender's name", () => {
+  it("comes from the From header, as Resend's from is the bare address", async () => {
+    const row = await receive({
+      from: "radar@prospect.example",
+      headers: { from: '"RR Radar" <radar@prospect.example>' },
+    });
+    expect(row.from_name).toBe("RR Radar");
+  });
+
+  it("is left out when the header names another address", async () => {
+    const row = await receive({
+      from: "radar@prospect.example",
+      headers: { from: '"Your Bank" <help@bank.example>' },
+    });
+    expect(row.from_name ?? "").toBe("");
+  });
+});
+
+describe("mail forwarded to the leads address", () => {
+  const forwarded = {
+    to: ["contact@studio1hq.com"],
+    received_for: ["leads@example.resend.app"],
+  };
+
+  it("is known by received_for: the mail itself still says To contact@", () => {
+    vi.stubEnv("INBOUND_LEADS_ADDRESS", "leads@example.resend.app");
+    expect(addressedToLeads(forwarded)).toBe(true);
+  });
+
+  it("is not a lead when forwarded to another address, or none is set", () => {
+    vi.stubEnv("INBOUND_LEADS_ADDRESS", "leads@example.resend.app");
+    expect(
+      addressedToLeads({
+        ...forwarded,
+        received_for: ["bills@example.resend.app"],
+      }),
+    ).toBe(false);
+    vi.stubEnv("INBOUND_LEADS_ADDRESS", "");
+    expect(addressedToLeads(forwarded)).toBe(false);
   });
 });

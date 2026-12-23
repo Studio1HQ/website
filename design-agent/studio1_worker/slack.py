@@ -63,7 +63,7 @@ from design_agent.surfaces.slack.client import SlackClient, SlackError
 from studio1_worker.directory import FREE_MAIL
 from studio1_worker.drive import _read_json, _write_private
 from studio1_worker.events import HEADINGS, PROSPECT_KINDS, EventKind, plain_text
-from studio1_worker.mail_review import Guess, help_text, review_metadata
+from studio1_worker.mail_review import Guess, review_metadata
 from studio1_worker.queue import LeadResearch, QueuedEvent
 from studio1_worker.runners import REPO_ROOT
 from studio1_worker.sorter import Mail, Verdict, excerpt_of
@@ -798,42 +798,86 @@ class LeadPoster:
         return "Not recorded"
 
 
+#: Where the mail they are replying to starts: "On <date>, <name> wrote:", "> ..." and the like.
+_QUOTED_FROM = re.compile(
+    r"^\s*(?:>|On\b.{0,200}\bwrote:|-{2,}\s*(?:Original|Forwarded) message)", re.I | re.M | re.S
+)
+
+
+def own_words(body: str) -> str:
+    """What the sender wrote themselves, without the older mail quoted under a reply. The whole
+    body when nothing is left without it (they answered under or inside the quote)."""
+    found = _QUOTED_FROM.search(body)
+    mine = body[: found.start()].strip() if found else body.strip()
+    return mine or body.strip()
+
+
+def quote(body: str) -> str:
+    """The mail as a Slack quote that keeps its paragraphs, cut to MAX_ASK_CHARS."""
+    lines: list[str] = []
+    left = MAX_ASK_CHARS
+    for paragraph in re.split(r"\n\s*\n", own_words(body)):
+        line = plain_text(paragraph, MAX_ASK_CHARS + 1, strip_html=False)
+        if not line:
+            continue
+        cut = len(line) > left
+        lines.append(shown(excerpt_of(line, max(left, 4)), MAX_ASK_CHARS))
+        left -= len(line)
+        if cut or left <= 0:
+            break
+    return "\n>\n".join(f">{line}" for line in lines)
+
+
+def _why_asked(verdict: Verdict | None, held_because: str) -> str:
+    """Why the sorter left the mail to a person, without its numbers and labels."""
+    if verdict is None:
+        return "The sorter couldn't read this mail, so it needs a person."
+    if verdict.confidence < 1 and held_because.startswith("confidence "):
+        return f"The sorter wasn't sure: {shown(verdict.reason, MAX_REASON_CHARS).rstrip('.')}."
+    return f"Held because {shown(held_because, MAX_REASON_CHARS)}."
+
+
 def review_blocks(
     mail: Mail, verdict: Verdict | None, guess: Guess, held_because: str, review_link: str
 ) -> list[dict[str, Any]]:
-    """A held mail's question: who wrote and what, our guess and why, and how to answer."""
-    sender = mail.sender_domain
-    who = " ".join(
-        part
-        for part in (shown(mail.sender_name, 80, amounts=True), shown(f"<{mail.sender_addr}>", 120))
-        if part
-    )
+    """A held mail's question: the subject and who wrote, their own words, the company when we
+    could tell it, then how to answer. Why it was held is the small print."""
+    address = shown(mail.sender_addr, 120)
+    name = shown(mail.sender_name, 80, amounts=True)
+    who = f"{name} · {address}" if name else address
+    if mail.sender_domain in FREE_MAIL:
+        who += " · personal address"
+    subject = shown(mail.subject, 200) or "No subject"
+    blocks: list[dict[str, Any]] = [
+        header("New mail: is this a lead?"),
+        section(f"*{subject}*\n{who}"),
+    ]
+    if wrote := quote(mail.body):
+        blocks.append(section(wrote))
+    known = []
+    if wants := shown(verdict.asked_for if verdict else "", 200):
+        known.append(f"*They want:* {wants}")
     if guess.website:
-        company = f"{shown(guess.name, MAX_NAME_CHARS, amounts=True)} · {shown(guess.host, 120)}"
+        company = f"{shown(guess.name, MAX_NAME_CHARS, amounts=True)} ({shown(guess.host, 120)})"
+        known.append(
+            f"*Company:* {company}, our guess: {shown(guess.why, MAX_REASON_CHARS, amounts=True)}"
+        )
+        if guess.others:
+            known.append("*Also linked:* " + ", ".join(shown(h, 60) for h in guess.others))
+    elif guess.name:
+        known.append(f"*Company:* {shown(guess.why, MAX_REASON_CHARS, amounts=True)}")
+    if known:
+        blocks.append(section("\n".join(known)))
+    answers = ["*Reply in this thread:*"]
+    if guess.website:
+        answers.append(f"• `yes`: {company} is a lead, start its research")
+        answers.append("• `acme.dev`: it's a lead, but this is the right website")
     else:
-        company = "Not found"
-    blocks: list[dict[str, Any]] = [header("New mail: is this a lead?")]
-    table = facts(
-        [
-            ("From", who),
-            ("Sent from", shown(sender, 120) + (" (free mail)" if sender in FREE_MAIL else "")),
-            ("Subject", shown(mail.subject, 200)),
-            ("Our guess", company),
-            ("They want", shown(verdict.asked_for if verdict else "", 200)),
-        ]
-    )
-    if table:
-        blocks.append(table)
-    if wrote := shown(excerpt_of(mail.body, MAX_ASK_CHARS), MAX_ASK_CHARS):
-        blocks.append(section(f"*What they wrote*\n>{wrote}"))
-    why = [f"Held because {shown(held_because, MAX_REASON_CHARS)}."]
-    why.append(f"Guess: {shown(guess.why, MAX_REASON_CHARS, amounts=True)}.")
-    if guess.others:
-        why.append("Other sites in the mail: " + ", ".join(shown(h, 60) for h in guess.others))
-    blocks.append(note(" ".join(why)))
-    ask = {**section(f"*Is this a lead?* {help_text(guess)} Only a founder's answer counts.")}
-    blocks.append({**ask, "block_id": REVIEW_ASK_BLOCK})
+        answers.append("• `acme.dev` (the company's website): it's a lead, start its research")
+    answers.append("• `no`: not a lead")
+    blocks.append({**section("\n".join(answers)), "block_id": REVIEW_ASK_BLOCK})
     blocks.append(buttons(button("Open the review list", review_link, "open_review")))
+    blocks.append(note(f"{_why_asked(verdict, held_because)} Only a founder's reply counts."))
     return blocks
 
 

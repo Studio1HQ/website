@@ -3,6 +3,7 @@ import { cache } from "react";
 import path from "path";
 import { randomUUID } from "crypto";
 import matter from "gray-matter";
+import { fullAuthorName } from "@/lib/authors";
 import { DEFAULT_AUTHOR } from "@/lib/blog";
 import { isCoverArt } from "@/lib/blog-cover-art";
 import { deleteRows, insertRow, selectRows, updateRows } from "@/lib/supabase-server";
@@ -180,7 +181,7 @@ export async function createPost(staff: BlogStaff) {
     id,
     created_by: staff.email,
     updated_by: staff.email,
-    authors: [nameFromEmail(staff.email)],
+    authors: [fullAuthorName(nameFromEmail(staff.email))],
   });
   return result.ok ? { ok: true as const, id } : { ok: false as const, message: migrationHint(result.message) };
 }

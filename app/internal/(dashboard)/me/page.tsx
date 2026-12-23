@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { awayByDay } from "@/lib/internal/calls/away";
+import Link from "@/components/internal/link";
 import { IdentificationCard } from "@/components/internal/icons";
 import { Card, EmptyState, Notice, buttonClass } from "@/components/internal/ui";
 import { MyDay } from "@/components/internal/team/my-day";
@@ -43,7 +44,7 @@ async function todaysCalls(staff: Awaited<ReturnType<typeof requireMember>>, now
   if (!calls.ok || !changes.ok) return null;
   const mine = calls.rows.filter((call) => isIn(call, me));
   if (!mine.length) return null;
-  const { people, team } = await callPeople();
+  const [{ people, team }, away] = await Promise.all([callPeople(), awayByDay(today, today)]);
   return {
     items: occurrences(mine, changes.rows, today, today),
     context: {
@@ -56,6 +57,7 @@ async function todaysCalls(staff: Awaited<ReturnType<typeof requireMember>>, now
       canPlan: canPlanCalls(staff),
       today,
       now,
+      away,
     },
   };
 }

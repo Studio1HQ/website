@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { CaretLeft, CaretRight } from "@/components/internal/icons";
 import {
   monthLabel,

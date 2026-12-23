@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ArrowRight, CheckCircle, Tray } from "@/components/internal/icons";
 import { AREAS } from "@/components/internal/overview-areas";
 import { Card, CardTitle } from "@/components/internal/ui";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition, type ChangeEvent } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   Copy,

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { CheckSquare, Tray } from "@/components/internal/icons";
 import { requireMember } from "@/lib/internal/session";
 import { listPeople } from "@/lib/internal/team/people";

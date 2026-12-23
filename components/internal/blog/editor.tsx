@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { DateField } from "@/components/internal/pickers";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -1079,11 +1079,7 @@ export function BlogEditor({ post, events, me, reviewers, takenSlugs, liveSlug, 
               <div className="p-4">
                 <div className="mb-2 flex items-center justify-between">
                   <p className="text-[13px] font-medium">Cover</p>
-                  {fields.banner_image ? (
-                    <button type="button" onClick={() => update("banner_image", null)} className={buttonClass("ghost", "sm")}>
-                      Use the generated cover
-                    </button>
-                  ) : (
+                  {fields.banner_image ? null : (
                     <button type="button" onClick={() => setShowArt(!showArt)} className={buttonClass("ghost", "sm")}>
                       {showArt ? "Done" : "Change illustration"}
                     </button>
@@ -1097,12 +1093,38 @@ export function BlogEditor({ post, events, me, reviewers, takenSlugs, liveSlug, 
                   className="aspect-[16/9] w-full rounded-lg bg-[#f4efe7] object-cover ring-1 ring-[var(--i-line)]"
                 />
                 {fields.banner_image ? (
-                  <input
-                    value={fields.banner_image_alt ?? ""}
-                    onChange={(event) => update("banner_image_alt", event.target.value)}
-                    placeholder="Describe the image (alt text)"
-                    className={cn(inputClass(), "mt-2")}
-                  />
+                  <>
+                    {/* An uploaded cover can be swapped or dropped in one click. */}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={busy === "banner"}
+                        onClick={pickBanner}
+                        className={buttonClass("secondary", "sm")}
+                      >
+                        {busy === "banner" ? <CircleNotch size={14} className="animate-spin" /> : <ImageSquare size={14} />}{" "}
+                        Replace image
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy === "banner"}
+                        onClick={() => {
+                          update("banner_image", null);
+                          update("banner_image_alt", null);
+                        }}
+                        title="Remove this image and go back to the generated cover"
+                        className={buttonClass("ghost", "sm")}
+                      >
+                        <Trash size={14} /> Remove
+                      </button>
+                    </div>
+                    <input
+                      value={fields.banner_image_alt ?? ""}
+                      onChange={(event) => update("banner_image_alt", event.target.value)}
+                      placeholder="Describe the image (alt text)"
+                      className={cn(inputClass(), "mt-2")}
+                    />
+                  </>
                 ) : (
                   <p className="mt-2 text-[12px] text-[var(--i-muted)]">
                     {coverArtName(art)} · {isCoverArt(fields.cover_art) ? "chosen" : "picked from the title"}. Made automatically; no

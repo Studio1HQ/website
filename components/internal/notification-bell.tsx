@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import * as Popover from "@radix-ui/react-popover";
 import * as L from "lucide-react";
 import { readAllNotifications, readNotification } from "@/app/internal/(dashboard)/notification-actions";

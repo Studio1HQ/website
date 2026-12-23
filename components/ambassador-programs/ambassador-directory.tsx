@@ -300,7 +300,7 @@ export function AmbassadorDirectory({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search"
-            className="h-11 w-full rounded-[10px] border border-[#141414]/20 bg-white pl-10 pr-3 text-[14px] outline-none placeholder:text-[#141414]/40 focus:border-[#141414]"
+            className="h-11 w-full rounded-[10px] border border-[#141414]/20 bg-white pl-10 pr-3 text-[14px] text-[#141414] caret-[#141414] outline-none [color-scheme:light] placeholder:text-[#141414]/40 focus:border-[#141414]"
           />
         </label>
         <div

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { AirplaneTilt, IdentificationCard } from "@/components/internal/icons";
 import {
   addLeaveFor as addLeaveForAction,

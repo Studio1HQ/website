@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { Briefcase } from "@/components/internal/icons";
 import { requireClients } from "@/lib/internal/session";
 import { loadPortfolio } from "@/lib/internal/clients/portfolio-data";

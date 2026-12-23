@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import type { ReactNode } from "react";
 import { Pill, Stat } from "@/components/internal/community/ui";
 import { FilterDropdown } from "@/components/internal/influencers/filter-dropdown";

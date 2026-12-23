@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/internal/session";
 import { getPerson } from "@/lib/internal/team/people";

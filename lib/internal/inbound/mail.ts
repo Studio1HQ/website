@@ -56,7 +56,12 @@ export async function handleLeadsEmail(
   // Without a key or access, the webhook's own fields (sender, subject) are still stored.
   const email = full.ok ? full.email : {};
 
+  // Resend's `from` is the bare address. The name is only in the From header,
+  // and counts only when that header gives the same address.
   const from = parseFrom(email.from ?? meta.from);
+  const fromHeader = parseFrom(headerValue(email.headers, "from"));
+  const fromName =
+    from.name ?? (fromHeader.address === from.address ? fromHeader.name : null);
   const html = typeof email.html === "string" ? email.html : "";
   const body =
     typeof email.text === "string" && email.text.trim()
@@ -73,7 +78,7 @@ export async function handleLeadsEmail(
   const saved = await recordInboundMail({
     messageId,
     fromAddress: from.address,
-    fromName: from.name,
+    fromName,
     subject: typeof email.subject === "string" ? email.subject : meta.subject,
     headers: email.headers,
     bodyText: body,

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { CircleNotch } from "@/components/internal/icons";
 import { shortError } from "@/lib/internal/inbound/wording";
 import type { LeadCard } from "@/lib/internal/inbound/schema";

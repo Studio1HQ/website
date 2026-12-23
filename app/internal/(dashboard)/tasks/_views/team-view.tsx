@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { cn } from "@/lib/utils";
 import { listDays } from "@/lib/internal/team/attendance";
 import {
@@ -242,7 +242,9 @@ export async function TeamView({
                             : "—";
                       return (
                         <td key={day} className="text-right tabular-nums">
-                          {ahead ? (
+                          {/* Days ahead: nothing done yet, but leave already
+                              planned shows, so tomorrow's is visible. */}
+                          {ahead && !mark ? (
                             <span className="text-[var(--i-faint)]">·</span>
                           ) : (
                             <Link

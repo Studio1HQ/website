@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { CaretRight } from "@/components/internal/icons";
 import { rowClass } from "@/components/internal/community/ui";
 import { cn } from "@/lib/utils";

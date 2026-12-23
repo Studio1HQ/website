@@ -5,6 +5,10 @@
  * Search-engine crawlers (Googlebot, Bingbot, Applebot, DuckDuckBot,
  * YandexBot) must never be added here: serving them different content from
  * people is cloaking under search engines' spam policies.
+ *
+ * Cloudflare keeps the public pages (studio1hq.com > Caching > Cache Rules)
+ * and its rule skips these same agents. Add a new agent to that rule BEFORE
+ * adding it here, or its markdown can be cached and shown to people.
  */
 export const AI_AGENTS = [
   "GPTBot",

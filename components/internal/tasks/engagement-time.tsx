@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import type { RoleKey } from "@/lib/internal/roles";
 import { Card, CardTitle } from "@/components/internal/ui";
 import { firstDay, lastDay, personName } from "@/lib/internal/clients/schema";

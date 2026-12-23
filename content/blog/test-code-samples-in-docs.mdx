@@ -1,0 +1,308 @@
+---
+title: "How to Test Code Samples in Your Docs and Tutorials"
+seoTitle: "How to Test Code Samples in Docs and Tutorials"
+slug: test-code-samples-in-docs
+description: "Learn how to test code samples in docs and tutorials with a free script and a GitHub Actions workflow, plus what we found running 222 README samples."
+tldrSummary: "Treat every code sample like product code. Run it in a clean environment, compare what it prints with what the page promises, and repeat that on every pull request and once a week. Our test of 29 popular Python packages shows how often a sample needs something the page never mentions."
+tldrBullets:
+  - "We ran the first README sample from 29 popular Python packages. 11 ran when copied exactly as published."
+  - "7 of the 18 that didn't run only needed their >>> prompts removed. Another 7 needed a file, a package or a name the sample didn't include."
+  - "Most language ecosystems already have a tool for this, including doctest, pytest-examples, rustdoc and Go examples."
+  - "Copy our 43-line script and workflow to test Python, JavaScript and Bash samples in any Markdown docs."
+date: 2026-12-23
+updatedDate: 2026-12-23
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - documentation
+  - technical-content
+  - developer-experience
+  - tutorial
+coverArt: code-tests
+bannerImage: /blog/uploads/test-code-samples-in-docs/cover.png
+bannerImageAlt: "Terminal running a documentation sample test, with every sample passing"
+---
+
+**The short answer:** To test code samples in your docs, run each one in a clean environment that has only what the page tells readers to install. Check that it finishes without an error and prints what the page says it will. Then automate the check in CI, so it runs on every pull request and on a weekly schedule. The schedule matters because samples can break when your product changes, even if nobody edits the page.
+
+A developer who copies your first sample and gets an error doesn't know if the mistake is theirs or yours. Many won't stay to find out.
+
+I wanted to know how common this is, so I tested 222 real samples. Below you'll find the results, the five reasons samples fail, and a script you can copy.
+
+## What happened when we ran 222 README samples
+
+On 23 December 2026, I took 29 popular Python packages with Python samples in their README, including requests, FastAPI, pydantic, polars and rich. Each package got its own clean Python 3.12 container with only that package installed. Then I ran every sample exactly as published.
+
+The first sample matters most, because it's the one newcomers try. Here is what happened to those 29:
+
+![Results for the first README sample of 29 Python packages: 11 ran, 7 had prompts, 7 needed something extra, 4 stopped by design](/blog/uploads/test-code-samples-in-docs/readme-sample-results.webp "Only 11 of 29 first samples ran when copied exactly as published.")
+
+| Result | Samples | What it means |
+| --- | --- | --- |
+| Ran as published | 11 | Copy, paste, done |
+| Ran after removing `>>>` prompts | 7 | The code is fine, but pasting the whole block fails |
+| Needed something extra | 7 | A data file, another package, or a name the sample never defines |
+| Stopped by design | 4 | It waits for input, keeps running, or shows an error on purpose |
+
+Across all 222 samples, 31 ran on their own. When I removed the prompts and ran each README from top to bottom, 117 did.
+
+**Please read these numbers fairly.** These are good projects, and many README samples are fragments that were never meant to run alone. Four packages also supply more than half of the 222 samples, so the first-sample result is the better guide. I only checked whether the code ran, not whether its output was right.
+
+The lesson is about the reader. They can't tell a fragment from a full program unless you say so.
+
+**Key pointers:**
+
+- Test your first sample before any other. It gets the most use.
+- Label fragments clearly, for example "Add this to `app.py`".
+- Say so when a sample waits for input, keeps running or fails on purpose.
+
+## Why code samples break
+
+Almost every failure in our test fits one of the first four causes. The fifth is one a single run can't show you.
+
+1. **Prompts in the copied text.** 118 of the 222 samples used the `>>>` style. Python can't run those as a file. Either remove the prompts or make your copy button skip them.
+2. **A missing import or name.** The sample uses something defined earlier on the page, or nowhere at all. This caused 42 failures.
+3. **A missing package.** The code imports a second library that the install line doesn't mention.
+4. **A missing file or service.** The code reads `orders.parquet`, but the reader doesn't have that file.
+5. **Product changes.** The page stays the same while your API, SDK or default settings move on.
+
+Here is the second cause in its smallest form. This looks fine on a page:
+
+```python
+order = {"id": 42, "status": "shipped"}
+print(json.dumps(order))
+```
+
+Run it alone and you get `NameError: name 'json' is not defined`. The author had already imported `json` higher up, so they never saw the error.
+
+**Key pointers:**
+
+- Put every import in the sample that uses it.
+- List every package in the install line, including the "obvious" ones.
+- Ship a small data file, or create the data inside the sample.
+
+## What a good code sample test checks
+
+"It works on my laptop" isn't a test. Your laptop has old packages, saved keys and files that a new user doesn't have.
+
+![Four checks for a code sample: clean environment, runs without error, output matches the page, and runs again every week](/blog/uploads/test-code-samples-in-docs/four-sample-checks.webp "The third check catches samples that run but no longer do what the page says.")
+
+- **Clean environment.** Use a fresh container or CI machine, and install only what the page tells readers to install.
+- **Runs without an error.** This is the minimum, and it catches most of the problems above.
+- **Output matches the page.** If the page says the reader will see `{"status": "sent"}`, compare it.
+- **Runs again on a schedule.** A weekly run catches changes that no docs edit would trigger.
+
+Some samples shouldn't run in CI, such as one that deletes data or charges a card. Mark those as skipped and write down why. A skipped sample with a reason is honest. A sample nobody has ever tested isn't.
+
+**Key pointers:**
+
+- Follow the page's own install steps in the test, word for word.
+- Show expected output under each sample, so there's something to compare.
+- Keep a list of skipped samples, with an owner and a reason.
+
+## Tools for testing documentation code
+
+Check what your language already offers before you build anything:
+
+| Language | Tool | What it does |
+| --- | --- | --- |
+| Python | [doctest](https://docs.python.org/3/library/doctest.html) | Runs `>>>` sessions and checks that they work exactly as shown |
+| Python | [pytest-examples](https://pypi.org/project/pytest-examples/) | Runs and lints samples in Markdown files and docstrings, and can update printed output |
+| Rust | [rustdoc](https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html) | Runs documentation samples as tests. `no_run` compiles a sample without running it |
+| Go | [Testable examples](https://go.dev/blog/examples) | Runs example functions and compares their output with an `Output:` comment |
+
+These work best when your docs use one language. Most developer tools show the same task in several, which is where a small script helps.
+
+You can also turn the setup around. Keep each sample as a real file in an `examples/` folder, test that folder, and pull the files into your pages at build time. It takes longer to set up, but it suits large docs sites because the page and the tested code can't drift apart.
+
+**Key pointers:**
+
+- Docs in one language: use the tool built for it.
+- Docs in several languages: use the script below.
+- Large docs sites: keep samples as files and import them into pages.
+
+## A script to test samples in Markdown
+
+This script needs Node.js and no extra packages. It finds Python, JavaScript and Bash samples in your `.md` and `.mdx` files, runs the ones you mark, and compares their output.
+
+Save it as `scripts/test-samples.mjs`:
+
+```js
+// Usage: node scripts/test-samples.mjs docs
+import { readdirSync, readFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const RUN = { python: ["python3", "py"], js: ["node", "mjs"], bash: ["bash", "sh"] };
+const FENCE = /^```(\w+)([^\n]*)\n([\s\S]*?)^```/gm;
+const clean = (text) => text.trim().replace(/\r/g, "");
+
+const root = process.argv[2] ?? "docs";
+const pages = readdirSync(root, { recursive: true }).filter((f) => /\.mdx?$/.test(f));
+let passed = 0, failed = 0, untested = 0;
+
+for (const page of pages) {
+  const blocks = [...readFileSync(join(root, page), "utf8").matchAll(FENCE)];
+  const dir = mkdtempSync(join(tmpdir(), "sample-")); // one clean folder per page
+
+  blocks.forEach(([, lang, flags, code], i) => {
+    if (!RUN[lang]) return;
+    if (!/\btest\b/.test(flags)) return void untested++;
+
+    const [command, ext] = RUN[lang];
+    const file = join(dir, `sample-${i + 1}.${ext}`);
+    writeFileSync(file, code);
+    const run = spawnSync(command, [file], { cwd: dir, encoding: "utf8", timeout: 30_000 });
+
+    // A ```text output block right after the sample is the expected output.
+    const next = blocks[i + 1];
+    const expected = next && /\boutput\b/.test(next[2]) ? clean(next[3]) : null;
+    const ran = run.status === 0;
+    const matches = expected === null || clean(run.stdout) === expected;
+
+    if (ran && matches) return void passed++;
+    failed++;
+    console.log(`FAIL ${page}, code block ${i + 1} (${lang})`);
+    console.log(ran ? `  expected: ${expected}\n  got:      ${clean(run.stdout)}`
+                    : `  ${clean(run.stderr || String(run.error)).split("\n").at(-1)}`);
+  });
+}
+
+console.log(`${passed} passed, ${failed} failed, ${untested} not marked for testing`);
+process.exit(failed ? 1 : 0);
+```
+
+Now mark a sample by adding `test` after its language. If you want the output checked too, add a `text output` block right below it:
+
+````markdown
+```python test
+import json
+
+order = {"id": 42, "status": "shipped"}
+print(json.dumps(order))
+```
+
+```text output
+{"id": 42, "status": "shipped"}
+```
+````
+
+I ran it on a page with the missing import from earlier. It fails, and tells you where to look:
+
+```text
+FAIL orders.md, code block 1 (python)
+  NameError: name 'json' is not defined
+1 passed, 1 failed, 0 not marked for testing
+```
+
+Every sample runs in its own process, so a missing import can't hide behind an earlier block. The script runs whatever code you mark, so only use it on docs you trust.
+
+**Key pointers:**
+
+- Start with your quickstart page, then add one page at a time.
+- Watch the "not marked for testing" count and bring it down each month.
+- Check that your docs site ignores the extra words after the language name. Most do.
+
+## Run the tests in GitHub Actions
+
+Save this as `.github/workflows/docs-samples.yml`, and change `acme` to your own package:
+
+```yaml
+name: docs-samples
+on:
+  pull_request:
+    paths: ["docs/**", "src/**"]
+  schedule:
+    - cron: "0 6 * * 1" # every Monday, even if nobody edits the docs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install acme # the same line your quickstart shows
+      - run: node scripts/test-samples.mjs docs
+        env:
+          ACME_API_KEY: ${{ secrets.ACME_SANDBOX_KEY }}
+```
+
+It runs in three situations:
+
+- **When someone edits the docs,** so a broken sample never gets merged.
+- **When someone edits the product,** because `src/**` is on the list. This is the one teams forget.
+- **Every Monday,** to catch changes that came from outside the repo.
+
+Use a sandbox key with low limits, never a live one. GitHub also [doesn't pass your secrets to workflows started from a fork](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), so samples that need a key will fail on outside contributions. Leave those samples for the weekly run.
+
+**Key pointers:**
+
+- Run the tests when product code changes, not only when docs change.
+- Use a sandbox account you can reset.
+- Send weekly failures to the person who owns the docs, not to a channel nobody reads.
+
+## Code sample checklist
+
+Copy this into your pull request template:
+
+```markdown
+- [ ] Runs in a clean environment with only the install steps on the page
+- [ ] Has every import it needs
+- [ ] Has no prompts (>>> or $) in the copied text
+- [ ] Includes or creates any data file it reads
+- [ ] Shows the expected output
+- [ ] Uses clear placeholders, such as YOUR_API_KEY
+- [ ] Is marked `test`, or skipped with a reason
+- [ ] States the version it was tested with
+```
+
+Tests tell you that a sample runs. They can't tell you if a developer understands it, or can even find the page. For that, [watch real developers use your docs](/blog/user-test-developer-docs).
+
+**Key pointers:**
+
+- Ask the reviewer to run the sample, not only read it.
+- Add a test each time a user reports a broken sample.
+- Date your tutorials, so readers know when they last worked.
+
+## Get tutorials with code that runs
+
+Studio1 writes tutorials, cookbooks and docs for developer tools. For [Ittybit](/case-studies/ittybit), we tested each code example against the real product before it was shared, and that also showed us rough spots in the product itself.
+
+If your samples keep breaking, see our [technical content service](/technical-content-marketing), or [book a call](https://cal.com/studio1/collab) and bring the page that worries you most.
+
+**Key pointers:**
+
+- Ask any writer or agency how they test code before they publish.
+- Ask to see the repo behind one of their tutorials, then run it yourself.
+
+## FAQ
+
+### How do you test code samples in documentation?
+
+Run each sample in a clean environment with only the install steps shown on the page. Check that it finishes without errors and prints the expected output. Then automate the check in CI for every pull request and once a week.
+
+### What makes a code sample reproducible?
+
+A reader can copy it, follow the page's setup steps and get the same result. That means it has every import, package, version and data file it needs, and the page shows the expected output.
+
+### How often should you test code samples?
+
+Test them whenever the docs or the product code changes, and at least once a week. The weekly run catches changes in packages and services that you don't control.
+
+### How do you test samples that need an API key?
+
+Use a sandbox account with low limits and store its key as a CI secret. If a sample charges money or deletes data, skip it, write down the reason, and check it by hand before each release.
+
+### Should every code sample run on its own?
+
+No. Fragments are useful for showing one small change. Label them as fragments, say which file they belong in, and link to a complete version that runs.

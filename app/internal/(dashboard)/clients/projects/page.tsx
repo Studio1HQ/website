@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import type { ReactNode } from "react";
 import { Briefcase, Rows, CalendarBlank } from "@/components/internal/icons";
 import { requireClients } from "@/lib/internal/session";

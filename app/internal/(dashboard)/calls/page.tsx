@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { awayByDay } from "@/lib/internal/calls/away";
+import Link from "@/components/internal/link";
 import { redirect } from "next/navigation";
 import { homeFor, requireMember } from "@/lib/internal/session";
 import { addDays, shiftWeek, weekDays, weekLabel, weekStart } from "@/lib/internal/clients/schema";
@@ -83,10 +84,14 @@ export default async function CallsPage({
   const from = days[0];
   const to = days[days.length - 1];
 
-  const [calls, changes, who] = await Promise.all([
+  // The list looks ahead from today; the other views cover their days.
+  const listEnd = new Date(`${today}T00:00:00Z`);
+  listEnd.setUTCDate(listEnd.getUTCDate() + 60);
+  const [calls, changes, who, away] = await Promise.all([
     listCalls(),
     view === "list" ? Promise.resolve(null) : listChanges(from, to),
     callPeople(),
+    view === "list" ? awayByDay(today, listEnd.toISOString().slice(0, 10)) : awayByDay(from, to),
   ]);
 
   const all = calls.ok ? calls.rows : [];
@@ -203,6 +208,7 @@ export default async function CallsPage({
         canPlan,
         today,
         now,
+        away,
       }}
     >
       <PageHeader

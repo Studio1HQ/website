@@ -35,7 +35,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/internal/select";
 import { useToast } from "@/components/internal/toast";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import type { WaitingLeads } from "@/lib/internal/inbound/my-day";
 import { Avatar, Card, CardTitle, buttonClass, inputClass } from "@/components/internal/ui";
 import { ClaimChip, IdChip, dayText, dayTone, type Tone } from "@/components/internal/team/chips";
@@ -133,9 +133,9 @@ function describeDay(day: AttendanceDay) {
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 px-4 py-3">
       <p className="truncate text-[11.5px] text-[var(--i-muted)]">{label}</p>
-      <p className="mt-0.5 truncate text-[15px] font-medium tabular-nums tracking-[-0.01em]">
+      <p className="mt-1 truncate text-[17px] font-medium tabular-nums tracking-[-0.01em]">
         {value}
         {note ? <span className="ml-1 text-[11px] font-normal text-[var(--i-faint)]">{note}</span> : null}
       </p>
@@ -500,7 +500,7 @@ export function MyDay({
           <Card className="flex flex-col xl:flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--i-line)] px-4 py-2.5">
               <MonthSwitcher month={month} current={current} hrefFor={(value) => `/me?month=${value}`} />
-              <div className="flex items-center">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -509,16 +509,16 @@ export function MyDay({
                     const date = month === current ? now.date : `${month}-01`;
                     setEditing({ date, existing: days.find((day) => day.day === date) ?? null });
                   }}
-                  className={buttonClass("ghost", "sm")}
+                  className={buttonClass("secondary", "sm")}
                 >
                   <Plus size={13} /> Log a day
                 </button>
-                <button type="button" onClick={() => setLeaveOpen(true)} className={buttonClass("ghost", "sm")}>
+                <button type="button" onClick={() => setLeaveOpen(true)} className={buttonClass("secondary", "sm")}>
                   <AirplaneTilt size={14} /> Leave
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-4 gap-3 border-b border-[var(--i-line)] px-4 py-2.5">
+            <div className="grid grid-cols-2 border-b border-[var(--i-line)] sm:grid-cols-4 [&>*]:border-[var(--i-line)] [&>*:nth-child(odd)]:border-r [&>*:nth-child(-n+2)]:border-b sm:[&>*:nth-child(-n+2)]:border-b-0 sm:[&>*:not(:last-child)]:border-r">
               <Stat label="Days worked" value={String(workedDays)} />
               <Stat label="Active" value={formatMinutes(activeMinutes)} />
               <Stat label="Leave" value={String(leaveDays)} />

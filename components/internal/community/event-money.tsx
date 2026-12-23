@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { Card, CardTitle, buttonClass } from "@/components/internal/ui";
 import { DownloadSimple } from "@/components/internal/icons";
 import { Meter } from "@/components/internal/community/ui";

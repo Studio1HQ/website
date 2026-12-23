@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { useRouter } from "next/navigation";
 import { useTransition, type ReactNode } from "react";
 import * as Menu from "@radix-ui/react-dropdown-menu";

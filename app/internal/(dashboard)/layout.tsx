@@ -2,7 +2,7 @@ import { NotificationBell } from "@/components/internal/notification-bell";
 import { bellFor } from "@/lib/internal/notifications/data";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { AccountMenu } from "@/components/internal/account-menu";
 import { CommandSearch } from "@/components/internal/command-search";
 import { CustomiseSidebar } from "@/components/internal/customise-sidebar";

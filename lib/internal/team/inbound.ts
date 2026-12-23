@@ -520,8 +520,10 @@ async function turnAway(
 
 /**
  * Whether the mail was sent to the intake address (INBOUND_EMAIL_ADDRESS),
- * going by the To, Cc and Bcc the webhook lists. Null when that can't be
- * told: no address is set, or the webhook lists no recipients.
+ * going by the To, Cc and Bcc the webhook lists, and by received_for: a
+ * mailbox that forwards here (Zoho) leaves the original To on the mail, and
+ * only received_for names the address it was forwarded to. Null when that
+ * can't be told: no address is set, or the webhook lists no recipients.
  */
 export function addressedToIntake(
   meta: Record<string, unknown>,
@@ -529,7 +531,7 @@ export function addressedToIntake(
 ): boolean | null {
   const address = emailAddress(intake?.trim());
   if (!address) return null;
-  const lists = [meta.to, meta.cc, meta.bcc].filter((list): list is unknown[] => Array.isArray(list));
+  const lists = [meta.to, meta.cc, meta.bcc, meta.received_for].filter((list): list is unknown[] => Array.isArray(list));
   if (lists.length === 0) return null;
   return lists.flat().some((entry) => parseFrom(entry).address === address);
 }

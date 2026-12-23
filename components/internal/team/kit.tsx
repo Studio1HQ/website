@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { CaretLeft, CaretRight, X } from "@/components/internal/icons";
 import { cn } from "@/lib/utils";
