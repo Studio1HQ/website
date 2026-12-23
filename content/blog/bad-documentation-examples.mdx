@@ -1,0 +1,242 @@
+---
+title: "10 Bad Documentation Examples and How to Fix Them (2027)"
+seoTitle: "10 Bad Documentation Examples and How to Fix Them (2027)"
+slug: "bad-documentation-examples"
+description: "Ten bad documentation examples from real developer docs, each with a fix and a one-minute check. Plus 2027 data on AI agents now reading your docs."
+tldrSummary: "The most common developer docs mistakes are a slow quickstart, code samples that no longer run, undocumented errors, vague authentication, reference pages with no explanation, no task guides, weak search, no changelog, pages that AI agents cannot read, and no feedback loop. Start with the first three, then work down the list. Put agent readability on your 2027 roadmap too, because the readers are changing."
+tldrBullets:
+  - "A new developer judges your product in the first few minutes. If the quickstart does not produce a working API call in under five minutes, many will not come back."
+  - "Stale samples and missing error pages cause silent churn. They just leave."
+  - "AI agents are now a large share of docs traffic. On one big docs host, agents went from 15% of requests in January 2026 to 80% by December."
+  - "Agent readability is mostly boring hygiene: server-rendered pages, clean Markdown, working links, and an index file. It helps people too."
+date: 2026-12-24
+updatedDate: 2026-12-24
+draft: false
+authors:
+  - "Piuli"
+tags:
+  - "documentation"
+  - "developer-experience"
+  - "devrel"
+  - "aeo"
+  - "technical-writing"
+bannerImage: "/blog/uploads/bad-documentation-examples/bad-docs-to-fixed-version-fd55d0.webp"
+bannerImageAlt: "10 Bad Documentation Examples and How to Fix Them (2027)"
+---
+In short: bad documentation usually fails in one of three places: the first five minutes, on stale samples, or on errors nobody explained. In 2027, a growing share of readers are AI agents, so fix those basics first, then make your pages machine-readable.
+
+## Quick answers
+
+* What is the most common sign of bad documentation? Often it is letting examples drift away from the real product, so the first copy-paste fails.
+* How fast should a quickstart be? Aim for a first successful call in under five minutes, and under two if you can manage it.
+* Do you need an llms.txt file? It is cheap and, in one vendor test, helped coding agents that were already on the docs. It is not an SEO ranking lever.
+* Can you build docs pages at scale? Yes, for things like error codes, if each page answers its own question. No, if it is the same text with a different keyword.
+
+## 10 bad documentation examples at a glance
+
+Skim this table first. Each row has a full section below with an example, a fix, and a one-minute check.
+
+| #  | Mistake                   | What people see             | First fix                               | 2027 risk                                |
+| -- | ------------------------- | --------------------------- | --------------------------------------- | ---------------------------------------- |
+| 1  | No five-minute quickstart | Long setup, no working call | One request, no SDK, test key at signup | Developers and agents pick a faster tool |
+| 2  | Samples that do not run   | Copy, paste, error          | Run samples in CI                       | Agents repeat the broken sample at scale |
+| 3  | Errors unexplained        | Dead end after a 4xx        | One entry per error code                | Error searches go to someone else        |
+| 4  | Vague auth                | 401 with a correct key      | Copyable auth sequence                  | First-call failures                      |
+| 5  | Code-only reference       | Parameters, no judgment     | Add when-to-use lines                   | Agents get completeness but not guidance |
+| 6  | No task guides            | Module names, not jobs      | Verb-based titles                       | Missed AI citations                      |
+| 7  | Weak search               | Wrong page first            | Top tasks one click away                | Silent churn                             |
+| 8  | No versioning             | Wrong version, wasted day   | Versioned docs, dated changelog         | Stale answers in agent memory            |
+| 9  | Unreadable by agents      | JavaScript walls            | Server-render, Markdown, index          | Skipped or truncated                     |
+| 10 | No feedback loop          | Silence                     | Page ratings, log review                | Nothing to fix from                      |
+
+## Why docs mistakes cost more in 2027
+
+Docs used to have one audience. A developer opened a tab, skimmed, and either got it or did not. In 2027 that same page also gets read by a coding agent working for the developer, and the agent does not skim. It fetches, parses, and acts on whatever it finds. If your page is wrong, the agent builds the wrong thing quickly and with confidence.
+
+The numbers point the same way. Mintlify, which hosts docs for thousands of companies, reported that AI agents made up 15.2% of requests at the start of 2026 and [66% by July](https://mintlify.com/blog/state-of-docs-traffic). In December, [The New Stack reported 80%](https://thenewstack.io/mintlify-autopilot-docs-agents/) using Mintlify’s open-source classifier, which counts coding agents and leaves out training crawlers and search bots. Treat this as a sample from one vendor’s customers, not the whole internet, and note that the figures come from different Mintlify reports, so their methods may not match exactly. The direction is clear even if the exact percentage is not.
+
+![Line chart: AI agents' share of requests to Mintlify-hosted developer docs rose from 15.2% in January 2026 to 80% in December 2026](/blog/uploads/bad-documentation-examples/line-chart-ai-agents-share-of-requests-t-04041b.webp)
+
+People still read docs too. In the Stack Overflow 2025 survey, [68% of developers who learned to code in the past year used technical documentation](https://stackoverflow.blog/2025/07/29/developers-remain-willing-but-reluctant-to-use-ai-the-2025-developer-survey-results-are-here), more than any other resource, and they are cautious about AI. The same survey found that [46% of developers distrust the accuracy of AI tool output](https://survey.stackoverflow.co/2025/ai), compared with 33% who trust it. Good docs are the thing that gives both the person and the agent something solid to check against.
+
+![Bar chart: share of developers who trust or distrust AI tool output, Stack Overflow Developer Survey 2025. Only 3.1% highly trust it, 19.6% highly distrust it. The remaining respondents answered neither.](/blog/uploads/bad-documentation-examples/bar-chart-share-of-developers-who-trust-13276b.webp)
+
+One more shift worth planning around. Postman’s 2025 report found that [89% of developers use AI but only 24% design APIs with AI agents in mind](https://www.postman.com/state-of-api/2025/). Its 2026 survey of more than 8,900 people reported that [one in four organizations already has agents calling APIs in live systems](https://www.under30ceo.com/api-first-postman-state-of-api/). On the search side, Pew found that people who saw a Google AI summary [clicked a regular result in only 8% of visits](https://www.pewresearch.org/short-reads/2025/07/22/google-users-are-less-likely-to-click-on-links-when-an-ai-summary-appears-in-the-results/). Fewer clicks from search means your docs need to be the answer itself, not a stop on the way to one.
+
+## How to read this list
+
+Every mistake below follows the same four beats: what it looks like, why it hurts, how to fix it, and a check you can run in about a minute. If you own docs for a devtool, run the checks as an audit. If you only have time for three, start with mistakes 1, 2, and 3.
+
+### 1. No quickstart that works in five minutes
+
+What it looks like: the docs open with an architecture overview, a glossary, and a pricing note. The first code block shows up on page four. Step zero says “first, contact sales”. That is not a quickstart, that is a boss fight.
+
+Why it hurts: time to first call is the number most API teams treat as their north star. [TechCrunch’s article on it](https://techcrunch.com/2021/07/12/the-most-important-api-metric-is-time-to-first-call/) calls it the most important API metric, and [GitBook](https://www.gitbook.com/blog/unclear-api-docs) puts the target at a working request in under five minutes. [Daily.dev’s API marketing guide](https://daily.dev/blog/api-marketing-strategy-promote-api-to-developers/) says under two is better still.
+
+The fix: state the outcome at the top, list prerequisites in one place, and make the first example a single request with no SDK install. [Kompassify’s onboarding guide](https://kompassify.com/blog/developer-onboarding-guide) adds two details worth stealing: issue a working test key at signup, before email verification, and time your own quickstart from a clean machine. Our guide to [time to first hello world](https://www.studio1hq.com/blog/time-to-first-hello-world) shows how to measure it. Some teams treat this as a stated goal. Studio1’s home page describes its LiteLLM docs revamp as getting developers from zero to a first working request in minutes (a self-reported claim, so weigh it that way).
+
+One-minute check: open a private window, follow your own quickstart with a stopwatch, and write down every place you hesitated.
+
+### 2. Code samples that no longer run
+
+What it looks like: the sample imports a package that was renamed, calls an endpoint that moved, or uses a parameter that is now required. Nothing says “we ship fast” like a snippet that last worked in a previous framework era.
+
+Why it hurts: this is called docs drift, and it destroys trust faster than any typo. [Fern’s write-up on time to hello world](https://buildwithfern.com/post/reduce-time-to-hello-world-enterprise-partners) points out that debugging a call that fails because the docs are wrong is among the most expensive kinds of onboarding time. An agent can make it worse. A person gets suspicious and stops, while an agent may keep building on the broken sample.
+
+A live example: Meta’s Instagram publishing docs disagree with themselves. As of this writing the [content publishing limit reference](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/content_publishing_limit/) says the cap is currently 50, while the [publishing overview](https://developers.facebook.com/docs/instagram-platform/content-publishing/) says 100 API-published posts per 24 hours in one section and 50 in another. If a company with Meta’s resources has this problem, yours probably does too.
+
+The fix: run your samples in CI so a broken example fails a build. Put a last-updated date on every page. The New Stack’s reporting on Mintlify says agents need clean Markdown, complete runnable examples, stable URLs and, above all, freshness.
+
+One-minute check: copy your three most-visited code samples into a fresh project and run them.
+
+### 3. Errors with no explanation
+
+What it looks like: the reference lists a 200 and a 500 and stops. The error message in the product says “something went wrong”. Yeah, no kidding, bestie.
+
+Why it hurts: [Bump.sh’s review of OpenAPI docs](https://bump.sh/blog/5-improvements-to-openapi-operation-documentation/) notes that teams can end up documenting only common codes like 200 and 500 and skipping the rest. But the error page is often the page people search for. They paste the exact error string into a search box, which makes error messages good search targets. Studio1 covers this in its [developer SEO keyword research guide](https://www.studio1hq.com/blog/developer-seo-keyword-research), which looks at error messages, integrations, and how-to queries.
+
+The fix: give every error its own entry with the code, what triggered it, and the fix. [Twilio’s error dictionary](https://www.twilio.com/docs/api/errors) is a good model. It is organized by code range, and each row has a code, a short description, an error or warning label, a product tag, and a link to learn more. For agents, send structured responses too. Cloudflare began returning [RFC 9457-style Markdown and JSON error payloads to agents](https://blog.cloudflare.com/rfc-9457-agent-error-pages/) and reported a token reduction of over 98% compared with heavy HTML error pages.
+
+One-minute check: trigger your five most common errors on purpose. Search your docs for each message. If nothing comes back, that is the gap.
+
+### 4. Authentication explained in one paragraph
+
+What it looks like: “Use your API key.” No mention of where to find it, which header it goes in, what a test key looks like, or why the call returns 401 when the key is right.
+
+Why it hurts: auth is the first wall a new developer hits. [Document360’s list of developer docs mistakes](https://document360.com/?p=32369) includes unclear authentication as its own category, next to missing setup guidance and omitted edge cases.
+
+The fix: write auth as a short, copyable sequence. Where to get the key, the exact header, one working curl command, and the three most common failures with their fixes. Link to the errors page from here.
+
+One-minute check: hand the auth page to someone who has never used the product. Do not help them.
+
+### 5. A reference generated from code and nothing else
+
+What it looks like: every endpoint is listed with its parameters and types, and not one sentence explains when you would use it. [Peter Hilton lists trying to generate all the docs from code](https://hilton.org.uk/blog/api-documentation-mistakes) as his first API documentation mistake, and [Archbee’s list](https://www.archbee.com/blog/api-documentation-mistakes) opens with the same one.
+
+Why it hurts: generated reference is great for completeness and bad for judgment. The 2027 twist is that you need both. Mintlify’s Han Wang told The New Stack that teams now write reference material for completeness because agents want every parameter and step, while humans still need the reasoning behind decisions and trade-offs.
+
+The fix: keep the generated reference, then add two sentences per endpoint covering when to use it and what people confuse it with. Keep the explanation separate from the spec so each stays clean. Mixing content types is one of the issues a former Uber and Stripe technical writer flagged in [Mintlify’s interview on docs mistakes](https://mintlify.com/blog/breaking-down-common-documentation-mistakes).
+
+One-minute check: pick a random endpoint and ask, would a new developer know why this exists?
+
+### 6. No task-based guides
+
+What it looks like: docs organized by your internal modules, not by what a developer is trying to do. The guide titled “Webhooks Module Overview” never says how to receive a payment confirmation.
+
+Why it hurts: people arrive with a job, not a feature name. Document360 lists missing use cases among the common mistakes, and the McGill paper [“How API Documentation Fails”](https://www.cs.mcgill.ca/~martin/papers/ieeesw2015.pdf) built a whole study around ten common documentation problems.
+
+The fix: write guides as verbs. “Send your first message”. “Retry a failed payment”. “Migrate from v1 to v2”. These titles also match how people search, which helps both people and AI tools find them.
+
+One-minute check: list the top five support questions from last month. Is there a page titled with each one?
+
+### 7. Search and structure that hide the answer
+
+What it looks like: a search box that returns the changelog before the guide, or a sidebar with 140 items and no order.
+
+Why it hurts: when docs fail, developers do not wait. [GitBook describes](https://www.gitbook.com/blog/unclear-api-docs) the usual pattern: they ask in Slack or Discord, then they work around the docs entirely. For every developer who files a ticket, it notes, several more probably gave up without saying a word.
+
+The fix: put the five most common tasks one click from the home page. Make search weigh titles over body text. Check what people search for and where they bounce.
+
+One-minute check: search for your own product’s top three tasks using only the search bar. Count the clicks.
+
+### 8. No versioning and no changelog
+
+What it looks like: the docs describe one version, the product is on another, and nobody can tell which. Document360 lists absent versioning as its own mistake.
+
+Why it hurts: a developer pinned to v2 reads v3 docs and loses an afternoon. An agent trained on old docs does the same thing faster.
+
+The fix: version the docs with the product. Keep a dated changelog written for developers, not for marketing. Put the version and last-updated date in the page header, and in the Markdown front matter if you serve Markdown. [Vercel’s agent readability guide](https://vercel.com/kb/guide/agent-readability-spec) includes a last-updated date in its Markdown front matter.
+
+One-minute check: can someone tell, from any page, which product version it describes and when it was last checked?
+
+### 9. Pages AI tools cannot read
+
+What it looks like: the answer only appears after JavaScript runs. Navigation, cookie banners and scripts bury the actual text. Links are click handlers, not links. Your docs are not ghosting the bots on purpose, they just cannot see past the JavaScript.
+
+Why it hurts: agents pay for every token they read. Cloudflare measured one of its own blog posts at [16,180 tokens as HTML and 3,150 as Markdown](https://www.blog.cloudflare.com/markdown-for-agents/), about 80% less. Its docs team also found that its Workers Get Started page [dropped from 15,229 tokens to 2,110](https://developers.cloudflare.com/style-guide/how-we-docs/ai-consumability). If an agent has to wade through that much markup, it may truncate, guess, or skip you.
+
+![Bar chart: one Cloudflare blog post needs 16,180 tokens as HTML and 3,150 tokens as Markdown for an AI agent to read](/blog/uploads/bad-documentation-examples/bar-chart-one-cloudflare-blog-post-needs-a419fe.webp)
+
+The fix, in the order we would do it:
+
+1. Put the answer in server-rendered or prerendered HTML. Vercel’s guide says an agent that does not run JavaScript should still see it, and that a link in llms.txt cannot supply content missing from the page.
+2. Return real 404s for missing pages, so agents can tell a dead end from an answer.
+3. Serve Markdown. Many hosts now return it when a client asks for it or when you append .md to a URL.
+4. Add an [llms.txt index](https://www.studio1hq.com/blog/llms-txt-explained-developer-tools-guide) so agents have a map instead of guessing.
+
+On step 4, here is the honest version. In 2025, Google’s John Mueller wrote that [“no AI system currently uses llms.txt”](https://www.seroundtable.com/google-llms-txt-39607.html) and compared it to the old keywords meta tag. Google Search’s own guidance says you do not need it to appear in AI features, though Chrome’s Lighthouse now has an [experimental check for it](https://searchenginejournal.com/googles-llms-txt-guidance-depends-on-which-product-you-ask/575431/) aimed at agent usability. Mueller did carve out one case in another discussion: [if an agent is already on your site, an index may help](https://www.searchenginejournal.com/google-exposes-llms-txt-flaw/579814/). That matches the best test data we found. Mintlify ran 2,400 agent runs across 20 docs sites and found that adding a link to llms.txt cut dead-link fetches from 2.23 per task to 0.11. Plain Markdown alone helped less, at 1.42. Remember that Mintlify sells this feature, tested only five questions per site, and says accuracy stayed in the mid-to-high 90s either way. It improved efficiency, not correctness. The benchmark is [open source](https://www.mintlify.com/blog/llms-txt-agent-benchmark) if you want to check it.
+
+![Bar chart: average 404 errors per agent task on 20 docs sites, 2.23 with HTML, 1.42 with plain Markdown, 0.11 with Markdown plus an llms.txt link](/blog/uploads/bad-documentation-examples/bar-chart-average-404-errors-per-agent-t-eaa07d.webp)
+
+So treat llms.txt as a usability tool for agents already on your docs, not a way to rank. Both things can be true.
+
+One-minute check: run curl against a docs page with an HTML Accept header and no JavaScript. Does the answer appear in the response? Then check your CDN logs. A local test does not prove agents can reach the page.
+
+### 10. No feedback loop and no measurement
+
+What it looks like: nobody knows which pages fail. The only signal is a support ticket three weeks later. Analytics show page views, but a large share of your readers may not be browsers.
+
+Why it hurts: Mintlify’s guide on tracking AI traffic points out that [standard analytics miss agent requests](https://www.mintlify.com/library/how-to-track-ai-traffic-to-your-documentation), because agents rarely show up in Google Analytics. You can be getting hammered by agents and see nothing.
+
+The fix: add a thumbs-up and thumbs-down on every page, with a text box on the down. Read agent traffic from your host or CDN logs. And measure wasted work, not volume. Mintlify’s own advice is to watch how often agents hit dead ends, since better docs should lower request counts, not raise them.
+
+One-minute check: can you name your five most failed pages right now? If not, you are flying blind.
+
+## A realistic 2027 plan
+
+You do not need to fix everything at once. Here is an order that works for a small team.
+
+1. January to March: fix mistakes 1, 2 and 3. Time the quickstart, put samples in CI, write the top ten error pages.
+2. April to June: fix mistakes 4, 5 and 6. Clean up auth, add when-to-use lines to the reference, and write five task guides from real support questions.
+3. July to September: fix mistakes 8 and 9. Version the docs, server-render the answers, serve Markdown, publish an index file.
+4. October to December: fix mistakes 7 and 10. Tune search, add page ratings, and review agent logs each month.
+
+One caution before you plan around any forecast. Gartner predicted in 2024 that [traditional search volume would fall 25% by 2026](https://www.gartner.com/en/newsroom/press-releases/2024-02-19-gartner-predicts-search-engine-volume-will-drop-25-percent-by-2026-due-to-ai-chatbots-and-other-virtual-agents), and critics argued at the time that it [was premature](https://www.searchenginejournal.com/why-prediction-of-25-search-volume-drop-due-to-chatbots-fails-scrutiny/511270). Use it as a direction, not a fact. The plan above holds up whether or not that number turns out right.
+
+## Can you turn docs into pages at scale?
+
+This is where programmatic SEO comes in. For docs, it can work well, because some content really is a list: one page per error code, one per integration, one per how-to. Twilio’s error dictionary is a good example of the pattern.
+
+The risk is real, though. Google’s spam policy on [scaled content abuse](https://developers.google.com/search/blog/2024/03/core-update-spam-policies) covers many pages made mainly to manipulate rankings instead of helping users, and it applies whether a person or a program wrote them. Here is a simple template test before you generate anything:
+
+* Does each page have its own cause and its own fix, not a swapped keyword?
+* Would a person who searched this exact string get their answer without clicking again?
+* Is there a human who can say when the page is out of date?
+
+If the answer to any of those is no, do not publish that page yet. Write twenty good ones before you generate two hundred thin ones.
+
+## FAQ
+
+### What are the most common examples of bad documentation?
+
+The usual ones are no working quickstart, outdated code samples, missing error explanations, unclear authentication, reference pages with no context, no task guides, poor search, no versioning, pages AI agents cannot read, and no feedback loop. Most teams have at least four of them at once.
+
+### How long should a developer quickstart take?
+
+Sources in the devtool world commonly target a first successful API call in under five minutes, and under two minutes where possible. The way to know is to time yourself from a clean machine and count every point where you had to stop and look something up.
+
+### Does llms.txt help SEO?
+
+We found no evidence that it helps traditional search rankings, and Google has said it is not needed for its AI search features. It does seem to help coding agents that are already on your docs find the right pages with fewer wrong guesses, according to one vendor benchmark.
+
+### How do I check whether AI agents can read my docs?
+
+Request a page with curl, no JavaScript, and confirm the answer is in the response. Check that missing pages return a real 404. Then look at CDN or server logs to confirm agents are actually reaching you, because a local test proves very little.
+
+### What should an error page in API docs include?
+
+The error code, what usually triggers it, the exact message people will see, how to fix it, and a link to the related endpoint or guide. Add a structured version for agents where you can. Keep one error per page or per clearly labeled entry.
+
+### Is programmatic SEO safe for documentation?
+
+It can be, when each page answers a distinct question with its own details. It becomes risky when pages are near-copies with swapped keywords, which Google treats as scaled content abuse. Start small, review by hand, and grow only what people actually use.
+
+### How often should developer docs be updated?
+
+With every release that changes behavior, ideally enforced by tests that run your samples in CI. Add a last-updated date to each page so readers and agents can judge freshness for themselves. A quarterly full review catches whatever slips through.
+
+## Wrapping up
+
+None of these mistakes are exotic. They are boring, fixable, and expensive to ignore, and in 2027 the cost grows because machines now read a large share of your docs. Start with a stopwatch and a clean machine, fix the quickstart, and work down the list.
+
+If you would rather have a second pair of eyes on it, Studio1 runs [documentation and DX audits](https://www.studio1hq.com/developer-documentation-dx-audit) for devtool teams, alongside technical content and SEO and AEO work. If that sounds useful, [book a call with Studio1](https://cal.com/studio1/collab).
