@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { cn } from "@/lib/utils";
 import { listDays } from "@/lib/internal/team/attendance";
 import {

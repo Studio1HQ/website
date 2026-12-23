@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChartBar, PencilSimple } from "@/components/internal/icons";
 import { requireCommunity } from "@/lib/internal/session";

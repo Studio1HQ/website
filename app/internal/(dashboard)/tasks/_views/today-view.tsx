@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { AirplaneTilt, ArrowUpRight } from "@/components/internal/icons";
 import { Avatar, Card, CardTitle, Notice } from "@/components/internal/ui";
 import { PeriodSwitcher } from "@/components/internal/tasks/week-parts";

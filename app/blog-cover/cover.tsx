@@ -2518,6 +2518,18 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
     return { label: "terminal", node: <Terminal command={`${name.toLowerCase()} --explain`} /> };
   },
   build: () => ({ label: "terminal", node: <Terminal command="pnpm install && pnpm dev" result="→ running locally" /> }),
+  "code-tests": () => ({ label: "docs-tests", node: <Terminal command="node test-samples.mjs docs" result="→ every sample passed" /> }),
+  "docs-test": () => ({
+    label: "docs-test.md",
+    node: doc("docs-test.md", [
+      { text: "# Task 3: Fix a 401 error", accent: true },
+      { text: "Tester 1: finished, 6 min", indent: true },
+      { text: "Tester 2: stuck on search", indent: true },
+      { text: "# What to fix first", accent: true },
+      { text: "Link the error to its fix", indent: true },
+      { bar: 260, accent: true },
+    ]),
+  }),
   "hello-world": () => ({ label: "terminal", node: <Terminal command="npx create-your-app" result="→ Hello, world!" /> }),
   devrel: () => ({ label: "devrel.fig", node: <Network />, scale: 1.05 }),
   "viral-launch": () => ({ label: "viral-launch.fig", node: <ViralLaunch />, scale: 1.1 }),

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { DateField } from "@/components/internal/pickers";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { useRouter } from "next/navigation";
 import {
   useCallback,

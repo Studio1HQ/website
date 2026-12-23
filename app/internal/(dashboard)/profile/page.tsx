@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ProfileForm } from "@/components/internal/profile-form";
 import { IdCardView } from "@/components/internal/team/id-card-view";
 import { idCardFor } from "@/lib/internal/team/id-card";

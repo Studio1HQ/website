@@ -35,7 +35,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/internal/select";
 import { useToast } from "@/components/internal/toast";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import type { WaitingLeads } from "@/lib/internal/inbound/my-day";
 import { Avatar, Card, CardTitle, buttonClass, inputClass } from "@/components/internal/ui";
 import { ClaimChip, IdChip, dayText, dayTone, type Tone } from "@/components/internal/team/chips";

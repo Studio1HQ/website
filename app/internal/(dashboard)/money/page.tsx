@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ArrowRight, Paperclip, Receipt, Wallet, WarningCircle } from "@/components/internal/icons";
 import { Avatar, Card, CardTitle, Notice, PageHeader } from "@/components/internal/ui";
 import { Chip } from "@/components/internal/team/chips";

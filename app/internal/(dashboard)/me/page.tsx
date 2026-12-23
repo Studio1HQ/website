@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { awayByDay } from "@/lib/internal/calls/away";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { IdentificationCard } from "@/components/internal/icons";
 import { Card, EmptyState, Notice, buttonClass } from "@/components/internal/ui";
 import { MyDay } from "@/components/internal/team/my-day";

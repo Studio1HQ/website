@@ -38,11 +38,6 @@ type PaperBlogIndexProps = {
   pagePosts: BlogPostMeta[];
   /** Position of the first post on this page in the full list. */
   pageStart: number;
-  /**
-   * Posts kept out of the grid (model reviews and AI explainers, unlisted),
-   * linked in their own short list on page 1 so they aren't orphaned.
-   */
-  morePosts?: BlogPostMeta[];
   currentPage: number;
   totalPages: number;
 };
@@ -340,7 +335,6 @@ export function PaperBlogIndex({
   pageStart,
   currentPage,
   totalPages,
-  morePosts = [],
 }: PaperBlogIndexProps) {
   const [featured, ...rest] = pagePosts;
   const showFeatured = currentPage === 1 && Boolean(featured);
@@ -470,48 +464,8 @@ export function PaperBlogIndex({
         </Container>
       </PaperSection>
 
-      {currentPage === 1 && morePosts.length ? (
-        <PaperSection tone="paper" className="!pt-0">
-          <Container>
-            <IndexBar
-              index={3}
-              name="Model reviews"
-              aside={`${morePosts.length} posts`}
-            />
-            <SectionHead
-              title={
-                <>
-                  Model reviews and <Accent>AI explainers</Accent>
-                </>
-              }
-              description="Hands-on reviews of new AI models and tools, and explainers on how they work."
-            />
-            <ul role="list" className={cn("mt-8 px-6", CELL)}>
-              {morePosts.map((post) => (
-                <li
-                  key={post.slug}
-                  className="border-b border-[var(--p-line)] last:border-b-0"
-                >
-                  <Link
-                    href={`/blog/${post.slug}`}
-                    className="group flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-                  >
-                    <span className="text-[15.5px] font-medium tracking-[-0.01em] group-hover:text-[#f97316]">
-                      {post.title}
-                    </span>
-                    <span className={cn("shrink-0 text-[13px]", MUTED)}>
-                      {formatDate(post.date)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Container>
-        </PaperSection>
-      ) : null}
-
       <PaperCta
-        index={currentPage === 1 && morePosts.length ? 4 : 3}
+        index={3}
         title="Want Content Developers Actually Read?"
         description="We write, film and ship technical content for devtools. Let's plan what your audience needs next."
       />

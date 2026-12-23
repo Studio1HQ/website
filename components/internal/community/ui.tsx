@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import type { ReactNode } from "react";
 import { HoverLink } from "@/components/internal/nav-progress";
 import { cn } from "@/lib/utils";

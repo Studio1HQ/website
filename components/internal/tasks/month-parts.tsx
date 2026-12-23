@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { cn } from "@/lib/utils";
 import { dayLabel, isWeekend } from "@/lib/internal/team/shared";
 import { weekLabel } from "@/lib/internal/clients/schema";

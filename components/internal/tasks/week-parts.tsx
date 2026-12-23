@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { CaretLeft, CaretRight } from "@/components/internal/icons";
 import { cn } from "@/lib/utils";
 import { dayLabel } from "@/lib/internal/team/shared";

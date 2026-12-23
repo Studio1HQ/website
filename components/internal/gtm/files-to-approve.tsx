@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { ApproveTick } from "@/components/internal/inbound/lead-controls";
 import {
   Card,

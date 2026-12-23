@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { CaretRight, ClockCounterClockwise, Eye } from "@/components/internal/icons";
 import { cycleProgress, isLate, waitsOnClient } from "@/lib/internal/clients/rules";
 import { projectPath, projectTitle } from "@/lib/internal/clients/projects";

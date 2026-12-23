@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { Buildings, Plus } from "@/components/internal/icons";
 import { requireCommunity } from "@/lib/internal/session";
 import { campusOverview } from "@/lib/internal/data";

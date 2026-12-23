@@ -115,6 +115,24 @@ describe("mail kept for the sorter", () => {
   });
 });
 
+describe("the sender's name", () => {
+  it("comes from the From header, as Resend's from is the bare address", async () => {
+    const row = await receive({
+      from: "radar@prospect.example",
+      headers: { from: '"RR Radar" <radar@prospect.example>' },
+    });
+    expect(row.from_name).toBe("RR Radar");
+  });
+
+  it("is left out when the header names another address", async () => {
+    const row = await receive({
+      from: "radar@prospect.example",
+      headers: { from: '"Your Bank" <help@bank.example>' },
+    });
+    expect(row.from_name ?? "").toBe("");
+  });
+});
+
 describe("mail forwarded to the leads address", () => {
   const forwarded = {
     to: ["contact@studio1hq.com"],

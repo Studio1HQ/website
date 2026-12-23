@@ -71,6 +71,8 @@ export const COVER_ARTS = [
   { key: "growth-loop", name: "Growth loop" },
   { key: "voice-wave", name: "Voice agent waveform" },
   { key: "system-diagram", name: "System design diagram" },
+  { key: "code-tests", name: "Terminal: sample tests" },
+  { key: "docs-test", name: "Docs test notes" },
   { key: "mark", name: "Studio1 mark" },
 ] as const;
 

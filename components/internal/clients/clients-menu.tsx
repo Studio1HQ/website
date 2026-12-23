@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { DotsThree } from "@/components/internal/icons";
 import { buttonClass, menuContentClass, menuItemClass } from "@/components/internal/ui";

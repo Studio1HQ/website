@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import {
   decideDraft as decideDraftAction,
   editDraft as editDraftAction,

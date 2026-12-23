@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import { DndContext, DragOverlay, useDraggable, useDroppable, type DragEndEvent } from "@dnd-kit/core";
 import { ArrowUpRight, CalendarRange, DotsThree, PencilSimple, Plus, Prohibit, UserCircle, UsersThree } from "@/components/internal/icons";
 import * as Menu from "@radix-ui/react-dropdown-menu";

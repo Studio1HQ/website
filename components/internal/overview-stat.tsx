@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "@/components/internal/icons";
 import { AREAS, type CardKey } from "@/components/internal/overview-areas";

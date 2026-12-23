@@ -6,7 +6,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import Link from "next/link";
+import Link from "@/components/internal/link";
 import {
   CheckCircle,
   Circle,
