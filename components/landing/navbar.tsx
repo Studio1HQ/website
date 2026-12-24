@@ -17,6 +17,7 @@ import type { CSSProperties } from "react";
 import { PAPER_SCOPE, unprefixPath } from "@/lib/paper";
 import { useIsPaper } from "@/components/paper/paper-chrome-context";
 import Logo from "../ui/svgs/logo";
+import { SantaHat } from "../ui/santa-hat";
 import { MailIcon } from "@/components/ui/mail-icon";
 import { LanguageSwitcher } from "@/components/localization/language-switcher";
 import { useTranslations } from "next-intl";
@@ -533,7 +534,10 @@ export default function Navbar() {
           )}
         >
           <Link href={"/"} className="flex justify-between gap-2 items-center">
-            <Logo className="size-8" />
+            <span className="relative shrink-0">
+              <Logo className="size-8" />
+              <SantaHat />
+            </span>
             <span className="text-2xl font-medium">Studio1</span>
           </Link>
 
