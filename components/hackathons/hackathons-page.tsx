@@ -571,12 +571,12 @@ const PARTNER_TIERS: {
   },
 ];
 
-function PartnerSection() {
+function PartnerSection({ index }: { index: number }) {
   return (
     <PaperSection id="partners" tone="night" className="scroll-mt-24">
       <Container>
         <IndexBar
-          index={4}
+          index={index}
           name="For partners"
           aside="Devtool, AI, and open-source teams"
         />
@@ -732,20 +732,27 @@ const HUB_FAQS: HackathonFaq[] = [
 ];
 
 export function HackathonsPage(props: HackathonsPageProps) {
+  // The track record only shows once there are confirmed partnerships, and
+  // the sections after it are numbered to match.
+  const showTrack = props.track.partnerships.length > 0;
+  const afterTrack = showTrack ? 4 : 3;
+
   return (
     <div className="overflow-x-clip" style={PAPER_SCOPE}>
       <HackathonsHero />
       <HackathonLineup />
       <ParticipantSteps />
-      <TrackRecord
-        index={3}
-        partnerships={props.track.partnerships}
-        map={props.track.map}
-      />
-      <PartnerSection />
+      {showTrack ? (
+        <TrackRecord
+          index={3}
+          partnerships={props.track.partnerships}
+          map={props.track.map}
+        />
+      ) : null}
+      <PartnerSection index={afterTrack} />
       <PaperSection id="faq" tone="paper">
         <Container>
-          <IndexBar index={5} name="FAQ" />
+          <IndexBar index={afterTrack + 1} name="FAQ" />
           <SectionHead
             title={
               <>
@@ -758,7 +765,7 @@ export function HackathonsPage(props: HackathonsPageProps) {
         </Container>
       </PaperSection>
       <PaperCta
-        index={6}
+        index={afterTrack + 2}
         title="Want to Host the Next One?"
         description="Tell us about your product and who should build with it. We'll design the hackathon around it."
       />

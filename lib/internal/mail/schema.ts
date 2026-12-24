@@ -76,7 +76,7 @@ const SIGN_OFF = "{sender}\nStudio1";
 export type MailStarter = {
   key: string;
   /** The heading it sits under in "Start from" and on the Templates page. */
-  group: "Buildathon" | "Other";
+  group: "Buildathon" | "Any event" | "Other";
   label: string;
   subject: string;
   body: string;
@@ -114,6 +114,7 @@ const GENIFFY_LINK = "[Geniffy](https://dub.sh/geniffy)";
 const FEEDBACK_FORM = "https://forms.gle/vZpmcMR9K6dwgeNK7";
 const SUBMIT_FORM = "https://forms.gle/5ttugoNXW1uiDgPd9";
 const REGISTER_FORM = "https://forms.gle/XpffuAsXmFkRS7FW7";
+const LEADERBOARD = "https://www.buildathon.studio1hq.com/leaderboard";
 const DISCORD_LINK = "[our Discord](https://discord.gg/cCbjnxVhzx)";
 const REGISTERED =
   "You're getting this because you registered for Buildathon 2026 by Studio1.";
@@ -158,6 +159,195 @@ function buildathonStarter(
     sameAs: [`campaign:${key}`],
   };
 }
+
+const EVENT_REGISTERED =
+  "You're getting this because you registered for [event name] by Studio1.";
+const FOLLOW_US = `[[Follow us on Luma]](https://luma.com/studio1) [[Join our Discord]](https://discord.gg/cCbjnxVhzx)
+
+You can also find us on [X](https://x.com/Studio1HQ), [LinkedIn](https://www.linkedin.com/company/studio1hq/) and [Instagram](https://www.instagram.com/studio1_hq/).`;
+
+/**
+ * An email for any hackathon or event, with its name, dates and links as
+ * [parts] to fill in. `sameAs` stays empty: these are used again for the
+ * next event, and people who got one for the last event should get it.
+ */
+function eventStarter(
+  moment:
+    | "invite"
+    | "registered"
+    | "live"
+    | "halfway"
+    | "last-day"
+    | "closed"
+    | "leaderboard"
+    | "winners",
+  label: string,
+  subject: string,
+  body: string,
+  reason = EVENT_REGISTERED,
+): MailStarter {
+  return {
+    key: `event-${moment}`,
+    group: "Any event",
+    label,
+    subject,
+    body: `Hi {first_name},\n\n${body}\n${SIGN_OFF}`,
+    banner: { pipeline: "hackathons", template: `event-${moment}` },
+    section: "Hackathons",
+    stream: "hackathons",
+    reason,
+    sameAs: [],
+  };
+}
+
+const EVENT_STARTERS: MailStarter[] = [
+  eventStarter(
+    "invite",
+    "Invite",
+    "You're invited: [event name] by Studio1",
+    `We're running [event name], and we'd love to have you there. Here's the short version:
+
+- When: [event dates]
+- Where: [online or venue]
+- What you'll build: [theme in one line]
+- What you can win: [prizes]
+
+[[Register now]]([registration link])
+
+It's free to join. If you have any questions, just reply to this email.
+
+See you there,`,
+    "You're getting this because you've been in touch with Studio1 about hackathons or community events.",
+  ),
+  eventStarter(
+    "registered",
+    "You're registered: what's next",
+    "You're in! Here's what's next for [event name]",
+    `You're registered for [event name]. 🎉 Here's how to get ready:
+
+- Save the dates: [event dates].
+- Join our Discord. It's where we share updates and answer questions.
+- Read the rules, so there are no surprises later.
+- Got a teammate? Ask them to register too.
+
+[[Join our Discord]](https://discord.gg/cCbjnxVhzx) [[Read the rules]]([rules link])
+
+See you soon,`,
+  ),
+  eventStarter(
+    "live",
+    "It's live: start building",
+    "[event name] is live: start building 🚀",
+    `[event name] is live! You have until [submission deadline] to build and submit your project.
+
+## Start here
+
+- Pick a problem you care about.
+- Read the rules before you write any code.
+- Get a small version working first, then improve it.
+- Stuck? Ask on ${DISCORD_LINK}.
+
+[[See the problems]]([problem statements link]) [[Read the rules]]([rules link])
+
+Happy building,`,
+  ),
+  eventStarter(
+    "halfway",
+    "Halfway: show us your progress",
+    "Show us what you're cooking 👀",
+    `We're halfway through [event name], and we'd love to see what you're building.
+
+## Share your progress
+
+- Post a screenshot, a short clip or a few lines on X or LinkedIn.
+- Tag Studio1 and add [event hashtag], so we can find it.
+- We'll repost our favourites.
+
+## Still to do
+
+- Submissions close on [submission deadline].
+- Haven't started yet? There's still time to build something small that works.
+
+[[Ask for help on Discord]](https://discord.gg/cCbjnxVhzx)
+
+Happy building,`,
+  ),
+  eventStarter(
+    "last-day",
+    "Submissions close tomorrow",
+    "Submissions close tomorrow ⏰",
+    `Submissions for [event name] close tomorrow, [submission deadline]. Here's a quick checklist:
+
+- A working demo
+- Your repo, with a short README
+- A short demo video
+- Every link opens for someone who isn't signed in
+
+[[Submit your project]]([submission link])
+
+Don't leave it to the last minute. You've got this,`,
+  ),
+  eventStarter(
+    "closed",
+    "You shipped: submissions closed",
+    "You shipped 🎉",
+    `Submissions for [event name] are closed. Thank you for building with us!
+
+## What happens next
+
+- Our judges go through every project.
+- We announce the results on [results date].
+- We'll email you as soon as they're out.
+
+Until then, show what you built on ${DISCORD_LINK}.
+
+Cheers,`,
+  ),
+  eventStarter(
+    "leaderboard",
+    "Leaderboard is out",
+    "The [event name] leaderboard is out 🏆",
+    `The [event name] leaderboard is out! 🏆 Here's your top 3:
+
+- [1st team and project]
+- [2nd team and project]
+- [3rd team and project]
+
+[[See the full leaderboard]]([leaderboard link])
+
+## 🎉 Selected? Do this next
+
+- Find our invite in your email. Check spam too.
+- Accept it by [date to confirm by]. This is mandatory, as we're allocating seats based on it.
+- Ask your teammates to accept their own invites as well.
+
+## 💙 Not this time? There's more coming
+
+Thank you for building with us. We have more hackathons coming up, and we'd love to see you there. Follow us to hear about them first:
+
+${FOLLOW_US}
+
+Cheers,`,
+  ),
+  eventStarter(
+    "winners",
+    "Winners announced",
+    "[event name]: meet the winners 🏆",
+    `[event name] is a wrap. Congratulations to our winners! 🏆
+
+- Winner: [winning team and project]
+- 1st runner-up: [1st runner-up team and project]
+- 2nd runner-up: [2nd runner-up team and project]
+
+[[See all the projects]]([projects link])
+
+Thank you to everyone who built and shipped with us. Follow us to hear about the next one first:
+
+${FOLLOW_US}
+
+Cheers,`,
+  ),
+];
 
 export const MAIL_STARTERS: MailStarter[] = [
   {
@@ -328,13 +518,32 @@ See you there,`,
   buildathonStarter(
     "buildathon-final-list",
     "list",
-    "Final list is out (all teams)",
-    "The Buildathon 2026 final list is out",
-    `Thank you for taking part in Buildathon 2026. We've picked the teams for the final on 26 Dec, and you can see them here: [link to the final list]
+    "Leaderboard is out (all teams)",
+    "The Buildathon 2026 leaderboard is out 🏆",
+    `The Buildathon 2026 leaderboard is out! 🏆 Here's your top 3:
 
-If your team is on the list, you'll get an email from us with the details.
+- Virtual Valley with Security Valley (91/100)
+- ZenCoders with MindTrack AI (91/100)
+- TensorForge with Anko AI (89/100)
 
-If it isn't this time, thank you for building with us. Choosing was hard, and we hope to see you at the next one. Keep sharing what you built on ${DISCORD_LINK}.
+[[See all 30 teams]](${LEADERBOARD})
+
+## 🎉 Selected for the finale? Do this tonight
+
+- Find the Luma invite in your email. Check spam too.
+- Accept it by tonight, 23 December. This is mandatory, as we're allocating seats based on it.
+- Ask your teammate to accept their own invite as well.
+- Join us in person on Saturday, 26 December.
+
+## 💙 Not this time? There's more coming
+
+Thank you for building with us. Our next hackathon is in January, with more in the coming months, and we'd love to see you there.
+
+Follow us on Luma to hear about it first:
+
+[[Follow us on Luma]](https://luma.com/studio1) [[Join our Discord]](https://discord.gg/cCbjnxVhzx)
+
+You can also find us on [X](https://x.com/Studio1HQ), [LinkedIn](https://www.linkedin.com/company/studio1hq/) and [Instagram](https://www.instagram.com/studio1_hq/).
 
 Cheers,`,
     REGISTERED,
@@ -372,6 +581,7 @@ Congratulations to every team that built and shipped. All the details are on ${S
 Cheers,`,
     REGISTERED,
   ),
+  ...EVENT_STARTERS,
   {
     key: "custom",
     group: "Other",

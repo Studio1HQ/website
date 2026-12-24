@@ -76,6 +76,7 @@
       "description": "Developer products के लिए docs audits, DX reviews और quickstarts.",
       "primaryCta": "रणनीति कॉल बुक करें",
       "secondaryCta": "सेवाएँ देखें",
+      "priceLine": "Studio1 DX audit की fixed price {price} है, और यह {weeks, plural, one {# हफ़्ते} other {# हफ़्तों}} में deliver होता है।",
       "stats": {
         "audits": "docs audits",
         "pages": "docs edits और revamps",

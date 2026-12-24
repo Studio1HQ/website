@@ -161,10 +161,14 @@ describe("starters", () => {
   });
 
   it("have no placeholders left to fill in", () => {
-    for (const key of ["buildathon-past-participants", "buildathon-invite"]) {
+    for (const key of [
+      "buildathon-past-participants",
+      "buildathon-invite",
+      "buildathon-final-list",
+    ]) {
       const starter = starterFor(key);
       expect(`${starter.subject}\n${starter.body}`).not.toMatch(
-        /\[[^\]\n]{2,80}\](?!\()/,
+        /(?<!\[)\[[^[\]\n]{2,80}\](?![(\]])/,
       );
     }
   });
@@ -200,6 +204,27 @@ describe("starters", () => {
     );
     // starterFor falls back to the last one.
     expect(MAIL_STARTERS[MAIL_STARTERS.length - 1].key).toBe("custom");
+  });
+
+  it("for any event can be used again for the next one, and ask for its name", () => {
+    const events = MAIL_STARTERS.filter(
+      (starter) => starter.group === "Any event",
+    );
+    expect(events.length).toBe(8);
+    for (const starter of events) {
+      expect(starter.sameAs, starter.key).toEqual([]);
+      expect(starter.reason.length, starter.key).toBeLessThanOrEqual(300);
+      const { pipeline, template } = starter.banner!;
+      expect(bannerFor(pipeline, template).key, starter.key).toBe(
+        `hackathons-${starter.key}`,
+      );
+    }
+    // A button without its link yet asks for the link, not for its label.
+    const invite = starterFor("event-invite");
+    const parts = unfilledParts(`${invite.subject}\n${invite.body}`);
+    expect(parts).toContain("event name");
+    expect(parts).toContain("registration link");
+    expect(parts).not.toContain("Register now");
   });
 
   it("leave the facts we don't know yet as parts to fill in", () => {

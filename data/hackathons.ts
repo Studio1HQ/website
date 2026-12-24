@@ -753,6 +753,7 @@ export type PastPartnership = {
 };
 
 // PLACEHOLDERS: replace with the real hackathons, cities, years and roles.
+// Placeholder entries are not shown; the section appears once a real one is added.
 export const PAST_PARTNERSHIPS: PastPartnership[] = [
   {
     name: "Student hackathon",

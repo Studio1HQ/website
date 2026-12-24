@@ -44,7 +44,13 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+const lowerFirst = (text: string) => text[0].toLowerCase() + text.slice(1);
+
 const docsFaqItems: FAQItem[] = [
+  {
+    question: "How much does a developer experience audit cost?",
+    answer: `A Studio1 DX audit costs ${DX_AUDIT.price}, fixed, and takes ${DX_AUDIT.turnaround} from access to the readout call. Payment is ${DX_AUDIT.payment}. It covers ${DX_AUDIT.scope.map(lowerFirst).join("; ")}. You get ${DX_AUDIT.deliverables.map(lowerFirst).join("; ")}. Not included: ${lowerFirst(DX_AUDIT.excluded)}`,
+  },
   {
     question: "What do developer documentation and DX audit services include?",
     answer:

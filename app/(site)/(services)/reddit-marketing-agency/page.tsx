@@ -50,7 +50,7 @@ const redditFaqItems: FAQItem[] = [
   {
     question: "Does Reddit marketing work for developer tools?",
     answer:
-      "Yes, when the post is useful on its own. Developers on Reddit ignore pitches but engage with real technical problems, benchmarks, and demos they can try. One discussion-led post for Entelligence AI reached 205K views and 278 upvotes, and Reddit distribution for Memori's launch reached 50K+ views.",
+      "Yes, when the post is useful on its own. Developers on Reddit ignore pitches but engage with real technical problems, benchmarks, and demos they can try. One discussion-led post for Entelligence AI reached 205K views and 278 upvotes, and Reddit distribution for Memori's launch reached 50K+ impressions.",
   },
   {
     question: "Which subreddits do you target?",
@@ -253,6 +253,10 @@ export default function Page() {
               className={linkClass}
             >
               distribution playbook
+            </Link>
+            , compare{" "}
+            <Link href="/best-reddit-marketing-agencies" className={linkClass}>
+              Reddit marketing agencies
             </Link>
             , or see our{" "}
             <Link href="/aeo-agency" className={linkClass}>

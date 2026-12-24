@@ -500,10 +500,12 @@ export function composerTemplate(pipeline: unknown, key: unknown): { pipeline: E
 
 /**
  * Parts of a message still waiting to be filled in: "[start time]", not a
- * Markdown link's "[text](url)". The dialogs won't send while there are any.
+ * Markdown link's "[text](url)". A button still waiting for its link,
+ * "[[Register now]]([registration link])", counts as the link only. The
+ * dialogs won't send while there are any.
  */
 export function unfilledParts(text: string) {
-  return [...text.replace(BUTTON, "").matchAll(/\[([^\]\n]{2,80})\](?!\()/g)].map((match) => match[1]);
+  return [...text.replace(BUTTON, "").matchAll(/\[([^\]\n]{2,80})\](?!\(|\]\(\[)/g)].map((match) => match[1]);
 }
 
 /** The footer line saying why someone got the email. */
