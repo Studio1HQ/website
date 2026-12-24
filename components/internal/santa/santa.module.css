@@ -1,0 +1,133 @@
+/* Secret Santa's banner, present and sidebar row. Everything stops for reduced motion. */
+
+.night {
+  background:
+    radial-gradient(60% 120% at 12% 40%, rgb(150 32 30 / 0.38), transparent 70%),
+    linear-gradient(180deg, #1b1413, #120e0d);
+}
+
+.flake {
+  position: absolute;
+  top: -8px;
+  border-radius: 9999px;
+  background: #f7eee0;
+  animation: fall linear infinite;
+}
+
+.row {
+  background: linear-gradient(100deg, #a3211f, #7a1719 60%, #541113);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.sweep {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  opacity: 0;
+  background: linear-gradient(100deg, transparent, rgb(255 236 214 / 0.38), transparent);
+  transform: translateX(-120%);
+}
+
+.lid {
+  transform-origin: 20px 12px;
+}
+
+.sparks {
+  opacity: 0;
+  transform-origin: 12px 10px;
+}
+
+/* One beat every five seconds: the lid pops, sparks fly, light sweeps by. */
+.calling .sweep {
+  animation: sweep 5s ease-in-out infinite;
+}
+
+.calling .lid {
+  animation: pop 5s ease-in-out infinite;
+}
+
+.calling .sparks {
+  animation: sparks 5s ease-out infinite;
+}
+
+.reveal {
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes fall {
+  to {
+    transform: translate3d(var(--drift), var(--drop, 280px), 0);
+  }
+}
+
+@keyframes pop {
+  0%,
+  6%,
+  26%,
+  100% {
+    transform: none;
+  }
+  2%,
+  4% {
+    transform: rotate(-3deg);
+  }
+  10%,
+  18% {
+    transform: translateY(-4px) rotate(14deg);
+  }
+  22% {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes sparks {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateY(3px) scale(0.5);
+  }
+  13% {
+    opacity: 1;
+  }
+  22%,
+  100% {
+    opacity: 0;
+    transform: translateY(-3px) scale(1.25);
+  }
+}
+
+@keyframes sweep {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+  14% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translateX(260%);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    display: none;
+  }
+
+  .calling .sweep,
+  .calling .lid,
+  .calling .sparks,
+  .reveal {
+    animation: none;
+  }
+}
