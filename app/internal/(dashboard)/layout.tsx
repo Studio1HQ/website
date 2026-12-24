@@ -53,7 +53,8 @@ import { heldMailCount } from "@/lib/internal/inbound/data";
 import { waitingDraftCount } from "@/lib/internal/gtm/drafts";
 import { outreachDue } from "@/lib/internal/outreach/data";
 import { teamPhotos } from "@/lib/internal/team/photos";
-import { PERSON_KINDS, photoUrl } from "@/lib/internal/team/shared";
+import { canJoinSanta, santaSeason } from "@/lib/internal/santa/shared";
+import { PERSON_KINDS, istNow, photoUrl } from "@/lib/internal/team/shared";
 import { signOut } from "./actions";
 
 type Counts = {
@@ -121,6 +122,7 @@ function Sidebar({ staff, counts }: { staff: Staff; counts: Counts }) {
         tasks: seesTasks(staff),
         tasksBadge: counts.tasks,
         calls: canSeeCalls(staff),
+        santa: canJoinSanta(staff.person) && santaSeason(istNow().date),
         people: admin || staff.interns.length > 0,
         money: canSeeMoney(staff),
         payrollBadge: counts.money.payroll,

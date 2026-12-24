@@ -16,6 +16,7 @@ import { useSidebarCollapsed } from "@/components/internal/mobile-nav";
 import { useHiddenSections } from "@/components/internal/sidebar-prefs";
 import { atLeast, type BlogAccess, type Role } from "@/lib/internal/roles";
 import { SECTIONS, type SectionKey } from "@/lib/internal/sections";
+import { SantaNavLink } from "@/components/internal/santa/nav-link";
 import { HoverLink } from "@/components/internal/nav-progress";
 import { SIDEBAR_EASE, SIDEBAR_FADE } from "@/lib/internal/sidebar";
 import { cn } from "@/lib/utils";
@@ -419,6 +420,8 @@ export type TeamNav = {
   tasksBadge: number;
   /** Everyone at Studio1: the internal calls calendar. */
   calls: boolean;
+  /** Everyone on the team, 24 December to 2 January: Secret Santa. */
+  santa: boolean;
   /** Admins and intern reviewers: People. */
   people: boolean;
   /** Admins: the Money section (payroll and payments), with their counts. */
@@ -596,7 +599,7 @@ export function InternalNav({
         />
       ) : null}
       {/* Work: what you're doing today. */}
-      {team.me || team.tasks || team.calls ? (
+      {team.me || team.tasks || team.calls || team.santa ? (
         <NavGroup title="Work">
           {team.me ? (
             <NavLink
@@ -623,6 +626,9 @@ export function InternalNav({
               icon={Nav.Phone}
               active={isActive("/calls")}
             />
+          ) : null}
+          {team.santa ? (
+            <SantaNavLink active={isActive("/secret-santa")} />
           ) : null}
         </NavGroup>
       ) : null}

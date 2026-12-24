@@ -17,7 +17,7 @@ const TABLE = "team_audit";
 
 // "influencers" is let in by supabase/migrations/20261118130000_influencers.sql,
 // "job_board" by 20261121100000_devrel_jobs.sql, "inbound" by
-// 20261127100000_agent_inbound.sql.
+// 20261127100000_agent_inbound.sql, "santa" by 20261224120000_secret_santa.sql.
 export type AuditArea =
   | "payments"
   | "payroll"
@@ -27,7 +27,8 @@ export type AuditArea =
   | "intake"
   | "influencers"
   | "job_board"
-  | "inbound";
+  | "inbound"
+  | "santa";
 
 export type AuditEntry = {
   /** Who did it: a staff email, or the sender's address for intake emails. */
