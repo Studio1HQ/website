@@ -58,7 +58,7 @@ export function SecretSanta({
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-4">
             {view.stage !== "open" ? (
-              <Drawn view={view} />
+              <Drawn view={view} canEdit={phase === "open"} />
             ) : canJoin && phase === "open" ? (
               <EntryForm key={view.mine ? "in" : "out"} view={view} />
             ) : null}
@@ -235,8 +235,12 @@ function EntryForm({ view, onSaved }: { view: SantaView; onSaved?: () => void })
   );
 }
 
-/** After the draw: who I got, what they'd like, where to send it and the gift I pick. */
-function Drawn({ view }: { view: SantaView }) {
+/**
+ * After the draw: who I got, what they'd like, where to send it and the gift
+ * I pick. Once the round has closed (3 January on) nothing saves any more, so
+ * without `canEdit` it only shows.
+ */
+function Drawn({ view, canEdit }: { view: SantaView; canEdit: boolean }) {
   const { recipient, gift } = view;
   const [editing, setEditing] = useState(false);
   if (!recipient)
@@ -259,7 +263,7 @@ function Drawn({ view }: { view: SantaView }) {
             </div>
           </div>
           {drawn ? (
-            <GiftPicker recipient={recipient} gift={gift} />
+            <GiftPicker recipient={recipient} gift={gift} locked={!canEdit} />
           ) : gift ? (
             <div className="text-[13.5px]">
               <p>
@@ -270,7 +274,7 @@ function Drawn({ view }: { view: SantaView }) {
           ) : null}
         </div>
       </Card>
-      {drawn ? (
+      {drawn && canEdit ? (
         editing ? (
           <EntryForm view={view} onSaved={() => setEditing(false)} />
         ) : (
@@ -289,9 +293,12 @@ function Drawn({ view }: { view: SantaView }) {
 function GiftPicker({
   recipient,
   gift,
+  locked,
 }: {
   recipient: NonNullable<SantaView["recipient"]>;
   gift: SantaView["gift"];
+  /** The round has closed: show what was picked, with nothing to change. */
+  locked: boolean;
 }) {
   const { pending, run } = useTeamAction();
   const [form, setForm] = useState({
@@ -315,14 +322,16 @@ function GiftPicker({
                   {wish.item} · {formatMoney(wish.price)}
                 </span>
                 <ExternalLink href={wish.link}>{shopName(wish.link)}</ExternalLink>
-                <button
-                  type="button"
-                  aria-pressed={chosen}
-                  className={buttonClass("secondary", "sm")}
-                  onClick={() => setForm({ gift: wish.item, price: String(wish.price), link: wish.link })}
-                >
-                  {chosen ? "Chosen" : "Choose"}
-                </button>
+                {locked ? null : (
+                  <button
+                    type="button"
+                    aria-pressed={chosen}
+                    className={buttonClass("secondary", "sm")}
+                    onClick={() => setForm({ gift: wish.item, price: String(wish.price), link: wish.link })}
+                  >
+                    {chosen ? "Chosen" : "Choose"}
+                  </button>
+                )}
               </li>
             );
           })}
@@ -340,53 +349,59 @@ function GiftPicker({
           </p>
         </div>
       ) : null}
-      <form
-        className="space-y-4 border-t border-[var(--i-line)] pt-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          run(() => saveGift(form));
-        }}
-      >
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_110px_minmax(0,1fr)]">
-          <Label label="Your gift">
-            <input
-              className={inputClass()}
-              value={form.gift}
-              onChange={set("gift")}
-              maxLength={120}
-              placeholder="Choose above, or your own idea"
-              required
-            />
-          </Label>
-          <Label label="Price (₹)">
-            <input
-              className={inputClass()}
-              type="number"
-              inputMode="numeric"
-              min={MIN_PRICE}
-              max={MAX_PRICE}
-              step={1}
-              value={form.price}
-              onChange={set("price")}
-              placeholder={`${MIN_PRICE}–${MAX_PRICE}`}
-              required
-            />
-          </Label>
-          <Label label="Link" hint="optional">
-            <input
-              className={inputClass()}
-              type="url"
-              value={form.link}
-              onChange={set("link")}
-              maxLength={2000}
-              placeholder="https://"
-            />
-          </Label>
-        </div>
-        <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {gift ? "Save gift" : "Pick this gift"}
-        </button>
-      </form>
+      {locked ? (
+        <p className="border-t border-[var(--i-line)] pt-4 text-[13.5px]">
+          {gift ? `Your gift: ${gift.gift} · ${formatMoney(gift.price)}` : "You didn't pick a gift."}
+        </p>
+      ) : (
+        <form
+          className="space-y-4 border-t border-[var(--i-line)] pt-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(() => saveGift(form));
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_110px_minmax(0,1fr)]">
+            <Label label="Your gift">
+              <input
+                className={inputClass()}
+                value={form.gift}
+                onChange={set("gift")}
+                maxLength={120}
+                placeholder="Choose above, or your own idea"
+                required
+              />
+            </Label>
+            <Label label="Price (₹)">
+              <input
+                className={inputClass()}
+                type="number"
+                inputMode="numeric"
+                min={MIN_PRICE}
+                max={MAX_PRICE}
+                step={1}
+                value={form.price}
+                onChange={set("price")}
+                placeholder={`${MIN_PRICE}–${MAX_PRICE}`}
+                required
+              />
+            </Label>
+            <Label label="Link" hint="optional">
+              <input
+                className={inputClass()}
+                type="url"
+                value={form.link}
+                onChange={set("link")}
+                maxLength={2000}
+                placeholder="https://"
+              />
+            </Label>
+          </div>
+          <button type="submit" disabled={pending} className={buttonClass("primary")}>
+            {gift ? "Save gift" : "Pick this gift"}
+          </button>
+        </form>
+      )}
     </>
   );
 }

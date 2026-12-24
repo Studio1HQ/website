@@ -277,7 +277,8 @@ export function DotArt({
     dots.current ??= dotsOf(picture);
     const scale = (canvas.clientWidth * Math.min(3, window.devicePixelRatio || 1)) / SIZE;
     canvas.width = canvas.height = Math.round(SIZE * scale);
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    let still = calm.matches;
     const started = performance.now();
     let last = 0;
     let frame = 0;
@@ -301,7 +302,17 @@ export function DotArt({
       if (!still) frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    // Turned on or off while the page is open: one still picture, or moving again.
+    const changed = () => {
+      still = calm.matches;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(draw);
+    };
+    calm.addEventListener("change", changed);
+    return () => {
+      calm.removeEventListener("change", changed);
+      cancelAnimationFrame(frame);
+    };
   }, [picture, scatter]);
 
   return <canvas ref={ref} aria-hidden className={cn("aspect-square", className)} />;

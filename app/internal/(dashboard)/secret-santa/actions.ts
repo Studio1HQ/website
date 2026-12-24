@@ -2,9 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { notify } from "@/lib/internal/notifications/data";
 import { requireMember, requireOwner } from "@/lib/internal/session";
-import { currentRound, drawNames, join, listGifts, removeGift, reveal, saveEntry, saveGift } from "@/lib/internal/santa/data";
+import { currentRound, drawNames, join, listGifts, removeGift, reveal, saveEntry, saveGift, tellEveryone } from "@/lib/internal/santa/data";
 import { canJoinSanta, cleanEntry, cleanGift, santaPhase } from "@/lib/internal/santa/shared";
 import { audit } from "@/lib/internal/team/audit";
 import { istNow, type TeamResult } from "@/lib/internal/team/shared";
@@ -81,7 +80,7 @@ function tell(actor: string, year: number, title: string, body: string) {
     const gifts = await listGifts(year);
     if (!gifts.ok) return;
     const people = gifts.gifts.filter((item) => item.gives_to).map((item) => item.email);
-    await notify(people, actor, { kind: "other", title, body, href: "/secret-santa" });
+    await tellEveryone(people, actor, { kind: "other", title, body, href: "/secret-santa" });
   });
 }
 

@@ -1,5 +1,7 @@
 import "server-only";
 import { callRpc, deleteRows, selectRows, updateRows, upsertRows } from "@/lib/supabase-server";
+import { notify } from "@/lib/internal/notifications/data";
+import { NOTICE_PEOPLE_LIMIT, type Notice } from "@/lib/internal/notifications/shared";
 import { isMissingTable, type TeamResult } from "@/lib/internal/team/shared";
 import {
   MIN_PEOPLE,
@@ -103,7 +105,14 @@ export async function drawNames(year: number): Promise<{ ok: true; count: number
 export async function reveal(year: number): Promise<TeamResult> {
   const done = await retried(() => callRpc<boolean>("secret_santa_reveal", { p_year: year }));
   if (!done.ok) return failed(done.message, "revealing");
-  return done.data ? { ok: true, message: "Revealed" } : { ok: false, message: "Draw the names first." };
+  // False before the draw and after the reveal alike (a second founder's click, an old tab).
+  return done.data ? { ok: true, message: "Revealed" } : { ok: false, message: "There's nothing to reveal right now. Reload to see where it's at." };
+}
+
+/** Rings the bell for everyone in `to`: a notice takes NOTICE_PEOPLE_LIMIT people, so a bigger team goes in batches. */
+export async function tellEveryone(to: readonly string[], actor: string, notice: Notice) {
+  for (let from = 0; from < to.length; from += NOTICE_PEOPLE_LIMIT)
+    await notify(to.slice(from, from + NOTICE_PEOPLE_LIMIT), actor, notice);
 }
 
 /** Marks the round announced; true only the first time, so the team is told once. */

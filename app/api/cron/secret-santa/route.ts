@@ -1,7 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { notify } from "@/lib/internal/notifications/data";
-import { currentRound, markAnnounced } from "@/lib/internal/santa/data";
+import { currentRound, markAnnounced, tellEveryone } from "@/lib/internal/santa/data";
 import { canJoinSanta, santaPhase } from "@/lib/internal/santa/shared";
 import { listPeople } from "@/lib/internal/team/people";
 import { istNow } from "@/lib/internal/team/shared";
@@ -32,7 +31,7 @@ export async function GET(request: NextRequest) {
   const due = stage === "open" && santaPhase(year, istNow().date) === "open";
   if (!due || !(await markAnnounced(year))) return NextResponse.json({ ok: true, told: 0 });
   const team = people.people.filter(canJoinSanta).map((person) => person.email);
-  await notify(team, "", {
+  await tellEveryone(team, "", {
     kind: "other",
     title: "There's something special in the sidebar",
     body: "Go and find it",

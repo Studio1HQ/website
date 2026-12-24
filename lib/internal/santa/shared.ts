@@ -13,8 +13,12 @@ export const SANTA_MIGRATION_HINT =
 export const MIN_PRICE = 100;
 export const MAX_PRICE = 500;
 export const MAX_WISHES = 3;
-/** With two, each would know who their Santa is. The draw in SQL checks this too. */
-export const MIN_PEOPLE = 3;
+/**
+ * With three, the person you give to can't be your Santa, so it has to be the
+ * third: everyone could work theirs out. Four is the fewest that keeps it
+ * secret. The draw in SQL checks this too (20261224190000_secret_santa_min_four.sql).
+ */
+export const MIN_PEOPLE = 4;
 
 export type SantaStage = "open" | "drawn" | "revealed";
 export type SantaRound = { year: number; stage: SantaStage };
