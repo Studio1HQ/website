@@ -45,9 +45,9 @@ const launchFaqItems: FAQItem[] = [
       "Studio1 plans the launch 4 to 6 weeks out, builds the demo video and launch posts, warms up your community, works launch day with your team across Reddit, Hacker News, X, LinkedIn, and Product Hunt, and runs the week after so the spike turns into users. The work is shaped around developers: things they can try, demos they can run, and replies from people who know the product.",
   },
   {
-    question: "Who can run a Product Hunt launch for a developer tool?",
+    question: "Who can run a Hacker News and Product Hunt launch for a developer tool?",
     answer:
-      "Studio1 does, as part of a developer tool launch. We prepare the listing, demo video, and maker comment, warm up your community in the weeks before, and work launch day with your team, replying to comments while the launch also runs on Hacker News, Reddit, X, and LinkedIn. Permit.io won Product of the Day with our launch support, and Webcrumbs finished #3 Product of the Day on its first Product Hunt launch.",
+      "Studio1 runs Hacker News and Product Hunt launches for developer tools. We prepare the Show HN post, the Product Hunt listing, demo video, and maker comment, warm up your community in the weeks before, and work launch day with your team, replying to comments while the launch also runs on Hacker News, Reddit, X, and LinkedIn. Memori's Hacker News post reached 136 points, Permit.io won Product of the Day with our launch support, and Webcrumbs finished #3 Product of the Day on its first Product Hunt launch.",
   },
   {
     question: "How far ahead should we plan a developer tool launch?",

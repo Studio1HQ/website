@@ -1078,6 +1078,44 @@ function VoiceWave() {
   );
 }
 
+/** A GTM playbook: six plays on cards, one picked out. */
+function GtmPlays() {
+  const plays: { name: string; kind: string; hot?: boolean }[] = [
+    { name: "People-led outbound", kind: "Sales" },
+    { name: "Every invite is an ad", kind: "Product loop" },
+    { name: "Free usage budget", kind: "Pricing", hot: true },
+    { name: "Paid creator ads", kind: "Acquisition" },
+    { name: "Bottom-up enterprise", kind: "Sales" },
+    { name: "Pay per outcome", kind: "Pricing" },
+  ];
+  return (
+    <div style={card({ width: 640, padding: "24px 26px", gap: 16 })}>
+      <div style={flex({ alignItems: "center", justifyContent: "space-between" })}>
+        <Caption>GTM PLAYBOOK · 2027</Caption>
+        <Tag>10 plays</Tag>
+      </div>
+      <div style={flex({ flexWrap: "wrap", gap: 12 })}>
+        {plays.map((play) => (
+          <div
+            key={play.name}
+            style={flex({
+              flexDirection: "column",
+              justifyContent: "space-between",
+              width: 186,
+              height: 104,
+              padding: "12px 14px",
+              background: play.hot ? PRINT : "rgba(20,20,20,0.05)",
+            })}
+          >
+            <span style={{ fontSize: 13, letterSpacing: 1.5, color: play.hot ? "rgba(244,239,231,0.8)" : MUTED }}>{play.kind.toUpperCase()}</span>
+            <span style={{ fontSize: 21, fontWeight: 600, lineHeight: 1.15, color: play.hot ? CREAM : INK }}>{play.name}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** A system design sketch: requests flow through a load balancer and app to a sharded database. */
 function SystemDiagram() {
   const box = (label: string, sub: string, tone: "light" | "dark" | "hot" = "light", width = 420) => (
@@ -2559,6 +2597,7 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   "gtm-pipeline": () => ({ label: "lead-agent.fig", node: <GtmPipeline /> }),
   "voice-wave": () => ({ label: "voice-agent.fig", node: <VoiceWave /> }),
   "system-diagram": () => ({ label: "architecture.fig", node: <SystemDiagram /> }),
+  "gtm-plays": () => ({ label: "gtm-playbook.fig", node: <GtmPlays /> }),
   "growth-loop": () => ({ label: "growth-loop.fig", node: <GrowthLoop /> }),
   "ai-pricing": () => ({ label: "pricing.fig", node: <AiPricing /> }),
   mark: () => ({ label: "studio1-mark", node: <PrintMark /> }),
