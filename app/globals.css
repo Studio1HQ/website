@@ -1618,16 +1618,16 @@ html::-webkit-scrollbar-thumb:hover {
   }
 }
 
-/* Buildathon 2026 strip above the navbar (components/buildathon-banner.tsx).
+/* Seasonal strip above the navbar (components/season-banner.tsx).
    While it is on the page the navbar and the content move down by its height. */
 :root {
   --s1-banner-h: 0px;
 }
-:root:has(.s1-buildathon-banner) {
+:root:has(.s1-season-banner) {
   --s1-banner-h: 40px;
 }
 @media (max-width: 640px) {
-  :root:has(.s1-buildathon-banner) {
+  :root:has(.s1-season-banner) {
     --s1-banner-h: 36px;
   }
 }

@@ -167,7 +167,7 @@ function HackathonsHero() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 01 — The lineup: Buildathon, then Builder House, then partners     */
+/* 01 — The lineup: New Year's Hack, Buildathon, Builder House         */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -176,7 +176,8 @@ function HackathonsHero() {
  * revealed there.
  */
 type EventCardData = {
-  href: string;
+  /** Left out until the event has a public page: the card isn't a link then. */
+  href?: string;
   host: string;
   name: string;
   summary: string;
@@ -185,6 +186,22 @@ type EventCardData = {
   image: string;
   alt: string;
   status: string;
+};
+
+/**
+ * New Year's Hack 2027 is announced but its page isn't public yet. Add `href`
+ * (and the dates) here once it is, and in lib/season.ts for the top banner.
+ */
+const NEW_YEARS_HACK: EventCardData = {
+  host: "Details coming soon",
+  name: "New Year’s Hack 2027",
+  summary:
+    "A hackathon to start the year building. What will you finally ship this year?",
+  location: "Location TBA",
+  dates: "Dates TBA",
+  image: "/assets/hackathons/new-years-hack-cover.webp",
+  alt: "New Year’s Hack 2027 by Studio1: the title beside a snowy mountain printed in white on blue",
+  status: "Coming soon",
 };
 
 /** Buildathon 2026 runs on its own site; registrations are open. */
@@ -230,7 +247,7 @@ const COMING_SOON: {
 }[] = [
   {
     key: "your-hackathon",
-    number: "03",
+    number: "04",
     tone: "paper",
     pattern: "rings",
     title: "Your hackathon?",
@@ -293,19 +310,15 @@ function ComingSoonCard({ slot }: { slot: (typeof COMING_SOON)[number] }) {
 }
 
 function EventCard({ event }: { event: EventCardData }) {
-  return (
-    <a
-      href={event.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn("group flex h-full flex-col p-2", CELL)}
-    >
+  const className = cn("group flex h-full flex-col p-2", CELL);
+  const content = (
+    <>
       <div className="relative aspect-[16/10] overflow-hidden rounded-[3px] bg-black">
         <Image
           src={event.image}
           alt={event.alt}
           fill
-          sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1280px) 320px, (min-width: 640px) 50vw, 100vw"
           className="object-cover transition-transform duration-700 ease-out-quint group-hover:scale-[1.03] motion-reduce:transform-none"
         />
         <span
@@ -341,14 +354,29 @@ function EventCard({ event }: { event: EventCardData }) {
             <span className="truncate text-[13px] text-[#141414]/60">
               {event.host}
             </span>
-            <ArrowUpRight
-              weight="bold"
-              className="size-4 shrink-0 text-[#141414]/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#141414]"
-            />
+            {event.href ? (
+              <ArrowUpRight
+                weight="bold"
+                className="size-4 shrink-0 text-[#141414]/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#141414]"
+              />
+            ) : null}
           </div>
         </div>
       </div>
+    </>
+  );
+
+  return event.href ? (
+    <a
+      href={event.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+    >
+      {content}
     </a>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }
 
@@ -356,30 +384,31 @@ function HackathonLineup() {
   return (
     <PaperSection id="hackathons" tone="paper" className="scroll-mt-24">
       <Container>
-        <IndexBar index={1} name="Hackathons" aside="Next up · Buildathon" />
+        <IndexBar index={1} name="Hackathons" aside="Next up · New Year’s Hack" />
         <SectionHead
           title={
             <>
               Every Studio1 hackathon, <Accent>in one place</Accent>
             </>
           }
-          description="Buildathon 2026 is up first, then Builder House ’27. The next ones will be announced here."
+          description="New Year’s Hack 2027 is up next, then Builder House ’27. The next ones will be announced here."
         />
 
         <ul
           role="list"
-          className="mt-10 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-10 grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
         >
+          <li className="min-w-0">
+            <EventCard event={NEW_YEARS_HACK} />
+          </li>
           <li className="min-w-0">
             <EventCard event={BUILDATHON} />
           </li>
           <li className="min-w-0">
             <EventCard event={BUILDER_HOUSE} />
           </li>
-          {/* Two columns on tablets would leave the last card alone, so it
-              hides there and comes back in the three-column row. */}
           {COMING_SOON.map((slot) => (
-            <li key={slot.key} className="min-w-0 sm:hidden lg:block">
+            <li key={slot.key} className="min-w-0">
               <ComingSoonCard slot={slot} />
             </li>
           ))}

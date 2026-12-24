@@ -13,6 +13,7 @@ import {
 import { IconDevTo } from "@/components/ui/dev-to-icon";
 import { useTranslations } from "next-intl";
 import Logo from "../ui/svgs/logo";
+import { SantaHat } from "../ui/santa-hat";
 import { Num } from "@/components/ui/num";
 import { Container, EASE } from "@/components/home/ui";
 import { useRef } from "react";
@@ -161,7 +162,10 @@ export default function Footer() {
           {/* Brand + contact */}
           <div className="col-span-2 lg:col-span-3 xl:col-span-1">
             <Link href="/" className="inline-flex items-center gap-3">
-              <Logo className="size-8" />
+              <span className="relative shrink-0">
+                <Logo className="size-8" />
+                <SantaHat />
+              </span>
               <span className="text-[22px] font-medium tracking-[-0.04em]">
                 Studio1
               </span>
