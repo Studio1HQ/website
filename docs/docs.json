@@ -220,6 +220,10 @@
     {
       "source": "/contact",
       "destination": "https://www.studio1hq.com/about-us"
+    },
+    {
+      "source": "/:slug*",
+      "destination": "https://www.studio1hq.com"
     }
   ]
 }
