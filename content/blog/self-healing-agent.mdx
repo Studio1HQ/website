@@ -2,7 +2,7 @@
 title: "Building a Self-Healing Agent with LangChain Deep Agents"
 seoTitle: "LangChain Deep Agents: Build a Self-Healing AI Agent"
 slug: "self-healing-agent"
-description: "Learn how to build a self-healing AI agent with LangChain Deep Agents and Nebius Token Factory: handle tool errors, fix broken tools and test every fix."
+description: "How to build a self-healing AI agent with LangChain Deep Agents and Nebius Token Factory: handle tool errors and test every fix."
 tldrSummary: "A LangChain Deep Agents tutorial: build a self-healing AI agent that handles tool call errors, fixes its own broken tools and tests every fix before keeping it."
 tldrBullets:
   - "Sort before you fix: a 429 gets a retry, a wrong input gets corrected, an expired key goes to a person, and only real bugs get a code change."
@@ -450,3 +450,5 @@ I ran everything on [Nebius Token Factory](https://nebius.com/services/token-fac
 The code, both benchmarks and the replay player, is in [our repo](https://github.com/Arindam200/awesome-ai-apps/tree/main/advance_ai_agents/self_healing_deep_agent). To see the hardest case, run `uv run run_demo.py S8` and watch it fix two tools in one run.
 
 What's the most boring failure that has ever broken your agent?
+
+To run many agents like this in parallel, see how we built a [software factory with Deep Agents](/blog/ai-software-factory).

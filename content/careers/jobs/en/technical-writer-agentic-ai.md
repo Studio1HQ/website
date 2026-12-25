@@ -1,8 +1,8 @@
 ---
 id: technical-writer-agentic-ai
 title: Technical Writer, Agentic AI & GenAI
-description: >-
-  Contract role for engineers who build AI agents and GenAI apps, then write the tutorials and guides developers follow. Published company articles required.
+seoTitle: "Technical Writer, Agentic AI (Remote) | Studio1 Careers"
+description: "Contract role for engineers who build AI agents and GenAI apps and write the tutorials developers follow. Published articles required."
 department: Engineering
 location: Remote (worldwide)
 type: Contract

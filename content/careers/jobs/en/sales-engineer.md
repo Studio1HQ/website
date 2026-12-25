@@ -1,8 +1,8 @@
 ---
 id: sales-engineer
 title: Sales Engineer
-description: >-
-  Be the technical voice in Studio1's sales: run discovery with devtool founders and CTOs, find what's holding back adoption, and turn it into a plan they want.
+seoTitle: "Sales Engineer (Remote, India) | Studio1 Careers"
+description: "Be the technical voice in Studio1's sales: run discovery with devtool founders and CTOs and turn adoption problems into a plan."
 department: Sales
 location: Remote (India)
 type: Full-time

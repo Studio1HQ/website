@@ -19,7 +19,7 @@ import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 const TITLE = "Developer Content Distribution Agency for Devtools";
 const DESCRIPTION =
-  "Developer content distribution: every piece rebuilt for Reddit, X, LinkedIn, daily.dev, Dev.to, and YouTube. 304K+ Reddit impressions for Entelligence AI.";
+  "Developer content distribution rebuilt for Reddit, X, LinkedIn, daily.dev, Dev.to and YouTube. 304K+ Reddit impressions for Entelligence AI.";
 
 const linkClass =
   "font-medium text-[#141414] underline decoration-[#141414]/25 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#f97316]";

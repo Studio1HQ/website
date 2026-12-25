@@ -607,7 +607,7 @@ function RepoCard() {
       title="Repository"
       tag="Trending"
       tagIcon={TrendUp}
-      value="16K+"
+      value="17K+"
       // need-review
       // note="stars for Nebius"
       note="GitHub stars"
@@ -1080,7 +1080,7 @@ export const DOCS_SIDES: HeroSides = {
   stats: [
     {
       label: "stat · trendshift",
-      value: "#3",
+      value: "#2",
       text: "trending in Go on Trendshift after the DX audit",
       client: "OpenLore",
       icon: TrendUp,

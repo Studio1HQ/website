@@ -28,6 +28,8 @@ export type CaseStudyMeta = {
   slug: string;
   /** Outcome-driven headline, e.g. "How Memori went from launch to 12,000+ GitHub stars". */
   title: string;
+  /** Title for search results: "[Client] Case Study: [result]". */
+  seoTitle: string;
   client: string;
   /** Longer description used for SEO metadata. */
   description: string;
@@ -74,6 +76,8 @@ export type CaseStudy = CaseStudyMeta & {
 
 type Frontmatter = {
   title?: string;
+  /** The page <title>: "[Client] Case Study: [result]". Falls back to `title`. */
+  seoTitle?: string;
   client?: string;
   description?: string;
   summary?: string;
@@ -129,6 +133,7 @@ function toMeta(slug: string, data: Frontmatter, content: string): CaseStudyMeta
   return {
     slug,
     title: data.title ?? "Untitled",
+    seoTitle: data.seoTitle?.trim() || data.title || "Untitled",
     client: data.client ?? data.title ?? "Untitled",
     description: data.description ?? "",
     summary: data.summary ?? data.description ?? "",

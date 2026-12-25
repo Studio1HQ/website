@@ -890,6 +890,13 @@ export function PaperServices() {
           >
             See our GitHub growth agency work
           </Link>
+          . Running a hackathon?{" "}
+          <Link
+            href="/hackathons"
+            className="font-medium text-[#141414] underline decoration-[#141414]/25 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#f97316]"
+          >
+            See our hackathons for devtools
+          </Link>
         </p>
       </Container>
     </PaperSection>

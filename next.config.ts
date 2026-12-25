@@ -30,6 +30,60 @@ const devtoLinks = [
   { slug: "services", to: "/services", content: "header-services" },
   { slug: "post", to: "https://cal.com/studio1/collab", content: "post-cta" },
 ];
+/**
+ * docs.studio1hq.com is an old copy of this site (Mintlify). Once its DNS
+ * points at this project, each page goes to its match here and everything
+ * else (its asset files too) goes to the homepage.
+ */
+const docsHost = [{ type: "host" as const, value: "docs.studio1hq.com" }];
+const DOCS_PAGES: Record<string, string> = {
+  "/about-us": "/about-us",
+  "/faq": "/services",
+  "/services/technical-content": "/technical-content-marketing",
+  "/services/audit-services": "/developer-documentation-dx-audit",
+  "/services/product-launch": "/product-launch-service",
+  "/services/influencer-management": "/influencer-marketing-agency",
+  "/services/tech-video-production": "/developer-video-production",
+  "/services/developer-advocacy": "/developer-relations-growth-campaigns",
+  "/services/organic-campaign": "/developer-content-distribution",
+  "/case-studies/overview": "/case-studies",
+  "/case-studies/memorilabs": "/case-studies/memori",
+  "/case-studies/litellm": "/case-studies/litellm",
+  "/case-studies/webcrumbs": "/case-studies/webcrumbs",
+  "/case-studies/scrapegraph": "/case-studies/scrapegraph",
+  "/case-studies/permit": "/case-studies/permit",
+  "/terms-of-use": "/terms",
+  "/privacy-policy": "/privacy",
+};
+const docsRedirects = [
+  ...Object.entries(DOCS_PAGES).map(([source, to]) => ({
+    source,
+    has: docsHost,
+    destination: `https://www.studio1hq.com${to}`,
+    permanent: true,
+  })),
+  {
+    source: "/:path*",
+    has: docsHost,
+    destination: "https://www.studio1hq.com/",
+    permanent: true,
+  },
+];
+/** Old or cut-off addresses Search Console still lists as 404. */
+const deadLinks: [source: string, destination: string][] = [
+  // Unpublished for now: delete a line when its case study goes live.
+  ["/case-studies/nebius", "/case-studies"],
+  ["/case-studies/brightdata", "/case-studies"],
+  ["/blog/developer-tuto", "/blog/developer-tutorial"],
+  ["/careers/pitch-your-role-contract", "/careers"],
+  ["/docs/api", "/"],
+  ["/docs/api.md", "/"],
+  ["/hi/case-studies/litellm", "/case-studies/litellm"],
+  ["/fr/careers", "/careers"],
+  ["/:lang(es|hi)/careers/visual-video-content-intern", "/careers"],
+  // The same startups as the AI graveyard, which has its own page.
+  ["/startup-graveyard/ai", "/ai-startup-graveyard"],
+];
 const nextConfig: NextConfig = {
   pageExtensions: ["js", "jsx", "mdx", "ts", "tsx"],
   // CI (.github/workflows/ci.yml) runs `tsc --noEmit` on every pull request
@@ -141,6 +195,16 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // The markdown copy of a post names the page as the one to index.
+      {
+        source: "/blog/:slug.md",
+        headers: [
+          {
+            key: "Link",
+            value: '<https://www.studio1hq.com/blog/:slug>; rel="canonical"',
+          },
+        ],
+      },
       // Studio1 Sans for the site (public/fonts, `pnpm fonts:web`): the file
       // names carry a version, so they can be cached for good.
       {
@@ -209,6 +273,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Keep old service URLs alive while the public pages use SEO-friendly names.
     return [
+      ...docsRedirects,
+      ...deadLinks.map(([source, destination]) => ({
+        source,
+        destination,
+        permanent: true,
+      })),
       ...devtoLinks.map(({ slug, to, content }) => ({
         source: `/go/devto-${slug}`,
         destination: `${to}?${devtoUtm(content)}`,

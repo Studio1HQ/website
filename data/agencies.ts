@@ -17,6 +17,8 @@ export type Agency = {
    * public/assets/compare; shown in place of the ink monogram.
    */
   logo?: string;
+  /** A closing line with one link, e.g. to our head-to-head with them. */
+  link?: { before: string; label: string; href: string; after?: string };
 };
 
 /** When the agencies' own sites were last checked (YYYY-MM-DD). */
@@ -50,6 +52,11 @@ export const STUDIO1_AGENCY: Agency = {
 export const AGENCIES: Agency[] = [
   {
     name: "Draft.dev",
+    link: {
+      before: "Head to head: ",
+      label: "Studio1 vs Draft.dev",
+      href: "/compare/studio1-vs-draft-dev",
+    },
     url: "https://draft.dev/",
     logo: "/assets/compare/draft-dev.webp",
     focus:
@@ -68,6 +75,11 @@ export const AGENCIES: Agency[] = [
   },
   {
     name: "Hackmamba",
+    link: {
+      before: "Head to head: ",
+      label: "Studio1 vs Hackmamba",
+      href: "/compare/studio1-vs-hackmamba",
+    },
     url: "https://hackmamba.io/",
     logo: "/assets/compare/hackmamba.webp",
     focus:
@@ -88,6 +100,11 @@ export const AGENCIES: Agency[] = [
   },
   {
     name: "Infrasity",
+    link: {
+      before: "Head to head: ",
+      label: "Studio1 vs Infrasity",
+      href: "/compare/studio1-vs-infrasity",
+    },
     url: "https://www.infrasity.com/",
     logo: "/assets/compare/infrasity.webp",
     focus:
@@ -141,6 +158,11 @@ export const AGENCIES: Agency[] = [
   },
   {
     name: "Literally.dev",
+    link: {
+      before: "Head to head: ",
+      label: "Studio1 vs Literally.dev",
+      href: "/compare/studio1-vs-literally-dev",
+    },
     url: "https://literally.dev/",
     logo: "/assets/compare/literally-dev.webp",
     focus: "AEO, technical content, and launch services for tech companies.",

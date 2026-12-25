@@ -10,25 +10,25 @@
   },
   "Metadata": {
     "home": {
-      "title": "DevRel and Developer Marketing Agency for Devtools",
-      "description": "Studio1 is a DevRel and developer marketing agency for DevTools: technical content, docs, video, launches, and GitHub growth."
+      "title": "Developer Marketing & DevRel Agency for Devtools",
+      "description": "Studio1 is a developer marketing and DevRel agency for devtool and AI teams: technical content, docs, launches, GitHub growth and AEO."
     },
     "services": {
       "technicalContent": {
         "title": "Technical Content Marketing Agency for Devtools",
-        "description": "Technical content marketing for devtool teams: engineer-written tutorials, integration guides, and SEO articles. 400+ tutorials and guides written."
+        "description": "Engineer-written tutorials, integration guides and SEO articles for devtools. 400+ published; CopilotKit tutorials rank #1 on Google."
       },
       "docs": {
-        "title": "Developer Documentation Agency and DX Audits",
-        "description": "Developer documentation agency for devtools: DX audits, onboarding reviews, quickstarts, and API docs that get developers to a first working build faster."
+        "title": "Developer Documentation Audit: {price} DX Audit",
+        "description": "A developer docs and DX audit for devtools: we test your docs and onboarding with developers and hand you a ranked fix list. {price}."
       },
       "video": {
         "title": "Developer Video and Demo Production for Devtools",
         "description": "Developer video and demo agency for devtool teams: product demo videos, coding tutorials, demo repos, YouTube series, Shorts, scripts, and edits."
       },
       "devrel": {
-        "title": "DevRel as a Service & Developer Growth Campaigns",
-        "description": "Outsourced developer relations for devtool startups: developer advocacy, community programs, launches, Reddit and X distribution, and creator campaigns."
+        "title": "Outsourced DevRel Agency: DevRel as a Service",
+        "description": "Outsourced DevRel for devtool teams, run by engineers: developer advocacy, community, launches, Reddit and X distribution, creators."
       }
     },
     "pages": {
@@ -38,10 +38,10 @@
       },
       "product": {
         "title": "Products: Tools We Build for Developers",
-        "description": "Tools Studio1 builds for developers and devtool teams: Raah for revenue analytics and real-user observability, and AssetSnip for website asset extraction."
+        "description": "Tools Studio1 builds for developers: Raah for revenue analytics and real-user observability, and AssetSnip for website asset extraction."
       },
       "careers": {
-        "title": "Careers: Join the Team",
+        "title": "Careers at Studio1: Remote DevRel, Content, Growth Jobs",
         "description": "Join Studio1 in growth, content, DevRel and engineering roles, helping devtool teams reach the developers who need them."
       },
       "caseStudies": {
@@ -49,7 +49,7 @@
         "description": "How Studio1 helped devtool teams grow developer adoption with technical content, docs, launches, and DevRel programs."
       },
       "devrelJobs": {
-        "title": "DevRel Jobs Board",
+        "title": "DevRel Jobs Board: Developer Advocate Roles",
         "description": "Curated developer relations, developer advocate, DX, and community jobs from devtool companies. Search and filter open DevRel roles."
       }
     }
@@ -59,7 +59,7 @@
       "badge": "Services",
       "titleAccent": "Technical Content",
       "titleRest": "Marketing for Developer Tools",
-      "description": "Engineer-written tutorials, integration guides, and SEO content for developer tools.",
+      "description": "A technical content marketing agency for developer tools: engineer-written tutorials, integration guides, and SEO content.",
       "primaryCta": "Book a Strategy Call",
       "secondaryCta": "Explore Services",
       "stats": {
@@ -76,7 +76,7 @@
       "description": "Docs audits, DX reviews, and quickstarts for developer products.",
       "primaryCta": "Book a Strategy Call",
       "secondaryCta": "Explore Services",
-      "priceLine": "The Studio1 DX audit is a fixed {price}, delivered in {weeks, plural, one {# week} other {# weeks}}.",
+      "priceLine": "Fixed price: <link>{price}, fixed scope</link>, delivered in {weeks, plural, one {# week} other {# weeks}}.",
       "stats": {
         "audits": "docs audits",
         "pages": "docs edits & revamps",
@@ -85,9 +85,9 @@
     },
     "devrel": {
       "badge": "Services",
-      "titleAccent": "Developer Relations",
-      "titleRest": "& Growth Campaigns",
-      "description": "Developer advocacy, community, launches, and creator programs from one embedded DevRel team.",
+      "titleAccent": "Outsourced DevRel Agency",
+      "titleRest": "for DevTools",
+      "description": "Outsourced DevRel for devtool teams: developer advocacy, community, launches, and creator programs from one embedded team.",
       "primaryCta": "Book a Strategy Call",
       "secondaryCta": "Explore Services",
       "stats": {
@@ -111,7 +111,7 @@
     "badgeSuffix": "Devtool Teams",
     "badgeSuffixShort": "teams",
     "titleLine1": "Developer Marketing &",
-    "titleLine2": "Partner for",
+    "titleLine2": "Agency for",
     "description": "Studio1 helps devtool teams create technical content and DevRel strategies that boost growth and developer adoption.",
     "descriptionShort": "Studio1 helps devtool teams create technical content and DevRel strategies that boost growth and developer adoption.",
     "descriptionRich": "Studio1 helps devtool teams create technical content and DevRel strategies that boost growth and developer adoption.",

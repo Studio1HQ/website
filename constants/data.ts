@@ -181,6 +181,7 @@ export const navItems: NavItem[] = [
       icon: SquaresFour,
     },
   },
+  { title: "Pricing", path: "/pricing" },
   {
     title: "Community",
     path: "/community",
@@ -518,8 +519,8 @@ export const teamMembers = [
     image: arindamNoBg,
     bio: "",
     social: {
-      twitter: "https://dub.sh/arindam-x",
-      linkedin: "https://dub.sh/arindam-linkedin",
+      twitter: "https://x.com/Arindam_1729",
+      linkedin: "https://www.linkedin.com/in/arindam2004",
       website: "https://www.arindammajumder.com",
     },
   },
@@ -529,7 +530,7 @@ export const teamMembers = [
     image: amiteshProfileSquare,
     bio: "",
     social: {
-      twitter: "https://mobile.twitter.com/astrodevil_",
+      twitter: "https://x.com/astrodevil_",
       linkedin: "https://www.linkedin.com/in/amitesh1208/",
       website: "https://mranand.com/",
     },

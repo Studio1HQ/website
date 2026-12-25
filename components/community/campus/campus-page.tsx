@@ -100,7 +100,7 @@ function Hero() {
           </span>
         </p>
         <h1 className="mt-8 max-w-[900px] text-balance text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[80px]">
-          Bring Studio1 to your <Underlined>campus</Underlined>
+          Bring Studio1 to Your <Underlined>Campus</Underlined>
           <span style={{ color: PRINT }}>.</span>
         </h1>
         <p className="mt-7 max-w-[640px] text-[16px] leading-[1.7] text-[#141414]/70 sm:text-[17px]">

@@ -134,11 +134,16 @@ function countBy(values: string[]) {
   return counts;
 }
 
-/** Categories big enough for their own page ("other" never gets one). */
+/**
+ * Categories big enough for their own page. "other" never gets one, and AI is
+ * the AI startup graveyard (/ai-startup-graveyard).
+ */
 export function startupCategoryPageSlugs(startups: GraveStartup[], min = 10) {
   const counts = countBy(startups.map((startup) => startup.category));
   return STARTUP_CATEGORIES.filter(
-    (category) => category.slug !== "other" && (counts.get(category.slug) ?? 0) >= min,
+    (category) => category.slug !== "other" &&
+      category.slug !== "ai" &&
+      (counts.get(category.slug) ?? 0) >= min,
   ).map((category) => category.slug);
 }
 
@@ -281,7 +286,7 @@ export function startupGraveyardDescription(category?: StartupCategory) {
     ? STARTUP_GRAVEYARD.startups.filter((startup) => startup.category === category)
     : STARTUP_GRAVEYARD.startups;
   const noun = category ? getStartupCategory(category)?.noun ?? "startups" : "startups";
-  return `${startups.length} ${noun} that shut down, sold their team or pivoted, with what they built, funding raised, why they died and an idea to try today.`;
+  return `${startups.length} ${noun} that shut down or pivoted: what they built, funding raised, why they died and an idea to try today.`;
 }
 
 export function googleGraveyardTitle() {
@@ -359,7 +364,7 @@ export const AI_GRAVEYARD_CSV_PATH = "/ai-startup-graveyard.csv";
 export const GOOGLE_GRAVEYARD_CSV_PATH = "/startup-graveyard-google.csv";
 
 /** Google products that have already shut down, shaped like startups for the combined list. */
-export const GOOGLE_AS_GRAVES: GraveStartup[] = GOOGLE_GRAVEYARD.products
+export const googleAsGraves = (products: GoogleProduct[]): GraveStartup[] => products
   .filter((product) => !product.scheduled)
   .map((product) => ({
     id: `google-${product.id}`,
@@ -383,6 +388,8 @@ export const GOOGLE_AS_GRAVES: GraveStartup[] = GOOGLE_GRAVEYARD.products
     google: true,
     replacedBy: product.replacedBy,
   }));
+
+export const GOOGLE_AS_GRAVES = googleAsGraves(GOOGLE_GRAVEYARD.products);
 
 /** Startups, AI-era startups and Google products in one list, for the All tab. */
 export const ALL_GRAVES: GraveStartup[] = [...STARTUP_GRAVEYARD.startups, ...GOOGLE_AS_GRAVES];

@@ -344,7 +344,7 @@ export function ComparePage({ comparison }: { comparison: Comparison }) {
                   <a
                     href={source.href}
                     target="_blank"
-                    rel="noopener noreferrer nofollow"
+                    rel="noopener noreferrer"
                     className="group inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-[var(--p-fg)] px-3.5 text-[13px] font-medium transition-colors hover:bg-[var(--p-fg)] hover:text-[var(--p-bg)]"
                   >
                     {source.label}

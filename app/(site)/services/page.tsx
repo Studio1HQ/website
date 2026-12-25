@@ -10,6 +10,7 @@ import {
   RocketLaunch,
   ShareNetwork,
   Sparkle,
+  Trophy,
   UsersThree,
   VideoCamera,
 } from "@phosphor-icons/react/dist/ssr";
@@ -93,6 +94,13 @@ const GROWTH: Service[] = [
     description:
       "Developer advocacy, community programs, events, and creator campaigns.",
     proof: { value: "150+", label: "developers at a Memori meetup talk" },
+  },
+  {
+    name: "Hackathons",
+    href: "/hackathons",
+    icon: Trophy,
+    description:
+      "Online and in-person hackathons that put your tool in developers' hands.",
   },
   {
     name: "GitHub Growth",

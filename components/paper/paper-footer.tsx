@@ -135,6 +135,27 @@ const LINK_GROUPS: { title: string; links: GroupLink[] }[][] = [
         external: true,
       })),
     },
+    {
+      title: "Compare Studio1",
+      links: [
+        {
+          label: "Studio1 vs Hackmamba",
+          href: "/compare/studio1-vs-hackmamba",
+        },
+        {
+          label: "Studio1 vs Draft.dev",
+          href: "/compare/studio1-vs-draft-dev",
+        },
+        {
+          label: "Studio1 vs Literally.dev",
+          href: "/compare/studio1-vs-literally-dev",
+        },
+        {
+          label: "Studio1 vs Infrasity",
+          href: "/compare/studio1-vs-infrasity",
+        },
+      ],
+    },
   ],
   [
     {
@@ -160,6 +181,36 @@ const LINK_GROUPS: { title: string; links: GroupLink[] }[][] = [
         },
       ],
     },
+    {
+      title: "Best agencies",
+      links: [
+        {
+          label: "Developer marketing agencies",
+          href: "/best-developer-marketing-agencies",
+        },
+        {
+          label: "Technical content agencies",
+          href: "/best-technical-content-marketing-agencies",
+        },
+        { label: "AEO agencies", href: "/best-aeo-agencies" },
+        {
+          label: "Open-source growth agencies",
+          href: "/best-open-source-growth-agencies",
+        },
+        {
+          label: "Product launch agencies",
+          href: "/best-product-launch-agencies",
+        },
+        {
+          label: "Developer video agencies",
+          href: "/best-developer-video-production-agencies",
+        },
+        {
+          label: "Content distribution agencies",
+          href: "/best-developer-content-distribution-agencies",
+        },
+      ],
+    },
   ],
   [
     {
@@ -171,6 +222,15 @@ const LINK_GROUPS: { title: string; links: GroupLink[] }[][] = [
         { key: "results", scope: "nav", href: "/results" },
         { key: "testimonials", scope: "nav", href: "/testimonials" },
         { key: "product", scope: "nav", href: "/product" },
+      ],
+    },
+    {
+      title: "Free resources",
+      links: [
+        { label: "Startup credits", href: "/startup-credits" },
+        { label: "Startup graveyard", href: "/startup-graveyard" },
+        { label: "AI startup graveyard", href: "/ai-startup-graveyard" },
+        { label: "Where to launch", href: "/launch-directories" },
       ],
     },
   ],
@@ -224,8 +284,11 @@ const PHONE_ORDER: Record<string, string> = {
   Growth: "order-2",
   Company: "order-3",
   Resources: "order-4",
-  "Open Source": "order-5",
+  "Free resources": "order-5",
   Careers: "order-6",
+  "Best agencies": "order-7",
+  "Compare Studio1": "order-8",
+  "Open Source": "order-9",
 };
 
 /** Card heading: a quiet label in ink above softer grey links. */

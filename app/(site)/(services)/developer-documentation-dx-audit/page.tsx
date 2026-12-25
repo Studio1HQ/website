@@ -29,8 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 
   return pageMetadata({
-    title: t("title"),
-    description: t("description"),
+    title: t("title", { price: DX_AUDIT.price }),
+    description: t("description", { price: DX_AUDIT.price }),
     path: "/developer-documentation-dx-audit",
     locale: DEFAULT_LOCALE,
     keywords: [

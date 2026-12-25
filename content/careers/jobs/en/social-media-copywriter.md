@@ -1,6 +1,7 @@
 ---
 id: social-media-copywriter
 title: Social Media Copywriter (LinkedIn & X)
+seoTitle: "Social Media Copywriter, LinkedIn & X (Remote) | Studio1"
 description: >-
   Write LinkedIn and X posts for Studio1, its founders, and devtool clients: company pages and founder profiles that read like real people.
 department: Marketing

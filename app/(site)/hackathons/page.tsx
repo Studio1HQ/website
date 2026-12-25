@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     title: "Hackathon Agency for DevTools: Studio1 Hackathons",
     description:
-      "Studio1 is a hackathon agency for devtools: online and in-person hackathons with devtool, AI, and open-source teams. Register, prep, and build with them.",
+      "Studio1 is a hackathon agency for devtools: online and in-person hackathons with devtool, AI and open-source teams. Register and build.",
     path: "/hackathons",
     locale: DEFAULT_LOCALE,
   });

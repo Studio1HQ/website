@@ -27,6 +27,8 @@ import {
   STARTUP_GRAVEYARD_PATH,
   STATUS_LABELS,
   averageLifespan,
+  decadeOf,
+  graveGroup,
   biggestBurns,
   diedIn,
   formatMonth,
@@ -107,6 +109,9 @@ function combinedAnswer() {
   return `This graveyard lists ${startups.length} tech startups that shut down, sold or pivoted, and ${GOOGLE_AS_GRAVES.length} products Google shut down, ${ALL_GRAVES.length} in all. Where we know when they started, they lasted ${lifespan.years} years on average.${biggest} Filter by AI, Google or other startups, or open one for its lesson.`;
 }
 
+/** Rows in the main page's HTML and in each page's structured data. */
+const FIRST_ROWS = 25;
+
 export function StartupGraveyardPage({ category }: { category?: StartupCategory }) {
   const all = STARTUP_GRAVEYARD.startups;
   const meta = category ? getStartupCategory(category) : undefined;
@@ -117,11 +122,17 @@ export function StartupGraveyardPage({ category }: { category?: StartupCategory 
   const summary = startupGraveyardSummary(real);
   const counts = Object.fromEntries(startupGraveyardSummary(all).categories);
   const pageSlugs = startupCategoryPageSlugs(all);
+  // The main page sends its first page of rows; the category and Google pages
+  // hold the rest, and the filters load the full JSON.
+  const shown = category ? startups : sortGraveStartups(startups, "died").slice(0, FIRST_ROWS);
+  const decades = [...new Set(startups.map((startup) => decadeOf(yearOf(startup.died))))].sort().reverse();
+  const groupCounts = { ai: 0, google: 0, other: 0 };
+  for (const startup of startups) groupCounts[graveGroup(startup)] += 1;
   const answer = category ? startupsAnswer(startups, meta?.noun) : combinedAnswer();
   const causes = [...summary.causes.entries()]
     .map(([tag, count]) => ({ tag: tag as GraveyardCause, count }))
     .sort((a, b) => b.count - a.count);
-  const resurrect = sortGraveStartups(real, "funding").slice(0, 40);
+  const resurrect = sortGraveStartups(real, "funding").slice(0, 20);
   const lifespan = averageLifespan(startups);
   const patternExamples: PatternExamples = Object.fromEntries(
     FAILURE_PATTERNS.map((pattern) => {
@@ -176,7 +187,7 @@ export function StartupGraveyardPage({ category }: { category?: StartupCategory 
             mainEntity: {
               "@type": "ItemList",
               numberOfItems: real.length,
-              itemListElement: sortGraveStartups(real, "died").map((startup, index) => ({
+              itemListElement: sortGraveStartups(real, "died").slice(0, FIRST_ROWS).map((startup, index) => ({
                 "@type": "ListItem",
                 position: index + 1,
                 item: {
@@ -210,7 +221,10 @@ export function StartupGraveyardPage({ category }: { category?: StartupCategory 
       />
 
       <StartupsDirectory
-        startups={startups}
+        startups={shown}
+        total={startups.length}
+        decades={decades}
+        groupCounts={groupCounts}
         category={category}
         categoryCounts={counts}
         pageSlugs={pageSlugs}

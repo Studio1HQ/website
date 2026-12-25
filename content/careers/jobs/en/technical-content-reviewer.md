@@ -1,6 +1,7 @@
 ---
 id: technical-content-reviewer
 title: Technical Content Reviewer
+seoTitle: "Technical Content Reviewer (Remote) | Studio1 Careers"
 description: >-
   Contract role reviewing developer articles before they ship: technical accuracy, SEO, AEO and GEO, grammar, and our brand guidelines.
 department: Marketing

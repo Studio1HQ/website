@@ -185,8 +185,7 @@ function OssHero({ stats }: OssPageProps) {
             </p>
 
             <h1 className="mt-8 text-[44px] font-medium leading-[1.04] tracking-[-0.055em] sm:text-[60px] xl:text-[72px]">
-              We Build AI Apps
-              <br />
+              We Build AI Apps <br />
               in the <Underlined>Open</Underlined>
               <span style={{ color: PRINT }}>.</span>
             </h1>

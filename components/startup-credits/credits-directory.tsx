@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import {
   ArrowUpRight,
   Brain,
@@ -23,16 +22,18 @@ import {
 import type { Icon } from "@phosphor-icons/react";
 import { Container } from "@/components/home/ui";
 import { PageWindow, Pagination, usePagedListId, usePagination } from "@/components/paper/pagination";
-import { DarkHero, HeroCrumb, HeroPill, HeroStats, HeroSummary, HeroTitle } from "@/components/paper/brand-bands";
+import { DarkHero, HeroCategories, HeroCrumb, HeroPill, HeroStats, HeroSummary, HeroTitle } from "@/components/paper/brand-bands";
 import {
   IndexBar,
   MUTED,
   PaperSection,
 } from "@/components/paper/paper-sections";
 import { CONTROL, FilterSelect } from "@/components/paper/paper-form";
+import { useFullList } from "@/components/paper/use-full-list";
 import {
   AUDIENCE_LABELS,
   CREDIT_CATEGORIES,
+  CREDITS_JSON_PATH,
   CREDITS_PATH,
   EMPTY_FILTERS,
   categoryPath,
@@ -42,11 +43,11 @@ import {
   getCreditCategory,
   logoUrl,
   sortPrograms,
-  listUseCases,
   withUtm,
   type CreditAudience,
   type CreditCategory,
   type CreditFilters,
+  type CreditNeed,
   type CreditProgram,
   type CreditSort,
   type SeasonalOffer,
@@ -78,21 +79,24 @@ const SORTS: { label: string; value: CreditSort }[] = [
   { label: "A–Z", value: "name" },
 ];
 
-/** "What do you need credits for?" tiles. Each sets one filter. */
-const NEEDS: {
-  label: string;
-  icon: Icon;
-  match: Partial<Pick<CreditFilters, "useCase" | "category">>;
-}[] = [
-  { label: "LLM APIs", icon: Brain, match: { useCase: "llm api" } },
-  { label: "Cloud & hosting", icon: Cloud, match: { category: "cloud-hosting" } },
-  { label: "GPUs", icon: Cpu, match: { useCase: "gpu" } },
-  { label: "Web search & scraping", icon: Globe, match: { category: "web-search-scraping" } },
-  { label: "Databases", icon: Database, match: { category: "database-storage" } },
-  { label: "Email & messaging", icon: EnvelopeSimple, match: { category: "email-messaging" } },
-  { label: "Auth & security", icon: ShieldCheck, match: { category: "auth-security" } },
-  { label: "Monitoring & analytics", icon: ChartLineUp, match: { category: "observability-analytics" } },
-];
+/** The whole directory, for the filters and later pages of the full list. */
+async function loadPrograms(): Promise<CreditProgram[]> {
+  const response = await fetch(CREDITS_JSON_PATH);
+  if (!response.ok) throw new Error(`Credits list: ${response.status}`);
+  return (await response.json()).programs;
+}
+
+/** Icons for the "What do you need credits for?" tiles, by label. */
+const NEED_ICONS: Record<string, Icon> = {
+  "LLM APIs": Brain,
+  "Cloud & hosting": Cloud,
+  GPUs: Cpu,
+  "Web search & scraping": Globe,
+  Databases: Database,
+  "Email & messaging": EnvelopeSimple,
+  "Auth & security": ShieldCheck,
+  "Monitoring & analytics": ChartLineUp,
+};
 
 function Logo({ program, size = 24 }: { program: CreditProgram; size?: number }) {
   const [failed, setFailed] = useState(false);
@@ -457,7 +461,10 @@ function SeasonalOffers({ offers }: { offers: SeasonalOffer[] }) {
 type Stat = { label: string; value: string };
 
 export function CreditsDirectory({
-  programs,
+  programs: initialPrograms,
+  total,
+  useCases,
+  needs: needStats,
   categoryCounts,
   pageSlugs,
   category,
@@ -471,7 +478,14 @@ export function CreditsDirectory({
   seasonal = [],
   spotlight = [],
 }: {
+  /** The whole list, or only its first rows when `total` is larger. */
   programs: CreditProgram[];
+  /** How many programs the whole list has. */
+  total: number;
+  /** Every use case in the whole list, for the filter. */
+  useCases: string[];
+  /** Counts for the "What do you need credits for?" tiles, main page only. */
+  needs: CreditNeed[];
   /** Program count per category across the whole directory. */
   categoryCounts: Record<string, number>;
   /** Categories that have their own page. */
@@ -498,6 +512,15 @@ export function CreditsDirectory({
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
+  const {
+    items: programs,
+    status,
+    loadAll,
+  } = useFullList(
+    initialPrograms,
+    total > initialPrograms.length ? loadPrograms : undefined,
+  );
+  const partial = status !== "full";
 
   // Read shared filters after the first render, so the server still sends
   // the full list to search engines. Never scrolls the page.
@@ -555,30 +578,11 @@ export function CreditsDirectory({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const useCases = useMemo(() => listUseCases(programs), [programs]);
   const visible = useMemo(
     () => sortPrograms(filterPrograms(programs, filters), sort),
     [programs, filters, sort],
   );
   const listId = usePagedListId();
-  const paging = usePagination({ total: visible.length, size: 25, resetKey: visible, scrollTo: listRef });
-  // The shortlist follows the filters: the biggest direct-apply programs in view.
-  const spotlightShown = !category && spotlight.length > 0;
-  const picks = useMemo(
-    () =>
-      sortPrograms(
-        filterPrograms(programs, { ...filters, query: "", selfServe: true }).filter(
-          (program) => program.valueUsd,
-        ),
-        "value",
-      ).slice(0, 3),
-    [programs, filters],
-  );
-  const pickScope = filters.category
-    ? getCreditCategory(filters.category)?.label.toLowerCase()
-    : filters.useCase ?? null;
-  const set = (patch: Partial<CreditFilters>) =>
-    setFilters((current) => ({ ...current, ...patch }));
   const activeCount = [
     filters.query !== "",
     filters.category !== null,
@@ -588,17 +592,36 @@ export function CreditsDirectory({
     filters.minValue > 0,
     filters.updatedWithinDays > 0,
   ].filter(Boolean).length;
+  // Until the rest arrives, only the unfiltered first page is right.
+  const settling = partial && (activeCount > 0 || sort !== "value");
+  const paging = usePagination({ total: partial && !settling ? total : visible.length, size: 25, resetKey: visible, scrollTo: listRef });
+  // The shortlist follows the filters: the biggest direct-apply programs in view.
+  const spotlightShown = !category && spotlight.length > 0;
+  const picks = useMemo(
+    () => (partial && !activeCount) ? featured.slice(0, 3) :
+      sortPrograms(
+        filterPrograms(programs, { ...filters, query: "", selfServe: true }).filter(
+          (program) => program.valueUsd,
+        ),
+        "value",
+      ).slice(0, 3),
+    [programs, filters, partial, activeCount, featured],
+  );
+  const pickScope = filters.category
+    ? getCreditCategory(filters.category)?.label.toLowerCase()
+    : filters.useCase ?? null;
+  const set = (patch: Partial<CreditFilters>) => {
+    void loadAll();
+    setFilters((current) => ({ ...current, ...patch }));
+  };
   const totalCount = Object.values(categoryCounts).reduce((a, b) => a + b, 0);
 
-  const needs = NEEDS.map((need) => {
-    const matched = filterPrograms(programs, { ...EMPTY_FILTERS, ...need.match });
-    const top = sortPrograms(matched, "value")[0];
-    return { ...need, count: matched.length, top };
-    // Only the full directory gets the tiles; a category page is already one need.
-  }).filter((need) => !category && need.count > 0);
+  // Only the full directory gets the tiles; a category page is already one need.
+  const needs = category ? [] : needStats.filter((need) => need.count > 0);
 
   /** A tile sets its filter and brings the list's top into view. */
-  const pickNeed = (match: (typeof NEEDS)[number]["match"]) => {
+  const pickNeed = (match: CreditNeed["match"]) => {
+    void loadAll();
     setFilters({ ...EMPTY_FILTERS, ...match });
     const top = listRef.current?.getBoundingClientRect().top ?? 0;
     if (top > window.innerHeight * 0.6 || top < 0)
@@ -734,6 +757,14 @@ export function CreditsDirectory({
             {/* Answer-first: the paragraph answer engines quote */}
             <HeroSummary>{summary}</HeroSummary>
             <HeroStats stats={stats} />
+            {!category && pageSlugs.length ? (
+              <HeroCategories
+                links={pageSlugs.map((slug) => ({
+                  href: categoryPath(slug),
+                  label: getCreditCategory(slug)!.label,
+                }))}
+              />
+            ) : null}
           </div>
           {receipt.length ? (
             <Receipt programs={receipt} total={totalUsd} updatedAt={updatedAt} />
@@ -780,7 +811,7 @@ export function CreditsDirectory({
             <IndexBar index={spotlightShown ? 2 : 1} name="What do you need credits for?" aside="Pick one to filter the list" />
             <ul role="list" className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
               {needs.map((need) => {
-                const NeedIcon = need.icon;
+                const NeedIcon = NEED_ICONS[need.label] ?? Ticket;
                 return (
                   <li key={need.label}>
                     <button
@@ -803,7 +834,7 @@ export function CreditsDirectory({
                       </span>
                       <span className="mt-1 text-[12.5px] text-[#141414]/55">
                         {need.count} program{need.count === 1 ? "" : "s"}
-                        {need.top?.valueUsd ? ` · up to ${formatUsd(need.top.valueUsd)}` : ""}
+                        {need.topUsd ? ` · up to ${formatUsd(need.topUsd)}` : ""}
                       </span>
                     </button>
                   </li>
@@ -853,7 +884,7 @@ export function CreditsDirectory({
                   ? `All ${getCreditCategory(category)?.label.toLowerCase()} credits`
                   : "Every program"
               }
-              aside={`${programs.length} open programs`}
+              aside={`${total} open programs`}
             />
           </div>
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8">
@@ -929,9 +960,13 @@ export function CreditsDirectory({
                 aria-live="polite"
                 className={cn("mb-3 mt-4 text-[13px] font-medium tabular-nums", MUTED)}
               >
-                {visible.length === programs.length
-                  ? `${programs.length} programs`
-                  : `${visible.length} of ${programs.length} programs`}
+                {status === "failed" && settling
+                  ? "The full list didn't load. Check your connection and reload the page."
+                  : settling
+                    ? "Loading the full list…"
+                    : partial || visible.length === total
+                      ? `${total} programs`
+                      : `${visible.length} of ${total} programs`}
               </p>
 
               {visible.length ? (
@@ -944,7 +979,7 @@ export function CreditsDirectory({
                   </ul>
                   <Pagination {...paging} noun="programs" />
                 </>
-              ) : (
+              ) : settling ? null : (
                 <div className={cn("flex flex-col items-center gap-4 px-6 py-14 text-center", CARD)}>
                   <p className="text-[20px] font-medium tracking-[-0.035em]">
                     No programs match those filters
@@ -959,22 +994,6 @@ export function CreditsDirectory({
                 </div>
               )}
 
-              {!category && pageSlugs.length ? (
-                <p className="mt-6 text-[13.5px] leading-[1.8] text-[#141414]/60">
-                  Browse by category:{" "}
-                  {pageSlugs.map((slug, index) => (
-                    <span key={slug}>
-                      <Link
-                        href={categoryPath(slug)}
-                        className="font-medium text-[#141414] underline decoration-[#141414]/20 underline-offset-4 hover:decoration-[#f97316]"
-                      >
-                        {getCreditCategory(slug)?.label}
-                      </Link>
-                      {index < pageSlugs.length - 1 ? ", " : ""}
-                    </span>
-                  ))}
-                </p>
-              ) : null}
             </div>
           </div>
         </Container>

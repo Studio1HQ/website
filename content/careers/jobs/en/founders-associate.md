@@ -1,8 +1,8 @@
 ---
 id: founders-associate
 title: Founder's Associate
-description: >-
-  Work directly with Studio1's founders: run the team's week, check client work before it ships, send reports, automate internal workflows, and guide interns.
+seoTitle: "Founder's Associate (Remote, India) | Studio1 Careers"
+description: "Work directly with Studio1's founders: run the team's week, check client work, send reports, automate workflows and guide interns."
 department: Founder's Office
 location: Remote (India)
 type: Full-time

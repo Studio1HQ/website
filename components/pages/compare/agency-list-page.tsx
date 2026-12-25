@@ -183,6 +183,19 @@ function AgencyCard({
         </div>
       </dl>
 
+      {agency.link ? (
+        <p className="mt-5 text-[14px]">
+          {agency.link.before}
+          <Link
+            href={agency.link.href}
+            className="font-medium underline decoration-[#f97316] decoration-2 underline-offset-[5px]"
+          >
+            {agency.link.label}
+          </Link>
+          {agency.link.after}
+        </p>
+      ) : null}
+
       <a
         href={agency.url}
         target={ours ? undefined : "_blank"}
@@ -452,7 +465,7 @@ export function AgencyListPage({ list, related }: AgencyListPageProps) {
                     <a
                       href={href}
                       target="_blank"
-                      rel="noopener noreferrer nofollow"
+                      rel="noopener noreferrer"
                       className="truncate text-[#141414]/70 underline decoration-[#141414]/20 underline-offset-4 transition-colors hover:text-[#141414] hover:decoration-[#f97316]"
                     >
                       {href.replace(/^https?:\/\/(www\.)?/, "")}

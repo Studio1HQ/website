@@ -10,6 +10,7 @@ import {
 } from "@/lib/authors";
 import {
   DEFAULT_LOCALE,
+  INDEXED_LOCALES,
   hasLocalizedAlternates,
   localeMeta,
   languageAlternates,
@@ -88,6 +89,13 @@ export function pageUrl(path: string): string {
   return normalized === "" ? baseUrl : `${baseUrl}${normalized}`;
 }
 
+/** Keeps a page in a language that isn't fully translated out of search. */
+function localeRobots(locale: Locale): Pick<Metadata, "robots"> {
+  return INDEXED_LOCALES.includes(locale)
+    ? {}
+    : { robots: { index: false, follow: true } };
+}
+
 type PageMetadataOptions = {
   title: string;
   description: string;
@@ -117,6 +125,7 @@ export function pageMetadata({
   return {
     title: metaTitle,
     description,
+    ...localeRobots(locale),
     ...(keywords?.length ? { keywords } : {}),
     alternates: {
       canonical: url,
@@ -147,9 +156,9 @@ export function pageMetadata({
 }
 
 /** 60 characters with " | Studio1", the most a search result shows. */
-export const HOME_TITLE = "DevRel and Developer Marketing Agency for Devtools";
+export const HOME_TITLE = "Developer Marketing & DevRel Agency for Devtools";
 export const HOME_DESCRIPTION =
-  "Studio1 is a DevRel and developer marketing agency for DevTools: technical content, docs, video, launches, and GitHub growth.";
+  "Studio1 is a developer marketing and DevRel agency for devtool and AI teams: technical content, docs, launches, GitHub growth and AEO.";
 /** Written for link previews, which show about 125 characters. */
 export const HOME_SOCIAL_DESCRIPTION =
   "DevRel and developer marketing for devtool teams: content, docs, video, launches, and GitHub growth.";
@@ -174,6 +183,7 @@ export function homePageMetadata({
       absolute: brandedTitle,
     },
     description,
+    ...localeRobots(locale),
     alternates: {
       canonical: url,
       languages: languageAlternates("/", baseUrl),
@@ -460,10 +470,12 @@ export function jobPostingJsonLd(
       name: "Studio1",
       value: job.id,
     },
-    applicantLocationRequirements: {
-      "@type": "Country",
-      name: "India",
-    },
+    // A role open worldwide has no country limit to state.
+    ...(/worldwide/i.test(job.location)
+      ? {}
+      : {
+          applicantLocationRequirements: { "@type": "Country", name: "India" },
+        }),
     ...(job.isRemote ? { jobLocationType: "TELECOMMUTE" } : {}),
     jobLocation: {
       "@type": "Place",
@@ -536,6 +548,11 @@ export function organizationJsonLd() {
       "https://www.youtube.com/@studio1hq",
       "https://dev.to/studio1hq",
       "https://www.instagram.com/studio1_hq/",
+      "https://luma.com/studio1",
+      "https://www.goodfirms.co/company/studio1",
+      "https://www.sortlist.com/agency/studio1",
+      "https://www.agencyspotter.com/studio1",
+      "https://www.upwork.com/agencies/2134374950144261749/",
     ],
   };
 }
@@ -578,34 +595,20 @@ export function websiteJsonLd() {
   };
 }
 
-export function softwareApplicationJsonLd(product: {
-  name: string;
-  description: string;
-  url: string;
-  category: string;
-  statusLabel: string;
-}) {
+/**
+ * The products Studio1 builds, as a plain list. SoftwareApplication needs a
+ * rating or review Google can check, and there are none to publish here.
+ */
+export function productListJsonLd(products: { name: string; url: string }[]) {
   return {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: product.name,
-    description: product.description,
-    url: product.url,
-    applicationCategory: product.category,
-    operatingSystem: "Web",
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-      availability:
-        product.statusLabel === "Upcoming"
-          ? "https://schema.org/PreOrder"
-          : "https://schema.org/InStock",
-    },
-    publisher: {
-      "@type": "Organization",
-      name: "Studio1",
-      url: baseUrl,
-    },
+    "@type": "ItemList",
+    name: "Products built by Studio1",
+    itemListElement: products.map((product, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: product.name,
+      url: product.url,
+    })),
   };
 }

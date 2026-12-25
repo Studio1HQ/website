@@ -88,12 +88,11 @@ const ANIMALZ = {
 
 const TECHNICAL_CONTENT: AgencyList = {
   slug: "best-technical-content-marketing-agencies",
-  title: `Best Technical Content Marketing Agencies ${YEAR}`,
+  title: "8 Best Technical Content Marketing Agencies (2027)",
   description:
-    "The best technical content marketing agencies for developer tools: Studio1, Draft.dev, Hackmamba, Infrasity, and more, with services, clients, and pricing.",
+    "8 technical content agencies for developer tools compared: Draft.dev, Hackmamba, Infrasity, Argot, Studio1 and more, with pricing.",
   keywords: [
     "best technical content marketing agencies",
-    "technical content marketing agency",
     "technical content agency",
     "developer content agency",
     "technical writing agency for developer tools",
@@ -275,12 +274,12 @@ const TECHNICAL_CONTENT: AgencyList = {
   faqSubtitle: "Common questions about hiring a technical content agency.",
   faqs: [
     {
-      question: "What does a technical content marketing agency do?",
+      question: "What do technical content marketing agencies do?",
       answer:
-        "It plans, writes, and publishes content for developers: tutorials, integration guides, comparison pages, and docs, usually with SEO behind them. Most also review the code in each piece, and some handle distribution and AI-search visibility too.",
+        "They plan, write, and publish content for developers: tutorials, integration guides, comparison pages, and docs, usually with SEO behind them. Most also review the code in each piece, and some handle distribution and AI-search visibility too.",
     },
     {
-      question: "How much does a technical content marketing agency cost?",
+      question: "How much do technical content marketing agencies cost?",
       answer:
         "Published figures vary. Draft.dev lists plans from $9K a month with a 3-month minimum, Hackmamba lists content retainers from $5,000 a month, and Literally.dev lists a sprint at $5,990 a month. Many agencies, Studio1 included, publish no price and scope the work on a call.",
     },
@@ -315,7 +314,7 @@ const OPEN_SOURCE: AgencyList = {
   slug: "best-open-source-growth-agencies",
   title: `Best Open-Source & GitHub Growth Agencies ${YEAR}`,
   description:
-    "The best open-source and GitHub growth agencies for developer tools: who grows repos, who advises on positioning, and who writes the content, with pricing.",
+    "The best open-source and GitHub growth agencies for developer tools: who grows repos, who advises, who writes content, with pricing.",
   keywords: [
     "open source growth agency",
     "github marketing agency",
@@ -503,7 +502,7 @@ const DISTRIBUTION: AgencyList = {
   slug: "best-developer-content-distribution-agencies",
   title: `Best Developer Content Distribution Agencies ${YEAR}`,
   description:
-    "The best agencies for getting developer content seen on Reddit, Hacker News, X, LinkedIn, daily.dev, and newsletters, with services, clients, and pricing.",
+    "The best agencies for getting developer content seen on Reddit, Hacker News, X, LinkedIn, daily.dev and newsletters, with pricing.",
   keywords: [
     "developer content distribution agency",
     "content distribution agency for developer tools",
@@ -959,7 +958,7 @@ const REDDIT: AgencyList = {
 
 const AEO: AgencyList = {
   slug: "best-aeo-agencies",
-  title: `Best AEO & GEO Agencies for DevTools ${YEAR}`,
+  title: "9 Best AEO & GEO Agencies for Developer Tools (2027)",
   description:
     "The best AEO and GEO agencies for getting a developer tool cited in ChatGPT, Perplexity, and Google AI Overviews, with services, clients, and pricing.",
   keywords: [
@@ -1469,7 +1468,7 @@ const LAUNCH: AgencyList = {
   slug: "best-product-launch-agencies",
   title: `Best Product Launch Agencies for DevTools ${YEAR}`,
   description:
-    "The best product launch agencies for developer tools: launch plans, Product Hunt and Hacker News launches, and launch weeks, with clients and pricing.",
+    "The best product launch agencies for developer tools: launch plans, Product Hunt and Hacker News launches, launch weeks and pricing.",
   keywords: [
     "product launch agency",
     "product launch agency for developer tools",

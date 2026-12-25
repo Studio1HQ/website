@@ -19,7 +19,7 @@ import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 const TITLE = "GitHub Growth Agency for Open-Source Devtools";
 const DESCRIPTION =
-  "GitHub growth agency for open-source devtools: README and onboarding fixes, demo projects, launches, and distribution. Memori grew from 0 to 12,000+ stars.";
+  "GitHub growth agency for open-source devtools: README and onboarding fixes, demos, launches and distribution. Memori: 0 to 12,000+ stars.";
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
@@ -179,7 +179,7 @@ const githubCaseStudyProofs: CaseStudyResultData[] = [
     company: "Nebius",
     category: "Open-Source Examples & Integrations",
     href: "/case-studies/nebius",
-    heroValue: "16K+",
+    heroValue: "17K+",
     heroLabel: "GitHub stars on the agent examples library",
     proof:
       "130+ agent examples built on Token Factory, 29 framework integrations, workshops, and launch support. The examples repo trended on GitHub twice.",

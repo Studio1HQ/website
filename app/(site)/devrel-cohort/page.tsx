@@ -13,7 +13,7 @@ import { isSupabaseConfigured } from "@/lib/supabase-server";
 const PATH = "/devrel-cohort";
 const TITLE = "DevRel Cohort: 4-Week Developer Relations Program";
 const DESCRIPTION =
-  "A four-week, hands-on DevRel cohort run by Studio1. Ship tutorials, demos, videos and a launch plan. Top participants get interviews and partner referrals.";
+  "A four-week, hands-on DevRel cohort by Studio1: ship tutorials, demos, videos and a launch plan. Top participants get interviews and referrals.";
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
@@ -44,8 +44,14 @@ export default function DevRelCohort() {
     hasCourseInstance: {
       "@type": "CourseInstance",
       ...(COHORT.format.toLowerCase() === "online"
-        ? { courseMode: "online" }
+        ? { courseMode: "Online" }
         : {}),
+      courseSchedule: {
+        "@type": "Schedule",
+        duration: "P4W",
+        repeatFrequency: "P1W",
+        repeatCount: 4,
+      },
       ...(COHORT.startDate ? { startDate: COHORT.startDate } : {}),
     },
   };

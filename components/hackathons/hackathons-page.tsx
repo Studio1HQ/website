@@ -133,14 +133,14 @@ function HackathonsHero() {
               Online · In person · Hybrid
             </span>
           </p>
-          <h1 className="mt-8 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[76px]">
-            <span className="mb-5 block text-[16px] tracking-[-0.01em] text-[#141414]/55 sm:text-[18px]">
-              Hackathon agency for DevTools
-            </span>{" "}
+          <h1 className="mt-8 text-[16px] font-medium tracking-[-0.01em] text-[#141414]/55 sm:text-[18px]">
+            Hackathon Agency for DevTools
+          </h1>
+          <p className="mt-5 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[76px]">
             Your next build <br />
             is <Underlined>boarding</Underlined>
             <span style={{ color: PRINT }}>.</span>
-          </h1>
+          </p>
           <p className="mt-8 mx-auto max-w-[520px] text-[16px] leading-[1.7] text-[#141414]/70 sm:text-[17px]">
             Studio1 is a hackathon agency for devtools: weekend sprints and
             month-long challenges with devtool, AI, and open-source teams. Pick
@@ -206,7 +206,7 @@ const NEW_YEARS_HACK: EventCardData = {
 
 /** Buildathon 2026 runs on its own site; registrations are open. */
 const BUILDATHON: EventCardData = {
-  href: "https://www.buildathon.studio1hq.com/?utm_source=studio1hq&utm_medium=hackathons_page&utm_campaign=buildathon_2026",
+  href: "https://www.buildathon.studio1hq.com/",
   host: "buildathon.studio1hq.com",
   name: "Buildathon 2026",
   summary:

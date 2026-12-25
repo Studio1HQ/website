@@ -127,6 +127,26 @@ export function HeroStats({ stats, className }: { stats: { value: ReactNode; lab
   );
 }
 
+/** Links to a directory's category pages, under a dark hero's numbers. */
+export function HeroCategories({ links }: { links: { href: string; label: string }[] }) {
+  return (
+    <nav aria-label="Categories" className="mt-7 max-w-[620px] text-[13.5px] leading-[1.9] text-[#f4efe7]/55">
+      Browse by category:{" "}
+      {links.map((link, index) => (
+        <span key={link.href}>
+          <Link
+            href={link.href}
+            className="font-medium text-[#f4efe7]/90 underline decoration-white/25 underline-offset-4 hover:decoration-[#f97316]"
+          >
+            {link.label}
+          </Link>
+          {index < links.length - 1 ? ", " : ""}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
 /**
  * White FAQ band with stepped edges: one rising from its top into the paper
  * above, one hanging from its bottom into the paper below.

@@ -58,7 +58,8 @@ export default function Services() {
       index={1}
       title={
         <>
-          What We <span className="text-[#f97316]">Offer</span>
+          What Our Technical Content Marketing Agency{" "}
+          <span className="text-[#f97316]">Offers</span>
         </>
       }
       description="Three connected workstreams for developer content: write technical pieces, build implementation guides, and distribute them where developers already read."

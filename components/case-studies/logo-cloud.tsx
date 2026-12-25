@@ -239,7 +239,7 @@ export function LogoCloud({ logos }: { logos: CloudLogo[] }) {
       <div className="mt-8 flex flex-col items-center gap-4 text-center md:mt-4">
         <p className="text-[13.5px] text-[#141414]/60 sm:text-[14.5px]">
           <span className="font-medium text-[#141414]">
-            {spots.length} case studies
+            {logos.length} case studies
           </span>{" "}
           from the 35+ devtool teams Studio1 has worked with.
         </p>

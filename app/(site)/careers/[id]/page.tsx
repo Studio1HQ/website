@@ -4,7 +4,12 @@ import { MDXRemote } from "next-mdx-remote/rsc";
 import { remarkCdnImages } from "@/lib/remark-cdn-images";
 import remarkGfm from "remark-gfm";
 import { JobDetailPage } from "@/components/careers/job-detail-page";
-import { getJobById, getJobIds, getJobOpenings } from "@/lib/careers";
+import {
+  getJobById,
+  getJobIds,
+  getJobOpenings,
+  isClosedRole,
+} from "@/lib/careers";
 import {
   jobPostingJsonLd,
   localizedBreadcrumbJsonLd,
@@ -30,12 +35,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   // The careers layout sets its own title, which drops the root " | Studio1"
   // template for this segment, so the brand is added here.
-  return pageMetadata({
-    title: `${job.title} | Studio1`,
-    description: job.description,
-    path: `/careers/${id}`,
-    locale: "en",
-  });
+  return {
+    ...pageMetadata({
+      title: job.seoTitle ?? `${job.title} | Studio1`,
+      description: job.description,
+      path: `/careers/${id}`,
+      locale: "en",
+    }),
+    ...(isClosedRole(job) ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
 export default async function CareerJobPage({ params }: Props) {
