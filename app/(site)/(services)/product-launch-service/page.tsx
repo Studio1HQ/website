@@ -8,6 +8,7 @@ import { PaperCta, PaperSection } from "@/components/paper/paper-sections";
 import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
 import {
   StoryCards,
+  StoryAnswer,
   StoryLogos,
   StoryProof,
 } from "@/components/pages/shared/service-story";
@@ -222,6 +223,9 @@ export default function Page() {
         }}
       />
       <Hero />
+      <StoryAnswer title="Studio1's launch service, in short">
+        Studio1 plans and runs product launches for developer tools. Over four to six weeks we set the angle, build the demo video and posts, warm up your community, and work launch day on Hacker News, Reddit, Product Hunt, X and LinkedIn. Memori reached 136 points on Hacker News, and Webcrumbs finished #3 on Product Hunt.
+      </StoryAnswer>
       <StoryLogos />
       <Services />
       <StoryCards

@@ -179,6 +179,7 @@ const LINK_GROUPS: { title: string; links: GroupLink[] }[][] = [
           scope: "nav",
           href: "/influencer-marketing-agency",
         },
+        { label: "Hackathons", href: "/hackathons" },
       ],
     },
     {

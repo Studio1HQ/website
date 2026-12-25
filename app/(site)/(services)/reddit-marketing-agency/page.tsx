@@ -8,6 +8,7 @@ import { PaperCta, PaperSection } from "@/components/paper/paper-sections";
 import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
 import {
   StoryCards,
+  StoryAnswer,
   StoryLogos,
   StoryProof,
 } from "@/components/pages/shared/service-story";
@@ -71,6 +72,11 @@ const redditFaqItems: FAQItem[] = [
     question: "Is this Reddit ads or organic?",
     answer:
       "Our work is organic: posts, comments, and community engagement that earn attention on their own. The same posts often become the threads developers find later when they search for your category.",
+  },
+  {
+    question: "How much does Reddit marketing cost?",
+    answer:
+      "We scope it on a call. The cost depends on how many subreddits fit your product, how often you want to post, and whether we adapt content you already have or write from scratch.",
   },
   {
     question: "How do you measure Reddit marketing results?",
@@ -216,6 +222,13 @@ export default function Page() {
         }}
       />
       <Hero />
+      <StoryAnswer title="Studio1's Reddit service, in short">
+        Studio1 is a Reddit marketing agency for developer tools. We find the
+        subreddits your users read, turn your blogs, demos and launches into
+        posts worth reading, and stay to answer comments. It&apos;s all organic:
+        no ads, bought upvotes or fake accounts. Entelligence AI got 304K+
+        Reddit impressions, including one post with 205K views.
+      </StoryAnswer>
       <StoryLogos />
       <Services />
       <StoryCards

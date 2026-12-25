@@ -16,6 +16,7 @@ import {
 import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
 import {
   StoryCards,
+  StoryAnswer,
   StoryLogos,
 } from "@/components/pages/shared/service-story";
 import { INK, PAPER_SCOPE, PRINT } from "@/lib/paper";
@@ -72,6 +73,11 @@ const influencerFaqItems: FAQItem[] = [
     question: "How do you choose creators?",
     answer:
       "We start from your audience, not follower counts. You get a shortlist of creators who match your product and audience, and you approve it before any outreach.",
+  },
+  {
+    question: "Do the creators actually use the product?",
+    answer:
+      "That's what we look for: creators who already build with tools like yours. We brief each one on the product, and you approve the shortlist before any outreach.",
   },
   {
     question: "What is a UGC program?",
@@ -246,6 +252,13 @@ export default function Page() {
         }}
       />
       <Hero />
+      <StoryAnswer title="Studio1's influencer service, in short">
+        Studio1 is an influencer marketing agency for developer tools. We
+        shortlist creators who build with tools like yours, you approve them,
+        and we handle outreach, briefs and reporting across X, YouTube,
+        LinkedIn, Instagram and TikTok. Run a one-off launch push or an ongoing
+        creator program, planned around your budget.
+      </StoryAnswer>
       <StoryLogos />
       <Services />
       <StageTiers />

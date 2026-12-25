@@ -240,7 +240,6 @@ export function StoryHero({
   return (
     <PaperPageHeader className="pb-14 pt-[112px] md:pb-20 md:pt-[140px]">
       <ScrollEdgeBlur />
-      <HeroFlanks sides={sides} />
       <Container>
         {/* Tall enough on large screens for the flanks, whatever the copy */}
         <div
@@ -320,7 +319,39 @@ export function StoryHero({
         </div>
         <HeroWorkRow sides={sides} />
       </Container>
+      {/* After the headline in the HTML, so page text opens with the H1 and
+          not the cards' sample UI. They are positioned, so order is free. */}
+      <HeroFlanks sides={sides} />
     </PaperPageHeader>
+  );
+}
+
+/**
+ * The service in one short paragraph, right under the hero: what it is, who
+ * it's for and the proof. The hero line stays a tagline; this is the passage
+ * a buyer skims and an AI answer can quote, so keep it to 40-60 words that
+ * make sense on their own.
+ */
+export function StoryAnswer({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Band className="pt-12 md:pt-16">
+      <Container>
+        <div className="mx-auto max-w-[760px] text-center">
+          <h2 className="text-[13px] font-medium" style={{ color: PRINT }}>
+            {title}
+          </h2>
+          <p className="mt-4 text-pretty text-[18px] leading-[1.6] tracking-[-0.015em] text-[#141414]/80 sm:text-[21px] sm:leading-[1.55]">
+            {children}
+          </p>
+        </div>
+      </Container>
+    </Band>
   );
 }
 

@@ -10,6 +10,7 @@ import { PAPER_SCOPE } from "@/lib/paper";
 import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import {
   StoryCards,
+  StoryAnswer,
   StoryLogos,
   StoryProof,
 } from "@/components/pages/shared/service-story";
@@ -71,6 +72,16 @@ const blogFaqItems: FAQItem[] = [
     question: "How do you ensure technical accuracy?",
     answer:
       "Every article goes through a multi-step review process: the writer validates code examples, a technical reviewer checks accuracy and edge cases, and an editor ensures clarity. We also incorporate your team's feedback before publish.",
+  },
+  {
+    question: "Do your tutorials include code readers can run?",
+    answer:
+      "Yes. The writer runs every code example, a technical reviewer checks accuracy and edge cases, and many tutorials are built around a real project or repo. A developer should be able to follow the steps and get the same result.",
+  },
+  {
+    question: "How much does technical content cost?",
+    answer:
+      "It depends on the format, the depth and how much you publish each month, so we scope it on a call. To set a budget first, read our guide to technical content costs, which compares published rates.",
   },
   {
     question: "Can I provide topics or do you handle topic selection?",
@@ -238,6 +249,14 @@ export default function Page() {
         }}
       />
       <Hero />
+      <StoryAnswer title="Studio1's technical content service, in short">
+        Studio1 is a technical content marketing agency for developer tools.
+        Engineers matched to your stack write tutorials, integration guides and
+        comparisons, and every code example is run before it ships. We&apos;ve
+        published 400+ pieces. Four of our CopilotKit tutorials rank #1 on
+        Google, and our Permit.io guides reached page one for authorization
+        searches.
+      </StoryAnswer>
       <StoryLogos />
       <Services />
       <StoryCards

@@ -821,7 +821,10 @@ export function PaperServiceFaq({
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] focus-visible:ring-offset-2",
                   )}
                 >
-                  <span className="w-7 shrink-0 text-[13px] font-medium tabular-nums text-[#141414]/35 transition-colors group-data-[state=open]:text-[#f97316]">
+                  <span
+                    aria-hidden
+                    className="w-7 shrink-0 text-[13px] font-medium tabular-nums text-[#141414]/35 transition-colors group-data-[state=open]:text-[#f97316]"
+                  >
                     {pad2(position + 1)}
                   </span>
                   <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug tracking-[-0.02em] text-[#141414] transition-colors duration-200 group-hover:text-[#f97316] group-data-[state=open]:text-[#f97316] sm:text-[17px]">
@@ -843,7 +846,7 @@ export function PaperServiceFaq({
                     MUTED,
                   )}
                 >
-                  {item.answer}
+                  <p>{item.answer}</p>
                 </AccordionContent>
               </AccordionItem>
             ))}

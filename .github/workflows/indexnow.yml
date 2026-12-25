@@ -1,0 +1,28 @@
+name: Tell search engines about changed pages
+
+# After a production deploy, sends the pages that changed today or yesterday
+# to IndexNow (Bing and others). No secrets: the key is a public file on the
+# site. See lib/indexnow.mjs.
+
+on: deployment_status
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment.environment, 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/indexnow.mjs

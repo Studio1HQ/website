@@ -11,6 +11,7 @@ import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
 import { PAPER_SCOPE } from "@/lib/paper";
 import {
   StoryCards,
+  StoryAnswer,
   StoryLogos,
   StoryProof,
 } from "@/components/pages/shared/service-story";
@@ -60,6 +61,10 @@ const docsFaqItems: FAQItem[] = [
     question: "What does a docs audit deliver?",
     answer:
       "A friction log from walking your main developer path as a new developer, a prioritized findings report, a fix roadmap ranked by impact and effort, and a 45 to 60 minute readout call. The goal is faster time-to-first-success.",
+  },
+  {
+    question: "Can you find the friction in our docs before we commit to a rewrite?",
+    answer: `Yes, that's what the DX audit is for. We walk your main developer path as a new developer, from landing page and signup to the first working request, and log every point where people get stuck. You get the findings ranked by impact and effort, so you know what to rewrite first and what to leave alone. It costs ${DX_AUDIT.price} and takes ${DX_AUDIT.turnaround}.`,
   },
   {
     question: "Who writes the documentation?",
@@ -229,6 +234,14 @@ export default function Page() {
         }}
       />
       <Hero />
+      <StoryAnswer title="Studio1's docs and DX audits, in short">
+        Studio1 audits and writes documentation for developer tools. In a DX
+        audit we walk your product as a new developer, from landing page and
+        signup to the first working request, and hand back a fix list ranked by
+        impact and effort. The audit costs {DX_AUDIT.price}, fixed, and takes{" "}
+        {DX_AUDIT.turnaround}. After that, we can write or fix the docs with
+        you.
+      </StoryAnswer>
       <StoryLogos />
       <Services />
       <StoryCards
