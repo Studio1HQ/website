@@ -13,6 +13,7 @@ import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
 import { PAPER_SCOPE } from "@/lib/paper";
 import {
   StoryCards,
+  StoryAnswer,
   StoryLogos,
   StoryProof,
 } from "@/components/pages/shared/service-story";
@@ -55,14 +56,19 @@ const devrelFaqItems: FAQItem[] = [
       "Our developer relations and growth service covers community building, developer education, advocacy, project tutorials, product launches, organic distribution, creator collaborations, integrations, and event support. We operate as an embedded extension of your team.",
   },
   {
+    question: "Do you offer managed community management for developer tools?",
+    answer:
+      "Yes. We set up, grow and support communities on Discord, Slack, GitHub Discussions and forums. That covers onboarding, replying to developers, AMAs and events, and passing what developers tell us back to your product team.",
+  },
+  {
     question: "What kind of community building do you do?",
     answer:
       "We help set up, grow, and support developer communities on Discord, Slack, GitHub Discussions, forums, Reddit, X, LinkedIn, and event channels. This includes onboarding flows, engagement programs, developer replies, feedback loops, AMAs, hackathons, and community partnerships.",
   },
   {
-    question: "Do you support hackathons and community collaborations?",
+    question: "Can you run hackathons and developer events for us?",
     answer:
-      "Yes. We can help with hackathon collaborations, student community partnerships, tech community outreach, meetup support, and developer event partnerships, especially across India.",
+      "Yes. We run hackathons end to end: the challenge, promotion, mentors, judging and the report. Buildathon 2026, our own event, passed 500 registrations and 100 project submissions. We also help with meetups, student communities and event partnerships, especially across India.",
   },
   {
     question: "How do you measure DevRel success?",
@@ -200,6 +206,13 @@ export default function DevRel() {
         }}
       />
       <Hero />
+      <StoryAnswer title="Studio1's DevRel service, in short">
+        Studio1 is an outsourced DevRel agency for developer tools. One team of
+        engineers and writers runs your content, demos, community, launches and
+        events, either alongside your own DevRel team or before you hire one.
+        With Studio1 running that work, Memori grew from its open-source launch
+        to 12,000+ GitHub stars.
+      </StoryAnswer>
       <StoryLogos />
       <Services />
       <StoryCards

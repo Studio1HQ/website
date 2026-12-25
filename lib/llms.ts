@@ -28,6 +28,7 @@ const SERVICES = `- [All Services](https://www.studio1hq.com/services): Every St
 - [Reddit Marketing Agency](https://www.studio1hq.com/reddit-marketing-agency): Organic Reddit marketing for developer tools: subreddit research, technical posts, launch threads, and community engagement. 304K+ Reddit impressions for Entelligence AI; one Entelligence AI post reached 205K views.
 - [Developer Content Distribution](https://www.studio1hq.com/developer-content-distribution): Every piece rebuilt for Reddit, X, LinkedIn, daily.dev, Dev.to, and YouTube, with community engagement and measurement. 304K+ Reddit impressions for Entelligence AI; 100K+ impressions in one month for OpenLore.
 - [Influencer Marketing Agency](https://www.studio1hq.com/influencer-marketing-agency): Influencer management for developer tools and AI: creator campaigns on X, YouTube, LinkedIn, Instagram, and TikTok, UGC programs, launch amplification, and campaign reporting.
+- [Hackathon Agency](https://www.studio1hq.com/hackathons): Studio1 designs and runs hackathons for DevTools companies, online or in person: challenge design, promotion, onboarding, mentors, judging, and a post-event report. Buildathon 2026 passed 500 registrations and 100 project submissions. Also lists upcoming Studio1 hackathons.
 - [Developer Relations & Growth Campaigns](https://www.studio1hq.com/developer-relations-growth-campaigns): DevRel as a service: developer advocacy, community programs, product launches, organic growth campaigns, and creator programs.`;
 
 /** "A, B, and C". */
@@ -70,7 +71,6 @@ const KEY_PAGES = `- [Homepage](https://www.studio1hq.com/)
 - [Team](https://www.studio1hq.com/team): The Studio1 team: the two co-founders, then the writers, developer advocates and builders who do the work.
 - [Events](https://www.studio1hq.com/events): Conferences, hackathons, meetups, podcasts and livestreams the Studio1 team has spoken at, run or joined, from KubeCon and CityJS to campus hackathons across India.
 - [Community](https://www.studio1hq.com/community): Studio1 community meetups and hackathons: what is coming up, the cities the team has run or joined events in, and how to host one.
-- [Hackathons](https://www.studio1hq.com/hackathons): Studio1 hackathons with DevTools, AI and open-source teams, starting with Builder House '27, the hackathons the team has partnered on across India, and how to host one.
 - [Calendar](https://www.studio1hq.com/calendar): Studio1 events laid out month by month, each linking to its entry on the Events page.
 - [DevRel Jobs](https://www.studio1hq.com/devrel-jobs): A curated board of developer relations, developer advocacy, and community roles.
 - [Terms of Use](https://www.studio1hq.com/terms)

@@ -50,26 +50,26 @@ type SitemapEntry = {
  */
 const PAGE_LAST_MODIFIED: Record<string, string> = {
   "/": "2026-12-25",
-  "/technical-content-marketing": "2026-12-25",
-  "/developer-documentation-dx-audit": "2026-12-25",
-  "/developer-video-production": "2026-11-08",
-  "/developer-relations-growth-campaigns": "2026-12-25",
+  "/technical-content-marketing": "2026-12-26",
+  "/developer-documentation-dx-audit": "2026-12-26",
+  "/developer-video-production": "2026-12-26",
+  "/developer-relations-growth-campaigns": "2026-12-26",
   "/about-us": "2026-11-10",
   "/product": "2026-12-25",
   "/case-studies": "2026-11-10",
   "/services": "2026-11-10",
   "/github-growth-agency": "2026-12-25",
-  "/product-launch-service": "2026-12-25",
-  "/aeo-agency": "2026-12-25",
-  "/reddit-marketing-agency": "2026-12-25",
-  "/developer-content-distribution": "2026-12-25",
+  "/product-launch-service": "2026-12-26",
+  "/aeo-agency": "2026-12-26",
+  "/reddit-marketing-agency": "2026-12-26",
+  "/developer-content-distribution": "2026-12-26",
   "/careers": "2026-11-12",
   "/devrel-jobs": "2026-11-10",
   "/team": "2026-11-08",
   "/events": "2026-12-25",
   "/community": "2026-11-20",
   "/community/campus": "2026-12-25",
-  "/hackathons": "2026-12-25",
+  "/hackathons": "2026-12-26",
   "/brand": "2026-11-07",
 };
 const STATIC_LAST_MODIFIED = "2026-11-09";
@@ -78,7 +78,7 @@ const lastModified = (path: string) =>
 const LEGAL_LAST_MODIFIED = "2026-11-09";
 const GROWTH_PAGES_LAST_MODIFIED = "2026-10-29";
 const DEVREL_COHORT_LAST_MODIFIED = "2026-11-02";
-const INFLUENCER_PAGE_LAST_MODIFIED = "2026-12-25";
+const INFLUENCER_PAGE_LAST_MODIFIED = "2026-12-26";
 
 function escapeXml(value: string) {
   return value

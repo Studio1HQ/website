@@ -14,6 +14,7 @@ import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
 import { PAPER_SCOPE } from "@/lib/paper";
 import {
   StoryCards,
+  StoryAnswer,
   StoryLogos,
   StoryProof,
 } from "@/components/pages/shared/service-story";
@@ -187,6 +188,11 @@ const videoFaqItems: FAQItem[] = [
       "Yes. For repo-led videos or campaigns, we can build a demo project, package the GitHub repo, write the supporting README or guide, and produce the video around the workflow.",
   },
   {
+    question: "Can you plan YouTube content for a developer tool?",
+    answer:
+      "Yes. We plan long-form tutorials, product demos and Shorts around what your developers are trying to do, then handle the scripts, recording, editing, thumbnails, titles, descriptions and chapters.",
+  },
+  {
     question: "Can video be part of a larger campaign?",
     answer:
       "Yes. A campaign can pair one technical video with a blog, demo repo, and social posts so the same developer story reaches multiple channels.",
@@ -228,6 +234,9 @@ export default function Page() {
         }}
       />
       <Hero />
+      <StoryAnswer title="Studio1's video service, in short">
+        Studio1 is a developer video agency for devtools. Engineers build the demo project first, then script, record and edit product demos, coding tutorials and Shorts around code that runs. For Memori that meant 12 hands-on demo agents and a launch video. For Corsair it was two open-source demo apps with a walkthrough.
+      </StoryAnswer>
       <StoryLogos />
       <Services />
       <StoryCards

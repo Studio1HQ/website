@@ -828,3 +828,71 @@ export const PAST_PARTNERSHIPS: PastPartnership[] = [
     placeholder: true,
   },
 ];
+
+/* ------------------------------------------------------------------ */
+/* Questions on /hackathons                                            */
+/* ------------------------------------------------------------------ */
+
+/** For teams who want to host one first, then for participants. */
+export const HUB_FAQS: HackathonFaq[] = [
+  {
+    question: "What does a hackathon agency do?",
+    answer:
+      "It plans and runs the event so your team doesn't have to. Studio1 designs the challenge and tracks around your product, promotes it to developers, gets participants through your quickstart, runs mentoring and judging, checks every submission, and sends you a report. We work with devtool, AI and open-source companies.",
+  },
+  {
+    question: "How much does it cost to run a developer hackathon?",
+    answer:
+      "It depends on the format. An online event mostly costs prizes, credits and the team's time. In person adds a venue and food. Sponsoring a track at someone else's event costs a fee, a prize and mentor time. We scope each one on a call.",
+  },
+  {
+    question: "How long does it take to plan a hackathon?",
+    answer:
+      "Plan for about six weeks for an online hackathon or a sponsored track: goal and theme first, then prizes and partners, a starter kit, and three weeks of promotion. Larger in-person events need more time for the venue and sponsors.",
+  },
+  {
+    question: "How do you make sure people use our product?",
+    answer:
+      "We make it a rule. For Buildathon 2026, every project had to be built with the sponsor's product, and one without a working integration couldn't be judged. We publish that rule before registration opens and check it before scoring.",
+  },
+  {
+    question: "Can you guarantee a number of registrations?",
+    answer:
+      "No, and registrations are the least useful number to buy. Buildathon 2026 passed 500 registrations and 100 project submissions, but every product and audience is different. We agree one main goal with you, such as finished projects that use your product.",
+  },
+  {
+    question: "How do you measure whether a hackathon worked?",
+    answer:
+      "Divide the full cost, team hours included, by the projects that really use your product and by the developers still active 30 days later. We report registrations and social posts too, but not as the main result.",
+  },
+  {
+    question: "How does a company partner on a hackathon?",
+    answer:
+      "Book a call. We scope the format, tracks, and prizes around your product, then run promotion, onboarding, judging, and the report.",
+  },
+  {
+    question: "What do partners get after the event?",
+    answer:
+      "A report with registrations, activations, submitted projects, and the docs and onboarding issues participants hit, plus the right to feature winning projects with credit.",
+  },
+  {
+    question: "Who can join a Studio1 hackathon?",
+    answer:
+      "Any developer, student, or designer. Some events are built for beginners; each event page says who it's for.",
+  },
+  {
+    question: "Is it free to take part?",
+    answer:
+      "Yes. Hackathons are free for participants. Partners fund the prizes.",
+  },
+  {
+    question: "Do I register once for every hackathon?",
+    answer:
+      "No. Each hackathon has its own registration form and pre-hack tasks on its event page.",
+  },
+  {
+    question: "Can I join from anywhere?",
+    answer:
+      "Online events are open worldwide, subject to local laws for prize payouts. In-person and hybrid events list their city on the event page.",
+  },
+];
