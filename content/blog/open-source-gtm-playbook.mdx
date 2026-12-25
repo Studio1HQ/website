@@ -1,0 +1,312 @@
+---
+title: "Stars to Revenue: The Open-Source GTM Playbook"
+seoTitle: "Open Source Go-To-Market Strategy: Stars to Revenue"
+slug: open-source-gtm-playbook
+description: "An open source go-to-market strategy you can run: find companies using your repo, qualify them, start conversations and win your first 10 paying customers."
+tldrSummary: "An open source go-to-market strategy turns public usage into private conversations. Find the companies already using your repo, qualify them on production use and a paid need, help them where they asked, run a few design partnerships with an end date, and let the founder close the first 10 customers before hiring anyone to sell."
+tldrBullets:
+  - "Start with inbound evidence you already have: issues, discussions, signups, public dependents and docs traffic. Stars tell you little about who will pay."
+  - "Real first sales were hands-on. PostHog gauged interest with existing users and put a booking calendar on its pricing page."
+  - "Design partners need a workload, a channel and an end date. ClickHouse invited over 50 prospective customers and partners into a free private preview."
+  - "Do not email people whose addresses you pulled from GitHub. GitHub's policies ban using its data for unsolicited email."
+date: 2027-01-01
+updatedDate: 2027-01-01
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - open-source
+  - go-to-market
+  - strategy
+  - startups
+coverArt: oss-pipeline
+bannerImage: /blog/uploads/open-source-gtm-playbook/cover.png
+---
+**The short answer:** A good open source go to market strategy starts with the people already using your code. Find the companies behind your issues, signups and public dependents, keep the ones with production use and a problem worth paying for, help them first, turn a few into design partners, and have the founder close the first 10 customers. Hire for sales after the motion repeats.
+
+This playbook covers the motion, week by week. It does not cover which business model to pick, where to draw the free and paid line, buying signals or the path from self-hosted to cloud. Our guide on [turning open-source users into paying customers](/blog/open-source-to-paid) owns those. Read it first if you have not set a price yet.
+
+![A five step open source GTM motion: find, qualify, talk, design partner and pay, with the founder leading the conversations](/blog/uploads/open-source-gtm-playbook/repo-to-revenue-motion.webp "The motion in this playbook. Each step has one output that feeds the next.")
+
+## What is an open source go to market strategy?
+
+It is the plan for how free usage becomes revenue: who you look for, how you reach them, what you ask for and who does the work. A product-led funnel starts with a signup. An open-source funnel often starts earlier, with someone running your code on a machine you cannot see.
+
+GitLab is the clearest example of demand arriving through the repo. Its [company history](https://handbook.gitlab.com/handbook/company/history/) says that in 2012 Sid Sijbrandij asked Hacker News whether people wanted a hosted version and hundreds signed up for the beta. In 2013, large organizations running GitLab asked for features they needed, and GitLab Enterprise Edition was introduced with those features.
+
+The pattern to copy is not "launch and wait". It is that the requests from larger users became the product plan. So the first job is to hear them, and the second is to know who is asking.
+
+**Key pointers:**
+
+- Treat the repo as the top of the funnel, not the funnel.
+- Write down the one paid thing you sell before you start outreach: hosting, a team feature or support.
+- Count accounts, not stars. Our guide to [metrics beyond stars](/blog/open-source-metrics-beyond-stars) explains the adoption numbers underneath.
+
+## How do you find companies already using your open source repo?
+
+Start with places where a company has identified itself to you, then add public evidence.
+
+| Source | What you learn | What it misses |
+| --- | --- | --- |
+| Issues and discussions | The problem, the setup, sometimes the employer | Quiet users |
+| Cloud signups with a work domain | Who is trying it now | Self-hosters |
+| Docs visits to SSO, security and scaling pages | Interest in production topics | Who the visitor is |
+| [Dependents and "Used by"](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/about-the-dependency-graph) | Public repos that depend on your package | All private code |
+| Public code search | Organizations with your package in a manifest | All private code |
+| Talks, job posts and engineering blogs | Teams that name your tool | Teams that stay quiet |
+
+Stargazer lists are no longer an option for repos you don't own. GitHub [announced on 30 June 2026](https://github.blog/changelog/2026-06-30-upcoming-access-restrictions-to-public-api-endpoints-and-ui-views/) that it would limit them to a repo's admins and collaborators, citing spam. Advice to scrape a competitor's stargazers is out of date. Even on your own repo, a star is a weak sign of intent.
+
+### A code search you can run
+
+This counts which public repositories list your package, then keeps only owners that are organizations. Replace the package name.
+
+```bash
+PKG='"your-package-name"'
+
+gh search code "$PKG" --filename package.json --limit 100 \
+  --json repository --jq '.[].repository.nameWithOwner' | sort -u > repos.txt
+
+cut -d/ -f1 repos.txt | sort -u | while read owner; do
+  gh api "users/$owner" --jq 'select(.type=="Organization") | .login'
+done > orgs.txt
+
+wc -l repos.txt orgs.txt
+```
+
+We ran it on 23 December 2026 for `"langfuse"`, a public package picked as a test. The 100 results held 89 unique repos under 76 owners, and 37 of those owners were organizations. A run minutes earlier gave 91, 78 and 36, so expect the numbers to move. The list still needs a human pass: it includes samples, forks of templates and the vendor's own repos. For Python, search `requirements.txt` or `pyproject.toml` instead.
+
+Keep the output at company level. GitHub's [Acceptable Use Policies](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies) say you may not use information from the service for spam, including sending unsolicited emails to users. Don't mine commit logs or profiles for addresses.
+
+We cover how to read each of these signals in [GitHub signals for GTM](/blog/github-signals-gtm).
+
+**Key pointers:**
+
+- Begin with inbound evidence. It is consented and current.
+- Use dependents and code search to build an account list, not a contact list.
+- Assume your biggest users may be invisible, because their code is private.
+
+## How do you qualify open-source accounts?
+
+Score each company on four questions. One point each.
+
+| Question | Evidence for a yes |
+| --- | --- |
+| Is it in production, or close? | Questions on upgrades, backups, limits, uptime |
+| Is it more than one person? | Two or more people from one company, seat or role questions |
+| Is there a need you charge for? | SSO, audit logs, hosting, support, scale |
+| Can you reach a person who asked for help? | An open issue, a signup, a reply, a call request |
+
+Three or four points: talk this week. Two: help in public and watch. Zero or one: leave them alone.
+
+These thresholds are our rule of thumb, so change them once you have ten closed or lost deals to check them against.
+
+Langfuse publishes a useful priority order for triage. Its [support handbook](https://langfuse.com/handbook/support/support) ranks paying customers first, then GitHub Discussions, then high-intent potential customers, then self-hosting open-source users. Feature requests in public get real attention, and that is also where future buyers show up.
+
+**Key pointers:**
+
+- A need you don't charge for is a docs task, not a deal.
+- Re-score monthly. A hobby user can become a team in one quarter.
+- Record why a company scored low. Patterns there often point to a pricing gap.
+
+## How do you start the first conversation with an open-source user?
+
+Answer the problem first, in the place they raised it. Ask for a call second, and only when a call would help them.
+
+Supabase describes a version of this in product. In a [First Round interview](https://review.firstround.com/how-supabase-became-the-essential-infrastructure-for-the-ai-era-paul-copplestone-co-founder-ceo/), CEO Paul Copplestone says the team watches "product triggers", such as a database hitting disk or CPU limits, then emails an offer of a call. Sales looks like support. They also compare responders with a group that did not respond, and pay the sales team on the difference only.
+
+### Template: the issue reply
+
+```markdown
+Thanks for the detail. The cause is SHORT EXPLANATION, and this
+should get you unblocked:
+
+    COMMAND OR CONFIG
+
+I have opened #NUMBER to fix it properly.
+
+It sounds like you are running this for a team in production. If
+that's right and it would help, I'm happy to spend 30 minutes on
+your setup, free, no pitch: BOOKING LINK. If not, just reply here.
+```
+
+### Template: email to someone who signed up with a work address
+
+Use this only for people who gave you their address and agreed to hear from you.
+
+```text
+Subject: your PRODUCT setup
+
+Hi NAME,
+
+I saw your team hit SPECIFIC THING (the import limit, the SSO page,
+the error) this week. Here is the fix: LINK.
+
+I'm the founder. If you're planning to run this in production, I'd
+like to hear what would stop you. 20 minutes: BOOKING LINK.
+
+If not useful, ignore this and I won't chase.
+
+YOUR NAME
+```
+
+On the call, ask about what they did, not what they might do. PostHog's post on its [first 10 paying customers](https://posthog.com/blog/first-10-paying-customers) points founders to the Mom Test: ask how they solve the problem today, what they tried, and who controls the budget.
+
+**Key pointers:**
+
+- Fix first, ask second.
+- One ask per message.
+- Check the email and privacy law where your recipient lives before you send anything.
+
+## How do you run a design partner program?
+
+A design partner is a team that runs your product on a real problem and gives you fast feedback, in exchange for early access, direct help and often better terms.
+
+ClickHouse ran this before launching its cloud service. Its [engineering team writes](https://clickhouse.com/blog/building-clickhouse-cloud-from-scratch-in-a-year) that it invited over 50 prospective customers and partners into a private preview from May to July 2022, did not charge them, and gave each a direct Slack channel. ClickHouse later reported [over 100 paying customers](https://clickhouse.com/blog/clickhouse-launches-cloud-offering-for-worlds-fastest-olap-database-management-system) during the two month public beta.
+
+You won't need 50. We suggest three to five, because a founder can only serve that many well.
+
+### Template: the one-page design partner note
+
+```markdown
+Design partner: COMPANY and PRODUCT
+Dates: START to END (8 to 12 weeks)
+
+The problem we are solving for you: ONE SENTENCE
+Workload you will run: WHAT, HOW BIG, IN WHICH ENVIRONMENT
+Success looks like: ONE MEASURABLE RESULT
+
+You give: one technical owner, a 30 minute call every two weeks,
+          honest feedback, permission to ask for a public quote
+We give:  a shared channel, priority fixes, PRICE TERMS
+
+At the end: you buy at PRICE, or we both walk away. No auto-renewal.
+Who signs off on buying: NAME OR ROLE
+```
+
+The last two lines matter most. A partnership with no price and no buyer is free consulting.
+
+**Key pointers:**
+
+- Set the price before the pilot starts, even if it is discounted.
+- Pick partners who look like your next twenty customers.
+- Ship something they asked for in the first two weeks.
+
+## How do you get your first 10 paying customers?
+
+By hand, mostly from people who have already shown up. These are first-party accounts from companies with open code, plus one founder interview.
+
+| Company | What they did | What to copy |
+| --- | --- | --- |
+| [PostHog](https://posthog.com/founders/first-1000-users) | Asked existing users and its Slack about paid features, then added a pricing page with a booking calendar | Put a way to talk to you on the pricing page |
+| [PostHog, early](https://posthog.com/blog/first-10-paying-customers) | Former coworkers, contacts, communities, and a goal of two meetings a day | Set a meeting target, not a lead target |
+| [Plausible](https://plausible.io/blog/open-source-saas) | Public beta built in public; some of its 60 active beta users paid when subscriptions opened at $64 MRR | Charge early and expect a small start |
+| [Langfuse](https://langfuse.com/handbook/chapters/story) | First customers during the YC batch, who gave feedback and referrals, before the public launch | Get users you can watch before you launch |
+| [Cal.com](https://getlatka.com/companies/calcom/interviews/calcom-bailey-pumfleet-2022) | No free plan at first; a co-founder recalled "maybe up to 50 paying customers in the first day" | A launch can sell if the paid version is ready |
+
+PostHog adds a warning that surprises many founders. It was [easier to sell to new visitors](https://posthog.com/founders/first-1000-users) arriving at the pricing page than to existing community members, though both worked. The author suspects some existing users were there because it was free. So don't build the whole plan on converting your community.
+
+Plausible is the honest timeline. It reports that it took 324 days to reach $400 in monthly recurring revenue after opening paid subscriptions, then grew much faster once content started to land.
+
+**Key pointers:**
+
+- Founder conversations beat automated sequences at this size.
+- Offer a written price on every serious call, even a rough one.
+- Keep a lost-deal note. Ten of them will tell you what to build.
+
+## Who should run open-source sales, and when do you hire?
+
+The founder runs it first. You are learning which problem sells, and that learning is hard to delegate. PostHog's first sales came from the founders, with prices negotiated case by case until a consistent internal rule emerged, then a public pricing table.
+
+Then add people in the order the work appears:
+
+1. **A developer who can support and write.** Someone has to answer issues and turn answers into docs.
+2. **A DevRel or content person.** They grow the number of teams that reach a working result. If you can't hire yet, our [developer relations campaigns](/developer-relations-growth-campaigns) cover that stretch.
+3. **A technical seller.** When deals repeat and you are the bottleneck. Copplestone says Supabase leans on sales engineers who can talk to developers.
+4. **A GTM engineer.** When signals outgrow a spreadsheet and someone needs to build the routing. See [your first GTM engineer](/blog/first-gtm-engineer).
+
+**Key pointers:**
+
+- Don't hire a salesperson to discover the pitch.
+- A first seller should be able to run your quickstart live.
+- Keep the founder on the calls with design partners.
+
+## Open source GTM strategy by stage
+
+These bands are rules of thumb. Stars are a rough proxy for how much inbound you have, and a 3,000 star infrastructure project can be worth more than a 30,000 star toy.
+
+| Stage | Main job | Motion | Who | Watch |
+| --- | --- | --- | --- | --- |
+| 0 to 1K stars | Find 10 people who use it weekly | Personal network, communities, every issue answered in a day | Founder | Repeat users |
+| 1K to 10K | Find the first paying accounts | Pricing page with a calendar, design partners, a launch | Founder plus one developer or DevRel | Accounts scoring 3 or more |
+| 10K+ | Make it repeat | Product triggers, self-serve, sales help on large accounts | Founder, DevRel, technical seller, GTM engineer | Time to first payment, expansion |
+
+Before 1K, a launch helps more than any pipeline tool: see the [open-source launch playbook](/blog/open-source-launch-playbook). If stars are climbing and signups are not, our [GitHub growth service](/github-growth-agency) works on the repo, the README and the path to first use together.
+
+**Key pointers:**
+
+- Move up a stage because of accounts, not stars.
+- Keep answering issues at every stage. That is where inbound starts.
+- Add tooling only when a manual step happens every week.
+
+## What should a weekly open-source GTM rhythm look like?
+
+![A weekly GTM rhythm: review Monday, find accounts Tuesday, talk Wednesday, fix Thursday, publish Friday](/blog/uploads/open-source-gtm-playbook/weekly-gtm-rhythm.webp "A starting rhythm. Protect the conversation block first.")
+
+### Template: the pipeline sheet
+
+Paste into a spreadsheet. One row per company, no personal data beyond the contacts who chose to talk to you.
+
+```csv
+company,source,first_seen,score_0_to_4,use_case,paid_need,contact_role,consent,stage,next_step,next_step_date,value_estimate,lost_reason
+Example Co,github_issue,2027-01-05,3,log ingestion,SSO,platform lead,asked for call,call booked,send pilot note,2027-01-12,,
+```
+
+Use six stages and no more: `spotted`, `helped`, `talked`, `partner`, `paying`, `lost`.
+
+**Key pointers:**
+
+- Every row has a next step and a date, or it is `lost`.
+- The Thursday fix should come from the Wednesday calls.
+- The Friday answer in the docs saves next week's support time.
+
+## Which metrics show the motion is working?
+
+| Metric | How to count it | Why it matters |
+| --- | --- | --- |
+| New accounts spotted per week | New rows in the sheet | Top of the motion |
+| Qualified rate | Scores of 3 or 4, over spotted | Whether your sources are good |
+| Helped to talked | Calls, over companies helped | Whether your ask lands |
+| Design partner to paid | Paying partners, over finished pilots | Whether the value is real |
+| Days from first seen to paid | Median across won deals | How long your cycle runs |
+| Revenue by first source | Won value grouped by `source` | Where to spend next week |
+
+GitHub's traffic page only keeps 14 days, so save it weekly. On [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps), a repo I maintain, the 14 days to 23 December 2026 showed 1,641 unique visitors, with Google and chatgpt.com both among the referrers. It is a resource repo, not a product, but it shows why source tracking should include search and AI answers, not only GitHub.
+
+**Key pointers:**
+
+- Review conversion between stages monthly, not daily.
+- Report revenue and accounts to your board. Keep stars as context.
+- Judge a channel on paying accounts, then on signups.
+
+## FAQ
+
+### How is open-source go to market different from SaaS go to market?
+
+Much of the usage is invisible and already free. You can't see self-hosted users unless they contact you or you collect consented telemetry. So the motion depends on earning inbound: public support, good docs and a clear reason to get in touch, rather than signup funnels alone.
+
+### When should an open-source company start selling?
+
+As soon as one team asks for something you could charge for. PostHog chose not to monetize at launch and says that was not universally good advice. If you are bootstrapped or in a new market, start the pricing conversations earlier.
+
+### Can we contact people who starred our repo?
+
+A star is not consent to be emailed, and GitHub bans using its data for unsolicited email. Reply to people who open issues or discussions, or who sign up and agree to hear from you. Post announcements in releases and discussions, where watchers choose to follow.
+
+### How many design partners do we need?
+
+Start with three to five. Each needs a real workload, a technical owner, an end date and a price. ClickHouse invited over 50 into its private preview, but it had a large existing user base and a team to support them.
+
+### Do GitHub stars predict revenue?
+
+Not on their own. Stars show attention. Revenue depends on production use, team adoption and a need you charge for. Track accounts that show those, and use stars only as a rough sense of how much inbound to expect.

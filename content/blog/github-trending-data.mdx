@@ -1,0 +1,229 @@
+---
+title: "How Many Stars Does It Take to Trend on GitHub? 44 Days of Data"
+seoTitle: "How Many Stars to Trend on GitHub? 44 Days of Data"
+slug: github-trending-data
+description: "How many stars to trend on GitHub? We measured 43 daily captures of the Trending page, 23 language lists, and a two-week freeze. Here are the real numbers."
+tldrSummary: "There is no fixed number of stars that gets a repo on GitHub Trending. In 29 normal daily captures between 10 November and 23 December 2026, the lowest repo on the main list had a median of 43 stars that day and the typical repo had 465. Language lists are far easier: on 23 December the middle repo needed 61 stars in Go and 14.5 in Java."
+tldrBullets:
+  - "On the main daily list, the lowest repo ranged from 6 to 218 stars that day, with a median of 43. The typical listed repo had 465."
+  - "Stars alone don't decide it: on 23 December a repo with 2,960 stars that day was missing from the main list while Bootstrap was on it with 22."
+  - "GitHub's main list froze from 20 November to 4 December 2026. The same 16 repos showed in all 14 of our captures while their star counts kept changing."
+  - "The main list favors known projects. The median repo already had about 23,000 stars, and only 3 of 170 had under 1,000."
+date: 2026-12-27
+updatedDate: 2026-12-27
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - github
+  - open-source
+  - research
+coverArt: trending-bar
+bannerImage: /blog/uploads/github-trending-data/cover.png
+---
+**The short answer:** There is no fixed number. In 29 normal daily captures of GitHub's main Trending list between 10 November and 23 December 2026, the lowest repo had a median of 43 stars that day, and the typical repo had 465. Plan for several hundred stars in a day to make the main list. Language lists are much easier: on 23 December the middle repo had 61 stars that day in Go, 137 in TypeScript and 14.5 in Java.
+
+Most answers to this question are guesses, because GitHub doesn't publish how Trending works. So we counted. This post shows what the list looked like day by day, how much the bar changes by language, and why the star count is only part of the story. If you want the launch plan that goes with these numbers, read [how to get your repo on GitHub Trending](/blog/how-to-trend-on-github).
+
+## How we measured GitHub Trending
+
+We used three public sources and no private data.
+
+1. **The main list, day by day.** The [Wayback Machine](https://web.archive.org/web/20261215002840/https://github.com/trending) saves [github.com/trending](https://github.com/trending) many times a day. We took the first capture of each UTC day from 10 November to 23 December 2026. That gave us 43 usable captures across 44 days, with 29 November missing. For each repo we recorded the "stars today" figure GitHub printed, plus its total stars.
+2. **The language lists.** We opened the daily list for 23 languages at 04:01 UTC on 23 December. This part is one day, not 44, so treat it as a guide.
+3. **Each repo's usual pace.** For all 335 repos on those boards we pulled daily stars from GitHub's [star history endpoint](https://docs.github.com/en/rest/activity/starring), which GitHub [announced in September 2026](https://github.blog/changelog/2026-09-04-new-api-endpoint-provides-privacy-safe-star-history-data/).
+
+Three limits to know about. One capture a day misses repos that came and went between captures. "Stars today" is GitHub's own figure, and GitHub doesn't document when its day starts. And we only see repos that made the list, not the ones that nearly did, so the lowest repo is a floor we observed and not a cutoff GitHub applies.
+
+**Key pointers:**
+
+- Read every number here as "what listed repos had," not "what GitHub requires."
+- The main list figures cover six weeks. The language figures cover one day.
+- You can repeat all of it: the pages and the API are public.
+
+## How many stars does it take to trend on GitHub's main list?
+
+Here is what the all-languages daily list looked like across the 29 captures when it was updating normally.
+
+| Stars that day | Result |
+| --- | --- |
+| Lowest repo on the list, median day | 43 |
+| Lowest repo on the list, full range | 6 to 218 |
+| Bottom quarter of all listed repos | Under about 181 |
+| Typical listed repo (median) | 465 |
+| Top quarter | Over about 873 |
+| Number one by stars, median day | 1,828 |
+
+Two things stand out. First, the floor moves a lot. On 11 December a repo was listed with 6 stars that day. On 18 December nothing had fewer than 218. Second, the floor is a bad target. Only 17% of listings had under 100 stars that day, and those were often very large, older projects.
+
+If you are launching something new, aim for the middle and not the floor. That means several hundred stars inside one day.
+
+The list is also short. The median capture had 13 repos on it.
+
+**Key pointers:**
+
+- Plan for 450 or more stars in a day if the main list is the goal.
+- Don't quote the lowest number to your team as the target. It moved between 6 and 218 in six weeks.
+- With about 13 places, the main list is a bonus. Your language list is the plan.
+
+## How many stars do you need by programming language?
+
+This is where the answer gets useful. On 23 December the middle repo on the Python list had 370.5 stars that day. In Go it had 61, and in Ruby 3.5.
+
+![Bar chart of the median stars today on GitHub Trending by language on 23 December 2026, from 510 for all languages to 3.5 for Ruby](/blog/uploads/github-trending-data/trending-bar-by-language.webp "The middle repo on each daily list, 23 December 2026. Python is a different contest from Go or Java.")
+
+| Daily list | Repos shown | Lowest | Middle | Top |
+| --- | --- | --- | --- | --- |
+| All languages | 21 | 22 | 510 | 2,518 |
+| Python | 20 | 14 | 370.5 | 2,518 |
+| JavaScript | 10 | 22 | 167.5 | 593 |
+| TypeScript | 21 | 21 | 137 | 2,960 |
+| Rust | 17 | 16 | 132 | 1,934 |
+| Go | 17 | 8 | 61 | 1,076 |
+| Shell | 15 | 1 | 38 | 869 |
+| C | 16 | 4 | 31.5 | 123 |
+| C++ | 13 | 5 | 21 | 568 |
+| Java | 18 | 0 | 14.5 | 97 |
+| PHP | 20 | 0 | 6 | 53 |
+| Ruby | 16 | 0 | 3.5 | 62 |
+
+A few repos on the Java, PHP and Ruby lists had no new stars at all that day. In those languages a good Show HN post could be enough to put you near the top.
+
+GitHub picks your language from the files in the repo, so check that it is right before launch. A Go server with a big TypeScript demo can land in the wrong list. We cover the fix, a `.gitattributes` file, in [the Trending guide](/blog/how-to-trend-on-github).
+
+**Key pointers:**
+
+- Open `github.com/trending/YOUR-LANGUAGE?since=daily` at the same time each day for two weeks and write down the lowest and middle numbers.
+- In Go, Shell, C, C++ and Java, tens of stars in a day put a repo in the middle of the list.
+- In Python and TypeScript, treat the list almost like the main one.
+
+## Does GitHub Trending rank by stars alone?
+
+No, and the 23 December data shows it clearly. A TypeScript repo gained 2,960 stars that day, the most of any repo we saw, and it was on the TypeScript list but not on the main one. Rust and Python repos with 1,934 and 1,362 stars were missing from the main list too. Meanwhile [Bootstrap](https://github.com/twbs/bootstrap) was on the main list with 22 stars that day.
+
+So what else counts? GitHub's only official description is from 2013. It says Trending looks at "a variety of data points including stars, forks, commits, follows, and pageviews" and how recently they happened ([GitHub blog](https://github.blog/news-insights/company-news/explore-what-is-trending-on-github/)). Nothing newer is documented.
+
+We also compared each repo with its own usual pace. On the main list, the typical repo was getting about 6 times its average daily stars from the 30 days before. On the Python and Rust lists it was about 3 times. On the Go list it was only 1.2 times. A jump above your own normal helps explain the main list, but it can't be the whole formula.
+
+**Key pointers:**
+
+- Be suspicious of any exact Trending formula, including paid ones.
+- Keep shipping during launch week. GitHub named commits and forks as signals, not only stars.
+- Compare launch day with your own 30-day average, not only with other repos.
+
+## GitHub Trending froze for two weeks. Did you launch into it?
+
+From 20 November to 4 December 2026, the main daily list did not change. All 14 of our captures in that period show the same 16 repos. Their "stars today" figures kept moving, so the page looked alive, but no new repo got on.
+
+![Three stages of the GitHub Trending freeze: normal rotation, the same 16 repos from 20 November to 4 December 2026, then rotation returning](/blog/uploads/github-trending-data/github-trending-freeze.webp "Before and after the freeze, 3 to 13 new repos appeared per capture. During it, none did.")
+
+We weren't the only ones to notice. A [GitHub Community thread](https://github.com/orgs/community/discussions/214024) opened on 25 November reports that the page stopped updating on 20 November. It has happened before, too. In a [2025 thread](https://github.com/orgs/community/discussions/179946) about lists stuck since 13 November that year, a reply on behalf of the GitHub team said they had fixed "a data pipeline issue that was likely preventing the trending lists from updating." We found no GitHub statement on the cause of the 2026 freeze.
+
+If you launched in late November and your team is asking why you didn't trend, this may be the reason. A launch with 2,000 stars in a day had no way onto that list.
+
+**Key pointers:**
+
+- Before launch week, compare today's list with yesterday's. If every name matches for two or three days, the list may be stuck.
+- If it is stuck, don't move the launch for it. Put the effort into channels you control.
+- Don't use "we trended" as the launch goal. It depends on a page that can break.
+
+## Can a new repo get on GitHub Trending?
+
+It can, but the main list leans toward projects people already know. Across the normal captures we saw 170 different repos. When we first saw each one:
+
+- The median repo already had about 23,000 total stars.
+- 58 of the 170 had more than 50,000.
+- 29 had fewer than 5,000, and only 3 had fewer than 1,000.
+
+Smaller repos that got on didn't need more stars than the giants. Listings for repos under 5,000 total stars had a median of 312.5 stars that day, against 483 for repos over 50,000. The hard part for a small project is getting 300 people to act on one day.
+
+Most stays are short. 67 of the 170 repos appeared in a single capture, and the most for any repo was nine. We followed one group for a month to see what the visit was worth: [what happens after you trend on GitHub](/blog/after-github-trending).
+
+We've seen smaller-scale versions of this with clients. [OpenLore](/case-studies/openlore) grew from about 135 to 1,700+ stars in a month and reached #2 in Go on Trendshift, a separate ranking site. [InsForge](/case-studies/insforge) reached #1 on GitHub Trending during its Launch Week.
+
+**Key pointers:**
+
+- Under 1,000 stars, aim for your language list or Trendshift first.
+- Stack your channels into one day. 300 stars across a week won't move the main list.
+- Have the README and quickstart ready, because the visit may last one day.
+
+## Script: check today's bar for your repo
+
+This compares your last four full weeks with today's list for any language. It needs Python 3 and the [GitHub CLI](https://cli.github.com), signed in.
+
+```python
+"""How many stars does it take to trend today? Usage: python3 trend_bar.py go OWNER/REPO"""
+import json, re, statistics, subprocess, sys, urllib.request
+
+lang, repo = sys.argv[1], sys.argv[2]
+req = urllib.request.Request(
+    f"https://github.com/trending/{lang}?since=daily", headers={"User-Agent": "Mozilla/5.0"}
+)
+html = urllib.request.urlopen(req, timeout=30).read().decode()
+today = sorted(int(n.replace(",", "")) for n in re.findall(r"([\d,]+)\s+stars?\s+today", html))
+print(f"{lang} list: {len(today)} repos, lowest {today[0]}, middle {statistics.median(today):.0f}, top {today[-1]}")
+
+raw = subprocess.run(["gh", "api", f"repos/{repo}/stargazers/history"], capture_output=True, text=True, check=True)
+weeks = json.loads(raw.stdout)[1:5]  # the last four full weeks, newest first
+pace = sum(week["total"] for week in weeks) / 28
+print(f"{repo}: {pace:.1f} stars a day. You need about {today[0] / max(pace, 0.1):.1f}x that to match the lowest repo,")
+print(f"and about {statistics.median(today) / max(pace, 0.1):.1f}x to match the middle one.")
+```
+
+We ran it on [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps), a repo I maintain, on 23 December:
+
+```text
+go list: 17 repos, lowest 8, middle 61, top 1076
+Arindam200/awesome-ai-apps: 22.1 stars a day. You need about 0.4x that to match the lowest repo,
+and about 2.8x to match the middle one.
+```
+
+That output also shows why the lowest number misleads. The repo already beats the Go floor on a normal day, and that doesn't put it on a list. (It is a Python repo, so the Go list is only an example here.) Use the middle figure.
+
+The script reads a web page, so it will break if GitHub changes the layout. Run it once a day, not in a loop.
+
+**Key pointers:**
+
+- Run it daily for two weeks before launch and keep the output in a sheet.
+- Use the "middle" multiple as your launch-day target.
+- If the list prints fewer than 10 repos, widen to the weekly view with `since=weekly`.
+
+## What these numbers mean for your launch
+
+1. Pick the list you can win. For most devtools that is a language list.
+2. Set the target from the middle of that list over two weeks, not from a blog post, including this one.
+3. Put every strong channel in the same 24 to 48 hours. Our [open-source launch playbook](/blog/open-source-launch-playbook) has the hour-by-hour plan.
+4. Measure installs and returning users as well. Our guide to [open source metrics beyond stars](/blog/open-source-metrics-beyond-stars) covers which ones.
+
+If you want help planning that window, our [GitHub growth team](/github-growth-agency) runs launches for open-source devtools. We don't sell stars, and we can't promise a Trending spot. Nobody can.
+
+**Key pointers:**
+
+- One list, one target number, one 48-hour window.
+- Decide before launch what counts as success if you don't trend.
+
+## FAQ
+
+### How many stars do you need to trend on GitHub?
+
+There is no official number. Across 29 normal daily captures in November and December 2026, the typical repo on the main list had 465 stars that day, and the lowest had a median of 43. Language lists need far fewer. On 23 December the middle Go repo had 61 stars that day.
+
+### How many repositories are on GitHub Trending?
+
+Fewer than most people think. Our normal captures of the main daily list had a median of 13 repos, and the count ranged from 10 to 21. Language lists on 23 December showed between 6 and 21 repos each.
+
+### Is GitHub Trending broken?
+
+It was stuck from 20 November to 4 December 2026, when the main daily list showed the same 16 repos in all 14 of our captures. New repos started appearing again on 5 December. A similar freeze started on 13 November 2025, and GitHub's team reported a fix that December.
+
+### Which language is easiest to trend in on GitHub?
+
+Of the lists we checked on 23 December 2026, Scala, Vue, Svelte, Ruby and Elixir had the lowest middle values, all under 5 stars that day. Pick the language your project is really written in, though. GitHub detects it from your files.
+
+### Can a new repo with few stars get on GitHub Trending?
+
+Yes, but it's rare on the main list. Only 3 of the 170 repos we saw had under 1,000 total stars when they first appeared, and 29 had under 5,000. A language list is a more realistic first goal for a new project.
+
+### Does GitHub Trending reset every day?
+
+Its daily view shows "stars today," but GitHub doesn't document when that day starts. In normal weeks we saw 3 to 13 new repos from one daily capture to the next, so the list rotates quickly when it is working.

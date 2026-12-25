@@ -1,0 +1,345 @@
+---
+title: "GTM Engineering for DevTools: Turn GitHub Signals Into Pipeline"
+seoTitle: "GitHub Signals for Sales: GTM Engineering for DevTools"
+slug: github-signals-gtm
+description: "GitHub signals for sales after stargazer lists closed: which signals still work, what GitHub's rules allow, a tested Python script and a scoring table."
+tldrSummary: "Since mid-2026 you can no longer list who starred a repo you don't administer, so GTM engineering for devtools now starts with intent signals: issues, pull requests, forks, dependents, code search hits and your own repo's stars. Group them by company, score them, and reply where the person already asked for help. GitHub bans using its data for spam and unsolicited emails to users, so the output is a research queue, not a mailing list."
+tldrBullets:
+  - "GitHub announced on 30 June 2026 that stargazer and watcher lists are limited to a repo's admins and collaborators."
+  - "In our run on 245 people from one repo, 35% of issue authors had a usable public company field, against 10% of the newest stargazers."
+  - "GitHub's Acceptable Use Policies ban using information from the service for spam, including unsolicited emails to users."
+  - "The script below is 76 lines, uses only Python's standard library and the gh CLI, reads data and prints a Slack payload without sending it."
+date: 2026-12-29
+updatedDate: 2026-12-29
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - go-to-market
+  - github
+  - devtools
+  - open-source
+coverArt: github-signals
+bannerImage: /blog/uploads/github-signals-gtm/cover.png
+---
+**The short answer:** GitHub signals for sales are public or first-party actions that show a developer is using your tool, such as opening an issue, sending a pull request, forking, depending on your package, or starring your own repo. Group them by company, score them, and reply with help in the place where the person asked. You can no longer list who starred someone else's repo, and GitHub bans unsolicited email built from its data.
+
+This is the GitHub slice of [GTM engineering](/blog/gtm-engineering): a small piece of software that finds which accounts are worth a person's time. We wrote a script, ran it on a repo we own, and include the results below, including the unflattering ones.
+
+## What are GitHub signals for sales?
+
+A GitHub signal is an action on a repository that hints at what someone is trying to do. A star says "I noticed this." An issue that says the install fails on a company's build server says much more.
+
+Signals differ in strength, and volume hides that. On 23 December 2026 [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps), a repo I maintain, had 17,338 stars and 1,974 forks. Since it was created on 16 February 2025 it had seen 110 merged pull requests, 115 closed without merging and 22 open. The people behind those pull requests did far more than click a button.
+
+For a devtool, the goal is not "everyone who touched the repo". It is a short weekly list of accounts where someone has a live problem you can help with.
+
+**Key pointers:**
+
+- Treat a star as awareness and an issue or pull request as intent.
+- Aim for a weekly list short enough that one person can read every item.
+
+## Can you still see who starred a competitor's repo?
+
+No. On 30 June 2026 [GitHub announced](https://github.blog/changelog/2026-06-30-upcoming-access-restrictions-to-public-api-endpoints-and-ui-views/) that the List stargazers and List watchers endpoints, and the matching web pages, would be limited to a repo's admins and collaborators. The stated reason: the lists were being "misused to collect user data for spam activities". The [starring API docs](https://docs.github.com/en/rest/activity/starring) now carry the same restriction.
+
+We checked on 23 December 2026. The stargazer list returned 404 for repos we don't own and worked for our own repo. Any advice to "scrape your competitor's stargazers" is out of date.
+
+Star counts are still public. GitHub also [added a star history endpoint](https://github.blog/changelog/2026-09-04-new-api-endpoint-provides-privacy-safe-star-history-data/) on 4 September 2026 that returns daily star numbers per week, with no names:
+
+```bash
+gh api repos/OWNER/REPO/stargazers/history
+```
+
+Use it to see when a competitor or your own repo had a jump. It worked for all 335 public repos we tried. If your own curve has gone flat, that is a different problem, covered in [why GitHub stars stall](/blog/github-stars-stalled).
+
+**Key pointers:**
+
+- Drop any tool or playbook that promises names from other people's stargazer lists.
+- Use star history for timing, not for finding people.
+
+## Which GitHub signals can you still use?
+
+Plenty, and most are stronger than a star was.
+
+| Signal | How to get it | Who can see it | What it suggests |
+| --- | --- | --- | --- |
+| Issues and pull requests | [Issues API](https://docs.github.com/en/rest/issues/issues) or GraphQL | Anyone, on public repos | Someone is using it and hit something |
+| Forks | [Forks API](https://docs.github.com/en/rest/repos/forks) | Anyone, on public repos | Someone wants to change or keep the code |
+| Dependents | Dependency graph, Dependents tab | Anyone, on public repos | A project builds on your package |
+| Code search hits | [Code search](https://docs.github.com/en/rest/search/search) | Signed-in users, public code | A file mentions your package or API |
+| Stargazers | Stargazers API | Your admins and collaborators | Awareness |
+| Referring sites | [Traffic API](https://docs.github.com/en/rest/metrics/traffic) | People with write access | Which channel sent visitors, no names |
+
+Three details matter. GitHub's REST API treats every pull request as an issue, so filter on the `pull_request` key. Dependents are [listed for public repositories only](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-graph), and we found no REST endpoint for them. Our own repo, a collection of examples, shows zero.
+
+Code search is the one most teams skip. To find public files that already name a package, using the Python agent library Agno as the example:
+
+```bash
+gh api -X GET search/code -f q='agno filename:requirements.txt' --jq '.total_count'
+```
+
+On 23 December 2026 that returned 12,608. It is a count of files, not of companies, and includes tutorials and forks. The API searches only the default branch and files under 384 KB, and allows 10 code search requests a minute, per the [search docs](https://docs.github.com/en/rest/search/search).
+
+The traffic API matters too, even without names. In the 14 days to 23 December, our repo had 4,363 views from 1,641 unique visitors. By unique visitors, Google sent 232 and chatgpt.com sent 45, so search and AI answers were bringing people to a repo.
+
+**Key pointers:**
+
+- Start with issues and pull requests, then forks, then dependents and code search.
+- Search for your package name in manifest files such as `requirements.txt` or `package.json`.
+- Save traffic weekly. GitHub only keeps 14 days.
+
+## What do GitHub's rules allow?
+
+Read [GitHub's Acceptable Use Policies](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies) before writing any code. Section 7 applies to information "whether scraped, collected through our API, or obtained otherwise":
+
+> "You may not use information from the Service [...] for spamming purposes, including for the purposes of sending unsolicited emails to users or selling personal information, such as to recruiters, headhunters, and job boards."
+
+Section 8 adds that if you collect personal information from GitHub, you agree to use it only "for the purpose for which that User has authorized it", to secure it, and to respond promptly to removal and "do not contact" requests. Section 4 bans automated bulk activity and spam on GitHub itself.
+
+So here is where we draw the line. The policy text decides, not our summary.
+
+| Activity | Our reading |
+| --- | --- |
+| Counting how many forks come from company accounts | Fine |
+| Answering an issue someone opened on your repo | Fine, that is why they opened it |
+| Cold emailing addresses taken from commits or profiles | Not allowed |
+| Buying or selling a list of GitHub users | Not allowed |
+| Posting sales comments on other projects' issues | Not allowed, it is spam |
+
+**Key pointers:**
+
+- Never harvest emails from commit history.
+- Treat the output as account research. Contact happens where the person invited it.
+- Keep a do-not-contact list and honor it.
+
+## How do you turn GitHub issues and forks into an account list?
+
+![Flow from GitHub signals to company account to score to a helpful reply in the issue thread](/blog/uploads/github-signals-gtm/signal-to-reply.webp "The whole system: collect, group, score, then let a person decide.")
+
+This script reads the newest 100 issues, 100 forks and 100 stargazers of a repo you administer. It skips maintainers and bots, groups people by the public company field on their profile, scores each company, and prints a Slack message as JSON. It needs Python 3 and an authenticated [GitHub CLI](https://cli.github.com/). It only sends read queries, and it writes nothing to disk.
+
+```python
+#!/usr/bin/env python3
+"""Group recent GitHub activity on YOUR repo by company. Read only. Sends nothing."""
+import json, re, subprocess, sys
+from collections import Counter, defaultdict
+
+OWNER, REPO = sys.argv[1].split("/")
+POINTS = {"issue": 5, "fork": 3, "star": 1}
+NOT_A_COMPANY = re.compile(
+    r"student|universit|college|institute|school|freelanc|\b(self|none|independent)\b|^n/?a$")
+WHO = "__typename login ... on User { company }"
+QUERIES = {
+    "issue": ("issues(first:100, orderBy:{field:CREATED_AT, direction:DESC})",
+              "nodes { url authorAssociation author { %s } }" % WHO),
+    "fork": ("forks(first:100, orderBy:{field:CREATED_AT, direction:DESC})",
+             "nodes { owner { %s } }" % WHO),
+    "star": ("stargazers(first:100, orderBy:{field:STARRED_AT, direction:DESC})",
+             "nodes { __typename login company }"),  # admins and collaborators only
+}
+
+def fetch(kind):
+    field, inner = QUERIES[kind]
+    query = 'query($o:String!,$r:String!){repository(owner:$o,name:$r){%s{%s}}}' % (field, inner)
+    out = subprocess.run(["gh", "api", "graphql", "-f", "query=" + query,
+                          "-f", "o=" + OWNER, "-f", "r=" + REPO],
+                         capture_output=True, text=True, check=True).stdout
+    return next(iter(json.loads(out)["data"]["repository"].values()))["nodes"]
+
+def company(user):
+    if user["__typename"] == "Organization":
+        return user["login"].lower()
+    name = (user.get("company") or "").split(",")[0].strip().lower().lstrip("@")
+    name = re.sub(r"[\s,]+(inc|llc|ltd|gmbh|pvt)\.?.*$", "", name).strip(" .")
+    return "" if NOT_A_COMPANY.search(name) else name
+
+people, links = {}, {}  # held in memory, never written to disk
+for kind in QUERIES:
+    for node in fetch(kind):
+        user = node if kind == "star" else node.get("author" if kind == "issue" else "owner")
+        if not user or user["__typename"] == "Bot" or user["login"] == OWNER:
+            continue
+        if node.get("authorAssociation") in ("OWNER", "MEMBER", "COLLABORATOR"):
+            continue
+        person = people.setdefault(user["login"], {"user": user, "signals": set()})
+        person["signals"].add(kind)
+        if kind == "issue":
+            links.setdefault(user["login"], node["url"])
+
+accounts, stats = defaultdict(list), Counter()
+for login, p in people.items():
+    name = company(p["user"])
+    for kind in p["signals"] | {"all"}:
+        stats[kind] += 1
+        stats[kind + "_org"] += p["user"]["__typename"] == "Organization"
+        stats[kind + "_field"] += bool((p["user"].get("company") or "").strip())
+        stats[kind + "_usable"] += bool(name)
+    if name:
+        accounts[name].append(login)
+
+def score(logins):
+    base = sum(POINTS[s] for l in logins for s in people[l]["signals"])
+    return base + (5 if len(logins) > 1 else 0)  # two people beats one
+
+for kind in ["all", *QUERIES]:
+    n = stats[kind] or 1
+    print(f"{kind:6} people={stats[kind]:3}  company field={stats[kind+'_field']/n:.0%}"
+          f"  usable={stats[kind+'_usable']/n:.0%}  orgs={stats[kind+'_org']}", file=sys.stderr)
+print(f"accounts={len(accounts)}  with 2+ people={sum(len(v) > 1 for v in accounts.values())}"
+      f"  scoring 5+={sum(score(v) >= 5 for v in accounts.values())}", file=sys.stderr)
+
+blocks = []
+for name, logins in sorted(accounts.items(), key=lambda a: -score(a[1]))[:5]:
+    seen = Counter(s for l in logins for s in people[l]["signals"])
+    issue = next((links[l] for l in logins if l in links), "no public issue")
+    text = f"*{name}*  score {score(logins)}  people {len(logins)}  {dict(seen)}\n{issue}"
+    blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": text}})
+print(json.dumps({"text": f"GitHub signals: {OWNER}/{REPO}", "blocks": blocks}, indent=2))
+```
+
+Run it like this. The counts go to your terminal and the payload goes to stdout:
+
+```bash
+python3 signals.py OWNER/REPO
+```
+
+If you aren't an admin or collaborator, delete the `star` entry from `QUERIES`. To post the result, send the JSON to a [Slack incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/) yourself. We didn't: the script has no network code beyond `gh`, and we'd read the output for a few weeks before automating it. The payload names companies and links to issues, so keep it in a private channel.
+
+**Key pointers:**
+
+- Run it on your own repo first and read every row by hand.
+- Don't save the raw people list. Recompute it next week.
+
+## How many GitHub users list a company?
+
+Fewer than you'd hope. We ran the script on Awesome AI Apps on 23 December 2026 and published only the totals.
+
+| Sample | People | Company field filled | Usable company |
+| --- | --- | --- | --- |
+| Issue authors (issues from 21 Mar to 20 Dec) | 52 | 42% | 35% |
+| Fork owners (forks from 10 Nov to 21 Dec) | 100 | 15% | 13% |
+| Newest stargazers (6 to 23 Dec) | 100 | 12% | 10% |
+| All unique people | 245 | 19% | 16% |
+
+"Usable" means the field wasn't blank and didn't look like "student", "freelance" or a university. The result was 39 companies, 18 scoring 5 or more, and none with two or more people.
+
+![Bar chart of usable company fields: issue authors 35 percent, fork owners 13 percent, newest stargazers 10 percent](/blog/uploads/github-signals-gtm/company-field-by-signal.webp "Our run on 23 Dec 2026: people who opened issues were the easiest to place at a company.")
+
+Three lessons, with a caveat: this is one repo of example apps, and a self-hosted database or SDK will look different. First, issue authors were 3.5 times as likely as new stargazers to be placeable. Second, five in six people can't be tied to a company this way, so don't call this list your pipeline. Third, we found no team signal at all, which tells us this repo is mostly used by individuals.
+
+**Key pointers:**
+
+- Measure your own company field rate before building anything bigger.
+- Don't guess a company from a name or an avatar. Leave it blank.
+
+## How should you score accounts from GitHub activity?
+
+Keep the score small enough to explain in one breath. It only orders your reading.
+
+| Rule | Points | Why |
+| --- | --- | --- |
+| A person opened an issue | 5 | A live problem or request |
+| A person forked | 3 | Intent to change or keep the code |
+| A person starred (your repo) | 1 | Awareness |
+| Two or more people from one company | +5 once | Looks like a team, not a hobby |
+
+Each signal counts once per person, so one busy user doesn't dominate. In our run the top two accounts scored 8, each a single person who had both opened an issue and forked.
+
+Then check by hand, because the script can't: is the company a plausible buyer, is it a competitor, is the company field current, and is the issue still open? Add points for pull requests and dependents once you have a way to collect them. Change the weights after a month of seeing which rows led to real conversations. Which numbers to watch beyond stars is in our [open source metrics guide](/blog/open-source-metrics-beyond-stars).
+
+**Key pointers:**
+
+- Score accounts, not people.
+- Review the weights against real conversations every month.
+
+## What should you do with each GitHub signal?
+
+Match the response to what the person did. Most signals deserve no message at all.
+
+| Signal | Action | Owner | Don't |
+| --- | --- | --- | --- |
+| Bug issue from a company account | Fix or reply within one working day | Engineer on issue duty | Add a sales pitch to the thread |
+| Question about scale, SSO or hosting | Answer publicly, then mention the paid option if it solves it | Founder or DevRel | Move it to email uninvited |
+| Pull request | Review it, thank them, credit them in the release | Maintainer | Treat a contributor as a lead first |
+| Fork with new commits | Read what they changed and feed it to the roadmap | Product | Message them about it cold |
+| Several people from one company | Note it on the account in your CRM | GTM | Contact all of them |
+| Star | Nothing | None | Send "I saw you starred" |
+
+The pull request row protects the thing you depend on. Awesome AI Apps had 115 pull requests closed without merging by 23 December, and each closing comment is a chance to be useful or to lose someone. The path from free users to customers is its own subject, covered in [open source to paid](/blog/open-source-to-paid).
+
+**Key pointers:**
+
+- The fastest GTM win here is a faster issue reply.
+- Sales joins when the user asks a buying question.
+
+## How do you write GitHub outreach that helps?
+
+Reply on the public issue, about the public issue. A message that starts "I saw you starred our repo" tells the person they are being tracked and offers nothing.
+
+```markdown
+Thanks for the detail here. I reproduced this on VERSION with STEPS.
+
+The cause is SHORT EXPLANATION. Two ways around it today:
+1. WORKAROUND, with the exact config or command
+2. FIX, tracked in LINK, which we expect in RELEASE
+
+Can you tell us a bit about your setup (runtime, deploy target, rough volume)?
+It decides which fix we ship first.
+
+If this is running somewhere it can't be down, we also offer PAID OPTION,
+which covers SPECIFIC THING. No need for it to get this bug fixed.
+```
+
+Delete the last paragraph unless the issue itself raises that need. If the person gives you an email or books a call, you now have an invitation. Until then, the thread is the channel.
+
+Faster, better replies also help the repo grow. If you want help with the README, docs, issue flow and launches that bring those signals in, that is our [GitHub growth service](/github-growth-agency).
+
+**Key pointers:**
+
+- Lead with the fix, and ask one question.
+- Mention paid only when it solves the stated problem.
+
+## What about privacy and GDPR?
+
+This is not legal advice. If you have users in the EU or UK, ask someone qualified.
+
+A public GitHub username is still personal data: the [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj) counts online identifiers. Article 6 allows processing for "legitimate interests" unless the person's rights override them, and Recital 47 says direct marketing "may be regarded" as such an interest. That is not a free pass. Article 14 requires you to tell people about data you collected from somewhere other than them, and Article 21 lets them object to direct marketing at any time, after which you must stop. The European Data Protection Board's [plain guide to individual rights](https://www.edpb.europa.eu/sme-data-protection-guide/respect-individuals-rights_en) is a good starting point. GitHub's own policy, above, is stricter about email than many teams assume.
+
+A sensible setup for a small team:
+
+1. Keep account-level notes, not profiles of individuals.
+2. Don't store the raw output. Recompute it when you need it.
+3. Write down why you process this data and for how long.
+4. Delete and stop on request, with no argument.
+
+**Key pointers:**
+
+- Public does not mean free to use for anything.
+- The less you store, the less you have to protect.
+
+## FAQ
+
+### What are the best GitHub signals for sales?
+
+Issues and pull requests from people at companies that fit your market, because they describe a real problem. Dependents and code search hits come next, since they show your package in use. Stars show awareness only.
+
+### Can I scrape the stargazers of a competitor's repo?
+
+No. GitHub limits stargazer lists to a repo's admins and collaborators, announced on 30 June 2026 to stop spam. Star counts and star history stay public, but they contain no names.
+
+### Is it legal to email developers I found on GitHub?
+
+GitHub's Acceptable Use Policies ban using information from the service to send unsolicited emails to users. Privacy law such as GDPR applies on top. Reply where the person asked for help, or wait until they invite contact.
+
+### What does a GTM engineer do with GitHub data?
+
+They collect issues, forks and dependents, group them by company, score accounts and route each one to the right person. If you are hiring for this, see our [first GTM engineer guide](/blog/first-gtm-engineer).
+
+### How many GitHub users show their company?
+
+It depends on the repo. In our run on 245 people from one examples repo, 19% had the company field filled and 16% named a usable company. Issue authors did better, at 35% usable.
+
+### Do I need a paid tool to track GitHub intent signals?
+
+Not to start. The GitHub CLI and a short script cover issues, forks and your own stars. Try it for a month, then decide. Some of this work also fits an agent, covered in [Claude Code GTM skills](/blog/claude-code-gtm-skills).

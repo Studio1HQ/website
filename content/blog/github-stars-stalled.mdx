@@ -1,0 +1,337 @@
+---
+title: "Your GitHub Stars Have Stalled: A 30-Day Recovery Plan"
+seoTitle: "GitHub Stars Not Growing? A 30-Day Recovery Plan"
+slug: github-stars-stalled
+description: "GitHub stars not growing? Check your star history with a short script, find out if it's traffic, conversion or activity, then run a 30-day recovery plan."
+tldrSummary: "A drop after launch is normal. A real stall shows up when your typical day falls well below your own recent baseline. Measure that with GitHub's star history endpoint, find out whether the cause is traffic, conversion or activity, and spend 30 days on that one cause."
+tldrBullets:
+  - "Compare median daily stars for the last 30 days with the previous 90, because one spike can make a healthy repo look stalled on averages."
+  - "On 23 December 2026 our own Awesome AI Apps repo came out as slipping, with a median of 8 stars a day against 12."
+  - "GitHub keeps only 14 days of traffic data, so start saving it today or you won't know whether visitors or conversion changed."
+  - "Fix one cause at a time across four weeks: the first session, the backlog, a release with a demo, then distribution."
+date: 2026-12-26
+updatedDate: 2026-12-26
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - github
+  - open-source
+  - developer-growth
+coverArt: star-plateau
+bannerImage: /blog/uploads/github-stars-stalled/cover.png
+---
+**The short answer:** If your GitHub stars have stopped growing, first compare your median daily stars for the last 30 days with the previous 90. Steady means a normal plateau. A big drop means a stall. Then find the cause: fewer visitors (traffic), visitors who don't star (conversion), or a repo that looks abandoned (activity). Spend 30 days fixing that one.
+
+## Are your GitHub stars stalled, or is this a normal plateau?
+
+Every launch spike comes down. In our [study of repos after they trended](/blog/after-github-trending), 51 repos that trended between 13 and 20 November 2026 were at a median of about 10% of their peak day four weeks later. If your chart looks like a cliff followed by a flat line, that alone tells you nothing.
+
+The question is whether the flat line sits below where you normally are. So compare the repo with itself:
+
+| Last 30 days vs previous 90 (median daily stars) | Our label | What to do |
+| --- | --- | --- |
+| 1.2 times or more | Growing | Keep doing what you are doing |
+| 0.8 to 1.2 | Steady | A plateau. Add new reasons to visit if you want a higher one |
+| 0.5 to 0.8 | Slipping | Diagnose this month |
+| Under 0.5 | Stalled | Diagnose this week |
+
+These cut-offs are our rule of thumb, not a GitHub standard. Change them if your repo is very small or very seasonal.
+
+**Key pointers:**
+
+* A fall from launch day is expected. A fall from your normal day is the signal.
+* Compare the repo with its own history, not with a bigger project.
+
+## How do you check your GitHub star history?
+
+In September 2026 GitHub added a [star history endpoint](https://github.blog/changelog/2026-09-04-new-api-endpoint-provides-privacy-safe-star-history-data/). It returns stars per day, grouped into weeks, without naming who starred. The [docs](https://docs.github.com/en/rest/activity/starring) say pages hold up to 30 weeks, newest first, and that day boundaries are not guaranteed to line up with UTC.
+
+This matters because the older route is mostly closed. In a change announced on 30 June 2026, GitHub [limits stargazer and watcher lists](https://github.blog/changelog/2026-06-30-upcoming-access-restrictions-to-public-api-endpoints-and-ui-views/) to a repo's admins and collaborators, after they were "misused to collect user data for spam activities." Any guide that tells you to pull a competitor's stargazers is out of date. Counts are still public.
+
+Save this as `star_check.py`. It needs Python 3.9 or later and a logged-in [GitHub CLI](https://cli.github.com).
+
+```python
+#!/usr/bin/env python3
+"""Is your repo on a plateau or stalled? Needs Python 3.9+ and a logged-in GitHub CLI.
+Usage: python3 star_check.py owner/repo [owner/repo ...]"""
+import json, subprocess, sys
+from datetime import datetime, timezone, timedelta
+from statistics import mean, median
+
+def gh(path):
+    out = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+    if out.returncode:
+        sys.exit(f"{path}: {out.stderr.strip()}")
+    return json.loads(out.stdout)
+
+today = datetime.now(timezone.utc).date()
+print("Run on", today, "(today is left out)")
+print(f"{'repo':32} {'last 30':>15} {'previous 90':>15} {'ratio':>6}  verdict")
+print(f"{'':32} {'avg / median':>15} {'avg / median':>15}")
+
+for repo in sys.argv[1:]:
+    created = datetime.fromisoformat(gh(f"repos/{repo}")["created_at"][:10]).date()
+    days = {}
+    # One page is 30 weeks, newest first: enough for 120 days.
+    for week in gh(f"repos/{repo}/stargazers/history"):
+        sunday = datetime.fromtimestamp(week["week"], timezone.utc).date()
+        for i, stars in enumerate(week["days"]):
+            days[sunday + timedelta(i)] = stars
+    window = [today - timedelta(n) for n in range(1, 121)]
+    if window[-1] < created:
+        print(f"{repo:32} younger than 120 days, read the weekly numbers by hand")
+        continue
+    last = [days.get(d, 0) for d in window[:30]]
+    prev = [days.get(d, 0) for d in window[30:]]
+    m_last, m_prev = median(last), median(prev)
+    # Medians ignore one-off spikes. Fall back to averages for very quiet repos.
+    ratio = m_last / m_prev if m_prev >= 3 else mean(last) / max(mean(prev), 0.01)
+    verdict = ("growing" if ratio >= 1.2 else "steady" if ratio >= 0.8
+               else "slipping" if ratio >= 0.5 else "stalled")
+    print(f"{repo:32} {mean(last):7.1f} / {m_last:<5g} {mean(prev):7.1f} / {m_prev:<5g} "
+          f"{ratio:6.2f}  {verdict}")
+```
+
+**Key pointers:**
+
+* Run it on your repo and two or three neighbors, so you can tell a repo problem from a category-wide quiet month.
+* Repos younger than 120 days don't have enough history for this test.
+
+## What did we find on five real repos?
+
+We ran the script on 23 December 2026 against [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps), which I maintain, and four well-known devtool repos.
+
+```bash
+python3 star_check.py Arindam200/awesome-ai-apps supabase/supabase \
+  astral-sh/uv drizzle-team/drizzle-orm triggerdotdev/trigger.dev
+```
+
+```text
+Run on 2026-12-23 (today is left out)
+repo                                     last 30     previous 90  ratio  verdict
+                                    avg / median    avg / median
+Arindam200/awesome-ai-apps          20.8 / 8        36.9 / 12      0.67  slipping
+supabase/supabase                   45.2 / 41.5     82.8 / 48      0.86  steady
+astral-sh/uv                        44.4 / 41       43.0 / 39      1.05  steady
+drizzle-team/drizzle-orm            13.4 / 13       10.2 / 10      1.30  growing
+triggerdotdev/trigger.dev            7.7 / 7.5       8.5 / 8       0.94  steady
+```
+
+Supabase shows why we use the median. On averages it lost almost half its pace, 82.8 to 45.2. But the older window holds two spike weeks, including one with 2,245 stars in mid-October. The typical day went from 48 to 41.5, which is steady.
+
+![Bar chart: supabase average daily stars fell from 82.8 to 45.2 while the median moved only from 48 to 41.5](/blog/uploads/github-stars-stalled/average-vs-median.webp "Averages remember spikes. Medians show the typical day.")
+
+Our own repo is the one slipping. It has 17,338 stars in total, and the total still goes up every day. The median fell from 12 to 8.
+
+**Key pointers:**
+
+* A rising total hides a falling pace. Look at daily stars.
+* Check for spikes in the older window before you panic about an average.
+
+## Why are your GitHub stars not growing?
+
+There are three usual causes, and they need different work.
+
+![Diagram of three causes of stalled stars: traffic, conversion and activity, each with its evidence and its fix](/blog/uploads/github-stars-stalled/three-problems.webp "Diagnose first. A launch won't fix an activity problem.")
+
+You need traffic data, which only people with [push access](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository) can see, and only for the past 14 days. This saves a snapshot and prints your activity numbers. Run it every two weeks.
+
+```bash
+R=OWNER/REPO
+mkdir -p traffic
+gh api repos/$R/traffic/views > traffic/views-$(date +%F).json
+gh api repos/$R/traffic/popular/referrers > traffic/referrers-$(date +%F).json
+gh api repos/$R --jq '"last push: " + .pushed_at'
+gh api "repos/$R/releases?per_page=1" --jq '"last release: " + (.[0].published_at // "none")'
+echo "open issues with no comments: $(gh search issues --repo $R --state open --comments 0 -L 200 --json number --jq length)"
+echo "open pull requests: $(gh pr list -R $R --state open -L 200 --json number --jq length)"
+```
+
+Then walk the tree:
+
+```text
+1. Are unique visitors down against your last snapshot?
+   (No snapshot? Is one referrer sending most of your outside traffic?)
+   YES -> TRAFFIC problem. Give people new reasons to visit.
+   NO  -> go to 2
+
+2. Are stars per 100 unique visitors down against your last snapshot?
+   YES -> CONVERSION problem. Fix the first screen and the first run.
+   NO  -> go to 3
+
+3. Is there an old last release, unanswered issues or waiting pull requests?
+   YES -> ACTIVITY problem. Reply, merge, release.
+   NO  -> You are on a plateau. Aim at a new audience or a new use case.
+```
+
+To get stars per 100 visitors, add up the daily stars for the same 14 days as your traffic window. For Awesome AI Apps, 8 to 21 December 2026 gave 73 stars and 1,641 unique visitors, about 4.4 per 100. Treat it as rough, since some people star from a feed without opening the repo. It is useful against your own earlier number, not as an industry benchmark.
+
+Referrers show where to look. In the same period our top sources by unique visitors were github.com (338), Google (232), Facebook (56) and chatgpt.com (45). Search and AI answers send people to repos too, which is why [GitHub SEO](/blog/github-seo) is worth an afternoon.
+
+Here is the honest result for our repo. We can't yet say whether traffic or conversion moved, because we don't have a snapshot from the stronger months to compare with. We can see activity gaps: 22 open pull requests and 17 open issues with no comments. That is where we would start, along with saving traffic from now on.
+
+**Key pointers:**
+
+* Save traffic data before you need it. GitHub drops it after 14 days.
+* If you can't compare traffic yet, start with activity, because you can see it today.
+
+## How do you fix a traffic, conversion or activity problem?
+
+Each diagnosis has a short list of moves. Do the ones for your cause and skip the rest.
+
+### Traffic: fewer people arrive
+
+Look at your referrer snapshot and ask what stopped. A launch post ages out. A newsletter mention happens once. A list you were on may have dropped you. Then add sources that keep sending people after the day you publish:
+
+* A tutorial that solves one search query with your project.
+* A comparison page that says honestly when another tool fits better.
+* An integration with a bigger project, with a page in your docs and, if they accept it, in theirs.
+* Submissions to lists and directories that match your category.
+* One demo app per month in the framework your users already use.
+
+### Conversion: people arrive and leave
+
+Watch a stranger use the repo. Record the screen if they agree. Note the first place they pause.
+
+* **First screen:** can they say what the project does, and for whom, without scrolling?
+* **Proof:** is there a GIF, screenshot or sample output?
+* **First run:** does the install command work on a clean machine today, with the current versions?
+* **Cost of trying:** does it need a paid key or an account? If so, offer a local or sample mode.
+* **Path to more:** are examples linked from the README?
+
+Also check the popular content list in your traffic data. If most visitors land on one subfolder, that folder is your real front page, and it needs the same care. In our own repo, several of the most visited paths are individual project folders.
+
+### Activity: the repo looks abandoned
+
+Visitors read dates. So make the recent dates true and visible.
+
+* Reply to every open issue, even with "not planned".
+* Set a review day each week for pull requests, and write it in CONTRIBUTING.md.
+* Tag releases, even small ones, with notes a user can read.
+* Publish a short roadmap in a pinned discussion.
+
+A reply template helps when the backlog is long:
+
+```text
+Thanks for this, and sorry for the wait.
+Status: fixed in VERSION / planned for MONTH / not planned, because REASON.
+Next step: WHAT WE WILL DO, or WHAT WE NEED FROM YOU.
+```
+
+**Key pointers:**
+
+* Traffic fixes should keep working after the day you publish them.
+* A stranger's first pause is your next README or quickstart change.
+
+## What is the 30-day plan to restart GitHub star growth?
+
+One theme a week. Put your diagnosis first: if it is traffic, weeks 3 and 4 get the most hours; if conversion, week 1; if activity, week 2.
+
+| Week | Theme | Do this | Done when |
+| --- | --- | --- | --- |
+| 1 (days 1 to 7) | First session | Run the quickstart on a clean machine. Rewrite the first screen of the README. | Someone outside the team gets a result without asking you anything |
+| 2 (days 8 to 14) | Backlog | Answer every open issue. Merge or close old pull requests with a reason. Label 5 good first issues. | No issue is waiting for a first reply |
+| 3 (days 15 to 21) | A new reason | Ship a tagged release with one visible change. Build one demo app around it. | The release notes and demo are public |
+| 4 (days 22 to 30) | Distribution | Post the demo where your users are, submit to relevant lists, give one talk or join one event. | Every channel has one post and every reply is answered |
+
+**Week 1** is mostly the README. Use the template in our [README guide](/blog/github-readme-best-practices).
+
+**Week 2** is the cheapest and most skipped. A visitor who opens your issues tab and sees months of silence learns something your README can't undo. Write one line on every old thread: fixed, planned, or not planned.
+
+**Week 3** gives you something true to say. "We are still here" isn't news. "You can now do X in one command" is.
+
+**Week 4** spreads it. Pick two channels, not eight. [Awesome lists](/blog/awesome-lists) suit projects that fit a clear category, and a [launch week](/blog/how-to-run-a-launch-week) suits teams with several real changes.
+
+On day 30, run `star_check.py` again. The last-30 window now covers exactly your plan.
+
+### Copy-paste recovery checklist
+
+```markdown
+## Star recovery, 30 days
+
+Day 0
+- [ ] Run star_check.py and record the verdict
+- [ ] Save views and referrers
+- [ ] Write down the diagnosis: traffic / conversion / activity
+
+Week 1: first session
+- [ ] Clean-machine quickstart by someone outside the team
+- [ ] README first screen: one line, one visual, install command
+
+Week 2: backlog
+- [ ] First reply on every open issue
+- [ ] Merge or close stale pull requests with a reason
+- [ ] 5 good first issues with files and "done when"
+
+Week 3: new reason
+- [ ] Tagged release with notes in plain words
+- [ ] One demo app people can run
+
+Week 4: distribution
+- [ ] 2 channels, one post each, replies the same day
+- [ ] Submit to relevant lists, following their rules
+- [ ] One talk, meetup or hackathon
+
+Day 30
+- [ ] Run star_check.py again
+- [ ] Save traffic again and compare stars per 100 visitors
+- [ ] Keep what moved, drop what didn't
+```
+
+**Key pointers:**
+
+* Change one theme a week so you can see what worked.
+* Give the plan the full 30 days before judging it, since the test uses a 30-day window.
+
+## What restarted growth on real projects?
+
+Two Studio1 engagements started with a small star count and a first session that could be better. Neither began with "post more."
+
+**Corsair**, an integration layer for AI agents, started with onboarding audits. The team reworked its quickstart so it reaches a working example in under a minute, we built demo apps, and student hackathons with a Corsair track put it in front of builders. Stars went from about 300 in mid-May to 1,000 in early June and 2,000 by mid-June. Those figures cover the engagement only. [Read the Corsair case study](/case-studies/corsair).
+
+**OpenLore**, a docs server for coding agents, had about 135 stars. A DX audit came first, then new positioning, talks and hackathons, and daily posts. Stars passed 1,700 in one month, and it trended as high as #2 in Go on Trendshift. [Read the OpenLore case study](/case-studies/openlore).
+
+![OpenLore GitHub star history, flat through September and climbing past 1.5K stars in October](/case-studies/openlore/openlore-star-history.webp "OpenLore's star history: a flat line is not a fixed state.")
+
+Both are examples, not forecasts. Your repo may have a smaller audience, and no plan guarantees stars. If you are preparing a first launch rather than recovering from one, use our [launch playbook for GitHub stars](/blog/how-to-get-github-stars-open-source-launch) instead. If you want a team to run the audit, demos and distribution with you, see our [GitHub growth service](/github-growth-agency).
+
+**Key pointers:**
+
+* Fix the first session before you buy more attention.
+* Put the product in rooms where people can try it.
+
+## What should you not do when stars stall?
+
+Don't buy, trade or reward stars. GitHub's [Acceptable Use Policies](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies) ban rank abuse such as automated starring, secondary markets for inauthentic activity, and activity pushed by giveaways. A bought star also ruins the one thing this post relies on, which is a number that tells you the truth.
+
+Don't relaunch the same thing, either. Show HN's [guidelines](https://news.ycombinator.com/showhn.html) say new features and upgrades generally aren't substantive enough for a new post. Save that for a major change.
+
+And don't judge the project on stars alone. Installs, forks, returning contributors and real questions matter more, as we cover in [open source metrics beyond stars](/blog/open-source-metrics-beyond-stars).
+
+**Key pointers:**
+
+* Fake stars break GitHub's rules and break your own measurement.
+* A stall in stars with rising installs may not be a problem at all.
+
+## FAQ
+
+### Why did my GitHub stars suddenly stop growing?
+
+Usually the source of attention ended: a launch, a Trending run or one popular post. Check whether your median daily stars fell below your earlier baseline. If they did, compare traffic and referrers to find which source stopped.
+
+### How do I increase GitHub stars on an existing repo?
+
+Fix the quickstart, answer open issues, ship a visible release with a runnable demo, then share it in two places your users already read. Old repos need a new, true reason to visit more than another announcement.
+
+### Can I see who starred a competitor's repo?
+
+Not through the stargazer list any more. In a change announced on 30 June 2026, GitHub limited it to a repo's admins and collaborators. Star counts and the daily star history remain public.
+
+### How long does it take to recover from a star plateau?
+
+Give it at least 30 days, the window our script measures. Corsair moved from about 300 to 2,000 stars in five weeks, but that was one project with hands-on help, not a promise for yours.
+
+### Is a GitHub star plateau bad?
+
+Not by itself. A steady daily pace after a spike is healthy. Worry when the typical day keeps falling, or when stars hold but installs and contributors drop.
