@@ -8,7 +8,7 @@ const PATH = "/community/campus";
 export const metadata: Metadata = pageMetadata({
   title: "Studio1 Across the Campus: Support for Your Event",
   description:
-    "College clubs and developer communities: apply for speakers, mentors, swag, promotion and devtool sponsor intros for your hackathon, meetup or tech fest.",
+    "For college clubs and developer communities: apply for speakers, mentors, swag, promotion and devtool sponsor intros for your event.",
   path: PATH,
   keywords: [
     "Studio1 Across the Campus",

@@ -1,0 +1,212 @@
+---
+title: "What Happens After You Trend on GitHub? We Followed 51 Repos for a Month"
+seoTitle: "What Happens After You Trend on GitHub? 51 Repos, 1 Month"
+slug: after-github-trending
+description: "What happens after GitHub Trending? We followed 51 repos for a month: stars fell to 10% of the peak, issues rose, and downloads mostly didn't follow. The data."
+tldrSummary: "Trending on GitHub brings a short spike. We followed 51 repos that reached the main list between 13 and 20 November 2026. Four weeks later their median daily stars were about 10% of the peak day, close to where they started. About two thirds were still a little above their old pace. Issues and pull requests went up, while npm downloads showed no clear jump."
+tldrBullets:
+  - "Median new stars a day went from 44 before trending to 648 on the peak day, 324 in week one and 48 in week four."
+  - "33 of 51 repos were still gaining stars faster in week four than before they trended, but only 12 had doubled their old pace."
+  - "Among 24 smaller repos, median issues per fortnight rose from 23.5 to 33.5 and pull requests from 66.5 to 110.5, so plan for the support work."
+  - "Of 9 projects with npm packages, 4 had more downloads in their trending week than the week before. Trending didn't reliably bring installs."
+date: 2026-12-28
+updatedDate: 2026-12-28
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - github
+  - open-source
+  - research
+coverArt: after-trending
+bannerImage: /blog/uploads/after-github-trending/cover.png
+---
+**The short answer:** After you trend on GitHub, expect a sharp spike that is mostly gone within a month. We followed 51 repos that reached the main Trending list in mid-November 2026. Their median went from 44 new stars a day before, to 648 on the peak day, to 48 a day in week four. Two thirds stayed slightly above their old pace. Issues and pull requests rose, but npm downloads showed no clear jump.
+
+Plenty of guides explain how to trend. Very few say what you get for it. If you're planning a launch around Trending, or explaining to your investors why the graph went flat again, these are the numbers to have.
+
+## How we followed 51 trending repos
+
+We took daily [Wayback Machine](https://web.archive.org/web/20261117011602/https://github.com/trending) captures of GitHub's all-languages Trending page and picked every repo that first showed up between 13 and 20 November 2026 and hadn't been on it from 10 to 12 November. That gave us 51 repos.
+
+For each one we pulled:
+
+- **Daily stars** from GitHub's [star history endpoint](https://docs.github.com/en/rest/activity/starring), for the two weeks before and the 30 days after.
+- **Issues and pull requests** opened before and after, for the 24 repos that had under 20,000 stars when they trended.
+- **npm downloads** for the 9 projects with a clear npm package in the same repo, from the [npm downloads API](https://github.com/npm/registry/blob/main/docs/download-counts.md).
+
+The "peak day" is the best day from two days before to four days after the repo first showed up. "Week four" is days 23 to 29.
+
+This is a small group from one month, it isn't a random sample, and we can't separate Trending from whatever caused it. A repo usually trends because of a launch, a post or a release that was already bringing people in. So read this as what the month looked like for repos that trended, not as proof of what Trending caused.
+
+**Key pointers:**
+
+- The group has 51 repos, from about 1,000 to over 300,000 stars.
+- Medians are used throughout, because a few huge repos would distort an average.
+- Trending and its cause arrive together. Our data can't split them.
+
+## How long does the star spike last?
+
+About a week, and most of it is gone in four.
+
+![Bar chart of median new stars a day for 51 repos: 44 before trending, 648 on the peak day, 324 in week one, 48 in week four](/blog/uploads/after-github-trending/stars-before-and-after-trending.webp "Median new stars a day for 51 repos that reached the main Trending list in mid-November 2026.")
+
+| Period | Median new stars a day |
+| --- | --- |
+| The two weeks before | 44 |
+| Peak day | 648 |
+| Week one | 324 |
+| Week four | 48 |
+
+By week four, the typical repo was getting about 10% of its peak day. For 24 of the 51 it was under 10%.
+
+[SolidJS](https://github.com/solidjs/solid) is a clean example. It averaged about 7 stars a day, hit 394 on its best day, averaged 21 in the following week, and was at about 13 a day in week four. The spike added a few hundred stars to a project that already had more than 36,000.
+
+**Key pointers:**
+
+- Tell your team before launch that the graph will flatten. It's the normal pattern and not a failure.
+- Use week four, not launch day, as the number in your report.
+- Budget your effort for the seven days when people are looking.
+
+## Does trending raise your baseline for good?
+
+A little, for most. In week four, 33 of the 51 repos were gaining stars faster than before they trended. But the median only moved from 44 to 48 a day, and just 12 repos had at least doubled their old pace.
+
+The repos that did hold on tended to give people a reason to come back. [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) went from about 33 stars a day before to 291 in week four. [stitch-skills](https://github.com/google-labs-code/stitch-skills), a Google Labs library of agent skills, went from about 10 to 115. Both sit in the busy agent-skills category, so demand in the category may explain much of it.
+
+Others ended lower than they began. 18 of the 51 were slower in week four than in the two weeks before, often because those two weeks already included a launch.
+
+**Key pointers:**
+
+- Expect a small lift, not a new normal.
+- Compare with a quiet month, not with the two weeks before launch.
+- To hold attention, have the next release or demo ready for week two. Our [30-day recovery plan for stalled stars](/blog/github-stars-stalled) covers the follow-up work.
+
+## What is an extra week on GitHub Trending worth?
+
+A bug at GitHub gave us an unusual comparison. The main list [froze on 20 November](/blog/github-trending-data) and showed the same 16 repos until 4 December. Those 16 got about two weeks on the page, whatever happened to their stars. The other 35 in our group dropped off in the normal way.
+
+![Comparison of 35 repos with a normal stay on GitHub Trending and 16 repos held on the frozen list, showing 134 versus 736 stars a day in week one](/blog/uploads/after-github-trending/frozen-list-natural-experiment.webp "The 16 repos stuck on the frozen list kept gaining stars while they were on it.")
+
+| Median | 35 repos, normal stay | 16 repos, frozen list |
+| --- | --- | --- |
+| Stars a day before | 42 | 54 |
+| Peak day | 537 | 904 |
+| Week one, stars a day | 134 | 736 |
+| Week four, stars a day | 41 | 123 |
+| Total gained by 23 December | 3,445 | 12,570 |
+
+The frozen group gained over three times as many stars. Even established projects saw it. [nginx](https://github.com/nginx/nginx) usually got about 9 stars a day. It had 119 or more on every capture from 21 November to 4 December except one.
+
+The two groups weren't equal to begin with. The frozen repos had higher peak days, so some of the gap would have been there anyway. Still, their numbers stayed high for as long as they were shown and fell once the list started moving again. That suggests the page itself sends a steady stream of stars, and that the usual fade is partly people no longer seeing you.
+
+**Key pointers:**
+
+- Time on the list matters as much as getting on it.
+- Several good days in a row beat one huge one. Save a demo, a talk and a deep dive for days 2 to 5.
+- When you leave the list, replace the traffic yourself with posts, integrations and newsletters.
+
+## Do issues and pull requests go up after trending?
+
+Yes, and this is the part teams forget to plan for. For the 24 smaller repos, here is the median per fortnight.
+
+| Per 14 days | Before | First fortnight | Days 16 to 29 |
+| --- | --- | --- | --- |
+| Issues opened | 23.5 | 33.5 | 36 |
+| Pull requests opened | 66.5 | 110.5 | 79 |
+
+Pull requests rose in 19 of the 24 repos. Some jumps were huge: [LoopForge](https://github.com/Tencent/LoopForge) from Tencent went from 50 issues to 176 and from 141 pull requests to 493. These counts include the team's own work and bots, so not every pull request is a new contributor.
+
+Issues stayed up after the stars had faded. New users keep finding problems for weeks, and an unanswered issue is the first thing the next visitor sees.
+
+**Key pointers:**
+
+- Put one named person on issues for the first two weeks, not the first two days.
+- Add issue templates and a "good first issue" list before launch.
+- Turn the three most repeated questions into README fixes in week one. Our [README guide](/blog/github-readme-best-practices) has a template.
+
+## Does GitHub Trending bring real users?
+
+This is the number we most wanted, and the answer is "not reliably." We compared weekly npm downloads for 9 projects.
+
+| Package | Week before | Trending week | Week four |
+| --- | --- | --- | --- |
+| @ag-ui/core | 6,077,562 | 7,953,713 | 10,219,782 |
+| @univerjs/core | 1,017,423 | 1,174,103 | 963,888 |
+| @alibaba-group/open-code-review | 171,021 | 192,523 | 251,981 |
+| svelte | 9,987,823 | 10,405,786 | 11,606,029 |
+| solid-js | 12,526,845 | 12,484,291 | 14,202,068 |
+| n8n | 107,677 | 106,555 | 179,977 |
+| chrome-devtools-mcp | 2,405,354 | 2,158,323 | 3,611,026 |
+| @qwen-code/qwen-code | 174,584 | 153,290 | 360,342 |
+| firecrawl | 1,736,215 | 1,260,787 | 1,635,141 |
+
+Downloads rose in the trending week for 4 of the 9 and fell or stayed flat for 5. Seven were higher by week four, but these are growing projects with releases in between, so we wouldn't credit Trending for it.
+
+npm counts also include automated builds, which can hide a few hundred new people completely. For a young project with 200 downloads a week, a real jump would show. For these it doesn't.
+
+**Key pointers:**
+
+- Don't promise signups or installs from a Trending spot.
+- Track one action that proves use, such as a first API call. Our guide to [open source metrics beyond stars](/blog/open-source-metrics-beyond-stars) lists the options.
+- Record your download baseline for four weeks before launch, or you won't be able to tell what changed.
+
+## A 30-day plan for after you trend
+
+Copy this into an issue the day you launch.
+
+```markdown
+## Days 1 to 3: hold the door
+- [ ] One person on issues, reply to all within a day
+- [ ] Save GitHub traffic data daily (it only keeps 14 days)
+- [ ] Fix the first broken install step anyone reports
+- [ ] Post what people are asking, and your answers
+
+## Days 4 to 7: give a second reason to look
+- [ ] Ship a small release with the most-asked fix
+- [ ] Publish the demo or deep dive you held back
+- [ ] Add the top three questions to the README
+
+## Days 8 to 14: keep the people who came
+- [ ] Thank and review first pull requests
+- [ ] Open five good first issues
+- [ ] Ask ten new users what they are building
+
+## Days 15 to 30: replace the traffic
+- [ ] One integration or tutorial a week
+- [ ] Submit to two relevant awesome lists
+- [ ] Record week-four stars, downloads and active users
+- [ ] Decide what to repeat next month
+```
+
+The traffic line matters. GitHub's [traffic page](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository) covers only the past 14 days, so the launch disappears from it if nobody saves it.
+
+This follow-through is most of what we do after a launch. [Memori](/case-studies/memori) grew from launch to 12,000+ GitHub stars through community launches, demo agents, events and creators, not one good day. If you'd like a team on it with you, that's our [GitHub growth service](/github-growth-agency).
+
+**Key pointers:**
+
+- Write the day 4 release and the day 7 post before launch day.
+- Pick your week-four numbers now, so nobody moves the goal later.
+- Use our [awesome lists guide](/blog/awesome-lists) for the slow, steady traffic after the spike.
+
+## FAQ
+
+### How long do repos stay on GitHub Trending?
+
+Usually a day or two. In our wider study of the main list, 106 of 170 repos appeared in only one or two daily captures during normal weeks, and the most for any repo was nine. The exception was the freeze from 20 November to 4 December 2026, when 16 repos stayed the whole time.
+
+### How many stars do you get from GitHub Trending?
+
+It varies widely, and you can't separate Trending from the launch behind it. The 35 repos with a normal stay gained a median of 3,445 stars between trending and 23 December 2026. Their median peak day was 537 stars.
+
+### Why did my GitHub stars stop growing after launch?
+
+That is the usual pattern. In our group of 51 repos, median daily stars in week four were about 10% of the peak day and close to the pace before. People stop seeing the repo, so growth returns to whatever your regular channels bring.
+
+### Is trending on GitHub worth it?
+
+It is worth being ready for, but not worth building a whole launch around. You get a burst of stars, more issues and more pull requests. You don't reliably get more installs. The value depends on what you do with the visitors in the first week.
+
+### Does GitHub Trending increase npm downloads?
+
+Not in a way we could see. Of 9 projects with npm packages, 4 had more downloads in the trending week than in the week before, and 5 were flat or down. Large packages also have so many automated downloads that new users are hard to spot.

@@ -19,7 +19,7 @@ import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 const TITLE = "Product Launch Service for Developer Tools";
 const DESCRIPTION =
-  "Product launch service for devtools: launch plan, demo video, and launch day on Reddit, Hacker News, and Product Hunt, plus a launch week that brings users.";
+  "Product launch service for devtools: launch plan, demo video, launch day on Reddit, Hacker News and Product Hunt, and a launch week.";
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({

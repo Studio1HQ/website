@@ -40,6 +40,15 @@ describe("a role's JobPosting", () => {
     ).toBeNull();
   });
 
+  it("names India only when the role is limited to it", () => {
+    expect(jobPostingJsonLd(JOB, NOW)).toHaveProperty(
+      "applicantLocationRequirements",
+    );
+    expect(
+      jobPostingJsonLd({ ...JOB, location: "Remote (worldwide)" }, NOW),
+    ).not.toHaveProperty("applicantLocationRequirements");
+  });
+
   it("ignores a closing date it can't read", () => {
     expect(
       jobPostingJsonLd({ ...JOB, closesOn: "end of Jan" }, NOW),

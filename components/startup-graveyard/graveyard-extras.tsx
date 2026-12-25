@@ -306,6 +306,7 @@ export function CiteDataset({
           <a
             key={file.label}
             href={file.href}
+            download
             className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-medium ring-1 ring-inset ring-[#141414]/[0.12] hover:bg-[#f8f5ef]"
           >
             <DownloadSimple weight="bold" className="size-4" /> {file.label}

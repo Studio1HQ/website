@@ -9,8 +9,9 @@ export const revalidate = 86400;
 
 export function generateMetadata(): Metadata {
   return pageMetadata({
-    title: "AI Ambassador Programs Open Right Now (Students, Creators, Developers)",
-    description: ambassadorsAnswer(),
+    title: "AI Ambassador Programs Open Now: Students and Creators",
+    description:
+      "Ambassador, campus and creator programs open now at AI and devtool companies, each checked on the company's own page.",
     path: AMBASSADORS_PATH,
     locale: DEFAULT_LOCALE,
     keywords: [

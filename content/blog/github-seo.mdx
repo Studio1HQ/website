@@ -1,0 +1,304 @@
+---
+title: "GitHub SEO: How to Rank Your Repo in GitHub Search, Google and AI Answers"
+seoTitle: "GitHub SEO: Rank in GitHub Search, Google and AI"
+slug: github-seo
+description: "GitHub SEO for devtools: what GitHub search matches, what 100 top results had in common, how Google titles your repo, and a copy-paste audit checklist."
+tldrSummary: "GitHub search looks only at your repo name, description and topics unless someone searches the README on purpose, so put the phrase developers type into your About line first, then topics. Google builds your page title from that same line, and AI search crawlers can read your repo page and README."
+tldrBullets:
+  - "By default GitHub repository search covers the name, description and topics. The README is searched only with the in:readme qualifier."
+  - "In our sample of 100 top results, the description held every query word in 73, topics in 47 and the repo name in 9."
+  - "Stars are not the sort order: in 161 of 450 pairs, a repo with fewer stars ranked above one with more."
+  - "The About line appears in your repo page's title and meta description, so one edit changes what GitHub search and Google both read."
+date: 2026-12-24
+updatedDate: 2026-12-24
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - github
+  - seo
+  - open-source
+  - developer-marketing
+coverArt: repo-search
+bannerImage: /blog/uploads/github-seo/cover.png
+---
+**The short answer:** GitHub SEO is mostly three fields. GitHub's repository search matches your repo name, description and topics by default, not your README. So write an About line that contains the phrase developers type, add accurate topics, and keep the name clear. For Google and AI assistants, the About line becomes your page title, and the README is the text they can quote.
+
+## What is GitHub SEO?
+
+GitHub SEO is the work of making a repository findable in three places: GitHub's own search, web search such as Google and Bing, and the answers of AI assistants. It is not the same as getting on Trending, which follows a burst of activity. Search is the slower channel: someone types what they need, and your repo is in the list or it isn't.
+
+It is worth the hour. In the 14 days to 23 December 2026, our [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps) repo (17,338 stars) had 4,363 views from 1,641 unique visitors. By unique visitors, the top referrers were:
+
+| Referrer | Unique visitors |
+| --- | --- |
+| github.com | 338 |
+| Google | 232 |
+| Facebook | 56 |
+| chatgpt.com | 45 |
+| t.co | 24 |
+| Bing | 15 |
+
+Google, chatgpt.com and Bing together sent 292 of those referrer visitors to a repo. GitHub's traffic page doesn't show the search terms, so we can't say which queries did it.
+
+![Three cards showing what GitHub search, Google and AI assistants each read from a repository](/blog/uploads/github-seo/three-search-surfaces.webp "Three surfaces, three checks. The About line feeds the first two.")
+
+**Key pointers:**
+
+* Open **Insights**, then **Traffic**, and note how many visitors come from search engines and AI assistants today.
+* Treat search and [Trending](/blog/how-to-trend-on-github) as separate jobs with separate fixes.
+
+## How does GitHub search decide which repos match?
+
+GitHub's [repository search docs](https://docs.github.com/en/search-github/searching-on-github/searching-for-repositories) are direct about this: "When you omit this qualifier, only the repository name, description, and topics are searched." The qualifier is `in:`, and the README joins the search only when someone types `in:readme`.
+
+| Query | What it searches |
+| --- | --- |
+| `mcp gateway` | Name, description, topics |
+| `mcp gateway in:name` | Names only |
+| `mcp gateway in:topics` | Topics only |
+| `mcp gateway in:readme` | README text |
+
+So a README that explains your category perfectly does nothing for a default search. If your About line says "Ship faster" and you have no topics, a developer searching "feature flags" has little chance of meeting you.
+
+Two more rules from the same docs: search is not case sensitive, and forks are left out unless the query includes `fork:true` or `fork:only`.
+
+**Key pointers:**
+
+* Put your category phrase in the description or topics, not only in the README.
+* If your repo is a fork that became its own project, know that default search skips forks.
+
+## What does "best match" sort by?
+
+GitHub doesn't publish a formula. The [REST search docs](https://docs.github.com/en/rest/search/search#ranking-search-results) say results are sorted by best match unless you choose another option, and that "Multiple factors are combined to boost the most relevant item to the top of the result list." The website's Sort menu lets a user switch to stars, forks or recently updated.
+
+What we can do is look at what comes out. On 23 December 2026 we ran 10 devtool searches through the search API, with default best match and again sorted by stars, and compared the top 10 of each:
+
+```bash
+gh api -X GET search/repositories -f q="mcp gateway" -f per_page=10
+gh api -X GET search/repositories -f q="mcp gateway" -f sort=stars -f per_page=10
+```
+
+The queries were: mcp gateway, ai agent memory, self hosted analytics, vector database, llm observability, feature flags, rag framework, api testing tool, background jobs and code sandbox. For each of the 100 best-match results we checked whether all the query words appeared in the name, the description or the topics. Small variations such as plurals and hyphens counted.
+
+![Bar chart: of 100 top results, 93 held the query words in name, description or topics, 73 in description](/blog/uploads/github-seo/query-words-by-field.webp "The description carried the query words far more often than the repo name did.")
+
+| Query | Description had the words (of 10) | Topics had them (of 10) | Also in top 10 by stars |
+| --- | --- | --- | --- |
+| mcp gateway | 7 | 7 | 3 |
+| ai agent memory | 7 | 4 | 5 |
+| self hosted analytics | 8 | 2 | 7 |
+| vector database | 8 | 9 | 4 |
+| llm observability | 6 | 7 | 2 |
+| feature flags | 10 | 8 | 6 |
+| rag framework | 6 | 1 | 2 |
+| api testing tool | 7 | 3 | 5 |
+| background jobs | 8 | 5 | 4 |
+| code sandbox | 6 | 1 | 3 |
+
+Across all 100 results:
+
+* 93 had every query word somewhere in name, description or topics. The other 7 mostly used a variant ("self-host", "sandboxed") or buried the letters in a longer name such as RAGEN.
+* The description held all the words in 73, topics in 47 and the name in 9.
+* 9 results only matched when the three fields were read together.
+* 62 had a push in the previous 30 days, and 88 had at least one topic.
+
+Read this with care. It is one day, 10 queries and only the winners. We did not compare them with repos that failed to rank, so this shows what top results look like, not what caused them to rank. The counts for the three top positions and the three bottom ones were also close, so we saw no sign that adding the words to one more field moves you from 9th to 1st.
+
+**Key pointers:**
+
+* Write the description as if it is the field that has to match, because in our sample it usually was.
+* Rerun the two commands for your own queries each month and save the output with the date.
+
+## Do you need more stars to rank higher?
+
+Not to rank above a particular repo. Among the 450 possible pairs in our 10 lists (45 per list), a lower-star repo sat above a higher-star one 161 times, about 36%. The most starred repo of a top 10 was in first place for only 2 of the 10 queries, and 18 of the 100 results had under 1,000 stars.
+
+Three examples from that day:
+
+* For "feature flags", ff4j (1,451 stars) ranked above GrowthBook (8,743) and Flagsmith (10,573).
+* For "vector database", VectorDBBench (1,211) ranked above Milvus (46,935).
+* For "ai agent memory", a repo with 17,258 stars and no topics ranked above mem0 (70,856).
+
+Stars still matter. The median result had 2,948 stars, and you can't tell from outside how much weight they carry. But a small repo with a precise description is not locked out. If stars are your real gap, that is a launch problem, covered in our [GitHub stars playbook](/blog/how-to-get-github-stars-open-source-launch). And don't buy them: it breaks GitHub's rules.
+
+**Key pointers:**
+
+* Don't wait for a star count before fixing your metadata.
+* Pick narrower phrases ("mcp gateway", not "mcp") where the field is smaller.
+
+## How should you name your repo and write the About line?
+
+Keep the product name as the name if you have one. Only 9 of our 100 results had all the query words in the name, so renaming for keywords is rarely worth it. If the project is new and unbranded, a plain name such as `acme-mcp-gateway` saves you explaining it. If you do rename, GitHub [redirects](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository) web traffic, stars, issues and git operations to the new name, though project site URLs are the exception.
+
+The About line matters more. Use this shape:
+
+`[Category phrase developers type] for [who or what stack]. [One concrete difference].`
+
+| Weak (illustrative) | Stronger (illustrative) |
+| --- | --- |
+| "Ship with confidence." | "Open source feature flags for Go and Node services. Self-hosted, no external database." |
+| "The brain for your agents." | "Memory layer for AI agents. Stores and recalls facts across sessions, works with Postgres." |
+
+Front-load the category. A person scanning results reads the first few words, and Google may cut a long title to fit the screen.
+
+**Key pointers:**
+
+* Say your category the way a developer would type it, in the first few words.
+* Keep claims you can prove. "Self-hosted" is checkable, "fastest" usually isn't.
+
+## Which GitHub topics should you add?
+
+GitHub's [topic rules](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics) allow up to 20, using lowercase letters, numbers and hyphens, 50 characters or less. In our sample the median result had between 9 and 10.
+
+Fill them from four groups:
+
+| Group | Examples |
+| --- | --- |
+| Category | `feature-flags`, `mcp-gateway`, `observability` |
+| Language and runtime | `golang`, `typescript`, `python` |
+| Works with | `postgres`, `kubernetes`, `langchain` |
+| Alternative to or use case | `self-hosted`, `llm-evaluation` |
+
+We fail our own test here. On 23 December, Awesome AI Apps had five topics (`agents`, `ai`, `llm`, `mcp`, `hacktoberfest`), and none of them was `rag`, although its About line says "RAG". Fifteen slots sat empty.
+
+**Key pointers:**
+
+* Add only topics a visitor would agree with after reading the code.
+* Check each topic's page at `github.com/topics/NAME` to see whether people use that spelling.
+
+## How does Google show a GitHub repository?
+
+We fetched our own repo page on 23 December 2026 and read the HTML. The title was `GitHub - Arindam200/awesome-ai-apps:` followed by the whole About line and `· GitHub`. The meta description was the About line followed by the repo path.
+
+Google says it uses [several sources for title links](https://developers.google.com/search/docs/appearance/title-link), including the `<title>` element, headings and anchor text, and that it mostly builds [snippets](https://developers.google.com/search/docs/appearance/snippet) from page content, sometimes from the meta description. So it may rewrite either. Still, the About line is the one field you control that lands in both.
+
+One limit surprised us. GitHub's [robots.txt](https://github.com/robots.txt) has `Disallow: /*/tree/` for general crawlers, Google's included. Those are folder pages. The repo home page and `/blob/` file pages are not blocked. If you keep a great guide as the README of a subfolder, its folder URL is closed to crawlers. Link to the file itself (`/blob/main/folder/README.md`), or publish it on your docs site.
+
+Links out of a README carry `rel="nofollow"` on the page we checked, so don't count on your README to pass ranking credit to your website. For that side, see [developer SEO keyword research](/blog/developer-seo-keyword-research).
+
+**Key pointers:**
+
+* Search your category phrase plus "github" in a private window and note what ranks.
+* Link deep content with `/blob/` URLs, not `/tree/` URLs.
+
+## How do you write README headings that search can use?
+
+The README is the body text of your repo page. GitHub [builds an outline and a link anchor for every heading](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes), so a clear heading is also a shareable URL. It truncates anything beyond 500 KiB.
+
+Replace vague headings with the question a developer has:
+
+```markdown
+# ProjectName: [category phrase]
+
+One sentence that repeats the About line.
+
+## Quickstart
+## Self-hosting with Docker
+## ProjectName vs [the tool people use today]
+## Using ProjectName with [popular framework]
+## Releases and upgrade notes
+```
+
+This post stops at findability. For what the first screen should say and how to turn a visitor into a user, use our [GitHub README guide](/blog/github-readme-best-practices).
+
+**Key pointers:**
+
+* Put the category phrase in the H1 or the first sentence as text, not inside a banner image.
+* Give each integration people search for its own heading.
+
+## Do social previews and releases help GitHub SEO?
+
+We found nothing from GitHub saying either one changes search rank. They help in other ways.
+
+A [social preview image](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview) controls the card shown when someone shares your link: at least 640 by 320 pixels, 1280 by 640 for best display, under 1 MB. It can change whether people click. There is no `gh` flag for it, so upload it under **Settings**.
+
+[Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) give each version its own page with notes, and people can subscribe to them. Write notes in words a user would search ("adds Postgres storage"), not only commit hashes. A recent release also tells a visitor the project is alive, which a bare tag list does not.
+
+**Key pointers:**
+
+* Upload a 1280 by 640 image once, with your name and category in large text.
+* Publish releases with a two-line summary above the auto-generated list.
+
+## How do AI assistants find and cite GitHub repos?
+
+GitHub's robots.txt names OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, PerplexityBot and others, and lets them crawl repo pages with a crawl delay of one second. The same folder-page block applies to them. OpenAI's [crawler docs](https://developers.openai.com/api/docs/bots) say OAI-SearchBot is what surfaces sites in ChatGPT search. For Google's AI features, [Google says](https://developers.google.com/search/docs/appearance/ai-features) a page must be indexed and eligible for a snippet.
+
+That explains how a repo can be read. It doesn't tell you when it gets picked. What we can report is that chatgpt.com sent 45 unique visitors to Awesome AI Apps in 14 days.
+
+Three things worth doing:
+
+1. State in plain text what the project is, who it is for and what it replaces.
+2. Get named on pages you don't own: docs for tools you integrate with, comparison posts, and [awesome lists](/blog/awesome-lists).
+3. Ask an assistant your buyer's question once a month, and read which sources it cites.
+
+**Key pointers:**
+
+* Never hide facts only in images or videos.
+* Track the question, the date and whether your repo was cited.
+
+## GitHub SEO commands and audit checklist
+
+Set the fields from your terminal with the [GitHub CLI](https://cli.github.com/manual/gh_repo_edit). Replace everything in capitals.
+
+```bash
+# 1. See what you have now
+gh repo view OWNER/REPO --json description,homepageUrl,repositoryTopics
+
+# 2. Set the About line and website
+gh repo edit OWNER/REPO \
+  --description "CATEGORY for AUDIENCE. ONE DIFFERENCE." \
+  --homepage "https://YOUR-DOCS-URL"
+
+# 3. Add topics (20 maximum)
+gh repo edit OWNER/REPO \
+  --add-topic feature-flags,golang,self-hosted,postgres
+
+# 4. Check where you rank for one phrase
+gh api -X GET search/repositories -f q="YOUR PHRASE" -f per_page=30 \
+  --jq '.items[].full_name' | grep -n -i "OWNER/REPO"
+```
+
+The last command prints your position if you are in the top 30, and nothing if you aren't.
+
+**The audit:**
+
+- [ ] The About line starts with the category phrase developers type
+- [ ] 8 or more accurate topics, including language and main integrations
+- [ ] README H1 or first sentence repeats the category phrase as text
+- [ ] Headings answer real questions: quickstart, self-hosting, comparison
+- [ ] Deep guides are linked with `/blob/` URLs or live on your docs site
+- [ ] Website field points to docs or a quickstart
+- [ ] Social preview uploaded
+- [ ] Latest release has readable notes
+- [ ] Rank for three phrases recorded with today's date
+- [ ] Traffic referrers saved, since GitHub keeps only 14 days
+
+After the fixes, judge by use, not rank: see [open source metrics beyond stars](/blog/open-source-metrics-beyond-stars). If you want this audit done with the demos, content and launch work around it, that is part of our [GitHub growth service](/github-growth-agency). Nobody controls a search ranking, and we don't promise one.
+
+**Key pointers:**
+
+* Change the About line and topics today, then recheck your rank after a week.
+* Change one thing at a time if you want to learn what moved.
+
+## FAQ
+
+### Does GitHub search look inside the README?
+
+Not by default. GitHub's docs say that without an `in:` qualifier, repository search covers only the name, description and topics. A user has to add `in:readme` to search README text. Google and AI crawlers read the README on your repo page regardless.
+
+### How many topics should a GitHub repo have?
+
+As many as are accurate, up to the limit of 20. In our sample of 100 top results, the median repo had between 9 and 10. Cover category, language, integrations and use case, and skip trendy tags your code doesn't support.
+
+### Do stars affect GitHub search ranking?
+
+GitHub doesn't publish the weighting. Stars are not the default sort order: in our 23 December sample, a repo with fewer stars ranked above one with more in 161 of 450 pairs. You can sort by stars manually, which is a different list.
+
+### Can a GitHub repo rank on Google?
+
+Yes. Repo home pages are crawlable, and our own repo had 232 unique visitors from Google in 14 days. Google mostly uses your page title and content, so the About line and README are what you can improve.
+
+### How is GitHub SEO different from getting on Trending?
+
+Search matches what a person types against your text fields, and works every day. Trending rewards a recent burst of activity and lasts days. Fix search once and maintain it. Plan Trending around a launch.

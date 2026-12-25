@@ -23,9 +23,9 @@ import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 
 const PATH = "/influencer-marketing-agency";
-const TITLE = "Influencer Marketing Agency for Developer Tools";
+const TITLE = "Developer Influencer Marketing Agency for Devtools";
 const DESCRIPTION =
-  "Influencer marketing for devtools and AI: developer creator campaigns on X, YouTube, and LinkedIn, UGC programs, launch amplification, and reporting.";
+  "Developer influencer marketing for devtools and AI: we find creators who use your product and run campaigns on X, YouTube and LinkedIn.";
 
 /** Same card as the services hub (paper-sections is a client module). */
 const CARD =

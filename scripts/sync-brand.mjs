@@ -34,10 +34,13 @@ execSync(`npx vite build --base ${BASE} --outDir "${out}" --emptyOutDir`, {
 const html = path.join(out, "index.html");
 writeFileSync(
   html,
-  readFileSync(html, "utf8").replaceAll(
-    'href="/downloads/',
-    `href="${BASE}downloads/`,
-  ),
+  readFileSync(html, "utf8")
+    .replaceAll('href="/downloads/', `href="${BASE}downloads/`)
+    // /brand/ redirects to /brand, so the canonical URL has no trailing slash.
+    .replaceAll(
+      '"https://www.studio1hq.com/brand/"',
+      '"https://www.studio1hq.com/brand"',
+    ),
 );
 const manifest = path.join(out, "site.webmanifest");
 writeFileSync(

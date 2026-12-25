@@ -235,7 +235,7 @@ export function StoryHero({
   /** Phrases in the description to mark with the orange highlighter. */
   highlights?: string[];
   /** One plain sentence under the description, e.g. a fixed price. */
-  note?: string;
+  note?: ReactNode;
 }) {
   return (
     <PaperPageHeader className="pb-14 pt-[112px] md:pb-20 md:pt-[140px]">

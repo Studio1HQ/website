@@ -303,7 +303,7 @@ export function graveyardDescription(category?: GraveyardCategory) {
     : GRAVEYARD.startups;
   const meta = category ? getGraveyardCategory(category) : undefined;
   const scope = meta ? meta.noun : "AI, agent and vibe coding startups";
-  return `${startups.length} ${scope} that shut down, sold their team or pivoted since 2022, with what happened, funding raised and ideas worth reviving.`;
+  return `${startups.length} ${scope} that shut down or pivoted since 2022: what happened, funding raised and ideas worth reviving.`;
 }
 
 /** "$3.3B", "$450M", "$8.1M": funding reads in billions once it gets there. */

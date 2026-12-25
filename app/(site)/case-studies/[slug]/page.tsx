@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   return articlePageMetadata({
-    title: study.title,
+    title: study.seoTitle,
     description: study.description,
     path: `/case-studies/${slug}`,
     locale: DEFAULT_LOCALE,

@@ -73,8 +73,8 @@ export const blogAsServiceTeam = [
       image: "https://avatars.githubusercontent.com/u/109217591?v=4",
       bio: "Developer Advocate with expertise in technical writing and open-source. Has reached 270k+ developers through technical content, with notable contributions to Next.js and featured in their RC release blog. Specializes in creating developer-centric content that drives engagement and growth.",
       social: {
-        twitter: "https://dub.sh/arindam-x",
-        linkedin: "https://dub.sh/arindam-linkedin",
+        twitter: "https://x.com/Arindam_1729",
+        linkedin: "https://www.linkedin.com/in/arindam2004",
         website: "https://arindam-majumder.vercel.app",
       },
     },
@@ -84,7 +84,7 @@ export const blogAsServiceTeam = [
       image: "/assets/team/amitesh.webp",
       bio: "Technical writer and developer advocate with expertise in creating scalable content. Published 80k+ words reaching thousands of readers across major tech platforms. Nominated for Noonies 2022 Tech Awards, focused on delivering high-impact technical content.",
       social: {
-        twitter: "https://mobile.twitter.com/astrodevil_",
+        twitter: "https://x.com/astrodevil_",
         linkedin: "https://www.linkedin.com/in/amitesh1208/",
         website: "https://mranand.com/",
       },
@@ -155,8 +155,8 @@ export const devRelAsServiceTeam = [
       image: "https://avatars.githubusercontent.com/u/109217591?v=4",
       bio: "",
       social: {
-        twitter: "https://dub.sh/arindam-x",
-        linkedin: "https://dub.sh/arindam-linkedin",
+        twitter: "https://x.com/Arindam_1729",
+        linkedin: "https://www.linkedin.com/in/arindam2004",
         website: "https://www.arindammajumder.com/",
       },
     },
@@ -166,7 +166,7 @@ export const devRelAsServiceTeam = [
       image: "/assets/team/amitesh.webp",
       bio: "",
       social: {
-        twitter: "https://mobile.twitter.com/astrodevil_",
+        twitter: "https://x.com/astrodevil_",
         linkedin: "https://www.linkedin.com/in/amitesh1208/",
         website: "https://mranand.com/",
       },

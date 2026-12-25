@@ -30,7 +30,7 @@ export const AUTHORS: Author[] = [
     jobTitle: "Co-founder",
     bio: "Arindam Majumder is the co-founder of Studio1, where he leads content. He's a developer, technical writer, and community builder, and writes about developer relations, technical content, and getting developer tools in front of the developers who need them.",
     metaDescription:
-      "Arindam Majumder, Studio1 co-founder and content lead, writes about developer relations, technical content, and getting devtools in front of developers.",
+      "Arindam Majumder, Studio1 co-founder and content lead, writes about DevRel, technical content and getting devtools in front of developers.",
     image: "/assets/team/arindam-majumder-cutout.webp",
     knowsAbout: [
       "Developer relations",
@@ -53,7 +53,7 @@ export const AUTHORS: Author[] = [
     jobTitle: "Co-founder",
     bio: "Amitesh Anand is the co-founder of Studio1, where he leads operations. Known online as Astrodevil, he builds AI demos, agent projects, tutorials, and developer education for devtool, AI, and open-source teams.",
     metaDescription:
-      "Amitesh Anand (Astrodevil), Studio1 co-founder and operations lead, builds AI demos, agent projects, and developer education for devtool and AI teams.",
+      "Amitesh Anand (Astrodevil), Studio1 co-founder and operations lead, builds AI demos, agent projects and developer education.",
     image: "/assets/team/amitesh-profile-square.webp",
     knowsAbout: [
       "AI agents",

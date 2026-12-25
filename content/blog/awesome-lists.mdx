@@ -1,0 +1,232 @@
+---
+title: "How to Get Into Awesome Lists, From Someone Who Maintains One"
+seoTitle: "How to Get on Awesome Lists: A Maintainer's Guide"
+slug: awesome-lists
+description: "How to get on awesome lists: entry rules and merge numbers from 14 devtool lists, why outside PRs get closed on ours, a PR template and a scoring sheet."
+tldrSummary: "To get into an awesome list, pick a list that still merges outside pull requests, meet its written entry rules before you apply, and send one entry in its exact format. On the list I maintain, the most common visible reason for closing a PR was that it added a link and no code."
+tldrBullets:
+  - "A recent push is not proof a list takes entries: check how many pull requests it merged against how many it closed in the last 90 days."
+  - "Entry rules differ a lot, from 25 stars and 3 contributors to 5 months of history, so read the contributing file first."
+  - "Of 114 outside pull requests closed on Awesome AI Apps, 34 were link-only and 30 had requested changes that were never finished."
+  - "GitHub's traffic page won't tell you which list sent a visitor, so record a baseline before the merge."
+date: 2026-12-25
+updatedDate: 2026-12-25
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - open-source
+  - github
+  - developer-marketing
+coverArt: awesome-list
+bannerImage: /blog/uploads/awesome-lists/cover.png
+---
+**The short answer:** To get on an awesome list, choose one that matches your project and is still merging outside entries, read its contributing rules, and meet them before you open anything. Then send one pull request that adds one entry in the list's exact format, say why it fits, and answer review comments quickly. A stale or mismatched list is not worth the effort.
+
+I maintain [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps), which on 23 December 2026 had 17,338 stars and 1,974 forks. Its pull requests stood at 110 merged, 115 closed without merging and 22 open. For this post I also read the rules and pull request counts of 14 other devtool lists.
+
+## What is an awesome list?
+
+An awesome list is a curated README of links or projects on one topic. The best known starting point is [sindresorhus/awesome](https://github.com/sindresorhus/awesome), a list of lists. Its [requirements](https://github.com/sindresorhus/awesome/blob/main/pull_request_template.md) apply to lists that want to be included there, and they show the culture: a list must be at least 30 days old, maintained with effort, and contain only good items. It also states that fully AI-generated pull requests are not accepted.
+
+Each list sets its own rules for entries. Some are link directories. Others, like ours, are collections of code, where an "entry" is a working project inside the repo. That difference decides what you have to submit, so check it first.
+
+To add something to a list, the usual route is a [pull request on its README](https://github.com/sindresorhus/awesome/blob/main/contributing.md). A few use an issue form instead.
+
+**Key pointers:**
+
+* Work out whether the list wants a link, a data file, a form or code.
+* Read the last ten merged entries. They show the real standard better than the rules do.
+
+## Which awesome lists still merge new entries?
+
+I picked 14 active lists in AI, language, self-hosting and infrastructure topics and pulled their numbers from the GitHub API on 23 December 2026. This is a hand-picked sample, not a ranking. "Merged share" is merged pull requests divided by merged plus closed-unmerged, between 24 September and 23 December.
+
+| List | Stars | Open PRs | Merged, 90 days | Closed unmerged, 90 days | Merged share |
+| --- | --- | --- | --- | --- | --- |
+| [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted-data) | 348,911 | 172 | 88 | 58 | 60% |
+| [awesome-python](https://github.com/vinta/awesome-python) | 341,859 | 9 | 26 | 45 | 37% |
+| [awesome-go](https://github.com/avelino/awesome-go) | 201,239 | 76 | 225 | 95 | 70% |
+| [awesome-llm-apps](https://github.com/Shubhamsaboo/awesome-llm-apps) | 148,964 | 19 | 243 | 102 | 70% |
+| [free-for-dev](https://github.com/ripienaar/free-for-dev) | 146,342 | 6 | 263 | 142 | 65% |
+| [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) | 99,501 | 8,612 | 996 | 1,335 | 43% |
+| [awesome-rust](https://github.com/rust-unofficial/awesome-rust) | 61,785 | 6 | 353 | 49 | 88% |
+| [awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code) | 60,565 | 0 | 64 | 2 | see note |
+| [awesome-docker](https://github.com/veggiemonk/awesome-docker) | 37,408 | 120 | 17 | 3 | 85% |
+| [awesome-ai-agents](https://github.com/e2b-dev/awesome-ai-agents) | 31,454 | 1,511 | 1 | 69 | 1% |
+| [awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) | 27,475 | 12 | 13 | 11 | 54% |
+| [awesome-kubernetes](https://github.com/ramitsurana/awesome-kubernetes) | 16,159 | 78 | 6 | 8 | 43% |
+| [awesome-generative-ai](https://github.com/steven2358/awesome-generative-ai) | 12,917 | 1,361 | 5 | 74 | 6% |
+| [awesome-langchain](https://github.com/kyrolabs/awesome-langchain) | 9,620 | 3 | 11 | 47 | 19% |
+
+Notes: the self-hosted star count is for the main list, and its pull request numbers are from the data repo where entries go. Awesome Claude Code takes recommendations through an issue form, and its merged pull requests in this window were opened by its bot or maintainer, so the counts say nothing about outsiders. Merged counts elsewhere can include maintainers' and bots' own pull requests. For comparison, ours merged 27 and closed 27 in the same window.
+
+All 14 had received a push since 30 November. Yet e2b's list merged one pull request while closing 69, with 1,511 waiting. Its README also offers a submission form, which may be where new entries go now.
+
+**Key pointers:**
+
+* Look at merged pull requests in the last 90 days, not the last commit date.
+* A queue in the thousands means your entry may wait a long time. Plan around it.
+
+## What are the entry rules on popular lists?
+
+These are written rules, read on 23 December. They change, so open the file before you submit.
+
+| List | Rules worth knowing before you apply |
+| --- | --- |
+| [awesome-go](https://github.com/avelino/awesome-go/blob/main/CONTRIBUTING.md) | 5 months of history, open source licence, a SemVer release, coverage of 80% or more, one item per PR, alphabetical |
+| [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted-data/blob/master/.github/PULL_REQUEST_TEMPLATE.md) | First release over 4 months old, actively maintained, working install steps, submitted by a human |
+| [awesome-python](https://github.com/vinta/awesome-python/blob/master/CONTRIBUTING.md) | A shortlist with capped slots per use case, repo at least 1 month old, one project per PR |
+| [awesome-rust](https://github.com/rust-unofficial/awesome-rust/blob/main/CONTRIBUTING.md) | Over 50 stars or 2,000 crates.io downloads, or comparable popularity, alphabetical |
+| [awesome-kubernetes](https://github.com/ramitsurana/awesome-kubernetes/blob/master/PULL_REQUEST_TEMPLATE.md) | At least 25 stars and 3 contributors, with an exception for recognised organisations |
+| [awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code/blob/main/CONTRIBUTING.md) | 14 days old with activity, or 100 stars. Issue form only, no PRs |
+| [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers/blob/main/CONTRIBUTING.md) | Public repo you install and run, plus a backlink to a Glama listing |
+| [awesome-docker](https://github.com/veggiemonk/awesome-docker/blob/master/.github/CONTRIBUTING.md) | The project must be about Docker, not only run in it |
+| [free-for-dev](https://github.com/ripienaar/free-for-dev/blob/master/CONTRIBUTING.md) | A real free tier, the PR template filled in, no AI-written submissions |
+| [awesome-langchain](https://github.com/kyrolabs/awesome-langchain/blob/main/contributing.md) | Open source with traction, added at the bottom, rule breakers closed automatically |
+| [awesome-generative-ai](https://github.com/steven2358/awesome-generative-ai/blob/main/CONTRIBUTING.md) | Automated PRs restricted to collaborators, hand review in queue order |
+
+Two patterns stand out. Age and traction rules mean a brand new repo often can't apply yet. And several maintainers now say in writing that they reject machine-made submissions, so write your entry and description yourself.
+
+**Key pointers:**
+
+* Make a note of the date you will qualify, then apply on it.
+* Never add stars to meet a threshold by buying or trading them. It breaks GitHub's rules.
+
+## Why do awesome list pull requests get closed?
+
+As of 23 December, Awesome AI Apps had 115 closed, unmerged pull requests, one of them my own. For the other 114, an AI agent read the comments and sorted each by the main visible reason, so treat the counts as approximate. Some had more than one problem.
+
+![Bar chart of reasons 114 outside pull requests were closed: no written reason 36, link only 34, changes never finished 30](/blog/uploads/awesome-lists/closed-pr-reasons.webp "Closed pull requests on Awesome AI Apps, sorted by the reason visible in the record.")
+
+| Visible reason | PRs | What the replies said |
+| --- | --- | --- |
+| No reason written | 36 | Half of these changed only the README |
+| Link with no code | 34 | The repo takes runnable projects, not links out |
+| Requested changes never finished | 30 | Asked for fixes, then no update |
+| Too broad or bundled | 6 | Several projects, or far too many files, in one PR |
+| Duplicate or overlap | 5 | Another PR or an existing example already covered it |
+| Not a fit | 3 | Outside what the repo collects, or not working as submitted |
+
+One number shows the link problem well. 52 of the 115 closed pull requests changed only `README.md`, all with 20 added lines or fewer. Among the 110 merged ones, 7 changed only that file.
+
+Our [CONTRIBUTING.md](https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md) asks you to open an issue first, put each project in its own pull request, include a README, and commit no secrets. Of the merged pull requests opened by accounts other than mine, the median took about 1.5 days from open to merge.
+
+**Key pointers:**
+
+* Before writing anything, read five closed pull requests on the list and note why.
+* If a maintainer asks for changes, reply that week, even if only to give a date.
+
+## How do you write an awesome list pull request?
+
+Keep it to one entry. Match the list's line format, order and punctuation exactly. Describe what the project does, not how good it is: "Self-hosted feature flags for Go services." beats "The ultimate flag platform".
+
+**Template: the entry line**
+
+```markdown
+- [ProjectName](https://github.com/OWNER/REPO) - What it does, for whom, in one plain sentence.
+```
+
+**Template: the pull request**
+
+```markdown
+Title: Add ProjectName
+
+## What it is
+ProjectName is a [category] that [does the job] for [who].
+Repo: https://github.com/OWNER/REPO
+Licence: [licence]. First release: [date]. Latest release: [date].
+
+## Why it fits this list
+It belongs under [section] because [one reason tied to the list's scope].
+Closest existing entry: [name]. The difference: [one line].
+
+## Rules checked
+- [ ] I read the contributing file and recent closed PRs
+- [ ] Not already listed or submitted
+- [ ] One entry, correct section and order
+- [ ] Meets the age, star, licence and docs rules
+
+## Disclosure
+I [maintain / work on] this project.
+```
+
+If the list collects code, also include a folder that runs from a clean machine: a README, dependencies, an `.env.example` and a screenshot or output from a real run. Then follow up once if it goes quiet after a couple of weeks. Don't bring friends to vote on it.
+
+![Four steps: score the list, qualify against its rules, submit one entry, follow up](/blog/uploads/awesome-lists/submission-steps.webp "Score and qualify first. The pull request is the short part.")
+
+**Key pointers:**
+
+* Say that you work on the project. Maintainers can check.
+* Use the list's own template if it has one, and tick only boxes that are true.
+
+## How do you decide which lists are worth it?
+
+Score each list before spending an evening on it. Give 0, 1 or 2 on each row.
+
+| Question | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| Would your buyer or user read this list? | No | Maybe | Yes, it is their topic |
+| Outside entries merged in 90 days | None | 1 to 10 | More than 10 |
+| Merged share | Under 20% | 20% to 60% | Over 60% |
+| Open pull requests | Over 500 | 50 to 500 | Under 50 |
+| Do you meet every written rule today? | No | After small fixes | Yes |
+| Is there a section where you clearly belong? | No | Roughly | Exactly |
+
+Submit at 9 or above. Between 6 and 8, fix the weak row first. Below 6, skip it. A zero on the first row means skip it whatever the total. The thresholds are my suggestion for triage, not something measured.
+
+To count recent merges for any list:
+
+```bash
+gh api -X GET search/issues \
+  -f q="repo:OWNER/LIST is:pr is:merged merged:>=2026-09-24" \
+  --jq .total_count
+```
+
+Change `is:merged merged:>=` to `is:unmerged is:closed closed:>=` for the other half.
+
+**Key pointers:**
+
+* Three well-matched lists beat thirty random ones.
+* Recheck a list's numbers on the day you submit.
+
+## Do awesome lists send traffic, and how do you check?
+
+Sometimes, and it is hard to prove which one. GitHub's [traffic page](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository) covers 14 days. It lets you open referring sites to see the linking pages, but not for search engines or GitHub itself. Every awesome list lives on GitHub, so they all sit inside one `github.com` row. On our repo that row had 338 unique visitors in the 14 days to 23 December, and I can't split it by source.
+
+What you can do:
+
+1. **Save a baseline** a week before and after the merge: `gh api repos/OWNER/REPO/traffic/popular/referrers` and `traffic/views`. A rise in `github.com` visitors after the merge is a hint, not proof.
+2. **Link to a distinct page**, if the list allows it, such as a getting started file nothing else links to. It may show under popular content, which only lists top pages.
+3. **Use UTM tags only for your own website.** If a list links your homepage, `?utm_source=awesome-go` shows up in your analytics. A GitHub repo URL gives you no such report, and many lists want a clean link anyway.
+
+An entry can also matter beyond clicks: it is one more page that names your project in your category, which helps search and AI answers find it. We cover the on-repo side in [GitHub SEO](/blog/github-seo).
+
+Treat lists as one channel among several. For launch timing and other sources of stars, see our [GitHub stars playbook](/blog/how-to-get-github-stars-open-source-launch) and [how to grow an open source project](/blog/how-to-grow-an-open-source-project). Studio1's [GitHub growth service](/github-growth-agency) does list research and submissions as part of wider work. One disclosure: Awesome AI Apps has sponsor slots, which are separate from community pull requests.
+
+**Key pointers:**
+
+* Record the merge date next to your traffic export.
+* Don't report a list as a source of signups unless you can show the path.
+
+## FAQ
+
+### How long does it take to get on an awesome list?
+
+It varies from days to never. On Awesome AI Apps, merged pull requests from other accounts took a median of about 1.5 days. Lists with more than a thousand open pull requests can take far longer. Check the recent merge dates before you decide.
+
+### How many stars do you need to get on an awesome list?
+
+It depends on the list. Of those I read, awesome-kubernetes asks for 25 stars and 3 contributors, awesome-rust for 50 stars or 2,000 downloads, and awesome-go asks for age, releases and test coverage instead. Some set no number.
+
+### Can you add your own project to an awesome list?
+
+Usually yes, if it meets the rules and you say that it is yours. Read the contributing file, since some lists reject promotional or machine-written entries. Describe the project factually and let the maintainer judge it.
+
+### Why was my awesome list pull request closed with no comment?
+
+Maintainers don't always write a reason. Check the usual causes: wrong section or format, a link where code was expected, a repo that is too new, a duplicate, or an ignored automated check. Fix it, then ask politely before resubmitting.
+
+### Are awesome lists still worth it in 2027?
+
+The active, narrow ones can be. In our sample, some merged hundreds of pull requests in 90 days while others merged one or five. Pick lists your users read, and judge each on its recent activity.

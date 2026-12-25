@@ -470,9 +470,11 @@ function Scorecard() {
 function Funnel({
   caption = "BEYOND PAGEVIEWS",
   labels = ["Pageviews", "Signups", "Activated", "Revenue"],
+  tag = "ROI",
 }: {
   caption?: string;
   labels?: [string, string, string, string];
+  tag?: string;
 }) {
   const stages: [string, number][] = labels.map((label, index) => [label, [400, 318, 250, 190][index]]);
   return (
@@ -495,7 +497,7 @@ function Funnel({
             >
               {label}
             </div>
-            {index === stages.length - 1 ? <Tag dark>ROI</Tag> : null}
+            {index === stages.length - 1 ? <Tag dark>{tag}</Tag> : null}
           </div>
         ))}
       </div>
@@ -1189,12 +1191,12 @@ function GtmPipeline() {
 }
 
 /** A product-led growth loop: every use shows the product to someone new. */
-function GrowthLoop() {
+function GrowthLoop({ labels = ["User shares a link", "New visitor sees it", "Signs up", "Invites the team"] }: { labels?: [string, string, string, string] }) {
   const nodes: { label: string; x: number; y: number; hot?: boolean }[] = [
-    { label: "User shares a link", x: 195, y: 0 },
-    { label: "New visitor sees it", x: 395, y: 170, hot: true },
-    { label: "Signs up", x: 195, y: 340 },
-    { label: "Invites the team", x: 0, y: 170 },
+    { label: labels[0], x: 195, y: 0 },
+    { label: labels[1], x: 395, y: 170, hot: true },
+    { label: labels[2], x: 195, y: 340 },
+    { label: labels[3], x: 0, y: 170 },
   ];
   return (
     <div style={flex({ position: "relative", width: 600, height: 420 })}>
@@ -2424,6 +2426,82 @@ export function PrintMark() {
 export type Art = { label: string; node: ReactNode; scale?: number };
 
 /** Picks the illustration from what the post is about. */
+/** Labelled bars in a card: one highlighted, the rest ink. Values are relative widths. */
+function BarCard({ caption, tag, rows }: { caption: string; tag: string; rows: [string, number, boolean?][] }) {
+  return (
+    <div style={card({ width: 580, padding: "30px 32px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>{caption}</Caption>
+        <Tag dark>{tag}</Tag>
+      </div>
+      <div style={flex({ flexDirection: "column", gap: 18, marginTop: 24 })}>
+        {rows.map(([label, value, hot]) => (
+          <div key={label} style={flex({ alignItems: "center", gap: 18 })}>
+            <div style={flex({ width: 150, fontSize: 21, fontWeight: 500 })}>{label}</div>
+            <div style={flex({ flex: 1, height: 26, background: CREAM })}>
+              <div style={flex({ width: `${value}%`, background: hot ? PRINT : INK })} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Rows with a note on the right; the highlighted row is the reader's repo. */
+function RowCard({ caption, tag, rows }: { caption: string; tag: string; rows: [string, string, boolean?][] }) {
+  return (
+    <div style={card({ width: 580, padding: "28px 30px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>{caption}</Caption>
+        <Tag dark>{tag}</Tag>
+      </div>
+      <div style={flex({ flexDirection: "column", marginTop: 16 })}>
+        {rows.map(([label, note, hot]) => (
+          <div
+            key={label}
+            style={flex({
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "16px 18px",
+              background: hot ? "#fdf0e4" : "#fff",
+              border: hot ? `2px solid ${PRINT}` : "2px solid #fff",
+              borderBottom: hot ? `2px solid ${PRINT}` : `2px solid ${CREAM}`,
+            })}
+          >
+            <span style={{ fontSize: 23, fontWeight: 500 }}>{label}</span>
+            <span style={{ fontSize: 18, color: hot ? PRINT : MUTED }}>{note}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A line over time with one marked point. Coordinates are in a 516 by 220 box. */
+function LineCard({ caption, tag, points, mark, from, to }: { caption: string; tag: string; points: [number, number][]; mark: number; from: string; to: string }) {
+  const path = points.map(([x, y], index) => `${index ? "L" : "M"}${x} ${y}`).join(" ");
+  const [markX, markY] = points[mark];
+  return (
+    <div style={card({ width: 580, padding: "30px 32px" })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "center" })}>
+        <Caption>{caption}</Caption>
+        <Tag>{tag}</Tag>
+      </div>
+      <svg width={516} height={230} viewBox="0 0 516 230" style={{ marginTop: 22 }}>
+        <path d="M0 220H516" stroke="rgba(20,20,20,0.2)" strokeWidth="2" fill="none" />
+        <path d={`${path} L516 220 L0 220 Z`} fill="#fdf0e4" />
+        <path d={path} fill="none" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+        <circle cx={markX} cy={markY} r="10" fill={PRINT} stroke="#fff" strokeWidth="3" />
+      </svg>
+      <div style={flex({ justifyContent: "space-between", marginTop: 10, fontSize: 17, color: MUTED })}>
+        <span>{from}</span>
+        <span>{to}</span>
+      </div>
+    </div>
+  );
+}
+
 const doc = (file: string, lines: Parameters<typeof Doc>[0]["lines"]) => <Doc file={file} lines={lines} />;
 
 /** Each illustration's drawing; some take names from the title. */
@@ -2510,7 +2588,9 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   funnel: (post) =>
     /devrel/i.test(post.title)
       ? { label: "devrel-roi.fig", node: <Funnel caption="DEVREL ROI" labels={["Reach", "Engaged", "Activated", "Revenue"]} /> }
-      : { label: "funnel.fig", node: <Funnel /> },
+      : /buildathon/i.test(post.title)
+        ? { label: "buildathon.fig", node: <Funnel caption="BUILDATHON ROI" labels={["Registered", "Submitted", "Eligible", "Active"]} /> }
+        : { label: "funnel.fig", node: <Funnel /> },
   "dx-audit": () => ({
     label: "dx-audit.fig",
     node: (
@@ -2600,6 +2680,68 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   "gtm-plays": () => ({ label: "gtm-playbook.fig", node: <GtmPlays /> }),
   "growth-loop": () => ({ label: "growth-loop.fig", node: <GrowthLoop /> }),
   "ai-pricing": () => ({ label: "pricing.fig", node: <AiPricing /> }),
+  "repo-search": () => ({
+    label: "github-search.fig",
+    node: <RowCard caption="REPO SEARCH" tag="best match" rows={[["your-org/clear-name", "#1", true], ["big-org/toolkit", "#2"], ["old-org/project", "#3"], ["some-org/app", "#4"]]} />,
+  }),
+  "awesome-list": () => ({
+    label: "awesome-list.md",
+    node: doc("README.md", [
+      { text: "# Awesome Dev Tools", accent: true },
+      { text: "## Agents" },
+      { bar: 320, indent: true },
+      { text: "+ your-tool: what it does", accent: true, indent: true },
+      { bar: 260, indent: true },
+      { bar: 340, indent: true },
+    ]),
+  }),
+  "star-plateau": () => ({
+    label: "star-plateau.fig",
+    node: <LineCard caption="TOTAL STARS" tag="stalled" points={[[0, 205], [70, 190], [120, 90], [170, 66], [250, 60], [340, 57], [430, 55], [516, 54]]} mark={3} from="launch" to="today" />,
+  }),
+  "trending-bar": () => ({
+    label: "stars-today.fig",
+    node: <BarCard caption="STARS TO TREND" tag="daily" rows={[["Python", 92], ["TypeScript", 36], ["Rust", 34], ["Go", 17, true], ["Java", 5]]} />,
+  }),
+  "after-trending": () => ({
+    label: "after-trending.fig",
+    node: <LineCard caption="STARS PER DAY" tag="you trended" points={[[0, 204], [90, 202], [130, 190], [165, 24], [200, 80], [245, 128], [310, 170], [400, 194], [516, 202]]} mark={3} from="day 0" to="day 30" />,
+  }),
+  "github-signals": () => ({
+    label: "github-signals.fig",
+    node: <RowCard caption="REPO SIGNALS" tag="to Slack" rows={[["SSO question in an issue", "reply", true], ["3 pull requests, 1 company", "high"], ["Fork with commits", "medium"], ["New star", "low"]]} />,
+  }),
+  "gtm-scorecard": () => ({
+    label: "scorecard.fig",
+    node: <BarCard caption="GTM ENGINEER" tag="scorecard" rows={[["Builds", 90, true], ["Data sense", 74], ["Writing", 62], ["Sales sense", 54]]} />,
+  }),
+  "launch-timeline": () => ({
+    label: "launch.fig",
+    node: <RowCard caption="LAUNCH PLAYBOOK" tag="120 days" rows={[["Day -30", "fix the repo"], ["Day -14", "line up channels"], ["Launch day", "go", true], ["Day 90", "review"]]} />,
+  }),
+  "oss-pipeline": () => ({
+    label: "pipeline.fig",
+    node: <Funnel caption="OPEN SOURCE TO REVENUE" labels={["Stars", "Users", "Companies", "Customers"]} tag="first 10" />,
+  }),
+  "growth-tools": () => ({
+    label: "growth-tools.fig",
+    node: <Checklist caption="GITHUB GROWTH TOOLS" tag="tested" items={[["Star history API", true], ["Traffic export", true], ["Stargazer scrapers", false], ["Download stats", true], ["Trending rank", true]]} />,
+  }),
+  "gtm-skills": () => ({
+    label: "SKILL.md",
+    node: doc("skills/gtm/SKILL.md", [
+      { text: "name: launch-brief", accent: true },
+      { text: "Use when planning a launch" },
+      { text: "1. Read the docs", indent: true },
+      { text: "2. Name one user", indent: true },
+      { bar: 300, indent: true },
+      { bar: 220, accent: true },
+    ]),
+  }),
+  "growth-loops": () => ({
+    label: "oss-loop.fig",
+    node: <GrowthLoop labels={["Dev ships with it", "Others see a badge", "They install it", "They add a plugin"]} />,
+  }),
   mark: () => ({ label: "studio1-mark", node: <PrintMark /> }),
 };
 

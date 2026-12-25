@@ -1,0 +1,322 @@
+---
+title: "The Open-Source Launch Playbook: Day -30 to Day 90"
+seoTitle: "Open-Source Launch Playbook and Checklist: Day -30 to 90"
+slug: open-source-launch-playbook
+description: "An open source launch checklist from Day -30 to Day 90: owners, exit tests, a launch-day runbook in UTC, go or no-go rules and a day 7, 30 and 90 scorecard."
+tldrSummary: "Treat an open-source launch as 120 days of work, not one morning. Get the first run working before Day -15, line up every post and owner before Day -1, run launch day from a written hour table, then spend days 2 to 90 turning attention into users, contributors and pipeline."
+tldrBullets:
+  - "Give every phase an owner and an exit test, so 'done' is something you can check, not a feeling."
+  - "Move the date if the quickstart fails on a clean machine, the license is missing, secrets sit in the history or nobody can reply on launch day."
+  - "Plan launch day in UTC, pick two or three channels, and put replying ahead of posting."
+  - "Review at day 7, 30 and 90 using installs, contributors and conversations alongside stars."
+date: 2026-12-31
+updatedDate: 2026-12-31
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - open-source
+  - launches
+  - github
+  - developer-growth
+coverArt: launch-timeline
+bannerImage: /blog/uploads/open-source-launch-playbook/cover.png
+---
+**The short answer:** An open source launch checklist runs in six phases. Days -30 to -15, make the repo work for a stranger. Days -14 to -1, prepare posts and decide go or no-go. Day 0, post by a runbook and reply to everyone. Days 2 to 7, fix and follow up. Days 8 to 30, compound. Days 31 to 90, turn users into pipeline.
+
+This is the hub for our GitHub and launch guides. Each phase says what to do, who owns it and what done looks like, then links to the deep post.
+
+## What is an open-source launch playbook?
+
+It is a dated plan with owners. The launch post is a small part of it. GitHub's [Open Source Guides](https://opensource.guide/starting-a-project/) put a license, basic documentation, a marketing plan and someone committed to community replies on the list before you go public.
+
+![Timeline of six launch phases from Day -30 to Day 90, each with its main tasks and exit test](/blog/uploads/open-source-launch-playbook/launch-timeline-phases.webp "Six phases, each with a test that says you can move on.")
+
+We use four roles. On a small team one person holds several.
+
+| Role | Owns |
+| --- | --- |
+| Founder or maintainer | Scope, license, the final go, the Show HN thread |
+| Engineer | Quickstart, releases, bugs on launch day |
+| DevRel | README, docs, demos, community replies |
+| Growth | Channel plan, tracking, follow-up, reviews |
+
+If you have not decided what to open, start with [when to open source](/blog/when-to-open-source). If your launch is a hosted product or an API with no repo at its center, [how to launch a developer tool](/blog/how-to-launch-a-developer-tool) fits better.
+
+**Key pointers:**
+
+* Put names against the roles before you pick a date.
+* The person who decides go or no-go should not be guessing about the quickstart.
+
+## What should you do 30 to 15 days before launch?
+
+Make the repo survive a stranger. Nothing else matters if the first run fails.
+
+| Do this | Owner | Done when | Deep post |
+| --- | --- | --- | --- |
+| Write one line: what it is and who it is for | Founder | A developer outside the team repeats it back | [Developer tool launch](/blog/how-to-launch-a-developer-tool) |
+| Choose a license, scan the history for secrets | Founder, engineer | LICENSE is in the root and the scan is clean | [When to open source](/blog/when-to-open-source) |
+| Rewrite the README first screen | DevRel | Pitch, visual and install command show without scrolling | [README guide](/blog/github-readme-best-practices) |
+| Test the quickstart on a clean machine | Engineer | Someone new gets a result using only the docs | [Grow an open source project](/blog/how-to-grow-an-open-source-project) |
+| Set description, topics and social preview | DevRel | The repo reads well in search and when shared | [GitHub SEO](/blog/github-seo) |
+| Add docs an AI agent can read | DevRel | An agent can install it from your docs | [Agent experience](/blog/agent-experience-ax) |
+| Set the baseline | Growth | Stars, installs, contributors and traffic are recorded | [Metrics beyond stars](/blog/open-source-metrics-beyond-stars) |
+
+Open your repo's [community profile](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories) too. It checks for files such as README, LICENSE, CONTRIBUTING and CODE_OF_CONDUCT.
+
+Two of our engagements show this phase. For OpenLore, a DX audit of the README, install and docs came before the traffic, and the README moved from a dense About section to a one-line pitch and a diagram. For Corsair, onboarding audits led to a quickstart that reaches a working example in under a minute. See the [OpenLore](/case-studies/openlore) and [Corsair](/case-studies/corsair) case studies.
+
+**Key pointers:**
+
+* Run the clean-machine test early, while there is time to fix what it finds.
+* Record the baseline now, or you won't know what the launch changed.
+
+## What should you do 14 to 1 days before launch?
+
+Write everything, schedule what can be scheduled, and freeze the scope.
+
+| Do this | Owner | Done when | Deep post |
+| --- | --- | --- | --- |
+| Pick 2 or 3 main channels | Growth | Each has a rule check, a post and an owner | [Developer tool launch](/blog/how-to-launch-a-developer-tool) |
+| Draft the Show HN title and first comment | Founder | Plain words, no sales language | [Show HN guide](/blog/how-to-launch-on-hacker-news-show-hn) |
+| Draft Reddit posts, problem first | DevRel | Each subreddit's rules are read | [Reddit marketing](/blog/reddit-marketing-for-developer-tools) |
+| Record a short demo | DevRel | The product works on screen in the first seconds | [Launch on X](/blog/how-to-launch-a-developer-tool-on-x) |
+| Build 1 to 3 demo apps | Engineer, DevRel | Each runs locally and is linked from the README | [Grow an open source project](/blog/how-to-grow-an-open-source-project) |
+| Decide on Product Hunt | Growth | Listing scheduled, or a clear "not this time" | [Product Hunt playbook](/blog/product-hunt-launch-playbook) |
+| Decide on a launch week | Founder | Five real announcements, or one launch | [Launch week guide](/blog/how-to-run-a-launch-week) |
+| Tell users and your community the date | DevRel | They know what you want: feedback, not votes | |
+
+Two product companies show what this phase looks like. Supabase [wrote in 2021](https://supabase.com/blog/supabase-how-we-launch) that major integrations are best finished a week early, that people who didn't build a feature should test it, and that it stopped shipping to production on launch day. Resend says it [recorded videos for each feature](https://resend.com/blog/launch-week-behind-the-scenes) at a February offsite ahead of its launch week, and previews the week seven days before.
+
+InsForge gave itself about a month to prepare its first Launch Week, with content, demos and posts lined up before the first announcement. [Read how that went](/case-studies/insforge).
+
+**Key pointers:**
+
+* Freeze the scope at Day -14 and production deploys at Day -1, except for fixes.
+* Ask supporters to try it and say what broke. Never ask for upvotes or stars.
+
+## Go or no-go: when should you move the launch date?
+
+Hold a 20-minute review on Day -2. Read the blockers aloud and answer yes or no.
+
+![Go or no-go diagram: four blockers that move the date, and four gaps you can ship with](/blog/uploads/open-source-launch-playbook/go-no-go.webp "A short blocker list is easier to enforce than a long wish list.")
+
+Go only if every line is true:
+
+1. Someone outside the team ran the quickstart on a clean machine this week and got a result.
+2. The repo has a license, and a secret scan of the full history is clean.
+3. The README first screen has the pitch, a visual and the install command.
+4. Every channel post is written and has a named owner.
+5. Two people can reply for the first 12 hours, one of them an engineer.
+6. You know what you will measure, and the baseline is saved.
+
+**Key pointers:**
+
+* One "no" moves the date. Decide that rule before the meeting.
+* A rough demo video is fine. A broken install is not.
+
+## What does a launch day runbook look like?
+
+This one is for a repo launch with Show HN as the lead. The times are our suggested plan, not a proven best time. Our [Show HN guide](/blog/how-to-launch-on-hacker-news-show-hn) covers why public timing data gives no reliable rule. If you use Product Hunt, every launch [goes live at 12:01 AM Pacific](https://help.producthunt.com/en/articles/17734355-3-set-your-goals-and-pick-your-launch-date), which is 08:01 UTC in winter and 07:01 UTC during daylight saving.
+
+| UTC | Action | Owner |
+| --- | --- | --- |
+| 07:00 | Run the quickstart once more. Check links, release tag and pinned "Start here" discussion | Engineer |
+| 08:01 | Product Hunt listing goes live (winter time), with the maker comment | Growth |
+| 12:30 | Publish the launch post and changelog | DevRel |
+| 13:00 | Show HN linking the repo, then the first comment | Founder |
+| 13:15 | X thread or Article with the demo, LinkedIn post | Founder, DevRel |
+| 14:00 | Reddit post in the first subreddit | DevRel |
+| 15:00 | Note to users on Discord, Slack and email | DevRel |
+| 16:00 | Triage: group questions into bugs, docs gaps, feature asks | Engineer, DevRel |
+| 18:00 | Ship fixes for install problems. Update the README | Engineer |
+| 20:00 | Second reply pass on every channel | All |
+| 22:00 | Save traffic data, write down top 5 questions, hand over the night watch | Growth |
+
+Show HN's [guidelines](https://news.ycombinator.com/showhn.html) ask for something people can play with, and say not to ask friends to upvote or comment. Follow that everywhere.
+
+Framing matters more than the minute you post. Memori's plain Show HN earned 17 points. A later post framed around a debate developers were already having, about how AI agents should store memory, reached 136 points and 63 comments.
+
+PostHog's [Launch HN](https://news.ycombinator.com/item?id=22376732) on 20 February 2020 reached 282 points. In a [post ten days later](https://posthog.com/blog/after-the-hn-launch), the team reported over 800 stars a week after publishing the repo and well over 200 sign-ups. They also said their repo tags had been too niche, which delayed discovery. Check your topics.
+
+If you are hoping for GitHub Trending, plan it with [our Trending guide](/blog/how-to-trend-on-github) and keep your expectations honest. In our [44-day study of the list](/blog/github-trending-data), only 3 of 170 repos had under 1,000 total stars when first captured.
+
+**Key pointers:**
+
+* Keep the afternoon free of new work. Replying is the job.
+* Fix install failures the same day and say so in the thread.
+
+## What should you do in days 2 to 7?
+
+Turn questions into fixes, then give people who missed day one a second route in.
+
+| Do this | Owner | Done when |
+| --- | --- | --- |
+| Answer every open issue and comment | All | Nothing waits more than a day |
+| Turn the top 5 questions into docs changes | DevRel | Merged and linked in the threads |
+| Cut a patch release | Engineer | Notes name what users reported |
+| Post in second-wave channels: daily.dev, Dev.to, newsletters | DevRel | One post each, adapted to the channel |
+| Publish a recap: what broke, what shipped | Founder | One public post |
+| Save traffic data | Growth | Snapshot stored before the 14-day window drops it |
+
+OpenLore's engagement shows why the follow-up counts. We posted daily across X, LinkedIn, daily.dev and Reddit, and one daily.dev post reached 50K organic impressions. Stars grew from about 135 to 1,700+ in one month, and the repo trended as high as #2 in Go on Trendshift.
+
+For Memori, the Reddit launch post reached 85+ upvotes and 50K+ impressions, and a later thought-leadership thread drew 100+ detailed developer comments that shaped onboarding, docs and the v2 roadmap. [Read the Memori case study](/case-studies/memori).
+
+**Key pointers:**
+
+* A visible patch release in week one is better proof than another announcement.
+* Save the recap for something you learned, not a star count.
+
+## What should you do in days 8 to 30?
+
+The spike fades. In our [study of 51 repos that trended](/blog/after-github-trending), median daily stars four weeks later were about 10% of the peak day. Plan for that now.
+
+| Do this | Owner | Done when | Deep post |
+| --- | --- | --- | --- |
+| Publish one tutorial a week for a real search query | DevRel | Each ends in a working project | [Developer keyword research](/blog/developer-seo-keyword-research) |
+| Submit to relevant lists | DevRel | Each follows the list's rules | [Awesome lists](/blog/awesome-lists) |
+| Ship two small releases | Engineer | Both have plain notes | |
+| Label and support first contributions | Engineer | First outside pull request reviewed within 2 days | [Grow an open source project](/blog/how-to-grow-an-open-source-project) |
+| Take the product to people | DevRel | One talk, meetup or hackathon | [Corsair](/case-studies/corsair) |
+| Check the star pace against your pre-launch baseline | Growth | Verdict written down | [Stalled stars plan](/blog/github-stars-stalled) |
+
+Corsair's stars went from about 300 in mid-May to 2,000 by mid-June, helped by onboarding audits, demos, student hackathons with a Corsair track and technical posts.
+
+**Key pointers:**
+
+* Compare day 30 with your Day -30 baseline, not with launch day.
+* Keep one public cadence you can hold, such as a release every two weeks.
+
+## How do you turn a launch into growth in days 31 to 90?
+
+Now you have users. Find out what they do, what they need and which of them have a company problem you can solve.
+
+| Do this | Owner | Done when | Deep post |
+| --- | --- | --- | --- |
+| Pick one repeatable loop: integrations, templates or contributions | Growth | It has produced users twice | [Growth loops](/blog/open-source-growth-loops) |
+| Write the path from free use to paid | Founder | Free and paid lines are public | [Open source to paid](/blog/open-source-to-paid) |
+| Plan the go-to-market motion | Founder, growth | One audience, one offer, one channel | [Open-source GTM playbook](/blog/open-source-gtm-playbook) |
+| Watch public signals such as issues and integrations | Growth | A weekly list with a next step | [GitHub signals](/blog/github-signals-gtm) |
+| Automate the repetitive research | Growth | A script or agent runs it, a person checks it | [Claude Code GTM skills](/blog/claude-code-gtm-skills) |
+| Choose your tools | Growth | Nothing paid for that nobody opens | [GitHub growth tools](/blog/github-growth-tools) |
+| Decide who owns this | Founder | A named person, or a hire plan | [First GTM engineer](/blog/first-gtm-engineer) |
+
+One note for signal work: GitHub now [limits stargazer and watcher lists](https://github.blog/changelog/2026-06-30-upcoming-access-restrictions-to-public-api-endpoints-and-ui-views/) to a repo's admins and collaborators, so don't plan around scraping another project's stargazers. For the wider background, see [GTM engineering](/blog/gtm-engineering) and [marketing engineering](/blog/marketing-engineering).
+
+InsForge shows what staying on it can look like. Its Launch Week announcement passed 1.5M views on X and the company reported #1 on Product Hunt and GitHub Trending. Content and community work continued afterward, and stars went from 1.3K at the start of our engagement to 12.7K by the end. That is one company with a strong product and a big launch, not a forecast.
+
+**Key pointers:**
+
+* One loop that works beats five you have only started.
+* Track questions from companies separately. They are your earliest sales signal.
+
+## How do you review a launch at day 7, 30 and 90?
+
+Fill in your own targets before launch day. We leave them blank on purpose, because a good number for a niche CLI is a bad one for a popular framework.
+
+| Measure | Baseline | Day 7 | Day 30 | Day 90 |
+| --- | --- | --- | --- | --- |
+| Stars (total and median per day) | | | | |
+| Unique repo visitors, 14 days | | | | |
+| Top referrers | | | | |
+| Package downloads or clones | | | | |
+| People who completed the quickstart | | | | |
+| Outside contributors | | | | |
+| Median time to first issue reply | | | | |
+| Conversations with teams using it | | | | |
+| Decision (keep, change, stop) | | | | |
+
+Day 7 asks whether the first run works. Day 30 asks whether people came back. Day 90 asks whether this channel mix deserves another quarter.
+
+**Key pointers:**
+
+* Review clones and downloads carefully, since automated jobs can inflate both.
+* End each review with one decision and one owner.
+
+## The full open-source launch checklist
+
+Copy this into an issue or a doc and add names.
+
+```markdown
+# Open-source launch: PROJECT, date:
+
+## Day -30 to -15: get ready
+- [ ] One-line pitch, checked with an outside developer
+- [ ] LICENSE, CONTRIBUTING.md, CODE_OF_CONDUCT.md
+- [ ] Full-history secret scan is clean
+- [ ] README first screen: pitch, visual, install command
+- [ ] Clean-machine quickstart passes
+- [ ] Description, topics, social preview image
+- [ ] Docs readable by people and AI agents
+- [ ] Baseline saved: stars, traffic, installs, contributors
+
+## Day -14 to -1: line up
+- [ ] 2 or 3 channels chosen, rules read
+- [ ] Show HN title and first comment
+- [ ] Reddit, X, LinkedIn posts drafted
+- [ ] Demo recording and 1 to 3 demo apps
+- [ ] Product Hunt: scheduled or skipped
+- [ ] Release tagged, changelog written
+- [ ] Answers ready: license, self-hosting, pricing, data, alternatives
+- [ ] Reply rota for 24 hours
+- [ ] Day -2 go or no-go held
+
+## Day 0: launch
+- [ ] Quickstart rerun before the first post
+- [ ] Posts go out by the runbook
+- [ ] Every comment answered
+- [ ] Install bugs fixed same day
+- [ ] Traffic snapshot and top 5 questions saved
+
+## Days 2 to 7: follow up
+- [ ] Top 5 questions fixed in docs
+- [ ] Patch release
+- [ ] Second-wave posts
+- [ ] Recap published
+- [ ] Day 7 review
+
+## Days 8 to 30: compound
+- [ ] One tutorial a week
+- [ ] List submissions
+- [ ] Two releases
+- [ ] First outside contribution reviewed
+- [ ] One talk, meetup or hackathon
+- [ ] Day 30 review
+
+## Days 31 to 90: turn into pipeline
+- [ ] One growth loop working
+- [ ] Free and paid line published
+- [ ] Weekly signal review
+- [ ] Named GTM owner
+- [ ] Day 90 decision
+```
+
+If you want a team to run the audit, demos, launch window and follow-up with you, see our [GitHub growth service](/github-growth-agency). For launches that need ongoing community work, our [developer relations growth campaigns](/developer-relations-growth-campaigns) cover it. No one can promise a Trending spot or a star count, and we don't.
+
+**Key pointers:**
+
+* Copy the list, delete what doesn't apply, and put a name on every line that stays.
+* Revisit it after the launch and keep the changes for next time.
+
+## FAQ
+
+### How long does it take to prepare an open-source launch?
+
+Plan on about 30 days if the project already works. That leaves two weeks to fix the first run and two weeks to prepare posts and demos. InsForge gave itself about a month for its first Launch Week.
+
+### What should be in an open source launch checklist?
+
+A license, a clean secret scan, a README with an install command, a quickstart tested by someone new, a saved baseline, channel posts with owners, a reply rota, and review dates at day 7, 30 and 90.
+
+### What is the best day to launch an open-source project?
+
+There is no proven best day. Pick one when your whole team can reply for 12 hours, avoid major holidays, and check that nothing big in your category is due.
+
+### Where should I launch an open-source project first?
+
+For a developer tool people can try from the repo, Show HN is a natural lead, with X and one or two relevant subreddits beside it. Product Hunt fits better when there is a hosted product or website.
+
+### Can I relaunch if the first launch flops?
+
+Yes, when you have something substantially new. Show HN says minor features and upgrades generally aren't enough. Fix the first run, ship a real change, and pick a different angle.

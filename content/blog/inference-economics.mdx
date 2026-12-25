@@ -1,8 +1,8 @@
 ---
 title: "Why Every Second Matters in a Multi-Step AI Agent: FP8, NVFP4, and Inference Economics"
-seoTitle: "FP8 and NVFP4: Why Every Second Matters in AI Agents"
+seoTitle: "NVFP4 vs FP8: Inference Speed and Cost for AI Agents"
 slug: "inference-economics"
-description: "FP8 vs NVFP4 explained: how 8-bit and 4-bit formats shrink LLMs and speed up inference, and where the time and money really go in an AI agent loop."
+description: "NVFP4 vs FP8 explained: how 4-bit and 8-bit formats shrink LLMs, speed up inference, and where the money goes in an agent loop."
 tldrSummary: "Every model call in an agent loop comes with its own wait, so latency is paid on every turn. FP8 and NVFP4 shrink model weights so tokens come out faster, but on a fast FP8 endpoint, the biggest cost in time turned out to be the one-second wait before each reply, paid 17 times."
 tldrBullets:
   - "On DeepSeek-V4.1-Flash-1017-fast, an FP8 endpoint, the agent fixed 3 bugs across a billing service in 17 turns, taking the tests from 7 failing to all 16 passing."

@@ -48,7 +48,7 @@ export function SiteChrome({
       <Suspense fallback={null}>
         <Navbar />
       </Suspense>
-      {children}
+      <main>{children}</main>
       {shouldShowGlobalCta ? <CTA /> : null}
       {isPaper ? <PaperFooter /> : <Footer />}
       <LocalizedLinkRuntime />

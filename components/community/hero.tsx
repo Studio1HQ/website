@@ -27,7 +27,7 @@ export function CommunityHero({
   const stats = [
     {
       value: `${totals.events}+`,
-      label: "Events hosted",
+      label: "Events so far",
       href: "#past-events",
       artwork: "events",
     },

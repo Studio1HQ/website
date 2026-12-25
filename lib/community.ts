@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { EVENTS, isUpcomingEvent, type StudioEvent } from "@/data/events";
 import { HACKATHONS } from "@/data/hackathons";
 import { sortHackathons, statusOf } from "@/lib/hackathons";
@@ -154,17 +155,36 @@ function fromDb(e: DbEvent, now: number): CommunityItem | null {
   };
 }
 
+/**
+ * The public dashboard events, kept for an hour. The Supabase reads are never
+ * cached, so without this /events and /community render on every request.
+ * It throws when a read fails, so a failure is never what gets kept.
+ */
+const keptDbEvents = unstable_cache(
+  async () => {
+    const query = new URLSearchParams({
+      select: "id,name,kind,status,format,starts_on,ends_on,city,venue,registration_url,recap_url",
+      status: "in.(confirmed,live,done)",
+      order: "starts_on.desc",
+      limit: "200",
+    });
+    const result = await selectRows<DbEvent>("community_events", query);
+    if (!result.ok) throw new Error(result.message);
+    return result.rows;
+  },
+  ["public-community-events"],
+  { revalidate: 3600 },
+);
+
 async function loadDbEvents(now: number): Promise<CommunityItem[]> {
   if (!isSupabaseConfigured()) return [];
-  const query = new URLSearchParams({
-    select: "id,name,kind,status,format,starts_on,ends_on,city,venue,registration_url,recap_url",
-    status: "in.(confirmed,live,done)",
-    order: "starts_on.desc",
-    limit: "200",
-  });
-  const result = await selectRows<DbEvent>("community_events", query);
-  if (!result.ok) return [];
-  return result.rows.map((row) => fromDb(row, now)).filter((x): x is CommunityItem => x !== null);
+  try {
+    const rows = await keptDbEvents();
+    return rows.map((row) => fromDb(row, now)).filter((x): x is CommunityItem => x !== null);
+  } catch (error) {
+    console.error("Community events didn't load", error);
+    return [];
+  }
 }
 
 /** Hackathons from the hackathon program. */
@@ -186,6 +206,42 @@ function programHackathons(now: number): CommunityItem[] {
       cta: "Register",
       ours: true,
     }));
+}
+
+const EVENT_KIND: Record<CommunityKind, StudioEvent["kind"]> = {
+  meetup: "Meetup",
+  hackathon: "Hackathon",
+  workshop: "Community",
+  conference: "Conference",
+  online: "Webinar",
+};
+
+/** A dashboard event in the shape of the /events record. */
+export function toStudioEvent(item: CommunityItem): StudioEvent {
+  const [year, month, day] = item.date.split("-").map(Number);
+  const [endYear, endMonth, endDay] = (item.endDate ?? "").split("-").map(Number);
+  return {
+    slug: item.id,
+    name: item.name,
+    kind: EVENT_KIND[item.kind],
+    year,
+    month,
+    day,
+    ...(endYear === year && endMonth === month ? { endDay } : {}),
+    ...(item.city ? { place: item.city } : {}),
+    ...(item.href && /^https?:\/\//i.test(item.href)
+      ? { link: item.href }
+      : {}),
+  };
+}
+
+/**
+ * The /events record: the events in data/events.ts plus the past ones the team
+ * ran from the dashboard, so its counts match /community.
+ */
+export async function loadStudioEvents(now = Date.now()): Promise<StudioEvent[]> {
+  const past = (await loadDbEvents(now)).filter((item) => !item.upcoming);
+  return [...EVENTS, ...past.map(toStudioEvent)];
 }
 
 export type CommunityData = {

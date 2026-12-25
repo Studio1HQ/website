@@ -8,8 +8,8 @@ export default function Hero() {
     <StoryHero
       eyebrow="Services"
       pill="Creators · UGC · Launches · Reporting"
-      titleAccent="Influencer Management"
-      titleRest="for Devtools"
+      titleAccent="Developer Influencer"
+      titleRest="Marketing Agency"
       description="Vetted developer creators on X, YouTube, LinkedIn, Instagram, and TikTok, briefed on your product."
       primaryCta="Book a Strategy Call"
       secondaryCta="Explore Services"

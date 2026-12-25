@@ -21,7 +21,7 @@ export default function Hero() {
         { value: "35+", label: t("stats.teams") },
         { value: "<7 days", label: t("stats.reddit") },
       ]}
-      highlights={["Engineer-written"]}
+      highlights={["technical content marketing agency"]}
       sides={CONTENT_SIDES}
     />
   );

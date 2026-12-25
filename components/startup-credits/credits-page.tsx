@@ -15,7 +15,9 @@ import {
   CREDITS_PATH,
   categoryPageSlugs,
   categoryPath,
+  creditNeeds,
   creditsSummary,
+  listUseCases,
   liveSeasonalOffers,
   featuredPrograms,
   formatCreditDate,
@@ -93,6 +95,9 @@ function faqs(programs: CreditProgram[], category?: CreditCategory) {
   return items;
 }
 
+/** Rows in the main page's HTML and in each page's structured data. */
+const FIRST_ROWS = 25;
+
 export function CreditsPage({ category }: { category?: CreditCategory }) {
   const all = CREDITS.programs;
   const meta = category ? getCreditCategory(category) : undefined;
@@ -102,6 +107,10 @@ export function CreditsPage({ category }: { category?: CreditCategory }) {
   const path = category ? categoryPath(category) : CREDITS_PATH;
   const summary = creditsSummary(programs);
   const counts = Object.fromEntries(programFacets(all).categories);
+  const ranked = sortPrograms(programs, "value");
+  // The main page sends its first page of rows; the category pages hold the
+  // rest, and the filters load the full JSON.
+  const shown = category ? ranked : ranked.slice(0, FIRST_ROWS);
   const pageSlugs = categoryPageSlugs(all);
   const questions = faqs(programs, category);
   const name = meta ? meta.title : "Free Startup Credits and AI Credits";
@@ -117,7 +126,7 @@ export function CreditsPage({ category }: { category?: CreditCategory }) {
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: programs.length,
-      itemListElement: sortPrograms(programs, "value").map((program, index) => ({
+      itemListElement: ranked.slice(0, FIRST_ROWS).map((program, index) => ({
         "@type": "ListItem",
         position: index + 1,
         item: {
@@ -171,7 +180,10 @@ export function CreditsPage({ category }: { category?: CreditCategory }) {
       )}
 
       <CreditsDirectory
-        programs={programs}
+        programs={shown}
+        total={programs.length}
+        useCases={listUseCases(programs)}
+        needs={category ? [] : creditNeeds(all)}
         categoryCounts={counts}
         pageSlugs={pageSlugs}
         category={category}

@@ -233,7 +233,7 @@ export default function ProductHero() {
             <span className="bg-white px-[0.12em] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
               {t("titleLineOne")}
             </span>
-          </span>
+          </span>{" "}
           <span className="mt-[0.12em] block">
             {t.rich("titleLineTwo", {
               mark: (chunks) => <Stamp>{chunks}</Stamp>,

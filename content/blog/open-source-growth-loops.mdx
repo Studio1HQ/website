@@ -1,0 +1,298 @@
+---
+title: "15 Open-Source Repos With Great Growth Loops (and What to Copy)"
+seoTitle: "15 Open Source Growth Examples and What to Copy"
+slug: open-source-growth-loops
+description: "15 open source growth examples with live numbers: badges, registries, templates, config files and AI skills, what each loop is and what you can copy."
+tldrSummary: "A growth loop in open source is a user action that leaves something public behind, which brings in the next user. The strongest public patterns in these 15 repos are config files committed into other repos, registries and template galleries that users fill, and output that carries the project's name. Each loop here exists. Its effect on growth is mostly our reading."
+tldrBullets:
+  - "Config files travel: GitHub code search counted about 692,000 .prettierrc files and 230,000 components.json files pointing at shadcn/ui on 23 Dec 2026."
+  - "Let users fill the shelves: n8n showed 14,438 workflow templates, and Hugging Face listed over 1 million models tagged for the Transformers library."
+  - "Put your name on the output only if users can live with it: Docusaurus and Uptime Kuma add a footer by default, and tldraw keeps a watermark on hobby licenses."
+  - "Public data shows that a loop exists and how big its output is. It rarely shows that the loop caused the growth."
+date: 2027-01-04
+updatedDate: 2027-01-04
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - open-source
+  - growth
+  - github
+  - developer-marketing
+coverArt: growth-loops
+bannerImage: /blog/uploads/open-source-growth-loops/cover.png
+---
+**The short answer:** The most useful open source growth examples are loops: a user does something they wanted to do anyway, that action leaves a public trace with your name on it, and the trace brings in the next user. Think config files committed to repos, plugins and templates published to a gallery, badges, footers and AI agent skills. Here are 15, with numbers and one thing to copy from each.
+
+We checked every loop against the project's own docs, code or package page on 23 December 2026. Star counts come from the GitHub API that day. File counts come from [GitHub code search](https://docs.github.com/en/rest/search/search), which only reads default branches and smaller files, so treat them as approximate. npm figures are downloads for 15 to 21 December 2026.
+
+![The four parts of an open source growth loop: a user acts, the action leaves a public trace, someone sees it, and they try it](/blog/uploads/open-source-growth-loops/anatomy-of-a-growth-loop.webp "The test we used for every repo below.")
+
+## Which open source growth examples are on the list?
+
+| Repo | Stars, 23 Dec 2026 | Loop type | Public signal |
+| --- | --- | --- | --- |
+| Prettier | 52,851 | Config file | ~692,000 `.prettierrc` files |
+| Renovate | 23,621 | Config file and PRs | ~613,000 app PRs, 1 to 22 Dec |
+| Supabase | 116,333 | Badge | ~200 files using the badge URL |
+| tldraw | 51,941 | Watermark | Kept on hobby licenses |
+| Docusaurus | 66,989 | Footer and showcase | 274 showcase sites |
+| Uptime Kuma | 95,854 | Footer on status pages | On by default |
+| shadcn/ui | 131,363 | Registry | 673 directory entries |
+| n8n | 215,013 | Template gallery | 14,438 templates |
+| Excalidraw | 137,896 | Shared libraries | 232 libraries |
+| Home Assistant | 93,127 | Community integrations | ~5,900 READMEs with an install link |
+| Astro | 64,825 | Integrations directory | 1,361 npm packages |
+| Homebrew | 50,649 (brew) | Install command | 8,801 formulae |
+| Transformers | 170,172 | Model hub | 1,017,034 models |
+| Ollama | 191,105 | Integrations list | About 150 listed projects |
+| Playwright | 103,191 | AI agent skills | ~325,000 config files |
+
+Stars are in the table for scale, not as proof of the loop. For what stars can and can't tell you, read [metrics beyond stars](/blog/open-source-metrics-beyond-stars).
+
+**Key pointers:**
+
+- Every loop ends in a place someone already looks: a repo, a registry, a page footer or a README.
+- Many of these repos run two or three loops at once. We list the clearest one.
+- Size of output is measurable. Cause is not, from the outside.
+
+## Config files that travel with every repo
+
+These loops work because the file is committed. Every new contributor who opens the repo meets the tool.
+
+### 1. Prettier
+
+**Loop:** A team adds `.prettierrc`, every contributor runs Prettier, and some carry it to their next project.
+
+**Evidence:** The [README](https://github.com/prettier/prettier#badge) also offers a "code style: prettier" badge with copy-paste Markdown. GitHub code search found about 692,000 `.prettierrc` files and 12,000 READMEs containing the badge. npm recorded [205.7 million weekly downloads](https://www.npmjs.com/package/prettier).
+
+**Copy:** Commit a small, named config file. Add the badge snippet to your README. **Our reading:** the file and contributor requirement matter far more than the badge.
+
+### 2. Renovate
+
+**Loop:** Installing Renovate opens a pull request in your repo, and every later update PR is visible to everyone who reviews code there.
+
+**Evidence:** The [onboarding docs](https://docs.renovatebot.com/getting-started/installing-onboarding/) show a "Configure Renovate" PR that must be merged before anything else happens. The CLI's default PR footer [names Mend Renovate and links the repo](https://github.com/renovatebot/renovate/blob/main/lib/config/options/index.ts). GitHub search counted about 613,000 public PRs opened by the Renovate app between 1 and 22 December, and about 89,600 `renovate.json` files. [Shareable presets](https://docs.renovatebot.com/key-concepts/presets/) let one team's setup spread to many repos.
+
+**Copy:** If your tool opens PRs or writes comments, sign them, keep them useful and make the first one safe to merge.
+
+**Key pointers:**
+
+- A committed file is seen by the next person who clones.
+- Make the first change reviewable and reversible.
+- Don't add noise. A bot people mute ends the loop.
+
+## Badges and footers that put your name on the output
+
+### 3. Supabase
+
+**Loop:** A developer ships an app, adds the "Made with Supabase" badge, and readers click through.
+
+**Evidence:** The [README](https://github.com/supabase/supabase#badges) has a Badges section with light and dark versions. Code search found only about 200 files using the badge URL, next to [66.5 million weekly downloads](https://www.npmjs.com/package/@supabase/supabase-js) of the JavaScript client.
+
+**Copy:** Offer the badge, but don't count on it. **Our reading:** voluntary badges are a small channel, and these two numbers suggest most users never add one.
+
+### 4. tldraw
+
+**Loop:** A hobby project built on the canvas SDK shows "made with tldraw", and its users see where the canvas came from.
+
+**Evidence:** The [license key docs](https://tldraw.dev/sdk-features/license-key) say hobby licenses keep the watermark visible, and commercial licenses remove it. The same page shows the business side of the loop: production use needs a key.
+
+**Copy:** If you ship UI, a watermark on the free tier can be both distribution and a reason to pay. Decide it before launch, because adding one later feels like a takeback. Our [open source to paid guide](/blog/open-source-to-paid) covers license trust.
+
+### 5. Docusaurus
+
+**Loop:** Someone builds a docs site, the default footer says "Built with Docusaurus", and doc readers who also maintain projects notice.
+
+**Evidence:** The [classic template](https://github.com/facebook/docusaurus/blob/main/packages/create-docusaurus/templates/classic/docusaurus.config.js) includes that line in the copyright text. The [showcase](https://docusaurus.io/showcase) listed 274 sites and asks you to add yours.
+
+![The Docusaurus showcase page with a button asking users to add their site and a count of 274 sites](/blog/uploads/open-source-growth-loops/docusaurus-showcase.webp "A showcase turns users into proof for the next evaluator.")
+
+**Copy:** Put a removable credit in your starter template, and give users a showcase worth being in.
+
+### 6. Uptime Kuma
+
+**Loop:** A user publishes a status page, visitors see "Powered by Uptime Kuma", and the ones who run servers try it.
+
+**Evidence:** In the [source](https://github.com/louislam/uptime-kuma/blob/master/db/knex_init_db.js), `show_powered_by` defaults to true, and the [status page](https://github.com/louislam/uptime-kuma/blob/master/src/pages/StatusPage.vue) links back to the repo. Docker Hub showed [221 million pulls](https://hub.docker.com/r/louislam/uptime-kuma). The README also asks for [translations](https://github.com/louislam/uptime-kuma/blob/master/src/lang/README.md), which widens who can use it.
+
+**Copy:** If self-hosted users share a public page, credit the project there by default and let them turn it off.
+
+**Key pointers:**
+
+- Default-on footers reach further than badges you must paste.
+- Always let users remove it, or say plainly when a paid plan is needed.
+- The loop is strongest when the audience of the output looks like your users.
+
+## Registries, templates and libraries that users fill
+
+Here the user does your content work, and publishes it under their own name, so they promote it.
+
+### 7. shadcn/ui
+
+**Loop:** A developer builds components, publishes a registry, and tells their audience to install it with the shadcn CLI.
+
+**Evidence:** Adding a namespace to the [registry directory](https://ui.shadcn.com/docs/registry/registry-index) is a pull request; the directory file held 673 entries. The CLI checks it automatically. It also ships an [agent skill](https://ui.shadcn.com/docs/skills), and code search found about 230,000 `components.json` files pointing at ui.shadcn.com.
+
+![The shadcn/ui registry directory docs page, explaining how to add a registry with a pull request](/blog/uploads/open-source-growth-loops/shadcn-registry-directory.webp "Every accepted registry is another author with a reason to mention the CLI.")
+
+**Copy:** Publish an open format, not just a library, and make listing a one-file pull request.
+
+### 8. n8n
+
+**Loop:** A user shares a workflow template, someone searching for that task finds it, and runs it in n8n.
+
+**Evidence:** The [templates page](https://n8n.io/workflows/) showed 14,438 workflows, with a [creator directory](https://n8n.io/creators/). Community nodes are npm packages that [must carry the keyword](https://docs.n8n.io/integrations/community-nodes/building-community-nodes) `n8n-community-node-package`; npm search returned 15,715.
+
+**Copy:** Turn use cases into pages. Each template answers one search, such as "send Slack alerts from a form". **Our reading:** those pages are also SEO, which we cover in [SEO for developer tools](/blog/seo-for-developer-tools).
+
+### 9. Excalidraw
+
+**Loop:** A user draws a shape set, submits it as a library, and others add it in a click.
+
+**Evidence:** The [public library site](https://libraries.excalidraw.com) listed 232 libraries, and its [repo](https://github.com/excalidraw/excalidraw-libraries) had 318 merged pull requests. The editor is also an [npm package](https://www.npmjs.com/package/@excalidraw/excalidraw) with 2.2 million weekly downloads, so it appears inside other products.
+
+![The Excalidraw Libraries directory, inviting users to add their own library to the list](/blog/uploads/open-source-growth-loops/excalidraw-libraries.webp "An open shelf with a clear invitation to add your own.")
+
+**Copy:** Let users package the small things they make, with an "Add to app" button.
+
+### 10. Home Assistant
+
+**Loop:** A maker writes an integration for a device, links a one-click install button in their README, and owners of that device arrive.
+
+**Evidence:** [HACS](https://hacs.xyz/docs/publish/start/), a community store, takes default repositories by submission. Code search found about 5,900 READMEs with its My Home Assistant install link. Users also share [blueprints](https://www.home-assistant.io/docs/blueprint/) in the forum. The project's [opt-in analytics](https://analytics.home-assistant.io/) showed about 774,000 active installs.
+
+**Copy:** Give extension authors a one-click install link. Their README becomes your landing page.
+
+### 11. Astro
+
+**Loop:** A vendor or maintainer publishes an integration, lists it, and documents `astro add` for their own users.
+
+**Evidence:** The [integrations directory](https://astro.build/integrations/) says anyone can submit one. npm search returned 1,361 packages with the `astro-integration` keyword, and about 15,000 READMEs mention `astro add`.
+
+**Copy:** Make integrations cheap to write and easy to list. Partners will market them. See [integration marketing](/blog/integration-marketing-for-developer-tools).
+
+**Key pointers:**
+
+- Give authors a reason to publish: their name, a listing and an install command.
+- Review submissions fast. A stuck queue stops the loop.
+- Seed the gallery yourself with ten good entries before asking others.
+
+## Distribution loops: package managers, model hubs and lists
+
+### 12. Homebrew
+
+**Loop:** A tool's author gets it into Homebrew, writes `brew install` in the README, and every reader learns the command.
+
+**Evidence:** The [contributor guide](https://docs.brew.sh/Adding-Software-to-Homebrew) takes new software by pull request. The public API listed 8,801 formulae, and about 535,000 READMEs contain "brew install".
+
+**Copy:** Be the shortest path to publishing something else. Then other people's docs teach your command. **Our reading:** the README count covers all formulae, so it shows reach, not Homebrew's growth.
+
+### 13. Hugging Face Transformers
+
+**Loop:** A researcher publishes a model tagged for Transformers, and whoever wants that model uses the library to load it.
+
+**Evidence:** The Hub listed [1,017,034 models](https://huggingface.co/models?library=transformers) with the Transformers filter, out of about 3.35 million. Hugging Face documents how any library can add [model card metadata and code snippets](https://huggingface.co/docs/hub/models-adding-libraries), which appear on model pages.
+
+**Copy:** Get your loading code onto the page where people find the thing they want. Without a hub, generate a "use this with X" snippet for every export.
+
+### 14. Ollama
+
+**Loop:** Someone builds an app on Ollama, opens a pull request to the README list, and both projects get found.
+
+**Evidence:** The [Community Integrations](https://github.com/ollama/ollama#community-integrations) section says "Want to add your project? Open a pull request" and lists about 150 entries by our count of bullet lines. About 38,800 READMEs include `ollama run`, and 42,375 repos carry the [`ollama` topic](https://github.com/topics/ollama).
+
+**Copy:** Keep a list of projects built on yours, and make adding one easy. A separate [awesome list](/blog/awesome-lists) works too. Our own [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps) had 110 merged pull requests on 23 December.
+
+**Key pointers:**
+
+- A one-line run or install command is the most copied marketing you have.
+- Lists need pruning. Remove dead entries on a schedule.
+- Topics and tags are free. Ask integrators to use yours.
+
+## AI agent skills: the newest loop
+
+### 15. Playwright
+
+**Loop:** A coding agent learns Playwright from a skill, writes tests with it, and commits them where the team sees them.
+
+**Evidence:** The [README](https://github.com/microsoft/playwright) points agents to the Playwright CLI and MCP server, and offers `playwright-cli install --skills`. Code search found about 325,000 `playwright.config.ts` files, and [`@playwright/test`](https://www.npmjs.com/package/@playwright/test) had 129.8 million weekly downloads.
+
+**Copy:** Ship a skill or agent instructions with your tool, so the agent gets your API right the first time. See [agent experience](/blog/agent-experience-ax). **Our reading:** skills are too new to separate their effect from Playwright's existing popularity.
+
+**Key pointers:**
+
+- Treat coding agents as users who need docs.
+- Keep skills short, versioned and tested against your current release.
+- A config file plus a skill gives you both loops.
+
+## Did these loops cause the growth?
+
+We can't say, and public data can't either. These projects also had timing, strong maintainers, company backing and years of work. A large count of config files shows the output of adoption, which may then feed more adoption. It could also just be adoption.
+
+What you can do is test your own loop. Count the traces each month, then look at where new users come from: referrers in GitHub traffic, a `?ref=` tag on badge links, or one question at signup. If the trace grows and nothing arrives from it, change the loop.
+
+**Key pointers:**
+
+- Treat "their loop" as a hypothesis for your project.
+- Tag links in badges and footers where you can, without tracking people.
+- Give a loop three months before judging it, as a rule of thumb.
+
+## How do you build your own growth loop?
+
+Fill this in for one loop, not five.
+
+```markdown
+Loop worksheet
+
+1. User action they already want to do:
+2. What it leaves behind (file, package, page, PR, listing):
+3. Who sees it, and where:
+4. What they see (name, link, command):
+5. Steps from seeing it to first use (aim for one):
+6. Why a user would leave it in place:
+7. How they turn it off:
+8. What we count monthly (traces):
+9. How we know a new user came from it:
+10. Who owns review and upkeep:
+```
+
+A quick guide to picking one:
+
+| If your product is | Try first |
+| --- | --- |
+| A CLI or dev tool in repos | A committed config file |
+| A UI library or builder | Registry or showcase |
+| Anything users publish | A removable footer |
+| A platform with many use cases | Templates |
+| An API others wrap | Integrations directory and `awesome` list |
+
+A loop needs a product people keep and a repo that welcomes visitors. Fix those first with our [open-source growth guide](/blog/how-to-grow-an-open-source-project). If you want help designing the loop and the launch around it, that is what our [GitHub growth service](/github-growth-agency) does.
+
+**Key pointers:**
+
+- Pick the loop that fits something users already do.
+- If question 3 has no answer, stop and choose another.
+- Never reward or pay for the trace, and never trade stars for it.
+
+## FAQ
+
+### What is a growth loop in open source?
+
+It is a cycle where using the project creates something others can see, such as a config file, plugin, template or footer, and that brings the next user. It differs from a funnel because each user can produce the input for the next one.
+
+### What are good examples of open source growth?
+
+Prettier and Renovate spread through files and pull requests in repos. shadcn/ui, n8n and Excalidraw grow galleries their users fill. Docusaurus and Uptime Kuma credit themselves on published pages. The effect on growth is a reasonable reading, not a proven cause.
+
+### Do README badges help an open source project grow?
+
+A little, probably. Supabase's badge showed up in only about 200 files in our search, far below its download volume. Offer one because it is cheap, but put your effort into outputs that appear without anyone choosing to add them.
+
+### How many loops should a small project run?
+
+One. A loop needs upkeep: reviewing submissions, pruning lists, keeping templates working. Choose the one closest to what users already do, run it for a few months and measure it before adding another.
+
+### Can a growth loop backfire?
+
+Yes. Forced watermarks, noisy bots and abandoned galleries all send the wrong signal. Make credits removable or clearly tied to a plan, keep automated messages short, and delete entries that no longer work.

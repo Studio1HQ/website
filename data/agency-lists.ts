@@ -51,9 +51,9 @@ export type AgencyList = {
 
 const DEVELOPER_MARKETING: AgencyList = {
   slug: "best-developer-marketing-agencies",
-  title: "Best Developer Marketing Agencies 2027, Compared",
+  title: "8 Best Developer Marketing Agencies for Devtools (2027)",
   description:
-    "The best developer marketing agencies for devtools in 2027: Studio1, Draft.dev, Hackmamba, Infrasity, and more, with services, clients, and public pricing.",
+    "Compare 8 developer marketing agencies for devtools: Studio1, Draft.dev, Hackmamba, Infrasity and more, with clients and public pricing.",
   keywords: [
     "best developer marketing agencies",
     "developer marketing agency",
@@ -64,7 +64,15 @@ const DEVELOPER_MARKETING: AgencyList = {
   heading: ["Best developer marketing", "agencies"],
   name: "Developer marketing agencies",
   lede: "{count} agencies that market developer tools: what each one does, who it fits, named clients, and public pricing. We're Studio1, so we list ourselves first. Every other entry comes from the agency's own website, checked {checked}.",
-  studio1: STUDIO1_AGENCY,
+  studio1: {
+    ...STUDIO1_AGENCY,
+    link: {
+      before: "Studio1 is the ",
+      label: "developer marketing agency",
+      href: "/",
+      after: " behind this list.",
+    },
+  },
   agencies: AGENCIES,
   alsoNamed: {
     title: ["Also on many", "lists"],

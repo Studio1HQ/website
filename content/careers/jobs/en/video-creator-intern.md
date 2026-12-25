@@ -1,6 +1,7 @@
 ---
 id: video-creator-intern
 title: Video Creator Intern
+seoTitle: "Video Creator Intern (Remote, India) | Studio1 Careers"
 description: >-
   Make creative daily videos and Shorts on new LLMs, frameworks, and developer tools for Studio1's YouTube, Instagram, X, and LinkedIn.
 department: Marketing

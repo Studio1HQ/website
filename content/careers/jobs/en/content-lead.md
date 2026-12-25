@@ -1,6 +1,7 @@
 ---
 id: content-lead
 title: Content Marketer
+seoTitle: "Content Marketer (Remote, India) | Studio1 Careers"
 description: >-
   Create content and short videos for developers on X, LinkedIn, Reddit, and YouTube, for Studio1, our founders, and our clients.
 department: Marketing

@@ -1,8 +1,8 @@
 ---
 id: sales-development-representative
 title: Sales Development Representative
-description: >-
-  Start the conversations that become Studio1's next clients: find devtool teams that need developer marketing, write outreach, and book calls with the founders.
+seoTitle: "Sales Development Rep (Remote, India) | Studio1 Careers"
+description: "Start the conversations that become Studio1's next clients: find devtool teams, write outreach and book calls with the founders."
 department: Sales
 location: Remote (India)
 type: Full-time

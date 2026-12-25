@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { CaretDown, Lightbulb, MagnifyingGlass, Shuffle, SlidersHorizontal, XCircle } from "@phosphor-icons/react/dist/ssr";
 import { Container } from "@/components/home/ui";
-import { DarkHero, HeroCrumb, HeroStats, HeroSummary, HeroTitle } from "@/components/paper/brand-bands";
+import { DarkHero, HeroCategories, HeroCrumb, HeroStats, HeroSummary, HeroTitle } from "@/components/paper/brand-bands";
 import { PageWindow, Pagination, usePagedListId, usePagination } from "@/components/paper/pagination";
 import { IndexBar, MUTED, PaperSection } from "@/components/paper/paper-sections";
 import { CONTROL, FilterSelect } from "@/components/paper/paper-form";
+import { useFullList } from "@/components/paper/use-full-list";
 import {
   CARD,
   CausesChart,
@@ -17,19 +17,19 @@ import {
   StatusStamp,
   writeQuery,
 } from "@/components/startup-graveyard/graveyard-shared";
-import { formatMoney } from "@/lib/ai-startup-graveyard";
+import { GRAVEYARD_PATH, formatMoney } from "@/lib/ai-startup-graveyard";
 import {
   CAUSE_LABELS,
   EMPTY_STARTUP_FILTERS,
   GOOGLE_GRAVEYARD_PATH,
   GRAVE_GROUPS,
   STARTUP_CATEGORIES,
+  STARTUP_GRAVEYARD_JSON_PATH,
   STARTUP_GRAVEYARD_PATH,
   STATUS_LABELS,
-  decadeOf,
+  googleAsGraves,
   filterGraveStartups,
   formatMonth,
-  graveGroup,
   getStartupCategory,
   sortGraveStartups,
   startupCategoryPath,
@@ -53,6 +53,14 @@ const SORTS: { label: string; value: StartupSort }[] = [
 ];
 
 type Stat = { value: string; label: string };
+
+/** Startups and Google products, for the filters and later pages of the All tab. */
+async function loadGraves(): Promise<GraveStartup[]> {
+  const response = await fetch(STARTUP_GRAVEYARD_JSON_PATH);
+  if (!response.ok) throw new Error(`Startup graveyard: ${response.status}`);
+  const data = await response.json();
+  return [...data.startups, ...googleAsGraves(data.google)];
+}
 
 function SecondLife({ startup }: { startup: GraveStartup }) {
   return (
@@ -172,7 +180,10 @@ function Resurrector({ pool, onShow }: { pool: GraveStartup[]; onShow: (startup:
 }
 
 export function StartupsDirectory({
-  startups,
+  startups: initialStartups,
+  total,
+  decades,
+  groupCounts,
   category,
   categoryCounts,
   pageSlugs,
@@ -187,7 +198,14 @@ export function StartupsDirectory({
   indexOffset = 0,
   gravesIndex,
 }: {
+  /** The whole list, or only its first rows when `total` is larger. */
   startups: GraveStartup[];
+  /** How many entries the whole list has. */
+  total: number;
+  /** Every decade in the whole list, newest first. */
+  decades: string[];
+  /** AI, Google and other counts across the whole list. */
+  groupCounts: Record<GraveGroup, number>;
   category?: StartupCategory;
   categoryCounts: Record<string, number>;
   pageSlugs: StartupCategory[];
@@ -213,6 +231,12 @@ export function StartupsDirectory({
   const [highlight, setHighlight] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const loaded = useRef(false);
+  const {
+    items: startups,
+    status,
+    loadAll,
+  } = useFullList(initialStartups, total > initialStartups.length ? loadGraves : undefined);
+  const partial = status !== "full";
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -261,14 +285,6 @@ export function StartupsDirectory({
 
   const visible = useMemo(() => sortGraveStartups(filterGraveStartups(startups, filters), sort), [startups, filters, sort]);
   const listId = usePagedListId();
-  const paging = usePagination({ total: visible.length, size: 25, resetKey: visible, scrollId: listId });
-  const set = (patch: Partial<StartupFilters>) => {
-    setFilters((current) => ({ ...current, ...patch }));
-  };
-  const decades = useMemo(
-    () => [...new Set(startups.map((startup) => decadeOf(yearOf(startup.died))))].sort().reverse(),
-    [startups],
-  );
   const activeCount = [
     filters.query !== "",
     filters.category !== null,
@@ -277,18 +293,21 @@ export function StartupsDirectory({
     filters.decade !== null,
     filters.group !== null,
   ].filter(Boolean).length;
-  const noun = startups.some((startup) => startup.google) ? "entries" : "startups";
-  const groupCounts = useMemo(() => {
-    const counts: Record<GraveGroup, number> = { ai: 0, google: 0, other: 0 };
-    for (const startup of startups) counts[graveGroup(startup)] += 1;
-    return counts;
-  }, [startups]);
+  // Until the rest arrives, only the unfiltered first page is right.
+  const settling = partial && (activeCount > 0 || sort !== "died");
+  const paging = usePagination({ total: partial && !settling ? total : visible.length, size: 25, resetKey: visible, scrollId: listId });
+  const set = (patch: Partial<StartupFilters>) => {
+    void loadAll();
+    setFilters((current) => ({ ...current, ...patch }));
+  };
+  const noun = groupCounts.google ? "entries" : "startups";
 
-  const showGrave = (startup: GraveStartup) => {
+  const showGrave = async (startup: GraveStartup) => {
+    const all = await loadAll();
     setFilters(EMPTY_STARTUP_FILTERS);
     setSort("died");
-    const position = sortGraveStartups(startups, "died").findIndex((item) => item.id === startup.id);
-    paging.reveal(position);
+    const position = sortGraveStartups(all, "died").findIndex((item) => item.id === startup.id);
+    if (position >= 0) paging.reveal(position);
     setHighlight(startup.id);
     requestAnimationFrame(() =>
       document.getElementById(`grave-${startup.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
@@ -317,7 +336,7 @@ export function StartupsDirectory({
                       )}
                     >
                       {option.label}
-                      <span className="tabular-nums opacity-50">{option.slug ? categoryCounts[option.slug] : startups.length}</span>
+                      <span className="tabular-nums opacity-50">{option.slug ? categoryCounts[option.slug] : total}</span>
                     </button>
                   </li>
                 );
@@ -373,7 +392,7 @@ export function StartupsDirectory({
                     )}
                   >
                     {group ? GRAVE_GROUPS[group] : "All"}
-                    <span className="tabular-nums opacity-55">{group ? groupCounts[group] : startups.length}</span>
+                    <span className="tabular-nums opacity-55">{group ? groupCounts[group] : total}</span>
                   </button>
                 );
               })}
@@ -405,6 +424,17 @@ export function StartupsDirectory({
             <HeroTitle lead={title.lead} accent={title.accent} />
             <HeroSummary>{summary}</HeroSummary>
             <HeroStats stats={stats} />
+            {!category && pageSlugs.length ? (
+              <HeroCategories
+                links={[
+                  ...pageSlugs.map((slug) => ({
+                    href: startupCategoryPath(slug),
+                    label: getStartupCategory(slug)!.label,
+                  })),
+                  { href: GRAVEYARD_PATH, label: "AI startups" },
+                ]}
+              />
+            ) : null}
           </div>
           {resurrect.length ? (
             <div className="text-[#141414]">
@@ -419,7 +449,7 @@ export function StartupsDirectory({
       {causes.length ? (
         <PaperSection id="causes" tone="paper" className="!pt-4 pb-14 md:!pt-6 md:pb-16">
           <Container>
-            <IndexBar index={1 + indexOffset} name="Causes of death" aside={`${startups.length} startups`} />
+            <IndexBar index={1 + indexOffset} name="Causes of death" aside={`${total} ${noun}`} />
             <div className="mt-6">
               <CausesChart
                 causes={causes}
@@ -499,7 +529,13 @@ export function StartupsDirectory({
               {showFilters ? <div className={cn("mt-3 p-4 lg:hidden", CARD)}>{filterPanel}</div> : null}
 
               <p aria-live="polite" className={cn("mb-3 mt-4 text-[13px] font-medium tabular-nums", MUTED)}>
-                {visible.length === startups.length ? `${startups.length} ${noun}` : `${visible.length} of ${startups.length} ${noun}`}
+                {status === "failed" && settling
+                  ? "The full list didn't load. Check your connection and reload the page."
+                  : settling
+                    ? "Loading the full list…"
+                    : partial || visible.length === total
+                      ? `${total} ${noun}`
+                      : `${visible.length} of ${total} ${noun}`}
               </p>
 
               {visible.length ? (
@@ -512,7 +548,7 @@ export function StartupsDirectory({
                   </ul>
                   <Pagination {...paging} noun={noun} />
                 </>
-              ) : (
+              ) : settling ? null : (
                 <div className={cn("flex flex-col items-center gap-4 px-6 py-14 text-center", CARD)}>
                   <p className="text-[20px] font-medium tracking-[-0.035em]">No startups match those filters</p>
                   <button
@@ -525,22 +561,6 @@ export function StartupsDirectory({
                 </div>
               )}
 
-              {!category && pageSlugs.length ? (
-                <p className="mt-6 text-[13.5px] leading-[1.8] text-[#141414]/60">
-                  Browse by category:{" "}
-                  {pageSlugs.map((slug, index) => (
-                    <span key={slug}>
-                      <Link
-                        href={startupCategoryPath(slug)}
-                        className="font-medium text-[#141414] underline decoration-[#141414]/20 underline-offset-4 hover:decoration-[#f97316]"
-                      >
-                        {getStartupCategory(slug)?.label}
-                      </Link>
-                      {index < pageSlugs.length - 1 ? ", " : ""}
-                    </span>
-                  ))}
-                </p>
-              ) : null}
             </div>
           </div>
         </Container>

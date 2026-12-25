@@ -27,10 +27,10 @@ import { LAUNCH, LAUNCH_PATH, launchCategoryPageSlugs, launchCategoryPath } from
 import { AUTHORS, authorPath } from "@/lib/authors";
 import { getAllPosts } from "@/lib/blog";
 import { getAllCaseStudies } from "@/lib/case-studies";
-import { getJobOpenings } from "@/lib/careers";
+import { getJobOpenings, isClosedRole } from "@/lib/careers";
 import {
   LOCALIZED_PUBLIC_PATHS,
-  LOCALES,
+  INDEXED_LOCALES,
   languageAlternates,
   localizedUrl,
   type Locale,
@@ -49,27 +49,27 @@ type SitemapEntry = {
  * change a page's copy, so crawlers and AI search see honest freshness.
  */
 const PAGE_LAST_MODIFIED: Record<string, string> = {
-  "/": "2026-11-10",
-  "/technical-content-marketing": "2026-10-30",
-  "/developer-documentation-dx-audit": "2026-10-29",
+  "/": "2026-12-25",
+  "/technical-content-marketing": "2026-12-25",
+  "/developer-documentation-dx-audit": "2026-12-25",
   "/developer-video-production": "2026-11-08",
-  "/developer-relations-growth-campaigns": "2026-11-08",
+  "/developer-relations-growth-campaigns": "2026-12-25",
   "/about-us": "2026-11-10",
-  "/product": "2026-11-02",
+  "/product": "2026-12-25",
   "/case-studies": "2026-11-10",
   "/services": "2026-11-10",
-  "/github-growth-agency": "2026-11-10",
-  "/product-launch-service": "2026-11-10",
-  "/aeo-agency": "2026-11-10",
-  "/reddit-marketing-agency": "2026-11-10",
-  "/developer-content-distribution": "2026-11-10",
+  "/github-growth-agency": "2026-12-25",
+  "/product-launch-service": "2026-12-25",
+  "/aeo-agency": "2026-12-25",
+  "/reddit-marketing-agency": "2026-12-25",
+  "/developer-content-distribution": "2026-12-25",
   "/careers": "2026-11-12",
   "/devrel-jobs": "2026-11-10",
   "/team": "2026-11-08",
-  "/events": "2026-11-07",
+  "/events": "2026-12-25",
   "/community": "2026-11-20",
-  "/community/campus": "2026-11-27",
-  "/hackathons": "2026-12-02",
+  "/community/campus": "2026-12-25",
+  "/hackathons": "2026-12-25",
   "/brand": "2026-11-07",
 };
 const STATIC_LAST_MODIFIED = "2026-11-09";
@@ -78,7 +78,7 @@ const lastModified = (path: string) =>
 const LEGAL_LAST_MODIFIED = "2026-11-09";
 const GROWTH_PAGES_LAST_MODIFIED = "2026-10-29";
 const DEVREL_COHORT_LAST_MODIFIED = "2026-11-02";
-const INFLUENCER_PAGE_LAST_MODIFIED = "2026-11-09";
+const INFLUENCER_PAGE_LAST_MODIFIED = "2026-12-25";
 
 function escapeXml(value: string) {
   return value
@@ -266,7 +266,7 @@ export async function GET() {
     ),
     { path: "/terms", lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
     { path: "/privacy", lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
-    ...getJobOpenings("en").map((job) => ({
+    ...getJobOpenings("en").filter((job) => !isClosedRole(job)).map((job) => ({
       path: `/careers/${job.id}`,
       lastModified: job.postedDate,
       priority: 0.7,
@@ -291,7 +291,7 @@ export async function GET() {
   ];
 
   const localizedEntries = localizedStaticPaths
-    .flatMap((entry) => LOCALES.map((locale) => urlEntry(entry, locale)))
+    .flatMap((entry) => INDEXED_LOCALES.map((locale) => urlEntry(entry, locale)))
     .join("\n");
 
   const englishOnlyEntries = englishOnlyPaths

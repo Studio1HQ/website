@@ -1,0 +1,299 @@
+---
+title: "How to Host a Developer-Focused Hackathon or Buildathon for Maximum ROI"
+seoTitle: "How to Host a Hackathon or Buildathon for Max ROI"
+slug: how-to-host-a-buildathon
+description: "How to host a developer hackathon or buildathon that pays off: the ROI formula, product rules, problem statements, Luma messages, feedback and demo day."
+tldrSummary: "A buildathon pays off when people finish something that depends on your product, and you can prove it. Set the ROI measure first, make the product part of the rules, give people real problems to choose from, ask for feedback while they are still building, and check who is still active 30 days later."
+tldrBullets:
+  - "Measure cost per eligible project and cost per developer still active at day 30, not cost per registration."
+  - "Our Buildathon 2026 passed 500 registrations and 100 project submissions, with online registration open for about 10 days."
+  - "44 of the 50 projects sent to our judges fit one of our set problems, and 15 of the 50 were built by one person."
+  - "More than half of our product feedback arrived on the day we asked for it, in the middle of the build week."
+date: 2026-12-23
+updatedDate: 2026-12-23
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - developer-events
+  - hackathons
+  - community
+  - devrel
+bannerImage: /blog/uploads/how-to-host-a-buildathon/cover.png
+---
+
+**The short answer:** To host a developer hackathon or buildathon with a high ROI, decide what one finished project is worth to you, then design everything around getting more of them. Make your product a required part of every project, publish specific problems, remove every sign-up barrier, and message people through the build week. Collect feedback while they build. Then divide your full cost by eligible projects and by developers still active after 30 days.
+
+We just did this ourselves. [Buildathon 2026](https://www.buildathon.studio1hq.com) opened on 10 December, ran online from 12 to 20 December, and brings a shortlist of teams to Kolkata for a live final on 26 December. It passed **500 registrations** and **100 project submissions**.
+
+The final is still ahead as I write this, so you won't find demo day results here. You will find what worked in the online round, what we had to fix halfway, and how we planned the final. If you need the basics first, such as formats and prizes, start with our guide on [how to run a hackathon](/blog/how-to-run-a-hackathon).
+
+## How to calculate hackathon ROI
+
+Registrations are the easiest number to grow and the least useful one to report. Pick the measure that sits closest to real product use, and put it on the first line of your plan.
+
+![Hackathon ROI funnel in five steps: registered, started, submitted, eligible, and still active at day 30](/blog/uploads/how-to-host-a-buildathon/buildathon-roi-funnel.webp "Each step is closer to real product use. Report the last two first.")
+
+The formula is simple:
+
+```text
+Cost per eligible project  = total cost / projects that really use your product
+Cost per retained developer = total cost / developers still active on day 30
+
+Total cost = prizes + venue + food + swag
+             + tools + promotion + team hours
+```
+
+Here is how it plays out with **made-up numbers** for an event that costs $6,000 in total:
+
+| Step | Count | Cost for each |
+| --- | --- | --- |
+| Registered | 400 | $15 |
+| Submitted a project | 80 | $75 |
+| Eligible project | 50 | $120 |
+| Active on day 30 | 12 | $500 |
+
+All four rows describe the same event. If you only report the first one, you will spend next quarter's budget on more registrations, when the real gap is between submitting and staying.
+
+Two pieces of research help you set expectations:
+
+- **Sponsoring can work.** A study of 1,302 developers and 167 hackathons found that people who attended a platform-sponsored hackathon were [20.4% more likely to adopt that platform](https://business.rice.edu/wisdom/peer-reviewed-research/tech-companies-should-sponsor-hackathons) the following year.
+- **Most projects stop.** A separate study of hackathon projects found that only [about 5% continued for more than five months](https://par.nsf.gov/servlets/purl/10284449). Plan for the project to end and the developer to stay.
+
+**Key pointers:**
+
+- Write down one main measure before you announce anything.
+- Include your team's hours in the cost, or the ROI is fiction.
+- Agree with your sponsor on what counts as an "eligible project".
+- Put the day 30 check in the calendar on launch day.
+
+## Make your product part of the challenge
+
+This decision affects ROI more than prize money does. If your product is optional, most teams will add it in the last hour, or skip it.
+
+Our sponsor, [Geniffy](https://geniffy.com), makes memory for AI agents. So we wrote one golden rule: every project had to be built with it, and a project without a working integration could not be judged. Then we explained in the [rule book](https://www.buildathon.studio1hq.com/rulebook) what that meant:
+
+- **What counts:** the app saves something, brings it back in a later session, and the product depends on it.
+- **What doesn't:** one hello-world call, or a feature you could delete without anyone noticing.
+- **How we check:** a pass or fail review before any scoring starts.
+
+![Buildathon 2026 problem statements page, with the rule that every project must save information and bring it back later](/blog/uploads/how-to-host-a-buildathon/buildathon-problem-statements.webp "The product rule sits above every problem statement, so nobody finds it after they have built.")
+
+The last bullet matters most. Scoring takes time, and a pass or fail check protects your judges from spending it on projects that can't win.
+
+You can copy this and change the words in brackets:
+
+```text
+Every project must use [product] in its main user flow.
+Your demo must show [the one action that proves it].
+A project that still works after removing [product] is not eligible.
+We check this before scoring. Projects that fail are not judged.
+```
+
+**Key pointers:**
+
+- Describe the one action a judge can see that proves real use.
+- List what does not count, with examples.
+- Check eligibility first and score second.
+- Give the largest score to depth of use. Ours was 30%.
+
+## Give developers real problems to solve
+
+"Build anything with our API" sounds generous, but it leaves people with a blank page. We published five problems from everyday life in Kolkata and Bengal, plus an open track:
+
+- Patient records that follow a person between hospitals
+- Credit books for small neighbourhood shops
+- Tutoring that remembers past mistakes
+- Farm advice in Bengali
+- Shared memory for coding agents
+
+**Of the 50 projects that went to our judges, 44 fit one of those five problems**, by my count. Only six came from the open track. The projects were specific too, like a farm diary on Telegram and a shop ledger that reads orders in mixed Bengali and English.
+
+A good problem statement names a person, a moment, and what goes wrong. Compare these two:
+
+- **Weak:** "Build an AI app for education."
+- **Better:** "A student gets the same kind of fraction question wrong three weeks in a row, and nobody notices the pattern. Build a tutor that does."
+
+We also gave each problem a **Copy as Markdown** button, so people could paste the brief straight into their coding agent. That is how many developers start a project now, so make it easy.
+
+**Key pointers:**
+
+- Offer about five specific problems and one open track.
+- Choose problems your product is naturally good at solving.
+- Name a real person and a real moment in each one.
+- Put the problems on the home page. People couldn't find ours at first, so we had to add a button.
+
+## Fix sign-up before you announce
+
+Go through the whole path as a stranger would: a new email address, a new laptop, no help. Open your site, create an account, get a key, and make the first call. Do it **a week before launch**, while there is still time to fix things.
+
+Check these before you share a single link:
+
+- Anyone can create an account, with no waitlist or manual approval.
+- Trial limits last through the build *and* the final.
+- The quickstart works when you copy and paste it.
+- Someone from the product team can fix a sign-up problem on the same day.
+- The event has its own tracked links.
+
+Keep registration in one place as well. We used Luma for the event page and messages, and a separate form for the details we needed. Some people joined on Luma and thought they were done, so we had to tell them the form was required.
+
+![Luma page for Studio1 Buildathon 2026 with a note that the registration form must be filled in first](/blog/uploads/how-to-host-a-buildathon/buildathon-luma-page.webp "We had to add the form reminder at the top of the Luma page. One sign-up step would have been better.")
+
+Next time, one form will count as registration, and everything else will point to it.
+
+**Key pointers:**
+
+- Test sign-up with a brand-new account a week early.
+- Use one registration form as the only source of truth.
+- Don't count Luma RSVPs as registrations or as attendance.
+- Say clearly whether people can build alone. Of our 50 judged projects, 15 were solo.
+
+## Fill the event through communities
+
+Developer communities bring people who already build together. We listed **24 community partners**, mostly student groups around Kolkata.
+
+Give each partner its own link, such as `yoursite.com/?ref=community-name`, and carry that code into the registration form. You then know who brought people, instead of guessing from logos. Check the code with a test registration first, because form tools can drop hidden answers without telling you.
+
+Agree on the exchange in writing before a logo goes on your site:
+
+| You give | They do |
+| --- | --- |
+| Ready-made posts and a poster | Post in their main group on launch day |
+| Their own link and sign-up count | Send one reminder during the build week |
+| Seats or a mentor role at the final | Name one person you can message |
+
+A few active partners are worth more than a long wall of logos. Rank them after the event, and invite the best ones first next time.
+
+**Key pointers:**
+
+- Give every partner a tracked link and a ready-made message.
+- Put the exchange in writing before you announce the partnership.
+- Rank partners by finished projects, not by clicks.
+
+## Keep people building with a message plan
+
+Most people who register will never submit, so the build week needs its own plan. These are the main moments from ours:
+
+![Buildathon message timeline from launch on 10 December to the live final on 26 December](/blog/uploads/how-to-host-a-buildathon/buildathon-message-timeline.webp "Every message had one job. The feedback request went out in the middle of the week.")
+
+Give each message one job and one link. The one I'd copy first went out the day before the deadline. It was a plain checklist of everything the submission form would ask for:
+
+```text
+Subject: Submissions close tomorrow
+
+Have these ready before you open the form:
+[ ] Public repo with a README
+[ ] Demo video that shows [product] working
+[ ] Live link, if you have one
+[ ] Links to your X and LinkedIn posts
+
+Submit here: [link]
+Stuck? Reply here or ask in Discord: [link]
+```
+
+We extended our deadline by one day. If you do that, change it everywhere at once: the site, the form, Luma, and every message already scheduled.
+
+For comparison, MLH reports an average of [one project for every four checked-in hackers](https://guide.mlh.com/general-information/judging-and-submissions/judging-plan) in its 2026 season. Online registration is a looser commitment than walking through a door, so expect a lower rate.
+
+**Key pointers:**
+
+- Schedule the whole message plan before launch day.
+- Send the submission checklist a full day early.
+- Ask for public posts inside the submission form, so sharing doesn't need a separate campaign.
+- Keep one list of every place that shows the deadline.
+
+## Ask for feedback while people are building
+
+Every builder is a first-time user who has just hit all your rough edges. Wait until the event is over and they will have forgotten the details.
+
+We sent our feedback request on day five of the build. **More than half of all responses arrived that same day.** The form took about two minutes and had only a few questions:
+
+1. How long did it take from sign-up to your first working result?
+2. Where did you get stuck? (Pick from a list.)
+3. Did the product do what you expected later on?
+4. How likely are you to keep using it?
+5. What is one thing we should fix or add?
+6. Can we contact you about this?
+
+Question 2 is the one your product team will use first. Fixed choices let you count problems, and the open question explains them.
+
+Clean the data before you share it. Some people will answer twice, and if you offer a prize, a few will answer without having used the product.
+
+**Key pointers:**
+
+- Send the form in the middle of the build, not after it.
+- Measure the time to a first working result.
+- Count people, not responses.
+- Tell builders what you fixed because of them.
+
+## Plan demo day around proof
+
+Demo day should answer one question: does it work in front of people? Our final runs from 10 AM to 5 PM on 26 December. Shortlisted teams finish their build on site, then show it live.
+
+MLH warns that [hybrid events are worse for organizers and hackers](https://guide.mlh.com/overview/event-types). We split ours into stages instead: everyone builds online first, then only the shortlist meets in person. Nobody has to follow a room through a laptop.
+
+This is the score sheet from our rule book:
+
+| What we score | Weight |
+| --- | --- |
+| Depth of product use | 30% |
+| Technical execution | 20% |
+| Problem and impact | 20% |
+| The key moment and the demo | 15% |
+| Design and creativity | 15% |
+
+For the live demo, let judges add new data or restart the app. A demo that survives that is real. Allow a backup video only if the venue's internet fails.
+
+Reading the code helps as well. Several of our projects arrived as one huge commit, which makes it hard to see what was built during the event. Next time, we'll ask for regular commits in the rules and check for them.
+
+Before the day ends, record a short clip of every team. Those clips become your recap, your sponsor report and your next launch post.
+
+**Key pointers:**
+
+- Publish the score sheet before the build starts.
+- Test the venue's Wi-Fi and count its power sockets in advance.
+- Let judges interact with every demo.
+- Film each team for 60 seconds, with their permission.
+
+## Follow up for 30 days
+
+The return arrives after the event, so finish the job:
+
+- **Within 2 days:** thank everyone, share the results, and send scores or comments to teams that didn't win.
+- **Within 7 days:** publish the best projects and send your sponsor a one-page report.
+- **By day 14:** talk to the most active builders, and invite a few to write or mentor.
+- **On day 30:** count who is still using the product, and work out your two costs.
+
+Your sponsor report needs seven lines: registrations, accounts created, projects submitted, eligible projects, feedback themes, public posts, and developers active on day 30. Show the total cost beside them. If a number is missing, say so.
+
+**Key pointers:**
+
+- Send feedback to the teams that lost. They are most of your builders.
+- Report problems as well as wins, because sponsors renew when they trust the numbers.
+- Decide on the next event after the day 30 check, not on demo day.
+
+## Plan your buildathon with Studio1
+
+We plan and run buildathons for developer tools, from the rules and problem statements to the final report. See our [developer relations and growth campaigns](/developer-relations-growth-campaigns), or [book a call](https://cal.com/studio1/collab) and tell us what one finished project would be worth to you.
+
+## FAQ
+
+### What is the difference between a hackathon and a buildathon?
+
+There is no strict difference, and many organisers use both words for the same thing. "Buildathon" usually suggests a longer event with working products at the end, while a hackathon is often a 24 to 48 hour sprint. Ours had just over a week online and one day in person.
+
+### How do you measure the ROI of a hackathon?
+
+Divide the full cost, including your team's time, by the number of eligible projects and by the number of developers still active 30 days later. Track registrations and social posts too, but don't use them as the main result.
+
+### How long should a buildathon run?
+
+About a week online worked for us, because people could build around classes and jobs. Leave a few days for judging, then hold the final soon after, while the projects are still fresh.
+
+### How many people from a hackathon will submit a project?
+
+MLH reports about one project for every four checked-in hackers at its events. We received more than 100 submissions from more than 500 registrations, with up to two people in a team.
+
+### Should teams be required to use the sponsor's product?
+
+Yes, if adoption is the goal. Say so before registration, define what real use looks like, and check it before scoring. If you only want awareness, an optional prize track is a better fit.

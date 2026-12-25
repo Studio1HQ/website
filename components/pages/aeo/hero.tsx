@@ -8,9 +8,9 @@ export default function Hero() {
     <StoryHero
       eyebrow="Services"
       pill="Google · ChatGPT · Perplexity · AI Overviews"
-      titleAccent="Show Up"
-      titleRest="When Developers Search or Ask AI"
-      description="SEO and AEO for developer tools: content and docs that rank on Google and are made to be cited by ChatGPT, Perplexity, and Google AI."
+      titleAccent="AEO and SEO Agency"
+      titleRest="for Developer Tools"
+      description="Show up when developers search or ask AI: content and docs that rank on Google and are made to be cited by ChatGPT, Perplexity, and Google AI."
       primaryCta="Book a Strategy Call"
       secondaryCta="Explore Services"
       stats={[

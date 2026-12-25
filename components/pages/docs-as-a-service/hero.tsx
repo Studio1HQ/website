@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { StoryHero } from "@/components/pages/shared/service-story";
 import { DOCS_SIDES } from "@/components/pages/shared/hero-sides";
@@ -15,9 +16,17 @@ export default function Hero() {
       titleAccent={t("titleAccent")}
       titleRest={t("titleRest")}
       description={t("description")}
-      note={t("priceLine", {
+      note={t.rich("priceLine", {
         price: DX_AUDIT.price,
         weeks: DX_AUDIT.turnaroundWeeks,
+        link: (chunks) => (
+          <Link
+            href="/pricing"
+            className="underline decoration-[#f97316] decoration-2 underline-offset-[5px]"
+          >
+            {chunks}
+          </Link>
+        ),
       })}
       primaryCta={t("primaryCta")}
       secondaryCta={t("secondaryCta")}

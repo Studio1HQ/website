@@ -11,6 +11,8 @@ const jobFilePattern = /\.mdx?$/;
 export type JobOpening = {
   id: string;
   title: string;
+  /** The page <title>, with the location, when the brief sets one. */
+  seoTitle?: string;
   description: string;
   department: string;
   location: string;
@@ -40,6 +42,7 @@ export type JobDetail = JobOpening & {
 type JobFrontmatter = {
   id?: string;
   title?: string;
+  seoTitle?: string;
   description?: string;
   department?: string;
   location?: string;
@@ -75,6 +78,7 @@ function toJobOpening(
   return {
     id,
     title: raw.title.trim(),
+    seoTitle: raw.seoTitle?.trim() || undefined,
     description: raw.description?.trim() ?? "",
     department: raw.department?.trim() ?? "General",
     location: raw.location?.trim() ?? "Remote",
@@ -95,6 +99,11 @@ function toJobOpening(
       toFrontmatterString(raw.requisitionId) ??
       id.toUpperCase().replace(/-/g, "_"),
   };
+}
+
+/** A closed role keeps its page, but stays out of search and the sitemap. */
+export function isClosedRole(job: Pick<JobOpening, "status">) {
+  return job.status.toLowerCase().includes("closed");
 }
 
 /** A brief's `pay` (month or article); a typo fails the build. */

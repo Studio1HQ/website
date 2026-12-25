@@ -61,7 +61,8 @@ export default function Services() {
       index={1}
       title={
         <>
-          What We <span className="text-[#f97316]">Offer</span>
+          What Our Outsourced DevRel Team{" "}
+          <span className="text-[#f97316]">Offers</span>
         </>
       }
       description="Three connected workstreams for developer growth: run the DevRel motion, package launches into campaigns, and manage meaningful partner and creator collaborations."

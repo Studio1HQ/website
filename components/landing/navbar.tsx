@@ -542,7 +542,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden items-center justify-between gap-8 font-medium lg:flex">
+          <div className="hidden items-center justify-between gap-3 whitespace-nowrap font-medium lg:flex xl:gap-8">
             {navItems.map((item) =>
               item.groups ? (
                 <GroupedNavItem

@@ -356,7 +356,7 @@ export function creditsDescription(category?: CreditCategory) {
     : CREDITS.programs;
   const meta = category ? getCreditCategory(category) : undefined;
   const scope = meta ? `${meta.label.toLowerCase()} credit` : "free credit";
-  return `${programs.length} open ${scope} programs for startups, AI builders and open-source teams. Filter by use case and value and apply on the official page.`;
+  return `${programs.length} ${scope} programs for startups, AI builders and open-source teams. Filter by use case and apply on the official page.`;
 }
 
 /** The facts the answer-first summary and FAQ quote. */
@@ -408,4 +408,35 @@ export function withUtm(url: string, campaign = "startup_credits") {
   parsed.searchParams.set("utm_medium", "referral");
   parsed.searchParams.set("utm_campaign", campaign);
   return parsed.toString();
+}
+
+/** A "What do you need credits for?" tile: its filter and what it finds. */
+export type CreditNeed = {
+  label: string;
+  match: Partial<Pick<CreditFilters, "useCase" | "category">>;
+  count: number;
+  /** The largest published amount it finds, in USD. */
+  topUsd: number | null;
+};
+
+const NEED_MATCHES: Pick<CreditNeed, "label" | "match">[] = [
+  { label: "LLM APIs", match: { useCase: "llm api" } },
+  { label: "Cloud & hosting", match: { category: "cloud-hosting" } },
+  { label: "GPUs", match: { useCase: "gpu" } },
+  { label: "Web search & scraping", match: { category: "web-search-scraping" } },
+  { label: "Databases", match: { category: "database-storage" } },
+  { label: "Email & messaging", match: { category: "email-messaging" } },
+  { label: "Auth & security", match: { category: "auth-security" } },
+  { label: "Monitoring & analytics", match: { category: "observability-analytics" } },
+];
+
+export function creditNeeds(programs: CreditProgram[]): CreditNeed[] {
+  return NEED_MATCHES.map((need) => {
+    const found = filterPrograms(programs, { ...EMPTY_FILTERS, ...need.match });
+    return {
+      ...need,
+      count: found.length,
+      topUsd: sortPrograms(found, "value")[0]?.valueUsd ?? null,
+    };
+  });
 }

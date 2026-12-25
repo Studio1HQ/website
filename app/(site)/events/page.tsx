@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { EventsPage } from "@/components/events/events-page";
-import { EVENTS } from "@/data/events";
+import type { StudioEvent } from "@/data/events";
+import { loadStudioEvents } from "@/lib/community";
 import {
   ORGANIZATION_ID,
-  absoluteImageUrl,
   breadcrumbJsonLd,
   pageMetadata,
   pageUrl,
@@ -14,7 +14,7 @@ export const revalidate = 3600;
 
 const TITLE = "Events: Talks, Hackathons and Meetups";
 const DESCRIPTION =
-  "Conferences, hackathons, meetups, and livestreams the Studio1 team has spoken at, run, or joined, from KubeCon and CityJS to campus hackathons in India.";
+  "Conferences, hackathons, meetups and livestreams Studio1 has spoken at, run or joined, from KubeCon and CityJS to campus hackathons.";
 
 export const metadata: Metadata = pageMetadata({
   title: TITLE,
@@ -30,13 +30,11 @@ export const metadata: Metadata = pageMetadata({
   ],
 });
 
-const ONLINE = new Set(["Podcast", "Livestream", "Webinar"]);
-
-function eventsJsonLd() {
-  const iso = (y: number, m: number, d?: number) =>
-    [y, String(m).padStart(2, "0"), d ? String(d).padStart(2, "0") : null]
-      .filter(Boolean)
-      .join("-");
+/**
+ * A plain list of names: Google's Event markup is for pages about one upcoming
+ * event, with a full date and address, and most of these are past.
+ */
+function eventsJsonLd(events: StudioEvent[]) {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -47,35 +45,27 @@ function eventsJsonLd() {
     about: { "@id": ORGANIZATION_ID },
     mainEntity: {
       "@type": "ItemList",
-      numberOfItems: EVENTS.length,
-      itemListElement: EVENTS.map((e, i) => ({
+      numberOfItems: events.length,
+      itemListElement: events.map((e, i) => ({
         "@type": "ListItem",
         position: i + 1,
-        item: {
-          "@type": "Event",
-          name: e.name,
-          startDate: iso(e.year, e.month, e.day),
-          ...(e.endDay ? { endDate: iso(e.year, e.month, e.endDay) } : {}),
-          eventAttendanceMode: ONLINE.has(e.kind)
-            ? "https://schema.org/OnlineEventAttendanceMode"
-            : "https://schema.org/OfflineEventAttendanceMode",
-          ...(e.place && e.place !== "Online"
-            ? { location: { "@type": "Place", name: e.place } }
-            : {}),
-          ...(e.image ? { image: absoluteImageUrl(e.image) } : {}),
-          performer: { "@id": ORGANIZATION_ID },
-        },
+        name: e.name,
       })),
     },
   };
 }
 
-export default function Page() {
+export default async function Page() {
+  const now = Date.now();
+  const events = await loadStudioEvents(now);
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(eventsJsonLd()) }}
+        // Event names come from the dashboard, so "</script>" can't end the tag.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(eventsJsonLd(events)).replace(/</g, "\\u003c"),
+        }}
       />
       <script
         type="application/ld+json"
@@ -88,7 +78,7 @@ export default function Page() {
           ),
         }}
       />
-      <EventsPage events={EVENTS} now={Date.now()} />
+      <EventsPage events={events} now={now} />
     </>
   );
 }

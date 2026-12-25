@@ -18,9 +18,9 @@ import { breadcrumbJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 import { publicCaseStudies } from "@/constants/case-study-visibility";
 
-const TITLE = "SEO and AEO Agency for Developer Tools";
+const TITLE = "AEO Agency for Developer Tools: Get Cited by AI";
 const DESCRIPTION =
-  "SEO and AEO for developer tools: content, docs and technical fixes that rank on Google and get cited by ChatGPT, Perplexity and Google AI.";
+  "AEO and SEO for developer tools: answer-ready content, docs and technical fixes so ChatGPT, Perplexity and Google AI cite your product.";
 
 const linkClass =
   "font-medium text-[#141414] underline decoration-[#141414]/25 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#f97316]";

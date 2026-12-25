@@ -18,11 +18,11 @@ export default function Hero() {
       secondaryCta={t("secondaryCta")}
       stats={[
         { value: "40+", label: t("stats.events") },
-        { value: "10+", label: t("stats.teams") },
+        { value: "35+", label: t("stats.teams") },
         { value: "30+", label: t("stats.partners") },
         { value: "3M+", label: t("stats.views") },
       ]}
-      highlights={["Developer advocacy", "one embedded DevRel team"]}
+      highlights={["Outsourced DevRel", "one embedded team"]}
       sides={DEVREL_SIDES}
     />
   );

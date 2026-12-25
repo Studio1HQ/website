@@ -14,6 +14,14 @@ export const LOCALIZED_PUBLIC_PATHS = [
   "/product",
 ] as const;
 
+/**
+ * Languages search engines may index. The fr, es, hi and zh pages have only
+ * their hero translated, so Google reads them as copies of the English page:
+ * they stay live but noindex, out of the sitemap and out of hreflang. Add a
+ * language here once all of its pages are translated in full.
+ */
+export const INDEXED_LOCALES: readonly Locale[] = [DEFAULT_LOCALE];
+
 const localizedPublicPathSet = new Set<string>(LOCALIZED_PUBLIC_PATHS);
 
 export function isLocalizedPublicPath(pathname: string) {
@@ -112,11 +120,12 @@ export function localizedUrl(
 export function languageAlternates(pathname: string, baseUrl: string) {
   const { pathname: unprefixed } = splitLocaleFromPathname(pathname);
   return {
-    en: localizedUrl(unprefixed, "en", baseUrl),
-    fr: localizedUrl(unprefixed, "fr", baseUrl),
-    es: localizedUrl(unprefixed, "es", baseUrl),
-    hi: localizedUrl(unprefixed, "hi", baseUrl),
-    "zh-Hans": localizedUrl(unprefixed, "zh", baseUrl),
+    ...Object.fromEntries(
+      INDEXED_LOCALES.map((locale) => [
+        localeMeta[locale].hreflang,
+        localizedUrl(unprefixed, locale, baseUrl),
+      ]),
+    ),
     "x-default": localizedUrl(unprefixed, DEFAULT_LOCALE, baseUrl),
   };
 }

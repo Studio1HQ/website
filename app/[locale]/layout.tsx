@@ -5,6 +5,7 @@ import {
   DEFAULT_LOCALE,
   LOCALES,
   isLocale,
+  localeMeta,
   type Locale,
 } from "@/lib/i18n";
 import { getMessages } from "@/lib/i18n-messages";
@@ -37,7 +38,11 @@ export default async function LocaleLayout({
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
-      <SiteChrome>{children}</SiteChrome>
+      {/* The root <html> says "en" for every page; this states the language in
+          the HTML itself. SiteChrome corrects <html> once it hydrates. */}
+      <div lang={localeMeta[locale].htmlLang} className="contents">
+        <SiteChrome>{children}</SiteChrome>
+      </div>
     </NextIntlClientProvider>
   );
 }

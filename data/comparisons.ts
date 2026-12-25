@@ -187,7 +187,7 @@ export const COMPARISONS: Comparison[] = [
     logo: "/assets/compare/infrasity.webp",
     title: "Infrasity Alternative: Studio1 vs Infrasity Compared",
     description:
-      "An Infrasity alternative for devtools: Studio1 vs Infrasity compared on technical content, GitHub growth, launches, DevRel, docs, video, and pricing.",
+      "Studio1 vs Infrasity on technical content, GitHub growth, launches, DevRel, docs, video, pricing and clients, from each company's site.",
     keywords: [
       "Infrasity alternative",
       "Studio1 vs Infrasity",
@@ -315,7 +315,7 @@ export const COMPARISONS: Comparison[] = [
     competitor: "Hackmamba",
     competitorUrl: "https://hackmamba.io/",
     logo: "/assets/compare/hackmamba.webp",
-    title: "Hackmamba Alternative: Studio1 vs Hackmamba Compared",
+    title: "Studio1 vs Hackmamba: Developer Marketing Agencies",
     description:
       "A Hackmamba alternative for devtools: Studio1 vs Hackmamba compared on content, docs, DevRel, GitHub growth, launches, pricing, and clients.",
     keywords: [

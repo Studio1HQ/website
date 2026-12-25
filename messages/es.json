@@ -76,7 +76,7 @@
       "description": "Auditorías de documentación, revisiones DX y quickstarts para productos developer.",
       "primaryCta": "Reservar una llamada estratégica",
       "secondaryCta": "Explorar servicios",
-      "priceLine": "La auditoría DX de Studio1 tiene un precio fijo de {price} y se entrega en {weeks, plural, one {# semana} other {# semanas}}.",
+      "priceLine": "La auditoría DX de Studio1 tiene <link>un precio fijo de {price}</link> y se entrega en {weeks, plural, one {# semana} other {# semanas}}.",
       "stats": {
         "audits": "auditorías docs",
         "pages": "ediciones y renovaciones docs",

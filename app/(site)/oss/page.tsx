@@ -20,7 +20,7 @@ export const revalidate = 21600;
 
 const PATH = "/oss";
 const TITLE = "Open Source AI Apps and Agents";
-const DESCRIPTION = `Studio1's open-source work: Awesome AI Apps, ${AWESOME_APP_COUNT} runnable LLM apps and agents, and full products in Studio1-OSS. Search the projects, clone one, and run it.`;
+const DESCRIPTION = `Studio1's open-source work: Awesome AI Apps with ${AWESOME_APP_COUNT} runnable LLM apps and agents, plus full products in Studio1-OSS. Clone one and run it.`;
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({

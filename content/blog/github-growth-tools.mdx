@@ -1,0 +1,314 @@
+---
+title: "12 GitHub Growth Tools for Open Source Teams (10 Tested)"
+seoTitle: "12 GitHub Growth Tools and Star Trackers, Tested"
+slug: github-growth-tools
+description: "12 GitHub growth tools and star trackers, checked in December 2026: what still works after GitHub locked stargazer lists, prices, limits and a free script."
+tldrSummary: "The best GitHub growth stack for most open source teams is free: GitHub's traffic API, its star history endpoint, your package registry's download counts and the dependents page. Several star tools changed or stopped in 2026, so check that a tracker still returns data before you build on it."
+tldrBullets:
+  - "GitHub limited stargazer lists to admins and collaborators, but star counts stay public through a new star history endpoint."
+  - "OSS Insight shut down on 4 December 2026, and its API returned 410 Gone when we called it on 23 December."
+  - "GitHub keeps traffic data for 14 days, so save it weekly or lose it. Our script does that in one command."
+  - "Stars measure attention. Downloads, clones and dependents are closer to use."
+date: 2027-01-02
+updatedDate: 2027-01-02
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - github
+  - open-source
+  - developer-marketing
+  - metrics
+coverArt: growth-tools
+bannerImage: /blog/uploads/github-growth-tools/cover.png
+---
+**The short answer:** The GitHub growth tools worth using in 2027 are mostly free: GitHub's traffic API, its new star history endpoint, npm or PyPI download data, the dependents page and Trendshift. Skip anything that depends on reading another repo's stargazer list, because GitHub closed it. OSS Insight, a popular tracker, has shut down.
+
+We checked these on 23 December 2026, mostly against [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps), the repo I maintain (17,338 stars that day). We used only what works without a new account or a payment. Where we only read the docs, we say "not tested".
+
+## What changed for GitHub star trackers in 2026?
+
+Two things. First, on 30 June 2026 GitHub [announced](https://github.blog/changelog/2026-06-30-upcoming-access-restrictions-to-public-api-endpoints-and-ui-views/) that the list of a repo's stargazers and watchers would be limited to its admins and collaborators, because the lists were "misused to collect user data for spam activities." Many trackers built their charts from that list. Second, on 4 September GitHub [added a star history endpoint](https://github.blog/changelog/2026-09-04-new-api-endpoint-provides-privacy-safe-star-history-data/) that returns counts without any user data.
+
+When we tested, the stargazer list returned 404 for a repo we don't own and still worked on our own. So advice to "scrape a competitor's stargazers" is out of date. If you use GitHub data to find prospects, read what is still fair game in [GitHub signals for GTM](/blog/github-signals-gtm).
+
+![Three cards showing which GitHub star data is gone, which still works, and which only repo owners can see](/blog/uploads/github-growth-tools/star-data-after-2026.webp "Star counts are still public. The names behind them are not.")
+
+One casualty had a different end date. [OSS Insight](https://ossinsight.io/blog/ossinsight-is-shutting-down) turned off its live service on 4 December 2026. We called three of its old API routes and each returned `410 Gone`. Its blog says README widgets now show a last frozen snapshot, so your chart may look fine while being stale. The [historical dataset](https://ossinsight.io/data) is still free to download.
+
+![OSSInsight announcement page with a banner saying the service shut down on December 4, 2026](/blog/uploads/github-growth-tools/ossinsight-shutdown.webp "OSS Insight is now a read-only archive. Check your README for its widgets.")
+
+**Key pointers:**
+
+* Search your README and dashboards for `ossinsight.io` and replace those widgets.
+* Treat any tool that promises stargazer names for other repos as a red flag.
+* Count data, not people, is what you can track on other projects now.
+
+## GitHub growth tools at a glance
+
+| Tool | What it answers | Price | What we did |
+| --- | --- | --- | --- |
+| GitHub traffic API | Who is visiting? | Free, needs push access | Tested |
+| Star history endpoint | How fast are stars coming? | Free | Tested |
+| Star History | Chart for a README or deck | Free | Tested chart image |
+| Trendshift | Did we trend? | Free pages, Signal $9/month | Tested free pages |
+| LFX Insights | Is the project healthy? | No price shown for viewing | Tested |
+| npm and PyPI Stats | Is anyone installing it? | Free | Tested |
+| pepy.tech | Longer PyPI history | Free 90 days, from $9/month | Tested badge |
+| GitHub dependents | Who builds on us? | Free | Tested |
+| ecosyste.ms | Dependents through an API | Free 300 requests/hour | Tested |
+| Shields.io | Badges | Free | Tested |
+| All Contributors | Credit people | Free, open source | Not tested |
+| Release Please | Ship releases on a rhythm | Free, open source | Not tested |
+
+Plus two settings built into GitHub, which we cover under Shields.io.
+
+**Key pointers:**
+
+* Start with the first two rows and the downloads row. Add others when you have a question they answer.
+* Prices are from each tool's own page on 23 December 2026.
+
+## Which tools track GitHub stars and traffic?
+
+### 1. GitHub traffic API
+
+**What it does:** views, clones, referring sites and popular pages, from Insights, then Traffic, or the [REST API](https://docs.github.com/en/rest/metrics/traffic).
+
+**What we saw:** 4,363 views from 1,641 unique visitors over the previous 14 days, and 3,669 clones from 716 unique cloners. By unique visitors, the top referrers were github.com (338), Google (232), Facebook (56), chatgpt.com (45) and t.co (24). Google and ChatGPT sending people straight to a repo is worth knowing before you plan content.
+
+**Limits:** 14 days only, top 10 referrers, and you need [push access](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository). On 23 December, the newest day in our data was 21 December.
+
+**Use it if:** you maintain the repo. There is no substitute.
+
+### 2. GitHub star history endpoint
+
+**What it does:** `gh api repos/OWNER/REPO/stargazers/history` returns weeks, newest first, each with a total and seven daily numbers starting on Sunday. The [docs](https://docs.github.com/en/rest/activity/starring) cover paging back to the repo's first week.
+
+**What we saw:** 97 weeks for Awesome AI Apps, 30 to a page. The weekly totals added up to 17,337 against a star count of 17,338. The week starting 22 November had 441 new stars, the next had 89.
+
+**Limits:** no names, and GitHub says day boundaries are not guaranteed to match UTC. We ran it without trouble on public repos we don't own.
+
+**Use it if:** you want your own numbers, or a fair comparison with a similar project.
+
+### 3. Star History
+
+**What it does:** [star-history.com](https://www.star-history.com) draws star growth over time and compares repos.
+
+**What we saw:** the public chart image for our repo and for [OpenLore](https://github.com/aakarim/OpenLore) loaded without us sending a token. Its team [wrote](https://www.star-history.com/blog/new-github-star-history-api) that charts which broke during the restriction work again on the new endpoint. The website itself [asks you to add a GitHub token](https://www.star-history.com/blog/how-to-use-github-star-history) (no permissions needed). We did not test that part.
+
+![Star History line chart of the Awesome AI Apps repo rising from zero in early 2025 to over 17,000 stars](/blog/uploads/github-growth-tools/star-history-chart.webp "The public Star History image for our repo, loaded on 23 December 2026.")
+
+**Limits:** a running total hides bad weeks. A curve that only goes up can still be slowing down.
+
+**Use it if:** you need a picture for a README, deck or recap.
+
+### 4. Trendshift
+
+**What it does:** [Trendshift](https://trendshift.io) runs its own trending list and records GitHub Trending appearances, with a page per repo.
+
+**What we saw:** our [repo page](https://trendshift.io/repositories/14662) plots daily stars, forks and merged pull requests. For 24 October to 23 December it showed +720 stars. GitHub's endpoint summed to 869 for the same dates. We don't know why they differ, so quote GitHub for counts and Trendshift for ranks.
+
+**Price and limits:** the repo pages are free. [Trendshift Signal](https://trendshift.io/pricing), with API and MCP access, is $9 a month. We did not test it. A Trendshift rank is not a GitHub Trending rank.
+
+**Use it if:** you are launching. Our guide to [getting on GitHub Trending and Trendshift](/blog/how-to-trend-on-github) covers the badges, and our [44-day Trending study](/blog/github-trending-data) shows who makes the list.
+
+### 5. LFX Insights
+
+**What it does:** the Linux Foundation's [project health pages](https://insights.linuxfoundation.org/): contributors, popularity, development activity and security.
+
+**What we saw:** the [Zod page](https://insights.linuxfoundation.org/project/colinhacks-zod), without logging in, gave a health score of 85 out of 100, split into maintainer health, security and development activity. A search for our own repo returned nothing. The home page has a "Submit project" button.
+
+![LFX Insights overview for Zod showing a health score of 85 out of 100 with three sub-scores](/blog/uploads/github-growth-tools/lfx-insights-zod.webp "A health page is what a careful buyer or platform team might check before adopting you.")
+
+**Limits:** it only covers public repos that are listed, and a single score hides detail.
+
+**Use it if:** companies vet your project before adopting it.
+
+**Key pointers:**
+
+* Traffic is for owners, history is for anyone. You need both.
+* Compare new stars per week, not running totals.
+
+## Which tools show whether people use your project?
+
+Stars are attention. These three are closer to use. For what to do with the numbers, see [open source metrics beyond stars](/blog/open-source-metrics-beyond-stars).
+
+### 6. npm and PyPI Stats
+
+**What they do:** npm has a [public downloads API](https://github.com/npm/registry/blob/main/docs/download-counts.md). [PyPI Stats](https://pypistats.org/api/) does the same for Python packages.
+
+**What we saw:** `api.npmjs.org/downloads/point/last-week/zod` returned 508,750,918 downloads for 15 to 21 December. Daily numbers swung from 91.8 million on Tuesday the 15th to 43.7 million on Saturday the 19th. PyPI Stats returned 350 million last-week downloads for `requests`.
+
+**Limits:** a download is not a user. CI jobs count. PyPI Stats keeps 180 days.
+
+**Use it if:** you publish a package. Compare whole weeks only, because weekends drop.
+
+### 7. pepy.tech
+
+**What it does:** PyPI download history and badges.
+
+**What we saw:** the public badge for `requests` loaded without a key and read 42G. The JSON API returned 401 without a key.
+
+**Price:** the [pricing page](https://pepy.tech/pricing) says the last 90 days are free for every public package. Individual is $9 a month, Business $29, Market Intelligence $199.
+
+**Use it if:** you need Python download history older than PyPI Stats keeps.
+
+### 8. GitHub dependents
+
+**What it does:** the [dependency graph](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-graph) lists public repos and packages that depend on yours, under Insights.
+
+**What we saw:** [Zod's dependents tab](https://github.com/colinhacks/zod/network/dependents) showed 3,097,802 repositories and 197,595 packages.
+
+![GitHub dependents tab for Zod showing 3,097,802 repositories and 197,595 packages](/blog/uploads/github-growth-tools/github-dependents-zod.webp "Dependents count the projects that wrote your package into their manifest.")
+
+**Limits:** public repos only, and only for ecosystems GitHub can parse. An app or a CLI may show nothing.
+
+**Use it if:** you ship a library or SDK. It is your best list of real integrations to learn from.
+
+### 9. ecosyste.ms
+
+**What it does:** open APIs for [package and repo data](https://ecosyste.ms/api), including dependents.
+
+**What we saw:** the npm record for `zod` returned 185,841 dependent packages and 2,807,867 dependent repos, lower than GitHub's figures. Our repo's record had last synced on 15 December and showed 17,320 stars. Libraries.io, a similar service, returned 401 without an API key.
+
+**Price and limits:** [free for 300 requests an hour](https://ecosyste.ms/pricing), then $200 a month. Data is CC BY-SA 4.0 and can lag by days.
+
+**Use it if:** you want dependents in a script. Pick one source and stick to it, since the counts differ.
+
+**Key pointers:**
+
+* Put one usage number next to stars in every report.
+* Never mix GitHub and ecosyste.ms counts in the same trend line.
+
+## Which tools help turn visitors into users and contributors?
+
+### 10. Shields.io
+
+**What it does:** [badges](https://shields.io/) for stars, downloads, builds and hundreds of other things.
+
+**What we saw:** the star badge for our repo read "17k" and the npm badge for `zod` read "509M/week", which matched the API.
+
+**Limits:** rounded numbers, and too many badges push the install command down.
+
+**Use it if:** you want proof on the first screen. Three badges is plenty.
+
+**Two GitHub settings to check at the same time.** The [community standards page](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories) under Insights checks your health files. Ours showed one gap, a security policy. The [community profile API](https://docs.github.com/en/rest/metrics/community) said we had no issue template while the web page ticked it, so trust the page. The second setting is the [social preview image](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview): under 1 MB, ideally 1280 by 640 pixels. A GraphQL query for `usesCustomOpenGraphImage` returned `true` for our repo.
+
+![GitHub community standards checklist for Awesome AI Apps with every item ticked except security policy](/blog/uploads/github-growth-tools/github-community-standards.webp "Five minutes on this page finds the files a new contributor looks for.")
+
+### 11. All Contributors (not tested)
+
+[All Contributors](https://allcontributors.org/en/overview/) is a spec, a [bot](https://allcontributors.org/en/bot/installation/) and a CLI that add a table of contributors to your README, with what each person did. It is free and open source. The bot is a GitHub App you install, which we did not do. Use it if docs, triage and design work go unseen on your project. Ask people before you feature them.
+
+### 12. Release Please (not tested)
+
+[Release Please](https://github.com/googleapis/release-please), from Google, keeps a release pull request up to date from [Conventional Commits](https://www.conventionalcommits.org/). Merge it and it updates the changelog, tags and creates a GitHub release. It runs through a [GitHub Action](https://github.com/googleapis/release-please-action) and does not publish to package registries. We read the docs and did not run it. Use it if releases slip because writing notes is a chore. Each release is a reason to post again.
+
+**Key pointers:**
+
+* Fix the community standards gaps before adding any tool.
+* Set the social preview once. It shows up when people share the link.
+
+## What is the minimal free stack, and how do you run it weekly?
+
+Four questions, four free sources.
+
+![Flow from seen to liked to used to joined, each with its free GitHub or registry data source](/blog/uploads/github-growth-tools/free-github-metrics-stack.webp "A weekly run of this covers most of what a small team needs to decide what to do next.")
+
+This is the script we ran. It needs [`gh`](https://cli.github.com/) logged in with push access, `jq` and `curl`. It saves the raw JSON by date, which matters because traffic disappears after 14 days.
+
+```bash
+#!/usr/bin/env bash
+# weekly.sh OWNER/REPO [npm-package]
+# Needs: gh (logged in, push access for traffic), jq, curl
+set -euo pipefail
+REPO="$1"; PKG="${2:-}"
+OUT="metrics/$(date -u +%F)"; mkdir -p "$OUT"
+
+gh api "repos/$REPO" > "$OUT/repo.json"
+gh api "repos/$REPO/stargazers/history" > "$OUT/stars.json"
+gh api "repos/$REPO/traffic/views" > "$OUT/views.json"
+gh api "repos/$REPO/traffic/clones" > "$OUT/clones.json"
+gh api "repos/$REPO/traffic/popular/referrers" > "$OUT/referrers.json"
+
+echo "$REPO on $(date -u +%F)"
+jq -r '"stars \(.stargazers_count), forks \(.forks_count)"' "$OUT/repo.json"
+# .[0] is the current, unfinished week. .[1] and .[2] are full weeks.
+jq -r '"new stars: last full week \(.[1].total), week before \(.[2].total)"' "$OUT/stars.json"
+jq -r '"views \(.count) from \(.uniques) people (14 days)"' "$OUT/views.json"
+jq -r '"clones \(.count) from \(.uniques) cloners (14 days)"' "$OUT/clones.json"
+echo "top referrers (unique visitors):"
+jq -r 'sort_by(-.uniques)[:5][] | "  \(.referrer): \(.uniques)"' "$OUT/referrers.json"
+SINCE=$(jq -nr 'now - 7*86400 | strftime("%Y-%m-%d")')
+gh search prs --repo "$REPO" --merged-at ">=$SINCE" --limit 200 --json author > "$OUT/merged.json"
+jq -r '"merged PRs, last 7 days: \(length) from \([.[].author.login] | unique | length) authors"' "$OUT/merged.json"
+if [ -n "$PKG" ]; then
+  curl -fsS "https://api.npmjs.org/downloads/point/last-week/$PKG" |
+    jq -r '"npm downloads \(.start) to \(.end): \(.downloads)"'
+fi
+```
+
+Our output on 23 December, run as `bash weekly.sh Arindam200/awesome-ai-apps`:
+
+```text
+Arindam200/awesome-ai-apps on 2026-12-23
+stars 17338, forks 1974
+new stars: last full week 28, week before 61
+views 4363 from 1641 people (14 days)
+clones 3669 from 716 cloners (14 days)
+top referrers (unique visitors):
+  github.com: 338
+  Google: 232
+  l.facebook.com: 56
+  chatgpt.com: 45
+  t.co: 24
+merged PRs, last 7 days: 2 from 2 authors
+```
+
+That run tells us the week was quiet: 28 new stars against 61. It is a prompt to ship or publish something, not a reason to buy a tool. If your repo had a spike and is now fading, our [four-week follow-up on trending repos](/blog/after-github-trending) shows how far the drop usually goes.
+
+**Key pointers:**
+
+* Run it every Monday and keep the folder somewhere private, since it includes contributor logins.
+* Write one line under each run: what you shipped or posted that week.
+* Don't add a paid tool until a question stays unanswered for a month.
+
+## What should you do with the numbers?
+
+Match each gap to one action.
+
+| You see | Likely gap | Try next |
+| --- | --- | --- |
+| Few views | Nobody knows the repo | A launch, a tutorial, search content |
+| Views, few stars | The first screen is unclear | Rewrite the [README top](/blog/github-readme-best-practices) |
+| Stars, few clones or downloads | Curiosity without a reason to try | A working quickstart and a demo app |
+| Use, few contributors | No easy way in | Scoped good first issues, fast reviews |
+
+No tool here makes a repo grow. They tell you where it is stuck. If you want a team to do the repo audit, demos, launch and weekly reporting with you, that is our [GitHub growth service](/github-growth-agency). We can't promise a star count or a trending spot.
+
+**Key pointers:**
+
+* Fix one row at a time, for two to four weeks.
+* Never buy, trade or reward stars to move a number.
+
+## FAQ
+
+### Can you still see who starred a GitHub repository?
+
+Only if you are an admin or collaborator on it. GitHub announced the limit on 30 June 2026. Everyone can still see the star count, and the star history endpoint gives daily and weekly numbers with no user names.
+
+### What is the best free GitHub star tracker?
+
+For numbers, use GitHub's star history endpoint through `gh api`. For a shareable picture, use Star History. For trending ranks, use Trendshift. All three cost nothing for what we tested.
+
+### Is OSS Insight still working?
+
+No. It shut down its live service on 4 December 2026. The website is a read-only archive, the API returns 410 Gone and embedded widgets are frozen. The historical dataset is free to download.
+
+### How do you keep GitHub traffic data longer than 14 days?
+
+Save it yourself. Run the traffic API calls in the script above at least every two weeks, ideally weekly, and keep the JSON files. GitHub only returns the last 14 days.
+
+### Are npm downloads a good growth metric?
+
+They are useful as a trend, not as a user count. CI pipelines and reinstalls count too, and weekend numbers drop sharply. Compare full weeks, and read them next to dependents and issues.

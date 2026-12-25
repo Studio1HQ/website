@@ -19,7 +19,7 @@ import { publicCaseStudies } from "@/constants/case-study-visibility";
 
 const TITLE = "Reddit Marketing Agency for Developer Tools";
 const DESCRIPTION =
-  "Reddit marketing agency for devtools: subreddit research, technical posts, and launch threads developers upvote. 304K+ impressions for Entelligence AI.";
+  "Reddit marketing agency for devtools: subreddit research, technical posts and launch threads. 304K+ impressions for Entelligence AI.";
 
 const linkClass =
   "font-medium text-[#141414] underline decoration-[#141414]/25 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#f97316]";

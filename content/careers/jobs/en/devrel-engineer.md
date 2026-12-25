@@ -1,8 +1,8 @@
 ---
 id: devrel-engineer
 title: Developer Relations Engineer
-description: >-
-  A builder-first DevRel role for GenAI and agentic AI products: build demos and sample apps, then teach them through tutorials, docs, and the community.
+seoTitle: "Developer Relations Engineer (Remote) | Studio1 Careers"
+description: "A builder-first DevRel role for GenAI and agentic AI products: build demos and sample apps, then teach them through tutorials and docs."
 department: Engineering
 location: Remote (India)
 type: Full-time

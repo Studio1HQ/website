@@ -52,7 +52,7 @@ export const LAUNCH_CATEGORIES = [
     label: "MCP and agents",
     noun: "MCP server and AI agent directories",
     title: "MCP Server and AI Agent Directories",
-    intro: "Registries and directories where agents and their builders find MCP servers and agents.",
+    intro: "Registries and directories where builders find MCP servers and agents.",
   },
   {
     slug: "review-sites",
@@ -66,7 +66,7 @@ export const LAUNCH_CATEGORIES = [
     label: "Newsletters",
     noun: "newsletters that feature new tools",
     title: "Newsletters That Feature New Dev and AI Tools",
-    intro: "Newsletters that take submissions or feature new tools for developers and AI builders.",
+    intro: "Newsletters that take submissions or feature new developer and AI tools.",
   },
   {
     slug: "startup-databases",
@@ -212,7 +212,7 @@ export function launchTitle(category?: LaunchCategory) {
 export function launchDescription(category?: LaunchCategory, count = LAUNCH.sites.length) {
   if (category) {
     const meta = getLaunchCategory(category)!;
-    return `${meta.intro} Each one checked on its own site, with the submit link and price.`;
+    return `${meta.intro.replace(/\.$/, "")}, each checked on its own site, with the submit link and price.`;
   }
   return `${count} places to launch a devtool, AI or SaaS product: Product Hunt alternatives, developer communities, AI and MCP directories, each checked.`;
 }

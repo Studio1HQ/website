@@ -139,7 +139,7 @@ export const companies = [
       designation: "Video-to-Anime AI",
       image: EachlabWordmarkLight,
       logoDarkImage: EachlabWordmarkDark,
-      href: "https://eachlabs.com/",
+      href: "https://www.eachlabs.ai/",
       description: "AI video-to-anime transformation tool.",
       logoVariant: "wide",
     },
@@ -190,7 +190,7 @@ export const companies = [
       name: "ScrapeGraph",
       designation: "Data Visualization",
       image: ScrapeGraph,
-      href: "https://scrapegraph.com/",
+      href: "https://scrapegraphai.com/",
       description: "Automates web scraping.",
     },
     {
@@ -354,10 +354,10 @@ export const companies = [
     {
       id: 14,
       name: "Encore",
-      designation: "AI Search Engine",
+      designation: "Backend Framework",
       image: Encore,
-      href: "https://encore.ai/",
-      description: "TypeScript backend, AI search tools.",
+      href: "https://encore.dev/",
+      description: "Backend framework for TypeScript and Go.",
     },
     {
       id: 46,
@@ -396,7 +396,7 @@ export const companies = [
       name: "WebCrumbs",
       designation: "AI Web Development",
       image: Webcrumbs,
-      href: "https://www.webcrumbs.ai/",
+      href: "/case-studies/webcrumbs",
       description: "Automates UI Dev workflows.",
     },
     {
@@ -436,7 +436,7 @@ export const companies = [
       name: "Ragie",
       designation: "RAG as a Service",
       image: Ragie,
-      href: "https://newtool.dev/",
+      href: "https://www.ragie.ai",
       description: "Managed RAG-as-a-Service.",
     },
     {
@@ -444,7 +444,7 @@ export const companies = [
       name: "ForgeCode",
       designation: "Code Generation",
       image: ForgeCode,
-      href: "https://forgecode.com/",
+      href: "https://forgecode.dev",
       description: "AI-powered code generation platform.",
     },
     {

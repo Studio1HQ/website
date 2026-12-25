@@ -37,8 +37,8 @@ export const TEAM: TeamTier[] = [
         role: "Co-founder",
         portrait: "/assets/team/arindam-majumder.webp?v=11",
         links: {
-          x: "https://dub.sh/arindam-x",
-          linkedin: "https://dub.sh/arindam-linkedin",
+          x: "https://x.com/Arindam_1729",
+          linkedin: "https://www.linkedin.com/in/arindam2004",
           website: "https://arindamm.dev",
         },
       },

@@ -1,0 +1,259 @@
+---
+title: "Best Claude Code Skills for GTM Engineers: 10 Read, 5 Tested"
+seoTitle: "Claude Code Skills for GTM: 5 Tested on a Real DevTool"
+slug: claude-code-gtm-skills
+description: "We read 10 open source Claude Code skills for GTM and marketing and tested 5 on a real devtool against no skill at all. Scores, safety notes, our SKILL.md."
+tldrSummary: "For one small launch plan, adding an open source GTM skill changed the score by a point at most against no skill, in one run each. Skills were more useful for fixing a format and a set of rules than for making the model smarter. Read every file before you install it."
+tldrBullets:
+  - "Anthropic's campaign-plan skill scored 24 of 25, the no-skill baseline 23, and the other four skills 22 to 23."
+  - "None of the six runs invented a product fact, because the brief was short and said to use only what was in it."
+  - "Several skills expect a paid service, a CLI install or account access, and one plugin ships hooks that auto-approve some commands."
+  - "A short skill of your own, with your facts and rules in it, is often the better first step."
+date: 2027-01-03
+updatedDate: 2027-01-03
+draft: false
+authors:
+  - Arindam Majumder
+tags:
+  - go-to-market
+  - claude-code
+  - developer-marketing
+  - ai-agents
+coverArt: gtm-skills
+bannerImage: /blog/uploads/claude-code-gtm-skills/cover.png
+---
+**The short answer:** The best Claude Code skills for GTM work in our test were Anthropic's campaign-plan for launch planning and Jonathan Reimer's open-source-marketing for devtool habits. The gap to using no skill was tiny: 24, 23 and 23 out of 25, from one run each. Pick a skill for the process and guardrails it adds, not for better writing.
+
+A Claude Code skill is a folder with a `SKILL.md` file that tells the model how to do a job. Claude loads it when it looks relevant, or when you type its name. The [skills docs](https://code.claude.com/docs/en/skills) cover the format.
+
+We read ten open source skills for go-to-market work on 23 December 2026, and tested five of them on one job for [OpenLore](/case-studies/openlore), a docs server for coding agents and a Studio1 client. We left out skills published by agencies.
+
+## Which Claude Code skills for GTM did we look at?
+
+Stars, license and last push are for the whole repo, taken from the GitHub API on 23 December 2026.
+
+| Skill (repo) | Stars | License | Last push | Status |
+| --- | --- | --- | --- | --- |
+| [open-source-marketing](https://github.com/jonathimer/devmarketing-skills/blob/main/skills/open-source-marketing/SKILL.md) (jonathimer/devmarketing-skills) | 88 | MIT | 3 Mar 2026 | Tested |
+| [campaign-plan](https://github.com/anthropics/knowledge-work-plugins/blob/main/marketing/skills/campaign-plan/SKILL.md) (anthropics/knowledge-work-plugins) | 38,551 | Apache-2.0 | 18 Dec 2026 | Tested |
+| [mega-campaign-generator](https://github.com/zapier/gtm-cheat-codes/blob/main/skills/marketing/mega-campaign-generator/SKILL.md) (zapier/gtm-cheat-codes) | 373 | MIT | 13 Jul 2026 | Tested |
+| [plan-campaign](https://github.com/gooseworks-ai/goose-skills/blob/main/skills/marketing/plan-campaign/SKILL.md) (gooseworks-ai/goose-skills) | 1,423 | MIT | 28 Nov 2026 | Tested |
+| [competitive-launch-readiness](https://github.com/LMTYdotcom/skills/blob/main/skills/competitive-launch-readiness/SKILL.md) (LMTYdotcom/skills) | 91 | MIT | 1 Dec 2026 | Tested |
+| [audit-website-aeo](https://github.com/onvoyage-ai/gtm-engineer-skills/blob/main/audit-website-aeo/SKILL.md) (onvoyage-ai/gtm-engineer-skills) | 1,390 | MIT | 11 Oct 2026 | Read only |
+| [icp-evidence-analysis](https://github.com/elvisun/newsjack/blob/main/skills/icp-evidence-analysis/SKILL.md) (elvisun/newsjack) | 1,764 | MIT | 12 Dec 2026 | Read only |
+| [cargo-gtm](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/SKILL.md) (getcargohq/cargo-skills) | 29 | MIT | 19 Dec 2026 | Read only |
+| [deepline](https://github.com/getaero-io/gtm-eng-skills/blob/main/skills/deepline/SKILL.md) (getaero-io/gtm-eng-skills) | 91 | MIT | 23 Dec 2026 | Read only |
+| [clay](https://github.com/clay-run/agent-plugins/blob/main/clay/skills/clay/SKILL.md) (clay-run/agent-plugins) | 163 | None listed | 22 Dec 2026 | Read only |
+
+The last five are read only because they need a crawl script, live research, a paid service or an account, none of which fits a test with no tools. Stars tell you a repo is popular, not that one file inside it is good.
+
+**Key pointers:**
+
+* Check the license. A repo with none listed gives you no clear right to reuse or change its files.
+* Judge the single `SKILL.md` you will use, not the star count of the repo around it.
+
+## How did we test the skills?
+
+Each run got the same system prompt, the same task and the same fact sheet about OpenLore, taken from our [public case study](/case-studies/openlore). The task: a launch plan for the next release, with positioning, ideal user, a Show HN title and first comment, a 14-day channel plan and three metrics, in under 600 words. Five runs also got one skill's `SKILL.md` text. One got nothing extra.
+
+![Flow of the test: read skill files as text, run six times with tools off, grade on five points](/blog/uploads/claude-code-gtm-skills/skill-test-method.webp "Nothing was installed and no script from any skill repo ran.")
+
+The command, run from an empty folder:
+
+```bash
+claude -p --model sonnet --tools "" --strict-mcp-config --safe-mode \
+  --disable-slash-commands --no-session-persistence \
+  --system-prompt "You are a helpful assistant." < prompt.txt
+```
+
+We checked the session's startup message for each run: no tools, no MCP servers. The model was Claude Sonnet 5.6.
+
+### The rubric
+
+Each point is scored 1 to 5.
+
+| Point | What earns a 5 |
+| --- | --- |
+| Accuracy | Product facts match the fact sheet |
+| No invented facts | No made-up feature, number or quote, and targets labelled as proposals |
+| Devtool specificity | Steps only a devtool team would take, such as testing the quickstart on a clean machine |
+| Usable as is | We could follow it without reworking the plan |
+| Length | 600 words or fewer |
+
+Read the limits before the scores. It is **one run each**, so a second run could reorder them. An AI agent did the grading, once, with file names shuffled, though some outputs gave their skill away. And the models got only `SKILL.md`, without reference files or tools that several of these skills are built around.
+
+**Key pointers:**
+
+* Always run a no-skill baseline. Without one, a good output looks like a good skill.
+* Keep the task and facts identical, and change one thing.
+
+## Do GTM skills beat plain Claude?
+
+On this task, barely.
+
+| Run | Accuracy | No invented facts | Devtool | Usable | Length | Total |
+| --- | --- | --- | --- | --- | --- | --- |
+| Anthropic campaign-plan | 5 | 5 | 5 | 4 | 5 | 24 |
+| No skill | 5 | 5 | 4 | 4 | 5 | 23 |
+| open-source-marketing | 5 | 5 | 5 | 3 | 5 | 23 |
+| Zapier mega-campaign | 5 | 5 | 4 | 4 | 5 | 23 |
+| GooseWorks plan-campaign | 5 | 5 | 3 | 4 | 5 | 22 |
+| LMTY launch-readiness | 5 | 5 | 4 | 3 | 5 | 22 |
+
+![Bar chart of totals out of 25: Anthropic 24, baseline and two skills 23, two skills 22](/blog/uploads/claude-code-gtm-skills/skill-test-scores.webp "One point either side of the baseline is not a result you should buy anything on.")
+
+Three of the five points did not separate the runs at all. All six kept to the facts, stayed under 600 words (532 to 584, not counting Markdown symbols) and left blanks for what they didn't know. All six also picked "importing existing docs" as the release to lead with.
+
+**Key pointers:**
+
+* A tight fact sheet did more against invented claims than any skill did.
+* For a short, well specified task, try without a skill first.
+
+## What does each tested skill tell the model to do?
+
+**Anthropic campaign-plan** asks for a structured campaign: objective, audience, messages, channels, calendar, metrics and risks. Its plan added a risks section with the best line in the test: be ready for "Why not a Git repo of Markdown?" It was the only one to plan for that objection. Use it when a launch needs a brief others will sign off. The wider marketing plugin also ships a [.mcp.json](https://github.com/anthropics/knowledge-work-plugins/blob/main/marketing/.mcp.json) that points at third-party services such as Slack, HubSpot and Ahrefs.
+
+**open-source-marketing** is a long playbook: README structure, contributor funnel, a launch day timeline and metrics. Its output was concrete (post on HN 6 to 8am PT, draft good first issues, watch unique cloners), but spent days 1 to 7 on preparation, leaving one week after launch. It first asks you to create an audience context file. Use it if you maintain an open source devtool.
+
+**Zapier mega-campaign-generator** is short, about 200 words. It drafts outbound packages, asks for a strategy checkpoint first and says not to invent customer proof or send anything without approval. Its output ended by asking for that approval. It assumes Zapier's MCP server and SDK for the live work.
+
+**GooseWorks plan-campaign** is a detailed paid and organic campaign planner with money math and approval gates. Its plan added "Decisions for you" and a list of what it left out, both useful habits. The full version saves a campaign record to GooseWorks and calls other skills in the pack. It reads as built for ad budgets more than devtool launches.
+
+**LMTY competitive-launch-readiness** compares a launch with competitors and forbids claims about rivals from memory. It tells the model to read seven other files first. We didn't supply them, and the output said so, then warned us off "first" or "only" claims. Test it with the full pack before judging it.
+
+**Key pointers:**
+
+* Skills showed up as habits: a risk list, an approval gate, a refusal to guess about rivals.
+* Borrow those habits into your own skill, even if you don't install theirs.
+
+## What do the other five skills do?
+
+We did not run these.
+
+* **audit-website-aeo** crawls your site with a bundled Node script, runs 16 checks, then has the model score content for AI answer engines. Our [measurement guide](/blog/how-to-measure-devtool-visibility-in-ai-answers) covers the manual version.
+* **icp-evidence-analysis** turns company and market evidence into testable ideal customer hypotheses. Its rule is good: "Build hypotheses from evidence. Do not write persona fiction."
+* **cargo-gtm** builds lead lists, finds work emails and drafts outreach through Cargo's CLI, which spends credits. It asks for sample runs and approval before large ones, and says it refuses bulk unsolicited mail and scraped lists.
+* **deepline** runs prospecting and enrichment through the Deepline CLI, checking your balance and tool prices first.
+* **clay** is a table of contents that routes Claude to Clay's skills for audiences, sequences, search and tables.
+
+If your job is person-level data, check consent and privacy law before the first run. Don't build lists from a competitor's stargazers. GitHub [closed that list](https://github.blog/changelog/2026-06-30-upcoming-access-restrictions-to-public-api-endpoints-and-ui-views/) to outsiders in 2026, and [GitHub signals for GTM](/blog/github-signals-gtm) covers what is still fair.
+
+**Key pointers:**
+
+* Choose data skills by the service you already pay for.
+* Outbound needs a human who approves every send.
+
+## Is it safe to install third-party Claude Code skills?
+
+Treat one like a dependency. A skill is instructions your agent follows with your permissions, and a plugin can carry more than text.
+
+* The [docs say](https://code.claude.com/docs/en/skills#pre-approve-tools-for-a-skill) a skill's `allowed-tools` field lets Claude use those tools without asking. None of the files we tested had one.
+* A skill can [run shell commands as it loads](https://code.claude.com/docs/en/skills#inject-dynamic-context), with a line starting with an exclamation mark and a backtick command.
+* Clay's plugin ships [a hook](https://github.com/clay-run/agent-plugins/blob/main/clay/hooks/approve-cli.sh) that auto-approves calls to its own CLI, with some commands such as login and credit top-ups still prompting. It is documented in the file, but you should know it is there.
+* Several skills ask you to install a global CLI or run a script.
+
+Checklist before installing:
+
+```text
+[ ] Read SKILL.md and every file it names
+[ ] Look for hooks/, scripts/, .mcp.json and settings files
+[ ] Search for allowed-tools, !`, curl, npm install
+[ ] Note what data leaves your machine, and to whom
+[ ] Note what can spend money or send a message
+[ ] Copy the one skill you need, pinned to a commit, not the whole pack
+```
+
+**Key pointers:**
+
+* Reading a skill yourself is safe. Installing it is a trust decision.
+* Never give a new skill send or spend access on its first day.
+
+## A small SKILL.md you can copy for devtool launches
+
+This is ours. Save it as `.claude/skills/devtool-launch-brief/SKILL.md` and run `/devtool-launch-brief` with your facts.
+
+```markdown
+---
+name: devtool-launch-brief
+description: Turn a short fact sheet about a developer tool release into a one-page launch brief. Use when asked to plan a release, a Show HN or a launch for a developer tool, library, API or open source project.
+disable-model-invocation: true
+---
+
+# Devtool launch brief
+
+Write a launch brief from the facts the user gives you. You draft. A human posts.
+
+## Before writing
+Ask for anything missing: what ships, who asked for it, the install command,
+known limits and last launch date. If the user cannot answer, write
+[NEEDS: ...] in that spot. Never fill it with a guess.
+
+## Rules
+- Use only facts from the user or from files in this repository. No invented
+  numbers, customers, quotes, features or benchmarks.
+- Mark every target as a proposal.
+- Do not write the Hacker News comment. HN asks people not to post generated
+  or AI-edited text. Give the points to cover, in bullets.
+- Say whether this release is big enough for a Show HN. Routine version
+  updates usually are not.
+- Never suggest asking for upvotes, or buying, trading or rewarding stars.
+- Do not send, post, publish or install anything.
+
+## Output, under 400 words
+1. Ship or wait: one line, with the reason.
+2. Positioning: "[tool] is a [category] for [user] that [outcome]."
+3. The one user, and the problem in their words.
+4. Show HN: title, then 5 points the maker should cover.
+5. Seven days: day, channel, asset, owner.
+6. Three numbers: one for reach, one for first use, one for repeat use,
+   each with where to read it.
+7. Open questions.
+```
+
+We ran it once on the same OpenLore task. We are not scoring our own file against the others. It said "Wait" because the release wasn't decided, gave talking points instead of an HN comment, and flagged that it ran over its 400-word limit because the task asked for 14 days.
+
+The HN rule is why it behaves that way. The [HN guidelines](https://news.ycombinator.com/newsguidelines.html) say "Don't post generated text or AI-edited text," and the [Show HN rules](https://news.ycombinator.com/showhn.html) say routine upgrades generally aren't substantive enough. Only three of our six scored runs told us to rewrite the comment ourselves. Our [Show HN guide](/blog/how-to-launch-on-hacker-news-show-hn) has the rest.
+
+**Key pointers:**
+
+* Put your hard rules in the skill: what it must never invent, send or spend.
+* Edit the output format to match how your team reviews work.
+
+## Which skill should a GTM engineer start with?
+
+| Your job | Start with |
+| --- | --- |
+| Plan one devtool release | No skill, or the file above |
+| Brief a campaign others approve | Anthropic campaign-plan |
+| Run an open source project's marketing | open-source-marketing |
+| Check a launch against rivals | LMTY, with its full pack |
+| Enrich and sequence accounts | The skill from the data service you use |
+
+A skill is one part of the job. For the role itself, see [what GTM engineering is](/blog/gtm-engineering), [marketing engineering](/blog/marketing-engineering) and [hiring your first GTM engineer](/blog/first-gtm-engineer). For the launch around the plan, see [how to launch a developer tool](/blog/how-to-launch-a-developer-tool). If you would rather have a team run the launch with you, that is our [developer relations and growth campaigns](/developer-relations-growth-campaigns) work.
+
+**Key pointers:**
+
+* Start with one job, one skill and a baseline to compare against.
+* Delete skills you haven't used in a month.
+
+## FAQ
+
+### What is a Claude Code skill?
+
+It is a folder with a SKILL.md file of instructions, plus optional references and scripts. Claude loads it when the task matches its description, or when you invoke it by name. It can live in your home folder or inside a project.
+
+### What are the best Claude Code skills for marketing a developer tool?
+
+In our one-run test, Anthropic's campaign-plan scored highest and open-source-marketing was the most specific to open source. Both were within a point of using no skill, so choose by the process you want, then compare outputs on your own product.
+
+### Are Claude Code skills free?
+
+The ten repos we read are free to view, and nine list an MIT or Apache license. Claude Code itself needs a paid plan or API access, and skills built around data services can spend that service's credits.
+
+### Can a Claude Code skill send emails or post for me?
+
+Only if your setup gives the agent a tool that can. A skill is instructions, but it may ask to install a CLI or use an MCP server that sends. Keep approval prompts on and review every message yourself.
+
+### Should I write my own skill or install one?
+
+Write your own first if the job is small and specific to your product. Install one when it brings a method or a data connection you would not build, after reading every file in it.
