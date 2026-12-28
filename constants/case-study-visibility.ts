@@ -11,6 +11,8 @@ export const HIDDEN_CASE_STUDIES: ReadonlySet<string> = new Set([
   "velt",
   // need-review: waiting on Geniffy's approval and translations
   "geniffy",
+  // need-review: waiting on Taku's approval, a quote and translations
+  "taku",
 ]);
 
 /** True when `/case-studies/<slug>` is a live page that can be linked. */
