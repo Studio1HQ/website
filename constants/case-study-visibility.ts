@@ -9,7 +9,7 @@ export const HIDDEN_CASE_STUDIES: ReadonlySet<string> = new Set([
   "brightdata",
   // need-review
   "velt",
-  // need-review: waiting on Geniffy's approval, final numbers and translations
+  // need-review: waiting on Geniffy's approval and translations
   "geniffy",
 ]);
 
