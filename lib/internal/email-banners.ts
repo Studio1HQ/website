@@ -97,6 +97,11 @@ const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
     "event-leaderboard": { kicker: "Hackathons · Results", title: "The leaderboard is out.", label: "leaderboard.fig" },
     "event-winners": { kicker: "Hackathons · Results", title: "Meet the winners.", label: "winners.fig" },
     "buildathon-winners": buildathon("winners", "Results", "Meet the winners of Buildathon 2026."),
+    // Its picture says "Get your certificate", so the header opens the certificates site.
+    "buildathon-certificates": {
+      ...buildathon("certificates", "Certificates", "Buildathon 2026 certificates are up. Get yours."),
+      href: "https://certificates.studio1hq.com",
+    },
   },
   campus: {
     confirmation: { kicker: "Studio1 Across the Campus · Application received", title: "Thanks for reaching out.", label: "received.fig" },
