@@ -26,6 +26,7 @@ import {
 } from "@/lib/internal/tasks/shared";
 import { TeamRow, type TeamTask } from "@/components/internal/tasks/team-row";
 import { spanLabel } from "@/lib/internal/tasks/calendar";
+import { reportsOn } from "@/lib/internal/tasks/report-status";
 import {
   attendanceByPersonDay,
   reportCell,
@@ -59,7 +60,8 @@ export async function TeamView({
   const week = weekToShow(params.week, today);
   const end = weekEnd(week);
   const days = weekDays(week);
-  const founder = isFounder(viewer);
+  // The founders see whose weekly report is in, while there are weekly reports.
+  const asksReports = isFounder(viewer) && reportsOn("week");
   const emails = people.map((person) => person.email);
   const href = (target: string) =>
     tasksHref({ view: "team", week: target === current ? null : target });
@@ -67,7 +69,7 @@ export async function TeamView({
   const [attendance, done, reports, weekTasks] = await Promise.all([
     listDays({ from: week, to: end, emails }),
     doneCounts(emails, week, end),
-    founder
+    asksReports
       ? listReports({ period: "week", starts: [week], emails })
       : Promise.resolve(null),
     listTasks({ emails, from: week, to: end, spans: true }),
@@ -109,7 +111,7 @@ export async function TeamView({
     day,
     label: SHORT_DAY.format(new Date(`${day}T00:00:00Z`)),
   }));
-  const columns = days.length + 2 + (founder ? 1 : 0);
+  const columns = days.length + 2 + (asksReports ? 1 : 0);
 
   const switcher = (
     <div className="mb-4">
@@ -180,7 +182,7 @@ export async function TeamView({
                 </th>
               ))}
               <th className="text-right">Done</th>
-              {founder ? <th>Report</th> : null}
+              {asksReports ? <th>Report</th> : null}
             </>
           }
         >
@@ -188,7 +190,7 @@ export async function TeamView({
             const email = person.email;
             const report = byEmail.get(email);
             const cell =
-              founder && owesReports(email)
+              asksReports && owesReports(email)
                 ? reportCell(report, week, now)
                 : null;
             return (
@@ -278,7 +280,7 @@ export async function TeamView({
                     <td className="text-right font-medium tabular-nums">
                       {counts[email] || "—"}
                     </td>
-                    {founder ? (
+                    {asksReports ? (
                       <td className="whitespace-nowrap">
                         {cell ? (
                           report &&
@@ -326,7 +328,7 @@ export async function TeamView({
               <td className="text-right text-[12.5px] font-medium tabular-nums">
                 {teamTotal || "—"}
               </td>
-              {founder ? <td /> : null}
+              {asksReports ? <td /> : null}
             </tr>
           ) : null}
         </Table>
@@ -334,7 +336,9 @@ export async function TeamView({
       <p className="mt-3 text-[12px] text-[var(--i-faint)]">
         Each number is what someone got done that day: their tasks, client
         deliverables that went live and community tasks finished.
-        {founder ? " Reports are due Monday at 12:00 for the week before." : ""}
+        {asksReports
+          ? " Reports are due Monday at 12:00 for the week before."
+          : ""}
       </p>
     </>
   );

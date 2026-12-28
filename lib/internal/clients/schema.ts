@@ -425,6 +425,12 @@ export type ClientAccount = Stamps & {
    * (20261116110000_client_links.sql) has run: read it with readLinks().
    */
   links?: unknown;
+  /*
+   * While paused: the day they're due back and why. Absent until
+   * 20261228120000_client_pause_and_checked_tasks.sql has run.
+   */
+  paused_until?: string | null;
+  status_note?: string;
 };
 
 export type Engagement = Stamps & {

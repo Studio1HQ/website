@@ -11,10 +11,12 @@ import {
 } from "@/lib/case-studies";
 import { CaseStudyLayout } from "@/components/case-studies/case-study-layout";
 import { caseStudyMdxComponents } from "@/components/case-studies/mdx";
+import { extractFaqs } from "@/lib/blog";
 import {
   absoluteImageUrl,
   articlePageMetadata,
   baseUrl,
+  faqPageJsonLd,
   localizedBreadcrumbJsonLd,
   ORGANIZATION_ID,
 } from "@/lib/seo";
@@ -51,6 +53,7 @@ export default async function CaseStudyPage({ params }: Props) {
   if (!study) notFound();
 
   const related = getRelatedCaseStudies(slug, 4, DEFAULT_LOCALE);
+  const faqs = extractFaqs(study.content);
   // Counts and ranks ("2K+", "#3"), not worded results like "Hackathons".
   const resultNumbers = study.metrics.filter((metric) =>
     /^[~#]?\d/.test(metric.value),
@@ -112,6 +115,14 @@ export default async function CaseStudyPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
+      {faqs.length > 0 ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(faqPageJsonLd(faqs)),
+          }}
+        />
+      ) : null}
       <CaseStudyLayout study={study} related={related}>
         <MDXRemote
           source={study.content}

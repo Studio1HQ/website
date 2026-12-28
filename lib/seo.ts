@@ -549,6 +549,7 @@ export function organizationJsonLd() {
       "https://dev.to/studio1hq",
       "https://www.instagram.com/studio1_hq/",
       "https://luma.com/studio1",
+      "https://clutch.co/profile/studio1",
       "https://www.goodfirms.co/company/studio1",
       "https://www.sortlist.com/agency/studio1",
       "https://www.agencyspotter.com/studio1",

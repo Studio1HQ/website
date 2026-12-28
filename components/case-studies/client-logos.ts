@@ -31,6 +31,7 @@ import Olostep from "@/public/case-studies/olostep/olostep-logo.webp";
 import Velt from "@/public/assets/logos/velt.webp";
 import VeltFull from "@/public/assets/logos/Velt-full.webp";
 import OpenLore from "@/public/case-studies/openlore/openlore-logo.webp";
+import Taku from "@/public/case-studies/taku/taku-logo.webp";
 import Tensorlake from "@/public/case-studies/tensorlake/tensorlake-logo.webp";
 
 export type ClientLogo = {
@@ -58,6 +59,7 @@ export const clientLogos: Record<string, ClientLogo> = {
   openlore: { icon: OpenLore },
   permit: { icon: Permit, full: PermitFull },
   scrapegraph: { icon: ScrapeGraph },
+  taku: { icon: Taku },
   tensorlake: { icon: Tensorlake },
   velt: { icon: Velt, full: VeltFull },
   webcrumbs: { icon: Webcrumbs, full: WebcrumbsFull },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Call } from "@/lib/internal/calls/shared";
 import type { Org } from "@/lib/internal/outreach/schema";
-import { outreachSummary, todayCalls, todayTasks } from "@/lib/internal/overview-today";
+import { dueTasks, outreachSummary, todayCalls } from "@/lib/internal/overview-today";
 import type { Task } from "@/lib/internal/tasks/shared";
 
 const TODAY = "2026-11-18"; // a Wednesday
@@ -28,23 +28,26 @@ const call = (id: string, patch: Partial<Call>) =>
     ...patch,
   }) as Call;
 
-describe("the Overview's tasks for today", () => {
-  it("lists open tasks due today or earlier, the longest overdue first", () => {
-    const result = todayTasks(
-      [task("1", TODAY), task("2", "2026-11-16"), task("3", "2026-11-19"), task("4", null), task("5", "2026-11-10", "done")],
+describe("Home's tasks for today", () => {
+  it("keeps today's apart from the older ones, longest overdue first", () => {
+    const result = dueTasks(
+      [
+        task("1", TODAY),
+        task("2", "2026-11-16"),
+        task("3", "2026-11-19"),
+        task("4", null),
+        task("5", "2026-11-10", "done"),
+        task("6", "2026-11-12"),
+        task("7", TODAY, "review"),
+      ],
       TODAY,
     );
-    expect(result.items.map((item) => [item.id, item.late])).toEqual([
-      ["2", true],
-      ["1", false],
-    ]);
-    expect(result.more).toBe(0);
+    expect(result.today.map((item) => item.id)).toEqual(["1"]);
+    expect(result.late.map((item) => item.id)).toEqual(["6", "2"]);
   });
 
-  it("says how many more there are past the limit", () => {
-    const result = todayTasks([task("1", TODAY), task("2", TODAY), task("3", TODAY)], TODAY, 2);
-    expect(result.items).toHaveLength(2);
-    expect(result.more).toBe(1);
+  it("carries the client's name", () => {
+    expect(dueTasks([task("1", TODAY)], TODAY, () => "Nebius").today[0].tag).toBe("Nebius");
   });
 });
 

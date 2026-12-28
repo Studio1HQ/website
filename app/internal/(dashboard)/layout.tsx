@@ -16,14 +16,21 @@ import {
   MobileNavProvider,
 } from "@/components/internal/mobile-nav";
 import { NavProgress, RefreshButton } from "@/components/internal/nav-progress";
+import { SectionTabs } from "@/components/internal/section-tabs";
 import { TeamPhotosProvider } from "@/components/internal/team-photos";
 import { ToastProvider } from "@/components/internal/toast";
 import { Avatar } from "@/components/internal/ui";
 import { blogBadge } from "@/lib/internal/blog/data";
-import { clientNeeds } from "@/lib/internal/clients/data";
+import { clientNeeds, waitingOnClients } from "@/lib/internal/clients/data";
 import { communityBadges } from "@/lib/internal/community/data";
 import { awaitingCounts } from "@/lib/internal/data";
 import { pendingCount } from "@/lib/internal/members";
+import {
+  navModel,
+  NO_NAV_COUNTS,
+  type NavAccess,
+  type NavCounts,
+} from "@/lib/internal/nav-model";
 import { isStaffEmail, rolesLabel } from "@/lib/internal/roles";
 import {
   canEditJobBoard,
@@ -57,41 +64,6 @@ import { canJoinSanta, santaSeason } from "@/lib/internal/santa/shared";
 import { PERSON_KINDS, istNow, photoUrl } from "@/lib/internal/team/shared";
 import { signOut } from "./actions";
 
-type Counts = {
-  awaiting: Awaited<ReturnType<typeof awaitingCounts>>;
-  requests: number;
-  blog: number;
-  money: { payroll: number; payments: number };
-  community: { tasks: number; sponsors: number; partners: number };
-  clients: { late: number; toReview: number };
-  /** My outreach follow-ups due (people given Outreach). */
-  outreach: number;
-  /** Held mail waiting for a decision (people given Inbound). */
-  inbound: number;
-  /** Drafts waiting for a founder's approval (the founders' Approvals badge). */
-  drafts: number;
-  /** Reports due (yours) plus reports to read (founders). */
-  tasks: number;
-};
-
-const NO_COUNTS: Counts = {
-  awaiting: {},
-  requests: 0,
-  blog: 0,
-  money: { payroll: 0, payments: 0 },
-  community: { tasks: 0, sponsors: 0, partners: 0 },
-  clients: { late: 0, toReview: 0 },
-  outreach: 0,
-  inbound: 0,
-  drafts: 0,
-  tasks: 0,
-};
-
-/** The GTM group: anyone given Inbound or Outreach (the founders always are). */
-function seesGtm(staff: Staff) {
-  return canSeeInbound(staff) || canSeeOutreach(staff);
-}
-
 /** Tasks is for everyone on the team list, and anyone who sees others' tasks. */
 function seesTasks(staff: Staff) {
   return (
@@ -105,60 +77,33 @@ function seesTasks(staff: Staff) {
   );
 }
 
-/** The sidebar's links for this person, with whatever counts are known. */
-function Sidebar({ staff, counts }: { staff: Staff; counts: Counts }) {
-  const admin = isAdmin(staff);
-  const home = homeFor(staff);
-  return (
-    <InternalNav
-      awaiting={counts.awaiting}
-      role={staff.role}
-      blog={staff.blog}
-      blogBadge={counts.blog}
-      admin={admin}
-      requests={counts.requests}
-      team={{
-        me: staff.person !== null,
-        tasks: seesTasks(staff),
-        tasksBadge: counts.tasks,
-        calls: canSeeCalls(staff),
-        santa: canJoinSanta(staff.person) && santaSeason(istNow().date),
-        people: admin || staff.interns.length > 0,
-        money: canSeeMoney(staff),
-        payrollBadge: counts.money.payroll,
-        paymentsBadge: counts.money.payments,
-      }}
-      community={
-        staff.community
-          ? { access: staff.community, ...counts.community }
-          : null
-      }
-      clients={
-        staff.clients ? { access: staff.clients, ...counts.clients } : null
-      }
-      outreach={canSeeOutreach(staff) ? { due: counts.outreach } : null}
-      inbound={
-        canSeeInbound(staff)
-          ? { held: counts.inbound, settings: canSeeMoney(staff) }
-          : null
-      }
-      gtm={
-        seesGtm(staff)
-          ? { founders: canSeeMoney(staff), drafts: counts.drafts }
-          : null
-      }
-      influencers={canSeeInfluencers(staff)}
-      socials={canSeeSocials(staff)}
-      jobBoard={canEditJobBoard(staff)}
-      mail={mailAccess(staff) !== null}
-      home={home}
-      overview={home === "/"}
-    />
-  );
+/** What this person's menu holds. Each page still checks for itself. */
+function accessOf(staff: Staff): NavAccess {
+  return {
+    overview: homeFor(staff) === "/",
+    admin: isAdmin(staff),
+    founder: canSeeMoney(staff),
+    role: staff.role,
+    blog: staff.blog,
+    community: staff.community,
+    clients: staff.clients !== null,
+    inbound: canSeeInbound(staff),
+    outreach: canSeeOutreach(staff),
+    influencers: canSeeInfluencers(staff),
+    socials: canSeeSocials(staff),
+    jobBoard: canEditJobBoard(staff),
+    mail: mailAccess(staff) !== null,
+    me: staff.person !== null,
+    tasks: seesTasks(staff),
+    calls: canSeeCalls(staff),
+    people: isAdmin(staff) || staff.interns.length > 0,
+    santa: canJoinSanta(staff.person) && santaSeason(istNow().date),
+  };
 }
 
-/** Reads the counts (only the ones this person's sidebar shows). */
-async function SidebarWithCounts({ staff }: { staff: Staff }) {
+/** Reads the counts (only the ones this person's menu shows). */
+async function countsFor(staff: Staff): Promise<NavCounts> {
+  const founder = canSeeMoney(staff);
   const [
     awaiting,
     requests,
@@ -166,51 +111,69 @@ async function SidebarWithCounts({ staff }: { staff: Staff }) {
     money,
     community,
     clients,
+    waiting,
     tasks,
     outreach,
-    inbound,
+    heldMail,
     drafts,
   ] = await Promise.all([
-    staff.role || staff.community
-      ? awaitingCounts()
-      : Promise.resolve(NO_COUNTS.awaiting),
-    isAdmin(staff) ? pendingCount() : Promise.resolve(0),
-    staff.blog ? blogBadge(staff) : Promise.resolve(0),
-    canSeeMoney(staff) ? teamBadges() : Promise.resolve(NO_COUNTS.money),
-    staff.community
-      ? communityBadges(staff.email)
-      : Promise.resolve(NO_COUNTS.community),
-    staff.clients
-      ? clientNeeds(staff.email, staff.clientScope)
-      : Promise.resolve(NO_COUNTS.clients),
-    seesTasks(staff) ? taskNeeds(staff) : Promise.resolve(null),
-    canSeeOutreach(staff) ? outreachDue(staff.email) : Promise.resolve(0),
-    canSeeInbound(staff) ? heldMailCount() : Promise.resolve(0),
+    staff.role || staff.community ? awaitingCounts() : {},
+    isAdmin(staff) ? pendingCount() : 0,
+    staff.blog ? blogBadge(staff) : 0,
+    founder ? teamBadges() : null,
+    staff.community ? communityBadges(staff.email) : null,
+    staff.clients ? clientNeeds(staff.email, staff.clientScope) : null,
+    // Chasing clients is for whoever manages them.
+    staff.clients === "manager" ? waitingOnClients(staff.clientScope) : [],
+    seesTasks(staff) ? taskNeeds(staff) : null,
+    canSeeOutreach(staff) ? outreachDue(staff.email) : 0,
+    canSeeInbound(staff) ? heldMailCount() : 0,
     // Kept for 30 seconds, and 0 (never an error) before the GTM migration.
-    canSeeMoney(staff) && seesGtm(staff)
-      ? waitingDraftCount()
-      : Promise.resolve(0),
+    founder ? waitingDraftCount() : 0,
   ]);
-  return (
-    <Sidebar
-      staff={staff}
-      counts={{
-        awaiting,
-        requests,
-        blog,
-        money,
-        community,
-        clients: { late: clients.late, toReview: clients.toReview },
-        outreach,
-        inbound,
-        drafts,
-        // Late tasks badge; ones due today are an ordinary day and don't.
-        tasks: tasks
-          ? tasks.reportsDue.length + tasks.reportsToRead + tasks.tasksLate
-          : 0,
-      }}
-    />
-  );
+  return {
+    ...NO_NAV_COUNTS,
+    awaiting,
+    requests,
+    blog,
+    claims: money?.payroll ?? 0,
+    toPay: money?.payments ?? 0,
+    sponsors: community?.sponsors ?? 0,
+    campusFollowUps: community?.partners ?? 0,
+    communityTasks: community?.tasks ?? 0,
+    clientsLate: clients?.late ?? 0,
+    clientsToReview: clients?.toReview ?? 0,
+    clientsWaiting: waiting.length,
+    outreach,
+    heldMail,
+    drafts,
+    // Late tasks badge; ones due today are an ordinary day and don't.
+    tasks: tasks
+      ? tasks.reportsDue.length + tasks.reportsToRead + tasks.tasksLate
+      : 0,
+  };
+}
+
+/** The sidebar's links with their counts, once they're read. */
+async function CountedNav({
+  staff,
+  counts,
+}: {
+  staff: Staff;
+  counts: Promise<NavCounts>;
+}) {
+  return <InternalNav groups={navModel(accessOf(staff), await counts)} />;
+}
+
+/** The same for the tabs above a section's pages. */
+async function CountedTabs({
+  staff,
+  counts,
+}: {
+  staff: Staff;
+  counts: Promise<NavCounts>;
+}) {
+  return <SectionTabs groups={navModel(accessOf(staff), await counts)} />;
 }
 
 /**
@@ -250,6 +213,13 @@ export default async function DashboardLayout({
   const photos = isStaffEmail(staff.email) ? await teamPhotos() : {};
   const name = staffName(staff);
   const home = homeFor(staff);
+  const links = navModel(accessOf(staff));
+  // Read once, for the sidebar and the tabs. A read that breaks costs the
+  // badges, never the page.
+  const counts = countsFor(staff).catch((error) => {
+    console.error("[internal] reading the menu's counts failed", error);
+    return NO_NAV_COUNTS;
+  });
   // Desktop sidebar folded to its icons, as this person left it.
   const collapsed = isSidebarCollapsed(
     (await cookies()).get(SIDEBAR_COOKIE)?.value,
@@ -319,8 +289,8 @@ export default async function DashboardLayout({
                 outline and shadow from being clipped by the scroll edge. */}
             <div className="-mx-3 -mt-1 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-2 pt-1 internal-scroll internal-scroll-fade">
               {/* The links show at once; their counts arrive when they're read. */}
-              <Suspense fallback={<Sidebar staff={staff} counts={NO_COUNTS} />}>
-                <SidebarWithCounts staff={staff} />
+              <Suspense fallback={<InternalNav groups={links} />}>
+                <CountedNav staff={staff} counts={counts} />
               </Suspense>
             </div>
             {/* The account: opens a menu upwards (profile, refresh, sign out). */}
@@ -363,6 +333,9 @@ export default async function DashboardLayout({
               </Suspense>
             </div>
             <div className="mx-auto max-w-[1280px]">
+              <Suspense fallback={<SectionTabs groups={links} />}>
+                <CountedTabs staff={staff} counts={counts} />
+              </Suspense>
               <TeamPhotosProvider photos={photos}>
                 {children}
               </TeamPhotosProvider>

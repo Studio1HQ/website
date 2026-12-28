@@ -1,9 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireCommunity } from "@/lib/internal/session";
 import { listPeople } from "@/lib/internal/team/people";
-import { displayName } from "@/lib/internal/team/shared";
+import { notify } from "@/lib/internal/notifications/data";
+import { OWNERS } from "@/lib/internal/roles";
+import { displayName, formatMoney } from "@/lib/internal/team/shared";
 import { markHackathonNoShows } from "@/lib/internal/data";
 import { cleanField, isUuid } from "@/lib/internal/community/clean";
 import { phaseOf } from "@/lib/internal/community/stats";
@@ -243,6 +246,19 @@ export async function recordRepayment(values: unknown): Promise<ActionResult> {
     by: staff.email,
   });
   if (!result.ok) return result;
+  // Someone has to say yes to this: the founders hear about it in the bell
+  // (whoever logged it is left out).
+  if (request) {
+    const name = staff.person ? displayName(staff.person) : staff.email.split("@")[0];
+    after(() =>
+      notify(OWNERS, staff.email, {
+        kind: "other",
+        title: `${name} asked for ${formatMoney(fields.amount)}${kind === "advance" ? " upfront" : ""}`,
+        body: purpose || "Community budget",
+        href: "/community/budget",
+      }),
+    );
+  }
   refresh();
   revalidatePath("/internal/money", "layout");
   return result;

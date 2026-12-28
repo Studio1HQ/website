@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { CaseStudyQuote } from "@/components/case-studies/case-study-quote";
+import { LoopVideo } from "@/components/case-studies/loop-video";
 import { TweetEmbed } from "@/components/case-studies/tweet-embed";
 import { resolveCaseStudyImageAlt } from "@/lib/case-studies";
 import { LARGEST_WIDTH, imageUrl } from "@/lib/image-url";
@@ -152,6 +153,7 @@ export const caseStudyMdxComponents = {
   PullQuote,
   Frame,
   FrameRow,
+  LoopVideo,
   TweetEmbed,
   img: CaseStudyImage,
 };

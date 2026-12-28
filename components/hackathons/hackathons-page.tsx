@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -25,6 +26,7 @@ import { TrackRecord } from "@/components/hackathons/track-record";
 import type {
   CoverPattern,
   CoverTone,
+  HackathonFaq,
   PastPartnership,
 } from "@/data/hackathons";
 import type { IndiaMap } from "@/lib/india-map";
@@ -44,7 +46,6 @@ import {
   Underlined,
   pad,
 } from "@/components/hackathons/hackathon-ui";
-import type { HackathonFaq } from "@/data/hackathons";
 import { GRAIN, INK, PAPER, PAPER_SCOPE, PRINT } from "@/lib/paper";
 import { cn } from "@/lib/utils";
 
@@ -53,18 +54,19 @@ const PARTNER_CALL = "https://cal.com/studio1/collab";
 type HackathonsPageProps = {
   /** Hackathons Studio1 partnered on before, with their map. */
   track: { partnerships: PastPartnership[]; map: IndiaMap };
+  faqs: HackathonFaq[];
 };
 
 /* ------------------------------------------------------------------ */
-/* Hero: headline and the two ways in                                  */
+/* Hero: for teams who want to host one, with a way in for builders     */
 /* ------------------------------------------------------------------ */
 
-function BrowseButton() {
+function HostButton() {
   const reduceMotion = useReducedMotion();
   const ease = [0.65, 0, 0.35, 1] as const;
   return (
     <motion.a
-      href="#hackathons"
+      href="#partners"
       initial="rest"
       animate="rest"
       whileHover={reduceMotion ? undefined : "hover"}
@@ -77,7 +79,7 @@ function BrowseButton() {
         variants={{ rest: { x: 0 }, hover: { x: -4 } }}
         transition={{ duration: 0.5, ease }}
       >
-        Browse hackathons
+        Host a hackathon
       </motion.span>
       <span className="relative flex size-10 items-center justify-center overflow-hidden rounded-full">
         <motion.span
@@ -137,23 +139,22 @@ function HackathonsHero() {
             Hackathon Agency for DevTools
           </h1>
           <p className="mt-5 text-[44px] font-medium leading-[1.02] tracking-[-0.055em] sm:text-[64px] xl:text-[76px]">
-            Your next build <br />
-            is <Underlined>boarding</Underlined>
+            Get developers <Underlined>building</Underlined> with your product
             <span style={{ color: PRINT }}>.</span>
           </p>
           <p className="mt-8 mx-auto max-w-[520px] text-[16px] leading-[1.7] text-[#141414]/70 sm:text-[17px]">
-            Studio1 is a hackathon agency for devtools: weekend sprints and
-            month-long challenges with devtool, AI, and open-source teams. Pick
-            an event, register, finish the pre-hack tasks, and you&apos;re
-            ready to ship.
+            Studio1 is a hackathon agency for developer tools. We design the
+            challenge around your product, bring in the builders, run mentoring
+            and judging, and report on what they made. Buildathon 2026, our own
+            event, passed 500 registrations and 100 project submissions.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-5">
-            <BrowseButton />
+            <HostButton />
             <a
-              href="#partners"
+              href="#hackathons"
               className="group inline-flex items-center gap-1.5 text-[15px] font-medium underline decoration-[#141414]/25 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#f97316]"
             >
-              or host one with us
+              or join one as a builder
               <ArrowUpRight
                 weight="bold"
                 className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -167,7 +168,167 @@ function HackathonsHero() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 01 — The lineup: New Year's Hack, Buildathon, Builder House         */
+/* Results: what our own event did, and client work with hackathons    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Buildathon 2026's numbers, as published in the post linked below. Add the
+ * final's results here once they are public.
+ */
+const BUILDATHON_STATS = [
+  { value: "500+", label: "registrations" },
+  { value: "100+", label: "project submissions" },
+  { value: "10 days", label: "of open online registration" },
+];
+
+const CLIENT_WORK = [
+  {
+    name: "Corsair",
+    detail:
+      "Student hackathons with a dedicated Corsair track, part of the work that took the repo from about 300 to 2,000 stars.",
+    href: "/case-studies/corsair",
+  },
+  {
+    name: "OpenLore",
+    detail:
+      "Talks and hackathon sessions that put the product in builders' hands during a one-month DevRel push.",
+    href: "/case-studies/openlore",
+  },
+  {
+    name: "InsForge",
+    detail:
+      "Launch Week content and distribution, plus workshops for student builders at hackathons.",
+    href: "/case-studies/insforge",
+  },
+];
+
+function Results({ index }: { index: number }) {
+  return (
+    <PaperSection id="results" tone="paper" className="scroll-mt-24">
+      <Container>
+        <IndexBar index={index} name="Results" aside="Buildathon 2026" />
+        <SectionHead
+          title={
+            <>
+              We run our own, <Accent>so we know what works</Accent>
+            </>
+          }
+          description="Every Buildathon 2026 project had to use the sponsor's product. A project without a working integration couldn't be judged."
+          action={
+            <InkPill href="/blog/how-to-host-a-buildathon">
+              How we ran it
+            </InkPill>
+          }
+        />
+        <dl className="mt-10 grid gap-2 sm:grid-cols-3">
+          {BUILDATHON_STATS.map((stat) => (
+            <div key={stat.label} className={cn("flex flex-col p-6", CELL)}>
+              <dt className={cn("order-2 mt-3 text-[14.5px]", MUTED)}>
+                {stat.label}
+              </dt>
+              <dd className="text-[44px] font-medium leading-none tracking-[-0.05em] sm:text-[56px]">
+                {stat.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <ul role="list" className="mt-2 grid gap-2 lg:grid-cols-3">
+          {CLIENT_WORK.map((item) => (
+            <li key={item.name}>
+              <Link
+                href={item.href}
+                className={cn("group flex h-full flex-col p-6", CELL)}
+              >
+                <span className="flex items-center justify-between gap-3 text-[19px] font-medium tracking-[-0.03em]">
+                  {item.name}
+                  <ArrowUpRight
+                    weight="bold"
+                    className="size-4 text-[#141414]/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#141414]"
+                  />
+                </span>
+                <span
+                  className={cn("mt-2 text-[14.5px] leading-[1.55]", MUTED)}
+                >
+                  {item.detail}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </PaperSection>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Formats: which kind of hackathon fits                               */
+/* ------------------------------------------------------------------ */
+
+const FORMATS = [
+  {
+    name: "Online",
+    fit: "Reach builders anywhere, at the lowest cost.",
+    detail:
+      "Anyone can join. It needs steady messages and quick answers to keep people building through the week.",
+  },
+  {
+    name: "In person",
+    fit: "Best where you already have users.",
+    detail:
+      "A day or a weekend in one city or campus. You meet the builders, and it needs a venue, food and a lead on site.",
+  },
+  {
+    name: "Sponsored track",
+    fit: "The quickest way to start.",
+    detail:
+      "A community or campus hackathon brings the crowd. You bring a track, a prize, mentors and a starter kit.",
+  },
+  {
+    name: "Pull request contest",
+    fit: "For open-source products.",
+    detail:
+      "Contributors earn rewards for merged pull requests. It pairs well with a launch week.",
+  },
+];
+
+function Formats({ index }: { index: number }) {
+  return (
+    <PaperSection id="formats" tone="paper">
+      <Container>
+        <IndexBar index={index} name="Formats" aside="Pick by goal" />
+        <SectionHead
+          title={
+            <>
+              Four ways <Accent>to run one</Accent>
+            </>
+          }
+          description="We start from what you want at the end: projects, contributors, feedback or new users. The format follows."
+        />
+        <ul
+          role="list"
+          className="mt-10 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {FORMATS.map((format) => (
+            <li key={format.name} className={cn("flex flex-col p-6", CELL)}>
+              <h3 className="text-[20px] font-medium leading-tight tracking-[-0.03em]">
+                {format.name}
+              </h3>
+              <p className="mt-6 text-[15px] font-medium leading-snug">
+                {format.fit}
+              </p>
+              <p className={cn("mt-2 text-[14.5px] leading-[1.55]", MUTED)}>
+                {format.detail}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </PaperSection>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The lineup: New Year's Hack, Buildathon, Builder House              */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -204,7 +365,7 @@ const NEW_YEARS_HACK: EventCardData = {
   status: "Coming soon",
 };
 
-/** Buildathon 2026 runs on its own site; registrations are open. */
+/** Buildathon 2026 runs on its own site; the online round is over. */
 const BUILDATHON: EventCardData = {
   href: "https://www.buildathon.studio1hq.com/",
   host: "buildathon.studio1hq.com",
@@ -215,7 +376,7 @@ const BUILDATHON: EventCardData = {
   dates: "12–26 Dec 2026",
   image: "/assets/hackathons/buildathon.webp",
   alt: "Buildathon 2026 by Studio1, 12–26 Dec 2026: the Buildathon wordmark beside the Victoria Memorial, Kolkata",
-  status: "Registrations open",
+  status: "Submissions closed",
 };
 
 const BUILDER_HOUSE: EventCardData = {
@@ -380,11 +541,15 @@ function EventCard({ event }: { event: EventCardData }) {
   );
 }
 
-function HackathonLineup() {
+function HackathonLineup({ index }: { index: number }) {
   return (
     <PaperSection id="hackathons" tone="paper" className="scroll-mt-24">
       <Container>
-        <IndexBar index={1} name="Hackathons" aside="Next up · New Year’s Hack" />
+        <IndexBar
+          index={index}
+          name="Join a hackathon"
+          aside="Next up · New Year’s Hack"
+        />
         <SectionHead
           title={
             <>
@@ -419,7 +584,7 @@ function HackathonLineup() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 02 — How it works, for participants                                 */
+/* How it works, for participants                                      */
 /* ------------------------------------------------------------------ */
 
 const PARTICIPANT_STEPS: { icon: Icon; title: string; description: string }[] =
@@ -450,11 +615,11 @@ const PARTICIPANT_STEPS: { icon: Icon; title: string; description: string }[] =
     },
   ];
 
-function ParticipantSteps() {
+function ParticipantSteps({ index }: { index: number }) {
   return (
     <PaperSection id="how-it-works" tone="paper" className="!pt-0">
       <Container>
-        <IndexBar index={2} name="How it works" aside="For participants" />
+        <IndexBar index={index} name="How it works" aside="For participants" />
         <SectionHead
           title={
             <>
@@ -515,7 +680,7 @@ function ParticipantSteps() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 04 — For partners (night band)                                      */
+/* For partners (night band)                                           */
 /* ------------------------------------------------------------------ */
 
 const PARTNER_DELIVERABLES: {
@@ -723,78 +888,46 @@ function PartnerSection({ index }: { index: number }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 05 — FAQ                                                            */
+/* The page                                                            */
 /* ------------------------------------------------------------------ */
-
-// DRAFT copy: confirm the policy answers before the route goes public.
-const HUB_FAQS: HackathonFaq[] = [
-  {
-    question: "Who can join a Studio1 hackathon?",
-    answer:
-      "Any developer, student, or designer. Some events are built for beginners; each event page says who it's for.",
-  },
-  {
-    question: "Is it free to take part?",
-    answer:
-      "Yes. Hackathons are free for participants. Partners fund the prizes.",
-  },
-  {
-    question: "Do I register once for every hackathon?",
-    answer:
-      "No. Each hackathon has its own registration form and pre-hack tasks on its event page.",
-  },
-  {
-    question: "Can I join from anywhere?",
-    answer:
-      "Online events are open worldwide, subject to local laws for prize payouts. In-person and hybrid events list their city on the event page.",
-  },
-  {
-    question: "How does a company partner on a hackathon?",
-    answer:
-      "Book a call. We scope the format, tracks, and prizes around your product, then run promotion, onboarding, judging, and the report.",
-  },
-  {
-    question: "What do partners get after the event?",
-    answer:
-      "A report with registrations, activations, submitted projects, and the docs and onboarding issues participants hit, plus the right to feature winning projects with credit.",
-  },
-];
 
 export function HackathonsPage(props: HackathonsPageProps) {
   // The track record only shows once there are confirmed partnerships, and
   // the sections after it are numbered to match.
   const showTrack = props.track.partnerships.length > 0;
-  const afterTrack = showTrack ? 4 : 3;
+  const afterTrack = showTrack ? 5 : 4;
 
   return (
     <div className="overflow-x-clip" style={PAPER_SCOPE}>
       <HackathonsHero />
-      <HackathonLineup />
-      <ParticipantSteps />
+      <Results index={1} />
+      <PartnerSection index={2} />
+      <Formats index={3} />
       {showTrack ? (
         <TrackRecord
-          index={3}
+          index={4}
           partnerships={props.track.partnerships}
           map={props.track.map}
         />
       ) : null}
-      <PartnerSection index={afterTrack} />
+      <HackathonLineup index={afterTrack} />
+      <ParticipantSteps index={afterTrack + 1} />
       <PaperSection id="faq" tone="paper">
         <Container>
-          <IndexBar index={afterTrack + 1} name="FAQ" />
+          <IndexBar index={afterTrack + 2} name="FAQ" />
           <SectionHead
             title={
               <>
                 Questions, <Accent>answered</Accent>
               </>
             }
-            description="For participants and for teams thinking about hosting one."
+            description="For teams thinking about hosting one, then for participants."
           />
-          <HackathonFaqList items={HUB_FAQS} />
+          <HackathonFaqList items={props.faqs} />
         </Container>
       </PaperSection>
       <PaperCta
-        index={afterTrack + 2}
+        index={afterTrack + 3}
         title="Want to Host the Next One?"
         description="Tell us about your product and who should build with it. We'll design the hackathon around it."
       />

@@ -9,6 +9,7 @@ import { PaperCta, PaperSection } from "@/components/paper/paper-sections";
 import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
 import {
   StoryCards,
+  StoryAnswer,
   StoryLogos,
   StoryProof,
 } from "@/components/pages/shared/service-story";
@@ -50,6 +51,11 @@ const aeoFaqItems: FAQItem[] = [
     question: "What does an SEO and AEO agency do?",
     answer:
       "SEO gets your pages ranking on Google. AEO, or answer engine optimization, gets your product named and cited in AI answers from ChatGPT, Perplexity, Gemini, and Google AI Overviews. The two overlap, because AI tools often build answers from pages that already rank. Studio1 does both mainly through content for devtool teams: answer-ready pages, comparisons, tutorials, and docs, plus llms.txt and structured data, and we check AI tools to see whether your pages show up.",
+  },
+  {
+    question: "Do you do the GEO work, or only report on it?",
+    answer:
+      "We do the work. If a dashboard already shows you're missing from AI answers, we take the next steps: fix crawler access, llms.txt and structured data, write the pages, comparisons and docs AI tools can quote, then ask the same questions again. If your DevRel team already owns developer education, we work around it rather than replace it.",
   },
   {
     question: "Why does AEO matter for developer tools?",
@@ -228,6 +234,13 @@ export default function Page() {
         }}
       />
       <Hero />
+      <StoryAnswer title="Studio1's AEO service, in short">
+        Studio1 is an AEO and SEO agency for developer tools. We find the
+        questions developers ask AI tools and Google, write the pages,
+        comparisons and docs that answer them, and check whether you get cited.
+        Four CopilotKit tutorials we wrote rank #1 on Google, and two are the
+        first source in its AI Overviews.
+      </StoryAnswer>
       <StoryLogos />
       <Services />
       <WaysToWork index={2} />

@@ -21,6 +21,7 @@ import {
   weekStart,
   type Option,
   type TemplateLine,
+  type DeliverableKind,
 } from "@/lib/internal/clients/schema";
 
 export { isUuid };
@@ -393,6 +394,9 @@ const CLIENT_SPECS: Spec[] = [
   { key: "website", label: "Website", type: "url" },
   { key: "started_on", label: "Start date", type: "date" },
   { key: "notes", label: "Notes", type: "textarea", max: 5000 },
+  // While paused (saveClient drops these before their migration).
+  { key: "paused_until", label: "Back on", type: "date" },
+  { key: "status_note", label: "Note", type: "text", max: 300 },
 ];
 
 export function cleanClient(
@@ -405,6 +409,7 @@ export function cleanClient(
     "contact_name",
     "slack_channel_id",
     "notes",
+    "status_note",
   ]);
   if (mode === "create" && !row.slug) {
     const slug = slugify(row.name);
@@ -633,6 +638,49 @@ export function cleanDeliverable(
   }
   if ("size" in row && row.size === null) delete row.size;
   return { ok: true, row };
+}
+
+/** One finished task to add as a piece, as the tick-list sends it. */
+export type FinishedPick = {
+  id: string;
+  kind: DeliverableKind;
+  /** The client has it and still has to answer. */
+  withClient: boolean;
+  /** The live link, when it's out. */
+  link: string | null;
+};
+
+export const MAX_FINISHED_PICKS = 60;
+
+/** The ticked finished tasks: each a task id, a known kind and a proper link (or none). */
+export function cleanFinishedPicks(
+  value: unknown,
+): { ok: true; picks: FinishedPick[] } | { ok: false; message: string } {
+  if (!Array.isArray(value) || !value.length)
+    return { ok: false, message: "Tick at least one task." };
+  if (value.length > MAX_FINISHED_PICKS)
+    return {
+      ok: false,
+      message: `Add at most ${MAX_FINISHED_PICKS} at a time.`,
+    };
+  const picks = new Map<string, FinishedPick>();
+  for (const item of value) {
+    const input = item && typeof item === "object" ? (item as Input) : {};
+    const id = raw(input.id).trim().toLowerCase();
+    if (!isUuid(id)) return { ok: false, message: "Reload the page and try again." };
+    const kind = DELIVERABLE_KINDS.find((option) => option.value === raw(input.kind));
+    if (!kind) return { ok: false, message: "Pick what kind of piece each one is." };
+    const link = cleanWith(
+      [{ key: "link", label: "Live link", type: "url" }],
+      { link: raw(input.link) },
+      "create",
+    );
+    if (!link.ok) return link;
+    const url = typeof link.row.link === "string" && link.row.link ? link.row.link : null;
+    const withClient = input.withClient === true;
+    picks.set(id, { id, kind: kind.value, withClient, link: withClient ? null : url });
+  }
+  return { ok: true, picks: [...picks.values()] };
 }
 
 /** A status move: where to, plus what the move may need. */

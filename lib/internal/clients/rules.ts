@@ -330,6 +330,32 @@ export function waitsOnClient(
   );
 }
 
+/** Theirs to answer right now: in Client review (late or not), or blocked on them. */
+export function isWithClient(
+  deliverable: Pick<Deliverable, "status" | "blocked" | "waits_on">,
+) {
+  return (
+    deliverable.status === "client_review" ||
+    (deliverable.blocked &&
+      deliverable.waits_on === "client" &&
+      !isDone(deliverable))
+  );
+}
+
+/** Since when: the day it was sent to them, or blocked on them. */
+export function withClientSince(
+  deliverable: Pick<
+    Deliverable,
+    "status" | "status_changed_at" | "blocked_at" | "created_at"
+  >,
+) {
+  return (
+    (deliverable.status === "client_review"
+      ? deliverable.status_changed_at
+      : deliverable.blocked_at) ?? deliverable.created_at
+  ).slice(0, 10);
+}
+
 /**
  * Past its due date and still ours to finish. Items in Client review are the
  * client's (see isWaitingOnClient); published ones are done.

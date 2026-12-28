@@ -22,6 +22,7 @@ import {
   forLabel,
   isClientKey,
   peopleOn,
+  piecesDoneAsTasks,
   priorityRank,
   type CommunityCard,
   type EngagementLabel,
@@ -269,9 +270,11 @@ export function placeCards(input: {
   }
 
   const owned = new Set(input.deliverables.map((row) => row.id));
+  const asTasks = piecesDoneAsTasks(input.tasks);
   for (const row of input.deliverables) {
     const engagement = engagements.get(row.engagement_id);
     const done = row.status === "published";
+    if (done && asTasks.has(row.id)) continue;
     const day = done ? input.dayOf(row.published_at) : row.due_on;
     const card: CalendarCard = {
       kind: "deliverable",

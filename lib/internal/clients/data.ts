@@ -18,7 +18,9 @@ import {
 import { isUuid } from "@/lib/internal/clients/clean";
 import {
   engagementRows,
+  isWithClient,
   needsMe,
+  withClientSince,
   type EngagementRow,
 } from "@/lib/internal/clients/rules";
 import {
@@ -612,6 +614,51 @@ export const clientNeeds = cache(
     for (const item of [...mineRows, ...(blocked.ok ? blocked.rows : [])])
       rows.set(item.id, item);
     return needsMe(me, [...rows.values()], new Set(ownedIds), todayKey());
+  },
+);
+
+/** One piece a client has to answer, with whose it is. */
+export type WaitingPiece = {
+  deliverable: Deliverable;
+  client: ClientAccount;
+  engagement: Engagement;
+  /** The day it went to them (YYYY-MM-DD). */
+  since: string;
+};
+
+/**
+ * Every piece sitting with a client, from any month, longest first: the
+ * Clients page, Home and the sidebar count the same ones. Paused, ended and
+ * archived clients are left out: nobody should be chasing them.
+ */
+export const waitingOnClients = cache(
+  async (scope: ClientScope = null): Promise<WaitingPiece[]> => {
+    const [open, engagements, clients] = await Promise.all([
+      loadDeliverables({ open: true }),
+      loadEngagements(),
+      loadClients(),
+    ]);
+    if (!open.ok || !engagements.ok || !clients.ok) return [];
+    const engagementOf = new Map(engagements.rows.map((row) => [row.id, row]));
+    const clientOf = new Map(clients.rows.map((row) => [row.id, row]));
+    return open.rows
+      .filter(isWithClient)
+      .flatMap((deliverable) => {
+        const engagement = engagementOf.get(deliverable.engagement_id);
+        const client = engagement && clientOf.get(engagement.client_id);
+        if (!engagement || !client || !inScope(scope, client.id)) return [];
+        if (client.status !== "active" || engagement.status === "paused")
+          return [];
+        return [
+          {
+            deliverable,
+            client,
+            engagement,
+            since: withClientSince(deliverable),
+          },
+        ];
+      })
+      .sort((a, b) => a.since.localeCompare(b.since));
   },
 );
 

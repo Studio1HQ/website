@@ -1,3 +1,4 @@
+import { isTarget } from "@/lib/internal/clients/numbers";
 import {
   plannedVsDelivered,
   reportRows,
@@ -82,10 +83,11 @@ export function buildClientReport(input: {
   deliverables: readonly Deliverable[];
   names?: Readonly<Record<string, string>>;
   today?: string;
-  milestones?: readonly Pick<
+  milestones?: readonly (Pick<
     Milestone,
     "id" | "happened_on" | "title" | "url"
-  >[];
+  > &
+    Partial<Pick<Milestone, "metric">>)[];
 }): ClientReport {
   const today = input.today ?? todayKey();
   const rows = reportRows(input.deliverables, { today, names: input.names });
@@ -147,7 +149,11 @@ export function buildClientReport(input: {
       0,
     ),
     milestones: (input.milestones ?? [])
-      .filter((item) => item.happened_on.startsWith(`${input.cycle.month}-`))
+      .filter(
+        (item) =>
+          item.happened_on.startsWith(`${input.cycle.month}-`) &&
+          !isTarget(item.metric),
+      )
       .map((item) => ({
         id: item.id,
         day: item.happened_on,

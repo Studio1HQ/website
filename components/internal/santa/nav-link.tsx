@@ -33,7 +33,7 @@ export function SantaNavLink({ active }: { active: boolean }) {
       className={cn(
         styles.row,
         !active && styles.calling,
-        "relative flex h-10 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg px-[9px] text-[15px] font-medium text-[#fff4e6] transition-[filter] hover:brightness-110 md:h-9 md:text-[14.5px]",
+        "relative flex h-10 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg px-[9px] text-[15px] font-medium text-[#fff4e6] transition-[filter] hover:brightness-110 md:h-8 md:text-[14.5px]",
       )}
     >
       <span aria-hidden className="pointer-events-none absolute inset-0">

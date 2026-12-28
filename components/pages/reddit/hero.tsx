@@ -8,7 +8,7 @@ export default function Hero() {
     <StoryHero
       eyebrow="Services"
       pill="Subreddits · Posts · Launches · Comments"
-      titleAccent="Reddit Marketing"
+      titleAccent="Reddit Marketing Agency"
       titleRest="for Devtools"
       description="Engineer-written posts, launch threads, and answers for developer subreddits."
       primaryCta="Book a Strategy Call"

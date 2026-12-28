@@ -15,6 +15,7 @@ import {
   minutesByDay,
   nextPeriodLabel,
   periodLabel,
+  piecesDoneAsTasks,
   statusLabel,
   sumMinutes,
   totalsByFor,
@@ -105,6 +106,9 @@ export function buildSnapshot(input: SnapshotInput): ReportSnapshot {
   const done: SnapshotItem[] = [];
   const open: SnapshotItem[] = [];
 
+  const asTasks = piecesDoneAsTasks(input.tasks.filter((task) => within(task.done_on, from, to)));
+  const linkOfPiece = new Map(input.deliverables.map((item) => [item.id, item.published_url]));
+
   for (const task of input.tasks) {
     const item: SnapshotItem = {
       title: task.title,
@@ -115,7 +119,10 @@ export function buildSnapshot(input: SnapshotInput): ReportSnapshot {
       reason: task.blocked ? task.block_reason : undefined,
     };
     if (task.status === "done") {
-      if (within(task.done_on, from, to)) done.push({ ...item, day: task.done_on, blocked: false, reason: undefined });
+      if (within(task.done_on, from, to)) {
+        const url = task.deliverable_id ? linkOfPiece.get(task.deliverable_id) : null;
+        done.push({ ...item, day: task.done_on, ...(url ? { url } : {}), blocked: false, reason: undefined });
+      }
     } else open.push({ ...item, column: task.status });
   }
 
@@ -131,7 +138,7 @@ export function buildSnapshot(input: SnapshotInput): ReportSnapshot {
     };
     if (deliverable.status === "published") {
       const day = istDay(deliverable.published_at);
-      if (within(day, from, to))
+      if (within(day, from, to) && !asTasks.has(deliverable.id))
         done.push({ ...item, day, url: deliverable.published_url, blocked: false, reason: undefined });
     } else open.push({ ...item, column: deliverableColumn(deliverable.status) });
   }

@@ -352,6 +352,16 @@ export function forKey(item: { engagement_id: string | null; area: TaskArea }) {
   return item.engagement_id ? `e:${item.engagement_id}` : `s:${item.area === "client" ? "other" : item.area}`;
 }
 
+/**
+ * The client pieces these finished tasks already stand for (a task added on
+ * the client's page becomes a piece, and so may one that was part of it).
+ * Lists and counts that show tasks and pieces together leave these pieces
+ * out, so the same work isn't there twice.
+ */
+export function piecesDoneAsTasks(tasks: readonly Pick<Task, "status" | "deliverable_id">[]) {
+  return new Set(tasks.flatMap((task) => (task.status === "done" && task.deliverable_id ? [task.deliverable_id] : [])));
+}
+
 /** Names for engagements, so "for" keys read as words. */
 export type EngagementLabel = {
   id: string;

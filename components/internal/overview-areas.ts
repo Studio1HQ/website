@@ -11,11 +11,11 @@ import {
   UserGear,
   type Icon,
 } from "@/components/internal/icons";
-import type { AreaKey } from "@/lib/internal/overview";
+import type { AreaKey } from "@/lib/internal/overview-todo";
 
-export type CardKey = AreaKey | "audiences";
+export type CardKey = AreaKey | "sales" | "marketing";
 
-/** Each area of the overview: its name and icon (the cards and "Needs you"). */
+/** Each area of Home: its name and icon (the tiles and "Needs you"). */
 export const AREAS: Record<CardKey, { name: string; icon: Icon }> = {
   hiring: { name: "Hiring", icon: Briefcase },
   hackathons: { name: "Hackathons", icon: Trophy },
@@ -26,5 +26,7 @@ export const AREAS: Record<CardKey, { name: string; icon: Icon }> = {
   clients: { name: "Clients", icon: Folders },
   outreach: { name: "Outreach", icon: Binoculars },
   access: { name: "Team access", icon: UserGear },
-  audiences: { name: "Audiences", icon: EnvelopeSimple },
+  inbound: { name: "Inbound", icon: EnvelopeSimple },
+  sales: { name: "Sales", icon: Binoculars },
+  marketing: { name: "Marketing", icon: NotePencil },
 };

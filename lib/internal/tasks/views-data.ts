@@ -3,7 +3,7 @@ import { selectRows } from "@/lib/supabase-server";
 import { addDays } from "@/lib/internal/clients/schema";
 import { istMidnight, listTasks } from "@/lib/internal/tasks/data";
 import { istDay } from "@/lib/internal/tasks/report";
-import { peopleOn } from "@/lib/internal/tasks/shared";
+import { peopleOn, piecesDoneAsTasks } from "@/lib/internal/tasks/shared";
 
 /**
  * Reads for the Team view: how much each person finished in a range, from
@@ -30,7 +30,7 @@ export async function doneCounts(emails: readonly string[], from: string, to: st
   const start = istMidnight(from);
   const end = istMidnight(addDays(to, 1));
 
-  const deliverableQuery = new URLSearchParams({ select: "owner,published_at", status: "eq.published", limit: "5000" });
+  const deliverableQuery = new URLSearchParams({ select: "id,owner,published_at", status: "eq.published", limit: "5000" });
   deliverableQuery.append("published_at", `gte.${start}`);
   deliverableQuery.append("published_at", `lt.${end}`);
   const communityQuery = new URLSearchParams({ select: "owner,completed_at", status: "eq.done", limit: "5000" });
@@ -39,7 +39,7 @@ export async function doneCounts(emails: readonly string[], from: string, to: st
 
   const [tasks, deliverables, community] = await Promise.all([
     listTasks({ emails: [...wanted], from, to }),
-    selectRows<{ owner: string | null; published_at: string | null }>("client_deliverables", deliverableQuery),
+    selectRows<{ id: string; owner: string | null; published_at: string | null }>("client_deliverables", deliverableQuery),
     selectRows<{ owner: string | null; completed_at: string | null }>("community_tasks", communityQuery),
   ]);
   if (!tasks.ok) return tasks;
@@ -56,8 +56,10 @@ export async function doneCounts(emails: readonly string[], from: string, to: st
       for (const email of peopleOn(task)) add(email, task.done_on);
   // Client work and community are counted when they can be read; a hiccup
   // there leaves those out rather than hiding the whole team.
-  if (deliverables.ok) for (const row of deliverables.rows) add(row.owner, istDay(row.published_at));
-  else console.error(`[tasks] counting published deliverables failed: ${deliverables.message}`);
+  const asTasks = piecesDoneAsTasks(tasks.rows);
+  if (deliverables.ok) {
+    for (const row of deliverables.rows) if (!asTasks.has(row.id)) add(row.owner, istDay(row.published_at));
+  } else console.error(`[tasks] counting published deliverables failed: ${deliverables.message}`);
   if (community.ok) for (const row of community.rows) add(row.owner, istDay(row.completed_at));
   else console.error(`[tasks] counting done community tasks failed: ${community.message}`);
   return { ok: true, counts, byDay };

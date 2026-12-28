@@ -8,6 +8,7 @@ import { PaperCta, PaperSection } from "@/components/paper/paper-sections";
 import { PaperServiceFaq } from "@/components/pages/shared/paper-service-kit";
 import {
   StoryCards,
+  StoryAnswer,
   StoryLogos,
   StoryProof,
 } from "@/components/pages/shared/service-story";
@@ -56,6 +57,11 @@ const distributionFaqItems: FAQItem[] = [
     question: "Can you distribute content we already have?",
     answer:
       "Yes. We can start from your existing blog posts, docs, demos, and launches, or from content we write for you. For Entelligence AI, we adapted selected blog angles into Reddit discussions instead of writing everything from scratch.",
+  },
+  {
+    question: "Can a small devtool team hire you only for distribution?",
+    answer:
+      "Yes. Distribution is its own service, so you can bring the articles, demos and launches you already have. We agree the channels and the volume on a call, so you can start small.",
   },
   {
     question: "Do you post on Hacker News?",
@@ -231,6 +237,13 @@ export default function Page() {
         }}
       />
       <Hero />
+      <StoryAnswer title="Studio1's distribution service, in short">
+        Studio1 is a content distribution agency for developer tools. We rebuild
+        each article, demo or launch for Reddit, X, LinkedIn, daily.dev, Dev.to
+        and YouTube, reply to the comments, and report what developers did next.
+        Entelligence AI got 304K+ Reddit impressions, and OpenLore reached 100K+
+        impressions in one month.
+      </StoryAnswer>
       <StoryLogos />
       <Services />
       <StoryCards

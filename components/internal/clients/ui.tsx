@@ -128,8 +128,8 @@ export function ProgressMeter({
           <span className="font-medium text-[var(--i-ink)]">{done}</span>
           <span className="text-[var(--i-muted)]">
             {" "}
-            of {planned}
-            {compact ? "" : " done"}
+            {planned > 0 ? `of ${planned}` : ""}
+            {compact && planned > 0 ? "" : " done"}
           </span>
         </span>
         {planned > 0 ? (
