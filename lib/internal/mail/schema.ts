@@ -115,6 +115,8 @@ const FEEDBACK_FORM = "https://forms.gle/vZpmcMR9K6dwgeNK7";
 const SUBMIT_FORM = "https://forms.gle/5ttugoNXW1uiDgPd9";
 const REGISTER_FORM = "https://forms.gle/XpffuAsXmFkRS7FW7";
 const LEADERBOARD = "https://www.buildathon.studio1hq.com/leaderboard";
+const HALL_OF_FAME = "https://www.buildathon.studio1hq.com/hall-of-fame";
+const CERTIFICATES = "https://certificates.studio1hq.com";
 const DISCORD_LINK = "[our Discord](https://discord.gg/cCbjnxVhzx)";
 const REGISTERED =
   "You're getting this because you registered for Buildathon 2026 by Studio1.";
@@ -139,7 +141,8 @@ function buildathonStarter(
     | "final"
     | "list"
     | "venue"
-    | "winners",
+    | "winners"
+    | "certificates",
   label: string,
   subject: string,
   body: string,
@@ -577,6 +580,26 @@ See you on the 26th,`,
 - 2nd runner-up: [2nd runner-up team and project]
 
 Congratulations to every team that built and shipped. All the details are on ${SITE_LINK}, and we hope to see you at the next one.
+
+Cheers,`,
+    REGISTERED,
+  ),
+  buildathonStarter(
+    "buildathon-certificates",
+    "certificates",
+    "Certificates and Hall of Fame (all teams)",
+    "Buildathon 2026 certificates are up 🎓",
+    `Thank you for being part of Buildathon 2026! The participation certificates are now up.
+
+If you submitted a project, yours is ready. Enter the email you registered with, then download your certificate or share it.
+
+[[Get your certificate]](${CERTIFICATES})
+
+We've also made a Hall of Fame with the posts you shared on X and LinkedIn. If you posted about your build, go and find yours.
+
+[[See the Hall of Fame]](${HALL_OF_FAME})
+
+Submitted a project but can't find your certificate, or is your name wrong? Write to community@studio1hq.com and we'll fix it.
 
 Cheers,`,
     REGISTERED,
