@@ -101,6 +101,19 @@ describe("placeCards: client deliverables", () => {
   });
 });
 
+describe("placeCards: a finished task added as a client piece", () => {
+  it("shows the work once, as the task", () => {
+    const { cards } = place({
+      tasks: [task("t", { status: "done", done_on: "2026-11-18", due_on: "2026-11-18", deliverable_id: "p" })],
+      deliverables: [
+        deliverable("p", { status: "published", published_at: "2026-11-18T06:30:00Z" }),
+        deliverable("other", { status: "published", published_at: "2026-11-18T06:30:00Z" }),
+      ],
+    });
+    expect(cards.map((card) => card.id).sort()).toEqual(["other", "t"]);
+  });
+});
+
 describe("placeCards: shared tasks", () => {
   it("names everyone else on it, on the owner's week and on a co-worker's", () => {
     const shared = task("video", { email: "lead@studio1hq.com", created_by: "lead@studio1hq.com", with_emails: ["me@studio1hq.com", "nancy.d@studio1hq.com"] });

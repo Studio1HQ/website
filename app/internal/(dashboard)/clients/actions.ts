@@ -10,6 +10,7 @@ import {
   cleanCycleNotes,
   cleanDeliverable,
   cleanEngagement,
+  cleanFinishedPicks,
   cleanInvoice,
   cleanMilestone,
   cleanMove,
@@ -53,6 +54,7 @@ import {
   takenSlugs,
   updateRecord,
 } from "@/lib/internal/clients/data";
+import { finishedTasksById, markChecked, tieTask } from "@/lib/internal/clients/finished";
 import { clientLogo } from "@/lib/internal/clients/logo";
 import { notify } from "@/lib/internal/notifications/data";
 import {
@@ -70,6 +72,7 @@ import {
   CYCLE_STATES,
   ENGAGEMENT_TYPES,
   WAITS_ON,
+  addDays,
   isMonthKey,
   isOption,
   labelOf,
@@ -124,6 +127,9 @@ const TRY_AGAIN: ActionResult = {
   ok: false,
   message: "Couldn't check that just now. Try again in a minute.",
 };
+
+const PAUSE_MIGRATION_HINT =
+  "The note and the back-on date need a migration (supabase/migrations/20261228120000_client_pause_and_checked_tasks.sql). Run it in Supabase first.";
 
 function refresh() {
   revalidatePath("/internal/clients", "layout");
@@ -247,6 +253,8 @@ export async function saveClient(
     if (!taken) return TRY_AGAIN;
     clean.row.slug = uniqueSlug(String(clean.row.slug), taken);
   }
+  const pause = await pauseFields(key, clean.row);
+  if (!pause.ok) return pause;
   const result = key
     ? await updateRecord(TABLES.clients, "client", key, clean.row, staff.email)
     : await insertRecord(TABLES.clients, "client", clean.row, staff.email);
@@ -258,8 +266,252 @@ export async function saveClient(
   if (typeof website === "string" && website)
     after(() => clientLogo(website).then(() => undefined));
   return key
-    ? { ...result, message: "Client saved" }
+    ? { ...result, message: "Client saved", warning: pause.warning }
     : { ...result, slug: String(clean.row.slug), message: "Client added" };
+}
+
+/**
+ * The back-on date and note of a pause, sorted out on the row about to be
+ * saved: dropped before their migration has run, and cleared as soon as the
+ * client is anything but paused.
+ */
+async function pauseFields(
+  id: string | null,
+  row: Record<string, unknown>,
+): Promise<
+  { ok: true; warning?: string } | { ok: false; message: string }
+> {
+  const given = Boolean(row.paused_until || row.status_note);
+  if (!id) {
+    delete row.paused_until;
+    delete row.status_note;
+    return { ok: true };
+  }
+  if (!("status" in row) && !("paused_until" in row) && !("status_note" in row))
+    return { ok: true };
+  const saved = await getClient(id);
+  if (saved === "error")
+    return { ok: false, message: "Couldn't check that just now. Try again in a minute." };
+  if (!saved)
+    return { ok: false, message: "That isn't there any more. Reload the page." };
+  if (!("status_note" in saved)) {
+    delete row.paused_until;
+    delete row.status_note;
+    // Nothing else to save: say what's missing instead of "saved".
+    if (given && !Object.keys(row).length)
+      return { ok: false, message: PAUSE_MIGRATION_HINT };
+    return given ? { ok: true, warning: PAUSE_MIGRATION_HINT } : { ok: true };
+  }
+  if ((row.status ?? saved.status) !== "paused") {
+    row.paused_until = null;
+    row.status_note = "";
+  } else if (
+    typeof row.paused_until === "string" &&
+    row.paused_until !== saved.paused_until &&
+    row.paused_until <= todayKey()
+  )
+    return { ok: false, message: "Pick a day after today to be back on." };
+  return { ok: true };
+}
+
+/**
+ * Closes a client's work: every project still open ends (today, when it had
+ * no last day), and the client moves to past clients. Its months, pieces
+ * and reports stay.
+ */
+export async function wrapUpClient(id: unknown): Promise<ActionResult> {
+  const staff = await manager();
+  if (!staff) return DENIED;
+  const key = idOf(id);
+  if (!key) return UNKNOWN;
+  const [client, engagements] = await Promise.all([
+    getClient(key),
+    loadEngagements({ clientId: key }),
+  ]);
+  if (client === "error" || !engagements.ok) return TRY_AGAIN;
+  if (!client) return UNKNOWN;
+  const today = todayKey();
+  const open = engagements.rows.filter((item) => item.status !== "ended");
+  for (const engagement of open) {
+    const result = await updateRecord(
+      TABLES.engagements,
+      "engagement",
+      engagement.id,
+      {
+        status: "ended",
+        // One that never began keeps its dates: it can't end before it starts.
+        ...(engagement.ends_on || (engagement.starts_on ?? "") > today
+          ? {}
+          : { ends_on: today }),
+      },
+      staff.email,
+    );
+    if (!result.ok) return result;
+  }
+  const row: Record<string, unknown> = { status: "ended" };
+  const pause = await pauseFields(key, row);
+  if (!pause.ok) return pause;
+  const result = await updateRecord(
+    TABLES.clients,
+    "client",
+    key,
+    row,
+    staff.email,
+  );
+  if (!result.ok) return result;
+  refresh();
+  return {
+    ok: true,
+    message: `${client.name} is wrapped up. It's under Past clients.`,
+  };
+}
+
+/* --------------------------------------------------------- finished tasks */
+
+/**
+ * Adds ticked finished tasks as pieces: each becomes a piece in the month it
+ * was finished, counted toward that month's plan line of the same kind, and
+ * the task is tied to it. With a live link it's live that day; with the
+ * client it waits for their answer; otherwise it's approved until someone
+ * adds the link (a live piece always has one). Managers only: nothing gets
+ * here by itself.
+ */
+export async function addFinishedTasks(
+  clientId: unknown,
+  items: unknown,
+): Promise<ActionResult> {
+  const staff = await manager();
+  if (!staff) return DENIED;
+  const key = idOf(clientId);
+  if (!key) return UNKNOWN;
+  const clean = cleanFinishedPicks(items);
+  if (!clean.ok) return clean;
+  const [engagements, found] = await Promise.all([
+    loadEngagements({ clientId: key }),
+    finishedTasksById(clean.picks.map((pick) => pick.id)),
+  ]);
+  if (!engagements.ok || !found) return TRY_AGAIN;
+  const own = new Set(engagements.rows.map((item) => item.id));
+  const picks = clean.picks.flatMap((pick) => {
+    const task = found.find((item) => item.id.toLowerCase() === pick.id);
+    return task && own.has(task.engagement_id) && !task.deliverable_id
+      ? [{ ...pick, task, month: monthOf(task.done_on) }]
+      : [];
+  });
+  if (!picks.length)
+    return {
+      ok: false,
+      message: "Those were already added, or aren't finished any more. Reload the page.",
+    };
+
+  // The months they belong to: started with their plan when they weren't.
+  const engagementIds = [...new Set(picks.map((pick) => pick.task.engagement_id))];
+  const monthKey = (engagementId: string, month: string) => `${engagementId}:${month}`;
+  let cycles = await loadCycles({ engagementIds });
+  if (!cycles.ok) return TRY_AGAIN;
+  const started = new Set(cycles.rows.map((row) => monthKey(row.engagement_id, row.month)));
+  const missing = picks.filter((pick) => !started.has(monthKey(pick.task.engagement_id, pick.month)));
+  if (missing.length) {
+    for (const month of new Set(missing.map((pick) => pick.month))) {
+      const made = await ensureNextCycles({
+        month,
+        by: staff.email,
+        engagementIds: [...new Set(missing.filter((pick) => pick.month === month).map((pick) => pick.task.engagement_id))],
+      });
+      if (!made.ok) return made;
+    }
+    cycles = await loadCycles({ engagementIds }, { fresh: true });
+    if (!cycles.ok) return TRY_AGAIN;
+  }
+  const cycleOf = new Map(cycles.rows.map((row) => [monthKey(row.engagement_id, row.month), row]));
+  const lines = await loadScopeLines([...new Set(picks.flatMap((pick) => cycleOf.get(monthKey(pick.task.engagement_id, pick.month))?.id ?? []))]);
+  if (!lines.ok) return TRY_AGAIN;
+
+  const today = todayKey();
+  let added = 0;
+  let noLink = 0;
+  let failed = 0;
+  let noMonth = 0;
+  await Promise.all(
+    picks.map(async (pick) => {
+      const cycle = cycleOf.get(monthKey(pick.task.engagement_id, pick.month));
+      if (!cycle) {
+        noMonth += 1;
+        return;
+      }
+      const status: DeliverableStatus = pick.withClient ? "client_review" : pick.link ? "published" : "approved";
+      const live = liveAt(pick.task.done_on, today);
+      const at = live.ok ? live.at : new Date().toISOString();
+      const piece = await insertRecord(
+        TABLES.deliverables,
+        "deliverable",
+        {
+          engagement_id: cycle.engagement_id,
+          cycle_id: cycle.id,
+          scope_line_id: lines.rows.find((line) => line.cycle_id === cycle.id && line.kind === pick.kind)?.id ?? null,
+          title: pick.task.title.slice(0, 200),
+          kind: pick.kind,
+          owner: pick.task.email || null,
+          size: "M",
+          status,
+          status_changed_at: at,
+          published_url: pick.link,
+          ...(status === "published" ? { published_at: at } : {}),
+          // Asked for from now, not from the day it was sent.
+          ...(status === "client_review" ? { client_due_on: addDays(today, 3) } : {}),
+        },
+        staff.email,
+      );
+      if (!piece.ok || !piece.id) {
+        failed += 1;
+        return;
+      }
+      if (!(await tieTask(pick.task.id, piece.id))) {
+        // Added by someone else a moment ago: take this copy back out.
+        await deleteRecord(TABLES.deliverables, "deliverable", piece.id);
+        failed += 1;
+        return;
+      }
+      await logStatusEvent({ deliverable_id: piece.id, kind: "created", to_status: status, comment: "From a finished task", by: staff.email });
+      added += 1;
+      if (status === "approved") noLink += 1;
+    }),
+  );
+  refresh();
+  revalidatePath("/internal/tasks", "layout");
+  const trouble = [
+    failed ? `${failed} couldn't be added. Try again in a minute.` : "",
+    noMonth ? `${noMonth} belong to a month that hasn't been started. Start it, then add them.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  if (!added) return { ok: false, message: trouble || "Nothing was added. Try again in a minute." };
+  return {
+    ok: true,
+    message: `${added} ${added === 1 ? "piece" : "pieces"} added${noLink ? `. ${noLink} still ${noLink === 1 ? "needs its" : "need their"} live link` : ""}`,
+    warning: trouble || undefined,
+  };
+}
+
+/** Takes finished tasks off the tick-list for good: they aren't pieces for the client. */
+export async function leaveOutTasks(
+  clientId: unknown,
+  ids: unknown,
+): Promise<ActionResult> {
+  const staff = await manager();
+  if (!staff) return DENIED;
+  const key = idOf(clientId);
+  if (!key) return UNKNOWN;
+  const wanted = Array.isArray(ids) ? [...new Set(ids.map(idOf))].filter((id): id is string => id !== null) : [];
+  if (!wanted.length || wanted.length > 200)
+    return { ok: false, message: "Reload the page and try again." };
+  const engagements = await loadEngagements({ clientId: key });
+  if (!engagements.ok) return TRY_AGAIN;
+  if (!engagements.rows.length) return UNKNOWN;
+  const result = await markChecked(wanted, engagements.rows.map((item) => item.id), staff.email);
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, message: wanted.length === 1 ? "Left out" : `${wanted.length} left out` };
 }
 
 /** Hides a client from the lists (or brings it back). Their work stays for past reports. */

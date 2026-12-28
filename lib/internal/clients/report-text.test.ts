@@ -358,6 +358,8 @@ describe("reach and milestones", () => {
       item({ id: "p2", kind: "social_post", views: 500 }),
     ],
     milestones: [
+      // A star target is ours to know: never in the client's report.
+      { id: "target", happened_on: "2026-11-10", title: "5,000 GitHub stars target", url: null, metric: "GitHub stars target" },
       {
         id: "m1",
         happened_on: "2026-11-09",

@@ -1,3 +1,4 @@
+import { clientGroup } from "@/lib/internal/clients/overview";
 import { scopeWork, type ClientScope } from "@/lib/internal/clients/scope";
 import { listPosts, sitePosts } from "@/lib/internal/blog/data";
 import { clientNeeds, loadClientWork, waitingOnClients } from "@/lib/internal/clients/data";
@@ -51,13 +52,22 @@ async function clientsSummary(scope: ClientScope) {
   // Client team members an admin gave specific clients count only theirs.
   const work = scopeWork(scope, await loadClientWork());
   if (!work.ok) return { ok: false as const, missing: work.missing };
+  const today = istNow().date;
   // Archived and paused clients are off this tile, like on the Clients page.
   const live = work.rows.filter(
     (row) => row.engagement.status === "active" && row.client?.status === "active" && !row.client.archived_at,
   );
   return {
     ok: true as const,
-    active: new Set(live.map((row) => row.client?.id)).size,
+    // The same ones the Clients page lists as running: not starting later, not ended.
+    active: work.clients.filter(
+      (client) =>
+        clientGroup(
+          client,
+          work.engagements.filter((item) => item.client_id === client.id),
+          today,
+        ) === "running",
+    ).length,
     done: live.reduce((sum, row) => sum + row.progress.done, 0),
     planned: live.reduce((sum, row) => sum + row.progress.planned, 0),
   };

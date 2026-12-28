@@ -5,7 +5,7 @@ import { isOwner } from "@/lib/internal/roles";
 import { owesReports } from "@/lib/internal/tasks/access";
 import { engagementLabels, istMidnight, listReports, listTasks } from "@/lib/internal/tasks/data";
 import { isSent, reportsSince } from "@/lib/internal/tasks/report-status";
-import { isPastDue } from "@/lib/internal/tasks/shared";
+import { isPastDue, piecesDoneAsTasks } from "@/lib/internal/tasks/shared";
 import { listDays } from "@/lib/internal/team/attendance";
 import { listAudit } from "@/lib/internal/team/audit";
 import { listPeople } from "@/lib/internal/team/people";
@@ -81,13 +81,13 @@ async function dashboardActions(emails: readonly string[], since: string, until:
 }
 
 /** Client pieces these people own that were due, or went live, in the month. */
-async function clientPieces(emails: readonly string[], from: string, to: string): Promise<ReviewPiece[] | null> {
+async function clientPieces(emails: readonly string[], from: string, to: string): Promise<(ReviewPiece & { id: string })[] | null> {
   const since = istMidnight(from);
   const until = istMidnight(addDays(to, 1));
   const result = await selectRows(
     "client_deliverables",
     new URLSearchParams({
-      select: "owner,title,engagement_id,due_on,status,published_at,status_changed_at",
+      select: "id,owner,title,engagement_id,due_on,status,published_at,status_changed_at",
       owner: inList([...emails]),
       or: `(and(due_on.gte.${from},due_on.lte.${to}),and(published_at.gte.${since},published_at.lt.${until}))`,
       limit: "3000",
@@ -101,6 +101,7 @@ async function clientPieces(emails: readonly string[], from: string, to: string)
     const live = row.status === "published";
     const when = live ? String(row.published_at ?? row.status_changed_at ?? "") : "";
     return {
+      id: String(row.id ?? ""),
       owner: typeof row.owner === "string" ? row.owner : null,
       title: String(row.title ?? ""),
       engagement_id: typeof row.engagement_id === "string" ? row.engagement_id : null,
@@ -163,6 +164,9 @@ export async function loadReview(month: string, now = istNow()): Promise<MonthRe
     reports.ok ? "" : "monthly reports",
   ].filter(Boolean);
 
+  // A finished task that was added as a client piece is judged once, as the task.
+  const asTasks = piecesDoneAsTasks(tasks.ok ? tasks.rows : []);
+
   return {
     month,
     today,
@@ -178,7 +182,7 @@ export async function loadReview(month: string, now = istNow()): Promise<MonthRe
       })),
       attendance: days.ok ? days.days : null,
       tasks: tasks.ok ? tasks.rows : [],
-      pieces: pieces ?? [],
+      pieces: (pieces ?? []).filter((piece) => !asTasks.has(piece.id)),
       actions: actions.rows,
       engagements,
       reportsMissing,

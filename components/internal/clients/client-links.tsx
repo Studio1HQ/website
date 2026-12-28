@@ -194,17 +194,20 @@ const GROUP_OPTIONS: { value: LinkGroup; label: string }[] = [
   { value: "doc", label: "Doc or plan" },
 ];
 
-function ClientLinksDialog({
+export function ClientLinksDialog({
   clientId,
   links,
   label,
   adding = "company",
+  button = false,
 }: {
   clientId: string;
   links: readonly ClientLink[];
   label: string;
   /** What a new row starts as. */
   adding?: LinkGroup;
+  /** A proper button, for a step still to do. */
+  button?: boolean;
 }) {
   const afterSave = useAfterSave();
   const toast = useToast();
@@ -280,8 +283,11 @@ function ClientLinksDialog({
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <button type="button" className={buttonClass("ghost", "sm")}>
-          <PencilSimple size={13} /> {label}
+        <button
+          type="button"
+          className={buttonClass(button ? "secondary" : "ghost", "sm")}
+        >
+          {button ? null : <PencilSimple size={13} />} {label}
         </button>
       }
       title="Links and docs"

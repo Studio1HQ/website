@@ -1,55 +1,74 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "@/components/internal/link";
-import { Briefcase, Plus, Rows, SquaresFour } from "@/components/internal/icons";
+import { Briefcase, Plus } from "@/components/internal/icons";
 import { scopeWork } from "@/lib/internal/clients/scope";
 import { requireClients } from "@/lib/internal/session";
 import { takesNewMonths } from "@/lib/internal/clients/cycles";
-import { loadClientWork, loadCycles, loadTypeOptions } from "@/lib/internal/clients/data";
-import type { EngagementRow } from "@/lib/internal/clients/rules";
-import { companyTerm } from "@/lib/internal/clients/portfolio";
-import { projectName, projectPath } from "@/lib/internal/clients/projects";
+import { loadClientWork, loadCycles, loadTypeOptions, waitingOnClients } from "@/lib/internal/clients/data";
+import { finishedTasks } from "@/lib/internal/clients/finished";
 import {
-  CLIENT_STATUSES,
+  clientGroup,
+  daysAgo,
+  isOpenEngagement,
+  lastWork,
+  pauseState,
+  toCheck,
+  type ClientGroup,
+} from "@/lib/internal/clients/overview";
+import {
   clientPath,
-  daysBetween,
   formatDay,
   labelOf,
   monthLabel,
+  monthOf,
+  personName,
   plural,
   shiftMonth,
   thisMonth,
   todayKey,
-  toneOf,
   type ClientAccount,
-  type ClientStatus,
   type Engagement,
 } from "@/lib/internal/clients/schema";
 import { one } from "@/lib/internal/community/stats";
-import { Card, EmptyState, Notice, PageHeader, buttonClass } from "@/components/internal/ui";
-import { LinkTabs, TONES } from "@/components/internal/community/ui";
+import { Card, CardTitle, EmptyState, Notice, PageHeader, buttonClass } from "@/components/internal/ui";
 import { ClientsLoadNotice, ClientsMigrationNotice, OwnerName } from "@/components/internal/clients/ui";
 import { ClientDialog } from "@/components/internal/clients/client-dialog";
 import { ClientLogo } from "@/components/internal/clients/client-logo";
 import { ClientsMenu } from "@/components/internal/clients/clients-menu";
-import { ClientStatusMenu } from "@/components/internal/clients/client-status-menu";
 import { CycleStartAllButton } from "@/components/internal/clients/cycle-controls";
-import { ProgressLine, heldUpText } from "@/components/internal/clients/portfolio";
+import { PauseDialog, ResumeButton } from "@/components/internal/clients/pause-dialog";
+import { LiveBar } from "@/components/internal/clients/client-overview";
+import { Fold } from "@/components/internal/clients/project-parts";
 import { FilterDropdown } from "@/components/internal/influencers/filter-dropdown";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Companies" };
+export const metadata: Metadata = { title: "Clients" };
 
-const STATUS_ORDER: readonly ClientStatus[] = ["active", "prospect", "paused", "ended"];
-/** The board reads left to right like a pipeline: talking, working, paused, done. */
-const BOARD_ORDER: readonly ClientStatus[] = ["prospect", "active", "paused", "ended"];
-/** An end date this close shows as a heads-up. */
-const ENDS_SOON_DAYS = 30;
+/** "December 2026" → "December". */
+const monthName = (month: string) => monthLabel(month).split(" ")[0];
+
+/** One client with everything its line needs. */
+type Line = {
+  client: ClientAccount;
+  group: ClientGroup;
+  engagements: Engagement[];
+  /** The one its line is about: open, else the latest. */
+  main: Engagement | null;
+  done: number;
+  planned: number;
+  check: number;
+  waiting: number;
+  waitingSince: string | null;
+  last: string | null;
+  owner: string | null;
+};
 
 /**
- * The companies: who we work with and who we're talking to. A table (status
- * you can change in place, the kind of work, since when and until when,
- * this month's projects, the account owner) or a board by status. A company
- * opens its page; a project opens its month.
+ * Who we work with, by what each needs: the running ones with how the month
+ * is going, the ones about to start, the ones whose work has ended, the
+ * paused ones and why, and past clients in a closed fold. A client opens
+ * its page.
  */
 export default async function ClientsPage({
   searchParams,
@@ -61,29 +80,17 @@ export default async function ClientsPage({
   const current = thisMonth();
   const next = shiftMonth(current, 1);
   const today = todayKey();
-  const showArchived = one(params.archived) === "1";
-  const asked = one(params.status);
-  const view = one(params.view) === "board" ? "board" : "table";
-  // The board shows every status as a column, so it has no status filter.
-  const status = view === "table" ? (STATUS_ORDER.find((item) => item === asked) ?? null) : null;
+  const month = monthName(current);
 
-  const [allWork, nextCycles, types] = await Promise.all([
+  const [allWork, nextCycles, types, waiting, finished] = await Promise.all([
     loadClientWork(current),
     manager ? loadCycles({ month: next }) : Promise.resolve(null),
     loadTypeOptions(),
+    waitingOnClients(staff.clientScope),
+    finishedTasks(),
   ]);
   // Client team members an admin gave specific clients see only those.
   const work = scopeWork(staff.clientScope, allWork);
-
-  const href = (changes: { status?: ClientStatus | null; archived?: boolean; view?: "table" | "board" }) => {
-    const query = new URLSearchParams();
-    const pickedView = changes.view ?? view;
-    const pickedStatus = changes.status === undefined ? status : changes.status;
-    if (pickedView === "board") query.set("view", "board");
-    if (pickedStatus && pickedView === "table") query.set("status", pickedStatus);
-    if (changes.archived ?? showArchived) query.set("archived", "1");
-    return `/clients${query.size ? `?${query}` : ""}`;
-  };
 
   const denied =
     params.denied !== undefined ? (
@@ -95,7 +102,7 @@ export default async function ClientsPage({
   const addClient = manager ? (
     <ClientDialog
       trigger={
-        <button type="button" className={buttonClass("accent")}>
+        <button type="button" className={buttonClass("secondary")}>
           <Plus size={14} /> Add client
         </button>
       }
@@ -105,65 +112,17 @@ export default async function ClientsPage({
   if (!work.ok) {
     return (
       <>
-        <PageHeader title="Companies" description="The companies we work with and talk to, and their projects." />
+        <PageHeader title="Clients" />
         {denied}
         {work.missing ? <ClientsMigrationNotice message={work.message} /> : <Notice tone="error">{work.message}</Notice>}
       </>
     );
   }
 
-  // This month's projects, per company (engagements that are running or paused).
-  const projectsOf = new Map<string, EngagementRow[]>();
-  for (const row of work.rows) {
-    if (row.engagement.status === "ended" || row.engagement.status === "planned") continue;
-    projectsOf.set(row.engagement.client_id, [...(projectsOf.get(row.engagement.client_id) ?? []), row]);
-  }
-  const engagementsOf = new Map<string, Engagement[]>();
-  for (const engagement of work.engagements)
-    engagementsOf.set(engagement.client_id, [...(engagementsOf.get(engagement.client_id) ?? []), engagement]);
-
-  const archivedCount = work.clients.filter((client) => client.archived_at).length;
-  const visible = work.clients.filter((client) => showArchived || !client.archived_at);
-  const countOf = (value: ClientStatus) => visible.filter((client) => client.status === value).length;
-  const byName = (a: ClientAccount, b: ClientAccount) =>
-    Number(Boolean(a.archived_at)) - Number(Boolean(b.archived_at)) || a.name.localeCompare(b.name);
-  const companies = visible
-    .filter((client) => !status || client.status === status)
-    .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || byName(a, b));
-
-  // Near the month's end: start next month's projects in one go. Only the
-  // ones the button would start: not a paused, ended or archived client's.
-  const startable = new Set(work.clients.filter(takesNewMonths).map((client) => client.id));
-  const running = work.engagements.filter((engagement) => engagement.status === "active" && startable.has(engagement.client_id));
-  const nextHas = new Set(nextCycles?.ok ? nextCycles.rows.map((cycle) => cycle.engagement_id) : []);
-  const missingNext = nextCycles?.ok ? running.filter((engagement) => !nextHas.has(engagement.id)).length : 0;
-  const showStartNext = manager && missingNext > 0 && Number(today.slice(8)) >= 25;
-
-  const header = (
-    <PageHeader
-      title="Companies"
-      description="Who we work with and who we're talking to: their status, the kind of work, how long it runs, and this month's projects."
-      actions={
-        <>
-          {showStartNext ? <CycleStartAllButton month={next} label={`Start ${monthLabel(next, true)}`} /> : null}
-          <ClientsMenu
-            items={[
-              ...(manager ? [{ label: "Templates", href: "/clients/templates" }] : []),
-              ...(archivedCount || showArchived
-                ? [{ label: showArchived ? "Hide archived" : `Show archived (${archivedCount})`, href: href({ archived: !showArchived }) }]
-                : []),
-            ]}
-          />
-          {addClient}
-        </>
-      }
-    />
-  );
-
   if (!work.clients.length) {
     return (
       <>
-        {header}
+        <PageHeader title="Clients" />
         {denied}
         <ClientsLoadNotice show={work.truncated} />
         <Card>
@@ -177,244 +136,344 @@ export default async function ClientsPage({
     );
   }
 
-  const dash = <span className="text-[var(--i-faint)]">—</span>;
+  const lines: Line[] = work.clients.map((client) => {
+    const engagements = work.engagements.filter((item) => item.client_id === client.id);
+    const ids = new Set(engagements.map((item) => item.id));
+    const rows = work.rows.filter((row) => ids.has(row.engagement.id));
+    const own = finished.rows.filter((task) => ids.has(task.engagement_id));
+    const theirs = waiting.filter((piece) => piece.client.id === client.id);
+    const main = engagements.find((item) => isOpenEngagement(item, today)) ?? engagements[0] ?? null;
+    return {
+      client,
+      group: clientGroup(client, engagements, today),
+      engagements,
+      main,
+      done: rows.reduce((sum, row) => sum + row.progress.done, 0),
+      planned: rows.reduce((sum, row) => sum + row.progress.planned, 0),
+      // Only a client manager can add them, so only they're told.
+      check: manager ? toCheck(own, today).length : 0,
+      waiting: theirs.length,
+      waitingSince: theirs[0]?.since ?? null,
+      last: lastWork(own, work.deliverables.filter((item) => ids.has(item.engagement_id))),
+      owner: main?.owner ?? engagements.find((item) => item.owner)?.owner ?? null,
+    };
+  });
+  const inGroup = (group: ClientGroup) =>
+    lines.filter((line) => line.group === group).sort((a, b) => a.client.name.localeCompare(b.client.name));
+  // What needs a hand first: waiting pieces and tasks to check, then the name.
+  const running = inGroup("running").sort((a, b) => b.waiting - a.waiting || b.check - a.check);
+  const starting = inGroup("starting").sort((a, b) => (a.main?.starts_on ?? "9").localeCompare(b.main?.starts_on ?? "9"));
+  const wrapUp = inGroup("wrapUp");
+  const paused = inGroup("paused");
+  const talking = inGroup("talking");
+  const past = inGroup("past");
 
-  /** Each running project's month on one line: name, a thin bar, done of planned, a dot if held up. */
-  const thisMonthCell = (client: ClientAccount) => {
-    const rows = projectsOf.get(client.id) ?? [];
-    if (!rows.length) return dash;
-    const several = (engagementsOf.get(client.id)?.length ?? 0) > 1;
-    return (
-      <span className="flex flex-col gap-1">
-        {rows.map((row) => (
-          <ProgressLine
-            key={row.engagement.id}
-            href={projectPath(client.slug, current, { engagement: several ? row.engagement.id : null })}
-            label={`${projectName(row.engagement, client.name, types)}${row.engagement.status === "paused" ? " · paused" : ""}`}
-            done={row.progress.done}
-            planned={row.progress.planned}
-            held={heldUpText(row.blocked, row.waitingOnClient, row.late)}
-            note={row.cycle ? undefined : `${monthLabel(current, true)} not started`}
-          />
-        ))}
-      </span>
-    );
-  };
+  // "Starting in January" when they all start that month.
+  const startMonths = new Set(starting.map((line) => (line.main?.starts_on ? monthOf(line.main.starts_on) : "")));
+  const startsIn = startMonths.size === 1 && !startMonths.has("") ? ` in ${monthName([...startMonths][0])}` : "";
 
-  /** The kind of work: each project not yet ended, by its type ("DevRel retainer"). */
-  const workText = (client: ClientAccount) => {
-    const own = (engagementsOf.get(client.id) ?? []).filter((item) => item.status !== "ended");
-    return [...new Set(own.map((item) => labelOf(types, item.type)))].join(" · ");
-  };
+  const owners = [...new Set(running.flatMap((line) => line.owner?.toLowerCase() ?? []))].sort((a, b) =>
+    personName(a, work.names).localeCompare(personName(b, work.names)),
+  );
+  const asked = one(params.by);
+  const by = owners.find((email) => email.split("@")[0] === asked) ?? null;
+  const shown = by ? running.filter((line) => line.owner?.toLowerCase() === by) : running;
 
-  /** "1 Nov – ongoing", "18 Nov – 25 Nov · today" (an end inside a month is flagged), "Ended 15 Oct". */
-  const termOf = (client: ClientAccount) => {
-    const term = companyTerm(client, engagementsOf.get(client.id) ?? []);
-    const left = term.ends && !term.ended ? daysBetween(today, term.ends) : null;
-    const soon = left !== null && left >= 0 && left <= ENDS_SOON_DAYS;
-    const since = term.since ? formatDay(term.since, today) : null;
-    const text = term.ended
-      ? term.ends
-        ? `Ended ${formatDay(term.ends, today)}`
-        : "Ended"
-      : term.ongoing
-        ? since
-          ? `${since} – ongoing`
-          : "Ongoing"
-        : term.ends
-          ? since
-            ? `${since} – ${formatDay(term.ends, today)}`
-            : `Ends ${formatDay(term.ends, today)}`
-          : since
-            ? `Since ${since}`
-            : "";
-    return { text, soon, when: soon ? (left === 0 ? "today" : `in ${plural(left!, "day")}`) : "" };
+  // The month so far, over everyone we're working for.
+  const working = [...running, ...starting, ...wrapUp];
+  const total = (key: "done" | "planned" | "check") => working.reduce((sum, line) => sum + line[key], 0);
+  const planned = total("planned");
+  const check = total("check");
+
+  // Near the month's end: start next month's projects in one go. Only the
+  // ones the button would start: not a paused, ended or archived client's,
+  // and not one that ends before then.
+  const startable = new Set(work.clients.filter(takesNewMonths).map((client) => client.id));
+  const nextHas = new Set(nextCycles?.ok ? nextCycles.rows.map((cycle) => cycle.engagement_id) : []);
+  const missingNext = nextCycles?.ok
+    ? work.engagements.filter(
+        (item) =>
+          item.status === "active" &&
+          startable.has(item.client_id) &&
+          !(item.ends_on && item.ends_on < `${next}-01`) &&
+          !(item.starts_on && monthOf(item.starts_on) > next) &&
+          !nextHas.has(item.id),
+      ).length
+    : 0;
+  const showStartNext = manager && missingNext > 0 && Number(today.slice(8)) >= 25;
+
+  const summary = [
+    `${running.length} running`,
+    starting.length ? `${starting.length} starting${startsIn}` : "",
+    wrapUp.length ? `${wrapUp.length} to wrap up` : "",
+    paused.length ? `${paused.length} paused` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  /** "DevRel retainer", "Campaign, ends 10 January". */
+  const kindOf = (line: Line, dates = true) => {
+    const kinds = [
+      ...new Set(
+        (line.engagements.some((item) => isOpenEngagement(item, today))
+          ? line.engagements.filter((item) => isOpenEngagement(item, today))
+          : line.engagements.slice(0, 1)
+        ).map((item) => labelOf(types, item.type)),
+      ),
+    ].join(" and ");
+    const ends = dates && line.main?.ends_on && line.main.ends_on >= today ? `ends ${formatDay(line.main.ends_on, today)}` : "";
+    return [kinds || "No project yet", ends].filter(Boolean).join(", ");
   };
-  const termCell = (client: ClientAccount) => {
-    const term = termOf(client);
-    if (!term.text) return dash;
-    return (
-      <span
-        className={cn("block truncate text-[12.5px]", term.soon ? "font-medium text-amber-700 dark:text-amber-300" : "text-[var(--i-ink-2)]")}
-        title={term.soon ? `Ends ${term.when}` : undefined}
-      >
-        {term.text}
-        {term.soon ? <span className="font-normal"> · {term.when}</span> : null}
-      </span>
-    );
-  };
-  const ownerOf = (client: ClientAccount) => {
-    const owner =
-      (projectsOf.get(client.id) ?? []).find((row) => row.engagement.owner)?.engagement.owner ??
-      (engagementsOf.get(client.id) ?? []).find((item) => item.owner && item.status !== "ended")?.owner;
-    return owner ? <OwnerName email={owner} names={work.names} /> : dash;
-  };
-  /** Logo and name; the point of contact (or "Archived") under it. */
-  const nameOf = (client: ClientAccount) => (
-    <Link href={clientPath(client.slug)} className="group flex min-w-0 items-center gap-2.5">
-      <ClientLogo slug={client.slug} name={client.name} website={client.website} size={24} />
+  const checkText = (count: number) => (count ? `${plural(count, "finished task")} to check` : "");
+
+  const nameCell = (line: Line, under: ReactNode) => (
+    <Link href={clientPath(line.client.slug)} className="group flex min-w-0 items-center gap-3">
+      <ClientLogo slug={line.client.slug} name={line.client.name} website={line.client.website} size={28} />
       <span className="min-w-0">
-        <span className="block truncate font-medium leading-tight group-hover:text-[var(--i-accent-text)]">{client.name}</span>
-        <span className="block truncate text-[12px] leading-tight text-[var(--i-muted)]">
-          {client.archived_at ? "Archived" : client.contact_name || client.contact_email || "No point of contact"}
-        </span>
+        <span className="block truncate text-[14px] font-medium leading-snug group-hover:text-[var(--i-accent-text)]">{line.client.name}</span>
+        <span className="block truncate text-[12.5px] leading-snug text-[var(--i-muted)]">{under}</span>
       </span>
     </Link>
   );
-  const statusOf = (client: ClientAccount) => (
-    <ClientStatusMenu clientId={client.id} name={client.name} status={client.status} canEdit={manager && !client.archived_at} />
+  const monthCell = (line: Line) => (
+    <span className="block min-w-0">
+      {line.planned ? (
+        <LiveBar done={line.done} planned={line.planned} />
+      ) : (
+        <span className="block text-[13px] text-[var(--i-accent-text)]">No plan for {month}</span>
+      )}
+      {line.check ? <span className="mt-0.5 block text-[12.5px] text-[var(--i-muted)]">{checkText(line.check)}</span> : null}
+    </span>
   );
-  /** The kind of work and dates, as one quiet line. */
-  const metaLine = (client: ClientAccount) => {
-    const term = termOf(client);
-    const work = workText(client);
-    if (!work && !term.text) return null;
+  const waitingCell = (line: Line) =>
+    line.waiting ? (
+      <span className="block min-w-0">
+        <span className="block text-[13px]">{plural(line.waiting, "piece")}</span>
+        <span className="block text-[12.5px] text-[var(--i-muted)]">
+          {line.waiting > 1 ? "oldest since" : "since"} {formatDay(line.waitingSince, today)}
+        </span>
+      </span>
+    ) : (
+      <span className="text-[13px] text-[var(--i-muted)]">Nothing</span>
+    );
+  const lastCell = (line: Line) => {
+    if (!line.last) return <span className="text-[13px] text-[var(--i-accent-text)]">Nothing logged lately</span>;
+    const ago = daysAgo(line.last, today);
     return (
-      <p className="truncate text-[12px] text-[var(--i-muted)]">
-        {work}
-        {work && term.text ? " · " : ""}
-        {term.soon ? (
-          <span className="font-medium text-amber-700 dark:text-amber-300">
-            {term.text} · {term.when}
-          </span>
-        ) : (
-          term.text
-        )}
-      </p>
+      <span className="block min-w-0">
+        <span className="block text-[13px]">{formatDay(line.last, today)}</span>
+        <span className={cn("block text-[12.5px]", ago.quiet ? "text-[var(--i-accent-text)]" : "text-[var(--i-muted)]")}>{ago.text}</span>
+      </span>
     );
   };
 
-  const table = (
-    <Card>
-      {companies.length ? (
-        <>
-          {/* Phones and tablets: a compact row per company. */}
-          <ul className="divide-y divide-[var(--i-line)] lg:hidden">
-            {companies.map((client) => (
-              <li key={client.id} className="space-y-1.5 px-4 py-2.5">
-                <div className="flex items-center justify-between gap-3">
-                  {nameOf(client)}
-                  {statusOf(client)}
-                </div>
-                {metaLine(client)}
-                {projectsOf.get(client.id)?.length ? thisMonthCell(client) : null}
-              </li>
-            ))}
-          </ul>
-          <div className="hidden lg:block">
-            <table className="w-full table-fixed border-collapse text-left text-[13px]">
-              <thead>
-                <tr className="border-b border-[var(--i-line)] text-[12px] text-[var(--i-muted)] [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal first:[&>th]:pl-5 last:[&>th]:pr-5">
-                  <th scope="col" className="w-[22%]">Company</th>
-                  <th scope="col" className="w-[11%]">Status</th>
-                  <th scope="col" className="w-[15%]">Work</th>
-                  <th scope="col" className="w-[15%]">Dates</th>
-                  <th scope="col" className="w-[23%]">{monthLabel(current)}</th>
-                  <th scope="col" className="w-[14%]">Account owner</th>
-                </tr>
-              </thead>
-              <tbody className="[&>tr]:border-b [&>tr]:border-[var(--i-line)] last:[&>tr]:border-0 [&>tr>td]:px-3 [&>tr>td]:py-2 first:[&>tr>td]:pl-5 last:[&>tr>td]:pr-5">
-                {companies.map((client) => (
-                  <tr key={client.id} className="transition-colors hover:bg-[var(--i-hover)]">
-                    <td>{nameOf(client)}</td>
-                    <td>{statusOf(client)}</td>
-                    <td>
-                      <span className="block truncate text-[12.5px] text-[var(--i-ink-2)]">{workText(client) || dash}</span>
-                    </td>
-                    <td>{termCell(client)}</td>
-                    <td>{thisMonthCell(client)}</td>
-                    <td>
-                      <span className="flex">{ownerOf(client)}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ) : (
-        <EmptyState icon={<Briefcase size={20} />} title={`No ${status ? labelOf(CLIENT_STATUSES, status).toLowerCase() : ""} companies`}>
-          <Link href={href({ status: null })} className="underline underline-offset-[3px]">
-            Show every company
-          </Link>
-        </EmptyState>
-      )}
-    </Card>
-  );
-
-  const board = (
-    <div className="internal-scroll -mx-1 overflow-x-auto px-1 pb-2">
-      <div className="grid min-w-[880px] grid-cols-4 gap-3">
-        {BOARD_ORDER.map((column) => {
-          const items = visible.filter((client) => client.status === column).sort(byName);
-          return (
-            <section key={column} aria-label={labelOf(CLIENT_STATUSES, column)} className="min-w-0 rounded-xl bg-black/[0.03] p-1.5 dark:bg-white/[0.03]">
-              <h2 className="flex items-center gap-2 px-2 pb-1.5 pt-1 text-[12.5px] font-medium">
-                <span aria-hidden className={cn("size-2 rounded-full", TONES[toneOf(CLIENT_STATUSES, column)].dot)} />
-                {labelOf(CLIENT_STATUSES, column)}
-                <span className="font-normal tabular-nums text-[var(--i-faint)]">{items.length}</span>
-              </h2>
-              <ul className="space-y-1.5">
-                {items.map((client) => (
-                  <li key={client.id} className="space-y-1.5 rounded-lg border border-[var(--i-line)] bg-[var(--i-panel)] px-2.5 py-2 shadow-[var(--i-shadow-sm)]">
-                    <div className="flex items-center justify-between gap-2">
-                      <Link href={clientPath(client.slug)} className="group flex min-w-0 items-center gap-2">
-                        <ClientLogo slug={client.slug} name={client.name} website={client.website} size={20} />
-                        <span className="truncate text-[13px] font-medium group-hover:text-[var(--i-accent-text)]">{client.name}</span>
-                      </Link>
-                      {statusOf(client)}
-                    </div>
-                    {metaLine(client)}
-                    {projectsOf.get(client.id)?.length ? thisMonthCell(client) : null}
-                  </li>
-                ))}
-                {!items.length ? <li className="px-2 py-2 text-[12.5px] text-[var(--i-faint)]">None</li> : null}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-    </div>
-  );
+  /** A short list of clients in a card, each with one action. */
+  const groupCard = (title: string, items: readonly Line[], under: (line: Line) => ReactNode, action: (line: Line) => ReactNode) =>
+    items.length ? (
+      <Card className="h-fit">
+        <CardTitle>{title}</CardTitle>
+        <ul className="divide-y divide-[var(--i-line)] px-5 pb-1.5">
+          {items.map((line) => (
+            <li key={line.client.id} className="flex items-center justify-between gap-3 py-2.5">
+              {nameCell(line, under(line))}
+              <span className="flex shrink-0 items-center gap-1.5">{action(line)}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    ) : null;
+  const open = (line: Line, label: string) =>
+    manager ? (
+      <Link href={clientPath(line.client.slug)} className={buttonClass("secondary", "sm")}>
+        {label}
+      </Link>
+    ) : null;
 
   return (
     <>
-      {header}
-      {denied}
-      <ClientsLoadNotice show={work.truncated} />
-
-      <div className="mb-3 flex flex-wrap items-center gap-2 [&>nav]:mb-0">
-        <LinkTabs
-          active={view}
-          items={[
-            { key: "table", label: "Table", href: href({ view: "table" }), icon: <Rows size={14} /> },
-            { key: "board", label: "Board", href: href({ view: "board" }), icon: <SquaresFour size={14} /> },
-          ]}
-        />
-        {view === "table" ? (
+      <PageHeader
+        title="Clients"
+        description={summary}
+        actions={
           <>
-            <span className="mx-1 hidden h-5 w-px bg-[var(--i-line)] sm:block" aria-hidden />
-            <FilterDropdown
-              label="Status"
-              items={[
-                { key: "all", label: "All", href: href({ status: null }), on: !status, note: String(visible.length) },
-                ...STATUS_ORDER.map((value) => ({
-                  key: value,
-                  label: labelOf(CLIENT_STATUSES, value),
-                  href: href({ status: value }),
-                  on: status === value,
-                  note: String(countOf(value)),
-                })),
-              ]}
-            />
+            <ClientsMenu items={manager ? [{ label: "Templates", href: "/clients/templates" }] : []} />
+            {addClient}
+            {showStartNext ? <CycleStartAllButton month={next} label={`Set up ${monthName(next)}`} variant="accent" /> : null}
           </>
-        ) : null}
-        <span className="text-[12.5px] text-[var(--i-muted)]">
-          {plural(view === "table" ? companies.length : visible.length, "company", "companies")}
-        </span>
+        }
+      />
+      {denied}
+      <ClientsLoadNotice show={work.truncated || !finished.ok} />
+
+      <Card className="mb-6">
+        <dl className="grid divide-y divide-[var(--i-line)] sm:auto-cols-fr sm:grid-flow-col sm:divide-x sm:divide-y-0">
+          <Figure value={planned ? `${total("done")} of ${planned}` : String(total("done"))} label={`${month} pieces live`} />
+          {manager ? <Figure value={check} label="finished tasks not counted yet" /> : null}
+          <Figure
+            value={waiting.length}
+            label={waiting.length ? `waiting on clients since ${formatDay(waiting[0].since, today)}` : "waiting on clients"}
+          />
+        </dl>
+      </Card>
+
+      {running.length ? (
+        <>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-[15px] font-medium">Running now</h2>
+            {owners.length > 1 ? (
+              <FilterDropdown
+                label="Run by"
+                align="end"
+                items={[
+                  { key: "all", label: "Anyone", href: "/clients", on: !by },
+                  ...owners.map((email) => ({
+                    key: email,
+                    label: personName(email, work.names),
+                    href: `/clients?by=${encodeURIComponent(email.split("@")[0])}`,
+                    on: by === email,
+                    note: String(running.filter((line) => line.owner?.toLowerCase() === email).length),
+                  })),
+                ]}
+              />
+            ) : null}
+          </div>
+          <Card className="mb-6">
+            {/* Phones and tablets: a compact block per client. */}
+            <ul className="divide-y divide-[var(--i-line)] lg:hidden">
+              {shown.map((line) => (
+                <li key={line.client.id} className="space-y-2 px-4 py-3">
+                  {nameCell(line, `${kindOf(line)}${line.owner ? ` · ${personName(line.owner, work.names)}` : ""}`)}
+                  {monthCell(line)}
+                  <p className="text-[12.5px] text-[var(--i-muted)]">
+                    {line.waiting ? `${plural(line.waiting, "piece")} waiting on them since ${formatDay(line.waitingSince, today)}. ` : ""}
+                    Last work {line.last ? daysAgo(line.last, today).text : "not logged lately"}.
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden lg:block">
+              <table className="w-full table-fixed border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[var(--i-line)] text-[12.5px] text-[var(--i-muted)] [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-normal first:[&>th]:pl-5 last:[&>th]:pr-5">
+                    <th scope="col" className="w-[29%]">Client</th>
+                    <th scope="col" className="w-[25%]">{month}</th>
+                    <th scope="col" className="w-[17%]">Waiting on them</th>
+                    <th scope="col" className="w-[14%]">Last work</th>
+                    <th scope="col" className="w-[15%]">Run by</th>
+                  </tr>
+                </thead>
+                <tbody className="[&>tr]:border-b [&>tr]:border-[var(--i-line)] last:[&>tr]:border-0 [&>tr>td]:px-3 [&>tr>td]:py-2.5 first:[&>tr>td]:pl-5 last:[&>tr>td]:pr-5">
+                  {shown.map((line) => (
+                    <tr key={line.client.id} className="transition-colors hover:bg-[var(--i-hover)]">
+                      <td>{nameCell(line, kindOf(line))}</td>
+                      <td>{monthCell(line)}</td>
+                      <td>{waitingCell(line)}</td>
+                      <td>{lastCell(line)}</td>
+                      <td>
+                        <span className="flex text-[13px]">
+                          <OwnerName email={line.owner} names={work.names} empty="Nobody yet" />
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      ) : null}
+
+      <div className="mb-4 grid gap-4 lg:grid-cols-2 [&:empty]:hidden lg:[&>:last-child:nth-child(odd)]:col-span-2">
+        {groupCard(
+          startsIn ? `Starting${startsIn}` : "Starting soon",
+          starting,
+          (line) =>
+            [
+              kindOf(line, false),
+              line.main?.starts_on ? (line.main.starts_on > today ? `from ${formatDay(line.main.starts_on, today)}` : "") : "no start date",
+              nextHas.has(line.main?.id ?? "") || line.planned ? "" : manager ? "no plan yet" : "",
+            ]
+              .filter(Boolean)
+              .join(", "),
+          (line) => open(line, "Get ready"),
+        )}
+        {groupCard(
+          "To wrap up",
+          wrapUp,
+          (line) =>
+            [line.main?.ends_on ? `Ended ${formatDay(line.main.ends_on, today)}` : "Ended", checkText(line.check)].filter(Boolean).join(", "),
+          (line) => open(line, "Wrap up"),
+        )}
+        {groupCard(
+          "Paused",
+          paused,
+          (line) => {
+            const pause = pauseState(line.client, today);
+            const back = pause.until ? (pause.due ? `Was due back ${formatDay(pause.until, today)}` : `Back on ${formatDay(pause.until, today)}`) : "No date to be back yet";
+            const note = manager ? line.client.status_note?.trim() : "";
+            return (
+              <span className={cn(pause.due && "text-[var(--i-accent-text)]")} title={note || undefined}>
+                {back}
+                {note ? `. ${note}` : ""}
+              </span>
+            );
+          },
+          (line) =>
+            manager ? (
+              <>
+                <PauseDialog
+                  clientId={line.client.id}
+                  name={line.client.name}
+                  until={line.client.paused_until}
+                  note={line.client.status_note}
+                  paused
+                  trigger={
+                    <button type="button" className={buttonClass("ghost", "sm")}>
+                      {line.client.status_note || line.client.paused_until ? "Edit" : "Add a note"}
+                    </button>
+                  }
+                />
+                <ResumeButton clientId={line.client.id} name={line.client.name} />
+              </>
+            ) : null,
+        )}
+        {groupCard(
+          "Talking to",
+          talking,
+          (line) => line.client.contact_name || line.client.contact_email || "No point of contact yet",
+          (line) => open(line, "Open"),
+        )}
       </div>
 
-      {view === "board" ? board : table}
+      {past.length ? (
+        <Fold title="Past clients" note={String(past.length)} open={one(params.archived) === "1"}>
+          <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+            {past.map((line) => (
+              <li key={line.client.id} className="min-w-0">
+                {nameCell(
+                  line,
+                  [
+                    kindOf(line, false),
+                    line.client.archived_at ? "archived" : line.main?.ends_on && line.main.ends_on < today ? `ended ${formatDay(line.main.ends_on, today)}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(", "),
+                )}
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      ) : null}
     </>
+  );
+}
+
+/** One number and its few words, on a line. */
+function Figure({ value, label }: { value: ReactNode; label: string }) {
+  return (
+    <div className="flex items-baseline gap-2.5 px-5 py-3.5">
+      <dd className="order-1 shrink-0 text-[22px] font-medium leading-none tracking-[-0.02em] tabular-nums">{value}</dd>
+      <dt className="order-2 text-[12.5px] leading-snug text-[var(--i-ink-2)]">{label}</dt>
+    </div>
   );
 }

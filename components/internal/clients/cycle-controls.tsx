@@ -384,10 +384,13 @@ export function CycleStartButton({
   engagementId,
   month,
   label = "Start this month",
+  small = false,
 }: {
   engagementId: string;
   month: string;
   label?: string;
+  /** A quiet small button, for a row or a list. */
+  small?: boolean;
 }) {
   const done = useResult();
   const [busy, start] = useTransition();
@@ -398,9 +401,9 @@ export function CycleStartButton({
       onClick={() =>
         start(async () => void done(await createCycle(engagementId, month)))
       }
-      className={buttonClass("accent")}
+      className={small ? buttonClass("secondary", "sm") : buttonClass("accent")}
     >
-      <CalendarPlus size={14} /> {busy ? "Starting…" : label}
+      <CalendarPlus size={small ? 13 : 14} /> {busy ? "Starting…" : label}
     </button>
   );
 }

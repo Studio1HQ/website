@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { PauseDialog } from "@/components/internal/clients/pause-dialog";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { CaretDown, Check } from "@/components/internal/icons";
 import {
@@ -19,7 +20,7 @@ const saveClient = guarded(saveClientAction);
 /**
  * A company's status as a pill that opens a menu (Prospect, Active, Paused,
  * Ended). The pill shows the new status at once and goes back if the save
- * fails. Without `canEdit` it's just the pill; saveClient checks the role
+ * fails. Paused first asks until when and why. Without `canEdit` it's just the pill; saveClient checks the role
  * again on the server.
  */
 export function ClientStatusMenu({
@@ -38,6 +39,7 @@ export function ClientStatusMenu({
   const [shown, setShown] = useState(status);
   const [seen, setSeen] = useState(status);
   const [busy, startSaving] = useTransition();
+  const [pausing, setPausing] = useState(false);
   // A save elsewhere (the Edit dialog, another tab) changed it: follow.
   if (status !== seen) {
     setSeen(status);
@@ -47,6 +49,10 @@ export function ClientStatusMenu({
 
   const pick = (next: ClientStatus) => {
     if (next === shown) return;
+    if (next === "paused") {
+      setPausing(true);
+      return;
+    }
     const before = shown;
     setShown(next);
     startSaving(async () => {
@@ -63,6 +69,7 @@ export function ClientStatusMenu({
   };
 
   return (
+    <>
     <Menu.Root modal={false}>
       <Menu.Trigger
         aria-label={`Status of ${name}: ${CLIENT_STATUSES.find((item) => item.value === shown)?.label}. Change it`}
@@ -87,5 +94,7 @@ export function ClientStatusMenu({
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
+    <PauseDialog clientId={clientId} name={name} open={pausing} onOpenChange={setPausing} />
+    </>
   );
 }

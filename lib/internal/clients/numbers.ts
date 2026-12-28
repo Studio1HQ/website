@@ -28,6 +28,10 @@ export type NumberRun = {
 export const metricKey = (metric: string) =>
   metric.trim().replace(/\s+/g, " ").toLowerCase();
 
+/** "GitHub stars target": a number to reach, ours to know, not a win for the client's report. */
+export const isTarget = (metric: string | null | undefined) =>
+  metricKey(metric ?? "").endsWith(" target");
+
 /** One run per number that has at least one reading, latest change first. */
 export function numberRuns(
   milestones: readonly Pick<
