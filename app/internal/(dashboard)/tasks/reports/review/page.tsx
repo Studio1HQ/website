@@ -9,6 +9,8 @@ import { loadReview } from "@/lib/internal/team/review-data";
 import { REVIEW_START, followUpDraft, hoursText, reviewLine, type PersonReview } from "@/lib/internal/team/review";
 import { istNow, isMonthKey, monthLabel, monthOf, photoUrl, shiftMonth } from "@/lib/internal/team/shared";
 import { cn } from "@/lib/utils";
+import { taskTabs } from "../../_views/types";
+import { LinkTabs } from "@/components/internal/community/ui";
 import { Avatar, Card, Notice, PageHeader, buttonClass, relativeDate } from "@/components/internal/ui";
 import { StatTile, StatsRow } from "@/components/internal/tasks/week-parts";
 import { FollowUpButton } from "@/components/internal/team/follow-up";
@@ -66,12 +68,9 @@ export default async function ReviewPage({
   const review = await loadReview(month, now);
 
   const header = (
+    <>
     <PageHeader
-      eyebrow={
-        <>
-          <Link href="/tasks">Tasks</Link> · <Link href="/tasks/reports">Reports</Link>
-        </>
-      }
+      eyebrow={<Link href="/tasks">Tasks</Link>}
       title="Monthly review"
       description="How each person's month is going: what they finished, what slipped, the days with no sign of work, and when they usually work. Only the founders see this."
       actions={
@@ -98,6 +97,8 @@ export default async function ReviewPage({
         </span>
       }
     />
+    <LinkTabs items={taskTabs({ others: true, founder: true })} active="review" />
+    </>
   );
 
   if ("error" in review)

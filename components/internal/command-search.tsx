@@ -32,12 +32,15 @@ const TABS: { id: "all" | Kind; label: string }[] = [
 
 const HEADINGS: Record<Kind, string> = { pages: "Pages", settings: "Settings", actions: "Actions" };
 
+/** Pages listed under Settings instead of Pages. */
+const SETTINGS = new Set(["/connections", "/inbound/settings"]);
+
 const clean = (tip: string | null | undefined) => (tip ?? "").split(" · ")[0].trim();
 
 /**
  * Every page this person's sidebar links to, read from the sidebar itself so
  * the search never offers a page they can't open, each with the sidebar's
- * own icon. Links in the sidebar's Settings group count as settings.
+ * own icon. A section's own pages (its tabs) sit hidden beside its link.
  */
 function readPages(): Entry[] {
   const seen = new Set<string>();
@@ -48,10 +51,9 @@ function readPages(): Entry[] {
     seen.add(href);
     const sub = link.closest("[data-subnav]");
     const parent = sub?.previousElementSibling as HTMLElement | null;
-    const group = link.closest<HTMLElement>("[data-group]")?.dataset.group;
     entries.push({
       key: href,
-      kind: group === "Settings" ? "settings" : "pages",
+      kind: SETTINGS.has(href) ? "settings" : "pages",
       label: clean(link.dataset.tip),
       section: sub ? clean(parent?.dataset.tip) || null : null,
       svg: link.querySelector("svg")?.outerHTML,

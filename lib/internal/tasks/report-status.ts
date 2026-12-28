@@ -49,7 +49,21 @@ export function reportHref(id: string) {
   return `/tasks/reports/${id}`;
 }
 
-export const PERIODS: readonly ReportPeriod[] = ["week", "month"];
+/**
+ * Weekly reports are switched off (the founders' decision, 28 December 2026:
+ * nobody had ever written one). Nobody is asked for one, and none can be
+ * sent; monthly reports and the monthly review carry on. Set it to true to
+ * bring them back: everything below follows it.
+ */
+export const WEEKLY_REPORTS: boolean = false;
+
+/** The reports asked for. */
+export const PERIODS: readonly ReportPeriod[] = WEEKLY_REPORTS ? ["week", "month"] : ["month"];
+
+/** Is this kind of report asked for at all? */
+export function reportsOn(period: ReportPeriod) {
+  return PERIODS.includes(period);
+}
 
 /** One period someone owes (or owed) a report for, and where it stands. */
 export type OwedReport = {
@@ -73,9 +87,10 @@ export function owedReports(input: {
   reports: readonly Report[];
   now: { date: string; time: string };
   since?: string | null;
+  periods?: readonly ReportPeriod[];
 }): OwedReport[] {
   const out: OwedReport[] = [];
-  for (const period of PERIODS) {
+  for (const period of input.periods ?? PERIODS) {
     for (const start of owedPeriods(period, input.now.date, input.since)) {
       const report = input.reports.find((item) => item.period === period && item.starts_on === start) ?? null;
       const state = stateOf(report);
@@ -103,8 +118,8 @@ export function reportsDue(owed: readonly OwedReport[]) {
  * The periods the founders' status grid shows: the latest owed week and
  * month (this one once it's ready, else the last one).
  */
-export function inboxPeriods(today: string): { period: ReportPeriod; start: string }[] {
-  return PERIODS.flatMap((period) => {
+export function inboxPeriods(today: string, periods = PERIODS): { period: ReportPeriod; start: string }[] {
+  return periods.flatMap((period) => {
     const owed = owedPeriods(period, today, TASKS_START);
     return owed.length ? [{ period, start: owed[0] }] : [];
   });

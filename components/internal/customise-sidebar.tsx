@@ -16,8 +16,8 @@ function readSections() {
 
 /**
  * Customise sidebar: an on/off switch for each section of the sidebar
- * (Work, Clients, Marketing, ...). A switched-off section disappears from
- * the sidebar until it's switched back on; Overview always stays. Opened
+ * (Sales, Marketing, Community, ...). A switched-off section disappears from
+ * the sidebar until it's switched back on; the links at the top always stay. Opened
  * from the account menu (the "internal:customise-sidebar" event).
  */
 export function CustomiseSidebar() {

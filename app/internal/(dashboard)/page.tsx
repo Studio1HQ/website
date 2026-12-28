@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { OverviewTop } from "@/components/internal/overview-top";
 import { OverviewStat } from "@/components/internal/overview-stat";
 import { redirect } from "next/navigation";
+import Link from "@/components/internal/link";
 import { CommunitySummaryCard } from "@/components/internal/community/summary-card";
-import { Avatar, Notice } from "@/components/internal/ui";
+import { Avatar, Notice, buttonClass } from "@/components/internal/ui";
 import { change } from "@/lib/internal/trend";
 import { dashboardOverview } from "@/lib/internal/overview";
-import { SECTIONS } from "@/lib/internal/sections";
+import { plural } from "@/lib/internal/overview-todo";
 import { homeFor, requireMember } from "@/lib/internal/session";
 import {
   dayLabel,
@@ -17,7 +18,7 @@ import {
   photoUrl,
 } from "@/lib/internal/team/shared";
 
-export const metadata: Metadata = { title: "Overview" };
+export const metadata: Metadata = { title: "Home" };
 
 function greeting(time: string) {
   const hour = Number(time.slice(0, 2));
@@ -40,13 +41,13 @@ function line(parts: (string | null | false | undefined | 0)[]) {
 }
 
 /**
- * The dashboard's front page, on one screen: what needs you and your own day
- * side by side, then one small tile per area (its number and one line).
+ * Home, on one screen: what needs you and what's due today side by side,
+ * then one row of tiles, one per part of the menu (its number and one line).
  * Admins see every area; others only theirs. People with a single area (a
  * writer, a community manager, an employee) start on that area's own page
  * instead.
  */
-export default async function OverviewPage({
+export default async function HomePage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -60,33 +61,23 @@ export default async function OverviewPage({
   const firstName = (staff.person ? displayName(staff.person) : staff.email.split("@")[0].split(/[._+-]/)[0])
     .split(" ")[0]
     .replace(/^./, (letter) => letter.toUpperCase());
-  const pipelinesOk = (hiring ? hiring.pipelines.every((pipeline) => pipeline.ok) : true) && data.hackathonsOk;
+  const { pipelinesOk } = data;
+  const unsent = team?.ready && team.money ? team.money.payroll.salaried - team.money.payroll.sent : 0;
   const awaiting = hiring ? hiring.pipelines.reduce((sum, pipeline) => sum + pipeline.awaiting, 0) : 0;
-  const thisMonth = monthLabel(now.date.slice(0, 7), true);
-  // Applications a day across the hiring pipelines, last 14 days.
-  const applied = hiring
-    ? Array.from({ length: 14 }, (_, day) => hiring.pipelines.reduce((sum, pipeline) => sum + (pipeline.daily[day] ?? 0), 0))
-    : [];
-
-  const clientFlags = data.clients?.ok
-    ? line([
-        data.clients.red ? `${data.clients.red} at risk` : null,
-        data.clients.blocked ? `${data.clients.blocked} blocked` : null,
-      ])
-    : null;
-
+  // "December": the year goes without saying.
+  const monthName = monthLabel(now.date.slice(0, 7)).split(" ")[0];
   return (
     <>
       {/* The same greeting as My day. The avatar is as tall as the two lines
           beside it (28 + 4 + 16 = 48px), so their tops and bottoms line up. */}
-      <header className="mb-5 flex min-w-0 items-center gap-3.5 md:pr-24">
+      <header className="mb-5 flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-3 md:pr-24">
         <Avatar
           name={staff.person ? displayName(staff.person) : firstName}
           email={staff.email}
           size={48}
           src={staff.person ? photoUrl(staff.person) : undefined}
         />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="truncate text-[22px] font-medium leading-[28px] tracking-[-0.02em] md:text-[26px]">
             {greeting(now.time)}, {firstName}
           </h1>
@@ -100,6 +91,11 @@ export default async function OverviewPage({
             </span>
           </p>
         </div>
+        {data.startDay ? (
+          <Link href="/me" className={`${buttonClass("primary")} max-sm:w-full`}>
+            Start my day
+          </Link>
+        ) : null}
       </header>
 
       {!pipelinesOk ? (
@@ -109,38 +105,67 @@ export default async function OverviewPage({
       ) : null}
 
       {/* What needs you, and your own day beside it. */}
-      <OverviewTop todo={todo} tasks={data.myTasks} calls={data.myCalls} />
+      <OverviewTop todo={todo} tasks={data.myTasks} calls={data.myCalls} today={now.date} />
 
       {/* Every area at a glance: its number and one line. The detail is on
           each area's page. */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-        {hiring ? (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(168px,1fr))]">
+        {data.clients?.ok ? (
           <OverviewStat
-            area="hiring"
-            href="/jobs"
-            value={number(awaiting)}
-            unit="to review"
-            note={pipelinesOk ? `${number(change(applied, 7).now)} applied in 7 days` : null}
+            area="clients"
+            href="/clients"
+            value={number(data.clients.active)}
+            unit="running"
+            note={
+              data.clients.planned
+                ? `${number(data.clients.done)} of ${number(data.clients.planned)} pieces live`
+                : `No plan for ${monthName} yet`
+            }
+          />
+        ) : data.clients ? (
+          <OverviewStat
+            area="clients"
+            href="/clients"
+            value="—"
+            unit={data.clients.missing ? "not set up yet" : "couldn't load"}
           />
         ) : null}
 
-        {blog ? (
+        {data.outreach ? (
           <OverviewStat
-            area="blog"
-            href="/blog"
-            value={number(blog.reviewer ? blog.inReview : blog.feedback)}
-            unit={blog.reviewer ? "waiting for review" : "with feedback"}
+            area="sales"
+            href="/outreach"
+            value={number(data.outreach.open)}
+            unit="in play"
             note={
-              blog.changes
-                ? `${blog.changes} with changes asked`
-                : line([
-                    `${blog.publishedThisMonth} published in ${thisMonth}`,
-                    blog.drafts ? `${blog.drafts} ${blog.drafts === 1 ? "draft" : "drafts"}` : null,
-                  ])
+              data.outreach.followUpsDue
+                ? `${data.outreach.followUpsDue} ${data.outreach.followUpsDue === 1 ? "follow-up" : "follow-ups"} due`
+                : `${change(data.outreach.addedByWeek, 1).now} added this week`
             }
-            flag={Boolean(blog.changes)}
+            flag={Boolean(data.outreach.followUpsDue)}
           />
         ) : null}
+
+        {blog?.reviewer ? (
+          <OverviewStat
+            area="marketing"
+            href="/blog"
+            value={number(blog.publishedThisMonth)}
+            unit={blog.publishedThisMonth === 1 ? "post" : "posts"}
+            note={`published in ${monthName}`}
+          />
+        ) : blog ? (
+          <OverviewStat
+            area="blog"
+            href="/blog/posts"
+            value={number(blog.drafts)}
+            unit={blog.drafts === 1 ? "draft" : "drafts"}
+            note={blog.feedback ? `${blog.feedback} with feedback` : blog.inReview ? `${blog.inReview} in review` : null}
+            flag={Boolean(blog.feedback)}
+          />
+        ) : null}
+
+        {data.community ? <CommunitySummaryCard /> : null}
 
         {team?.ready && team.people === 0 ? (
           <OverviewStat area="team" href="/people" value="—" unit="no one on the team list yet" />
@@ -152,11 +177,10 @@ export default async function OverviewPage({
             unit={`of ${team.people} in today`}
             note={
               line([
-                team.notLogged.length ? `${team.notLogged.length} not logged yet` : null,
                 team.leave.length ? `${team.leave.length} on leave` : null,
+                team.notLogged.length ? `${team.notLogged.length} not logged yet` : null,
               ]) ?? "Everyone has logged"
             }
-            flag={team.notLogged.length > 0}
           />
         ) : data.mine ? (
           <OverviewStat
@@ -188,73 +212,21 @@ export default async function OverviewPage({
           />
         ) : null}
 
+        {/* Hiring has no tile for admins (its number is in Needs you); someone who only hires keeps it. */}
+        {hiring && !data.admin ? (
+          <OverviewStat area="hiring" href="/jobs" value={number(awaiting)} unit="to review" />
+        ) : null}
+
         {team?.ready && team.money ? (
           <OverviewStat
             area="money"
             href="/money"
             value={team.money.payments.ok ? money(team.money.payments.toPayByCurrency) : "—"}
             unit="to pay"
-            note={
-              team.money.payroll.claimsWaiting
-                ? `${team.money.payroll.claimsWaiting} ${team.money.payroll.claimsWaiting === 1 ? "claim" : "claims"} waiting`
-                : `${team.money.payroll.sent} of ${team.money.payroll.salaried} payslips sent`
-            }
-            flag={team.money.payroll.claimsWaiting > 0}
-          />
-        ) : null}
-
-        {data.clients?.ok ? (
-          <OverviewStat
-            area="clients"
-            href="/clients"
-            value={number(data.clients.active)}
-            unit={data.clients.active === 1 ? "active engagement" : "active engagements"}
-            note={clientFlags ?? `${number(data.clients.done)} of ${number(data.clients.planned)} pieces live`}
-            flag={Boolean(clientFlags)}
-          />
-        ) : data.clients ? (
-          <OverviewStat
-            area="clients"
-            href="/clients"
-            value="—"
-            unit={data.clients.missing ? "not set up yet" : "couldn't load"}
-          />
-        ) : null}
-
-        {data.outreach ? (
-          <OverviewStat
-            area="outreach"
-            href="/outreach"
-            value={number(data.outreach.open)}
-            unit="in play"
-            note={
-              data.outreach.followUpsDue
-                ? `${data.outreach.followUpsDue} follow-ups due`
-                : `${change(data.outreach.addedByWeek, 1).now} added this week`
-            }
-            flag={Boolean(data.outreach.followUpsDue)}
-          />
-        ) : null}
-
-        {data.community ? <CommunitySummaryCard /> : null}
-
-        {data.hackathons && data.hackathons.length ? (
-          <OverviewStat
-            area="hackathons"
-            href={SECTIONS.hackathons.path}
-            value={number(data.hackathons.reduce((sum, event) => sum + (event.byStatus.new ?? 0), 0))}
-            unit="new to review"
-            note={`${number(data.hackathons.reduce((sum, event) => sum + event.lastWeek, 0))} registered in 7 days`}
-          />
-        ) : null}
-
-        {hiring && data.admin ? (
-          <OverviewStat
-            area="audiences"
-            href={SECTIONS.subscribers.path}
-            value={number(hiring.subscribers)}
-            unit="subscribers"
-            note={`${number(hiring.partners)} in the partner pool`}
+            note={line([
+              team.money.payroll.claimsWaiting ? plural(team.money.payroll.claimsWaiting, "claim") : null,
+              unsent ? `${plural(unsent, "payslip")} to send` : "payslips sent",
+            ])}
           />
         ) : null}
       </div>

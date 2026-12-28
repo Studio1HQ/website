@@ -4,7 +4,7 @@ import { CheckSquare } from "@/components/internal/icons";
 import { requireMember } from "@/lib/internal/session";
 import { istNow } from "@/lib/internal/team/shared";
 import { isDateKey, weekEnd, weekStart } from "@/lib/internal/clients/schema";
-import { canGiveTask, canSeeOthers } from "@/lib/internal/tasks/access";
+import { canGiveTask, canSeeOthers, isFounder } from "@/lib/internal/tasks/access";
 import { earliestCardDay } from "@/lib/internal/tasks/calendar";
 import { taskViewer, visiblePeople } from "@/lib/internal/tasks/load";
 import { tasksHref } from "@/lib/internal/tasks/shared";
@@ -19,7 +19,7 @@ import { MonthView } from "./_views/month-view";
 import { TeamView } from "./_views/team-view";
 import { TodayView } from "./_views/today-view";
 import { SearchView } from "./_views/search-view";
-import { VIEWS, isViewKey, type ViewKey, type ViewProps } from "./_views/types";
+import { isViewKey, taskTabs, type ViewKey, type ViewProps } from "./_views/types";
 
 export const metadata: Metadata = { title: "Tasks" };
 
@@ -57,7 +57,7 @@ export default async function TasksPage({
     return (
       <Card>
         <EmptyState icon={<CheckSquare size={20} />} title="You're not on the team list yet">
-          Tasks is for people on the team list: your board, what you did each day, and your weekly and monthly reports.
+          Tasks is for people on the team list: your board, what you did each day, and your monthly report.
           Ask Arindam or Amitesh to add you.
         </EmptyState>
       </Card>
@@ -92,15 +92,7 @@ export default async function TasksPage({
   const keep = (extra: Record<string, string | null>) =>
     tasksHref({ person: own ? null : person.email, ...extra });
 
-  const tabs = [
-    ...VIEWS.map((item) => ({ key: item.key, label: item.label, href: keep({ view: item.key === "week" ? null : item.key }) })),
-    ...(others
-      ? [
-          { key: "today", label: "Today", href: tasksHref({ view: "today" }) },
-          { key: "team", label: "Team", href: tasksHref({ view: "team" }) },
-        ]
-      : []),
-  ];
+  const tabs = taskTabs({ others, founder: isFounder(viewer), link: (item) => keep({ view: item }) });
 
   return (
     <>
@@ -111,9 +103,9 @@ export default async function TasksPage({
           view === "today"
             ? "One day across the team: who's away, whose leave is coming, and what each person is on."
             : view === "team"
-            ? "Everyone's week: time logged, what got done, and whose report is in."
+            ? "Everyone's week: what each person got done, day by day."
             : own
-              ? "Your week, day by day: add what you did or plan to, and tag the client it's for. Your reports build from it."
+              ? "Your week, day by day: add what you did or plan to, and tag the client it's for. Your monthly report builds from it."
               : giving
                 ? `What ${person.name || person.email} is working on. Add a task on a day to give it to them; it shows on their bell.`
                 : `What ${person.name || person.email} worked on.`

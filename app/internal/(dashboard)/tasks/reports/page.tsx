@@ -69,7 +69,8 @@ function OwedRow({ item }: { item: OwedReport }) {
 }
 
 /**
- * Weekly and monthly reports. Everyone on the team list (but the founders)
+ * Monthly reports (weekly ones are switched off, see WEEKLY_REPORTS; old
+ * ones stay readable). Everyone on the team list (but the founders)
  * writes theirs here and sees what they've sent; the founders get an inbox
  * of submitted reports and a grid of who has sent this period's.
  */
@@ -84,7 +85,7 @@ export default async function ReportsPage() {
         <PageHeader eyebrow={<Link href="/tasks">Tasks</Link>} title="Reports" />
         <Card>
           <EmptyState icon={<CheckSquare size={20} />} title="You're not on the team list yet">
-            Weekly and monthly reports are for people on the team list. Ask Arindam or Amitesh to add you.
+            Monthly reports are for people on the team list. Ask Arindam or Amitesh to add you.
           </EmptyState>
         </Card>
       </>
@@ -123,8 +124,8 @@ export default async function ReportsPage() {
         title="Reports"
         description={
           founder
-            ? "Everyone's weekly and monthly reports. Weekly ones are due Monday at 12:00, monthly ones on the 2nd."
-            : "Your weekly and monthly reports to Arindam and Amitesh. The numbers fill themselves in from your tasks, client work and days; you add a few lines."
+            ? "Everyone's monthly reports, due on the 2nd at 12:00."
+            : "Your monthly reports to Arindam and Amitesh. The numbers fill themselves in from your tasks, client work and days; you add a few lines."
         }
         actions={
           founder ? (
@@ -263,8 +264,8 @@ export default async function ReportsPage() {
                 </ul>
               ) : (
                 <p className="px-5 py-4 text-[13px] leading-relaxed text-[var(--i-muted)]">
-                  Nothing due right now. This week&apos;s report opens on Friday and is due Monday at 12:00; the month&apos;s opens
-                  three days before it ends and is due on the 2nd.
+                  Nothing due right now. The month&apos;s report opens three days before the month ends and is due on the 2nd
+                  at 12:00.
                 </p>
               )}
             </Card>

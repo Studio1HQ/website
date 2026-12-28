@@ -6,7 +6,7 @@ import { displayName, istNow } from "@/lib/internal/team/shared";
 import { owesReports } from "@/lib/internal/tasks/access";
 import { findReport } from "@/lib/internal/tasks/data";
 import { liveSnapshot } from "@/lib/internal/tasks/load";
-import { isSent, reportHref, shortDayLabel } from "@/lib/internal/tasks/report-status";
+import { isSent, reportHref, shortDayLabel, reportsOn } from "@/lib/internal/tasks/report-status";
 import {
   TASKS_MIGRATION_HINT,
   dueOn,
@@ -45,6 +45,8 @@ export default async function WriteReportPage({
   const start = one(params.start);
   if ((period !== "week" && period !== "month") || !isPeriodStart(period, start)) redirect(LIST);
   const which: ReportPeriod = period;
+  // Weekly reports are switched off: an old link goes to the list.
+  if (!reportsOn(which)) redirect(LIST);
   const now = istNow();
   // No report for a week or month that hasn't started.
   if (start > periodStart(which, now.date)) redirect(LIST);

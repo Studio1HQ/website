@@ -183,7 +183,12 @@ export default async function CampusPage({
           },
           ...PARTNER_KINDS.map((item) => ({
             key: item.value,
-            label: item.value === "club" ? "Student clubs" : `${item.label}s`,
+            label:
+              item.value === "club"
+                ? "Student clubs"
+                : item.label.endsWith("y")
+                  ? `${item.label.slice(0, -1)}ies`
+                  : `${item.label}s`,
             count: searched.filter((partner) => partner.kind === item.value)
               .length,
             href: link({ kind: item.value }),

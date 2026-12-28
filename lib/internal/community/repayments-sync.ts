@@ -50,6 +50,38 @@ function failed(message: string, doing: string): Failure {
   return { ok: false, message: "Couldn't save. Try again in a minute." };
 }
 
+/** Money asked for that nobody has paid or turned down, oldest first; empty when it can't be read. */
+export async function openMoneyRequests(): Promise<
+  { id: string; amount: number; kind: string; purpose: string; requested_by: string }[]
+> {
+  const result = await selectRows<{
+    id: string;
+    amount: unknown;
+    kind: string;
+    purpose: string | null;
+    requested_by: string | null;
+  }>(
+    PAYMENTS,
+    new URLSearchParams({
+      select: "id,amount,kind,purpose,requested_by",
+      status: "eq.requested",
+      order: "created_at.asc",
+      limit: "200",
+    }),
+  );
+  if (!result.ok) {
+    if (!isMissingTable(result.message))
+      console.error(`[community] reading money requests failed: ${result.message}`);
+    return [];
+  }
+  return result.rows.map((row) => ({
+    ...row,
+    amount: num(row.amount),
+    purpose: row.purpose ?? "",
+    requested_by: row.requested_by ?? "",
+  }));
+}
+
 /** Every payment and its lines. `missing` when the migrations haven't run. */
 export async function loadRepayments(): Promise<
   | { ok: true; repayments: Repayment[]; lines: RepaymentLine[] }

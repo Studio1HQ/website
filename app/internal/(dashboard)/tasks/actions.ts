@@ -39,7 +39,7 @@ import {
 import { daysApart, finishedDay } from "@/lib/internal/tasks/calendar";
 import { liveSnapshot, taskViewer } from "@/lib/internal/tasks/load";
 import { reportEmailHtml, reportText } from "@/lib/internal/tasks/report";
-import { reportsSince } from "@/lib/internal/tasks/report-status";
+import { reportsOn, reportsSince } from "@/lib/internal/tasks/report-status";
 import {
   MAX_RANGE_DAYS,
   MAX_WITH,
@@ -730,6 +730,7 @@ function cleanPeriod(
   joinedOn?: string | null,
 ): { period: ReportPeriod; start: string } | null {
   if (period !== "week" && period !== "month") return null;
+  if (!reportsOn(period)) return null;
   if (!isPeriodStart(period, start)) return null;
   if (start > periodStart(period, istNow().date)) return null;
   // Nor for ones that ended before Tasks began or before they joined:

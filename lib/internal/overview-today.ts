@@ -9,24 +9,27 @@ import { rollingCounts } from "@/lib/internal/trend";
  * already read. No server imports, so the tests can check them.
  */
 
-export type TodayTask = { id: string; title: string; due_on: string; late: boolean; blocked: boolean };
+export type TodayTask = {
+  id: string;
+  title: string;
+  due_on: string;
+  blocked: boolean;
+  /** The client it's tagged for. */
+  tag: string | null;
+};
 
-/** Someone's open tasks due today or earlier: the longest overdue first, then today's. */
-export function todayTasks(tasks: readonly Task[], today: string, limit = 6): { items: TodayTask[]; more: number } {
+/** Someone's open tasks due today, and the ones left over from before, oldest first. */
+export function dueTasks(
+  tasks: readonly Task[],
+  today: string,
+  tagOf: (task: Task) => string | null = () => null,
+): { today: TodayTask[]; late: TodayTask[] } {
   const due = tasks
     // What they still owe: one in review is handed in, so it isn't due or late.
     .filter((task) => isOwed(task.status) && task.due_on !== null && task.due_on <= today)
-    .sort((a, b) => (a.due_on ?? "").localeCompare(b.due_on ?? "") || a.created_at.localeCompare(b.created_at));
-  return {
-    items: due.slice(0, limit).map((task) => ({
-      id: task.id,
-      title: task.title,
-      due_on: task.due_on ?? today,
-      late: (task.due_on ?? today) < today,
-      blocked: task.blocked,
-    })),
-    more: Math.max(0, due.length - limit),
-  };
+    .sort((a, b) => (a.due_on ?? "").localeCompare(b.due_on ?? "") || a.created_at.localeCompare(b.created_at))
+    .map((task) => ({ id: task.id, title: task.title, due_on: task.due_on ?? today, blocked: task.blocked, tag: tagOf(task) }));
+  return { today: due.filter((task) => task.due_on === today), late: due.filter((task) => task.due_on < today) };
 }
 
 export type TodayCall = { key: string; title: string; start: string; minutes: number; link: string; over: boolean };

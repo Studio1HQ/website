@@ -7,6 +7,7 @@ import { isFounder, owesReports } from "@/lib/internal/tasks/access";
 import {
   isSent,
   reportHref,
+  reportsOn,
   stateOf,
 } from "@/lib/internal/tasks/report-status";
 import {
@@ -70,6 +71,8 @@ export default async function TeamReportPage({
   const now = istNow();
   const period: ReportPeriod =
     one(params.period) === "month" ? "month" : "week";
+  // No Report column for a kind nobody is asked for (weekly ones are off).
+  const hasReports = reportsOn(period);
   const current = periodStart(period, now.date);
   const asked = one(params.start);
   const start =
@@ -231,7 +234,7 @@ export default async function TeamReportPage({
               <th>Tasks done</th>
               <th>Open now</th>
               <th>Client pieces</th>
-              <th>Report</th>
+              {hasReports ? <th>Report</th> : null}
             </>
           }
         >
@@ -322,7 +325,7 @@ export default async function TeamReportPage({
                     <span className={dim}>0</span>
                   )}
                 </td>
-                <td>
+                {hasReports ? <td>
                   {!owes ? (
                     <span className={dim}>—</span>
                   ) : sent && state !== "draft" ? (
@@ -337,7 +340,7 @@ export default async function TeamReportPage({
                   ) : (
                     pill
                   )}
-                </td>
+                </td> : null}
               </tr>
             );
           })}
