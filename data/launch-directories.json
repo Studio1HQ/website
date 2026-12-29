@@ -2307,6 +2307,25 @@
       "howItWorks": "You submit through the form for a free listing, or buy a featured spot, newsletter placement or a founder interview.",
       "devtoolFit": false,
       "updatedAt": "2026-12-17"
+    },
+    {
+      "id": "rankinpublic",
+      "name": "RankInPublic",
+      "url": "https://rankinpublic.xyz",
+      "submitUrl": "https://rankinpublic.xyz/api/agent/submit",
+      "domain": "rankinpublic.xyz",
+      "category": "launch-platforms",
+      "audience": [
+        "startups",
+        "makers"
+      ],
+      "pricing": "free",
+      "priceText": "Free",
+      "linkType": null,
+      "oneLiner": "Startup discovery site and email digest where each product is described in ten words or fewer",
+      "howItWorks": "You create an account, write a ten-word description of your startup, and it can appear on the site and in the daily or weekly email.",
+      "devtoolFit": false,
+      "updatedAt": "2026-12-17"
     }
   ]
 }
