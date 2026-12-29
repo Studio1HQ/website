@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
 import { fullAuthorName } from "@/lib/authors";
-import { blogCoverUrl, blogOgUrl, uploadedBanner } from "@/lib/blog-cover";
+import { blogCoverUrl, blogOgUrl } from "@/lib/blog-cover";
 
 /** Shown when a post names no author; the dashboard editor starts from it too. */
 export const DEFAULT_AUTHOR = "Amitesh Anand";
@@ -272,6 +272,9 @@ function postMetaFromFile(fileName: string): BlogPostMeta {
   const authors = normalizeAuthors(d.authors, d.author);
   const image = d.image ?? DEFAULT_POST_IMAGE;
   const bannerImage = d.bannerImage?.trim() || undefined;
+  const tags = normalizeTags(d.tags);
+  const coverArt = d.coverArt?.trim() || undefined;
+  const cover = { title, tags, coverArt, bannerImage };
   const draft = isDraft(d);
   const description = d.description ?? "";
   const bodySource = removeLeadingDuplicateTitle(content, title);
@@ -292,18 +295,14 @@ function postMetaFromFile(fileName: string): BlogPostMeta {
     unlisted: d.unlisted === true,
     author: authors.join(", "),
     authors,
-    tags: normalizeTags(d.tags),
+    tags,
     image,
     imageAlt: d.imageAlt ?? title,
     bannerImage,
     bannerImageAlt: d.bannerImageAlt ?? d.imageAlt ?? title,
-    coverArt: d.coverArt?.trim() || undefined,
-    socialImage: blogCoverUrl(slug, normalizeDate(d.updatedDate, date)),
-    ogImage: blogOgUrl(
-      slug,
-      normalizeDate(d.updatedDate, date),
-      uploadedBanner(bannerImage),
-    ),
+    coverArt,
+    socialImage: blogCoverUrl(slug, cover),
+    ogImage: blogOgUrl(slug, cover),
     tldrSummary,
     readingTimeMinutes: estimateReadingMinutes(
       visibleReadingContent(bodySource, description, keyTakeaways, tldrSummary),
@@ -316,7 +315,7 @@ function postMetaFromFile(fileName: string): BlogPostMeta {
  * takes one tag per item, but a comma-separated line is an easy slip, so split
  * those too rather than show one long tag.
  */
-function normalizeTags(value: unknown): string[] {
+export function normalizeTags(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const tags = value
     .filter((item): item is string => typeof item === "string")
@@ -448,6 +447,7 @@ export function getPostBySlug(slug: string): BlogPost | null {
   const authors = normalizeAuthors(d.authors, d.author);
   const image = d.image ?? DEFAULT_POST_IMAGE;
   const bannerImage = d.bannerImage?.trim() || undefined;
+  const cover = { title, tags, coverArt: d.coverArt?.trim(), bannerImage };
   const bodySource = removeLeadingDuplicateTitle(content, title);
   const tldrSummary = d.tldrSummary?.trim() || description;
   const keyTakeaways = extractKeyTakeaways(
@@ -473,12 +473,8 @@ export function getPostBySlug(slug: string): BlogPost | null {
     imageAlt: d.imageAlt ?? title,
     bannerImage,
     bannerImageAlt: d.bannerImageAlt ?? d.imageAlt ?? title,
-    socialImage: blogCoverUrl(slug, normalizeDate(d.updatedDate, date)),
-    ogImage: blogOgUrl(
-      slug,
-      normalizeDate(d.updatedDate, date),
-      uploadedBanner(bannerImage),
-    ),
+    socialImage: blogCoverUrl(slug, cover),
+    ogImage: blogOgUrl(slug, cover),
     tldrSummary,
     readingTimeMinutes: estimateReadingMinutes(
       visibleReadingContent(content, description, keyTakeaways, tldrSummary),

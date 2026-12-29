@@ -1,4 +1,5 @@
 import matter from "gray-matter";
+import { normalizeTags } from "@/lib/blog";
 import { blogCoverUrl } from "@/lib/blog-cover";
 import { baseUrl } from "@/lib/site";
 
@@ -182,15 +183,6 @@ function withoutTitleHeading(body: string, title: string) {
     : body;
 }
 
-/** A frontmatter date as YYYY-MM-DD, or "" when there isn't one. */
-function day(value: unknown) {
-  if (value instanceof Date && !Number.isNaN(value.getTime()))
-    return value.toISOString().slice(0, 10);
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)
-    ? value.slice(0, 10)
-    : "";
-}
-
 /** Cuts at a word near `max` and adds an ellipsis. */
 function cap(value: string, max: number) {
   if (value.length <= max) return value;
@@ -222,14 +214,18 @@ export function devDraft(
   body = body.replace(/^ {0,3}-{3,}[ \t]*(?=\n|$)/, "***");
   const banner =
     typeof data.bannerImage === "string" ? data.bannerImage.trim() : "";
-  const updated = day(data.updatedDate) || day(data.date);
+  const cover = blogCoverUrl(slug, {
+    title: typeof data.title === "string" ? data.title : "Untitled",
+    tags: normalizeTags(data.tags),
+    coverArt: typeof data.coverArt === "string" ? data.coverArt.trim() : null,
+  });
   const draft: DevDraft = {
     title: cap(title, MAX_TITLE),
     body_markdown: `${absoluteLinks(body)}\n`,
     published: false,
     canonical_url: canonicalUrl(slug),
     tags: devTags(data.tags),
-    main_image: absolute(banner || blogCoverUrl(slug, updated || undefined)),
+    main_image: absolute(banner || cover),
   };
   const description = oneLine(data.description);
   if (description) draft.description = cap(description, MAX_DESCRIPTION);
