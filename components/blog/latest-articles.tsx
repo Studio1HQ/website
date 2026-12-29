@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { BlogPostMeta } from "@/lib/blog";
-import { blogCoverUrl } from "@/lib/blog-cover";
 import { tagLabel } from "@/lib/blog-tags";
 import Logo from "@/components/ui/svgs/logo";
 import { bylinePhoto } from "@/lib/authors";
@@ -40,10 +39,7 @@ export function LatestArticles({ posts }: { posts: BlogPostMeta[] }) {
                 className={`relative aspect-[16/9] w-full overflow-hidden rounded-[6px] ${post.bannerImage ? "bg-[#0b0b0b]" : "bg-[#f4efe7]"} ring-1 ring-inset ring-[#141414]/[0.07]`}
               >
                 <Image
-                  src={
-                    post.bannerImage ||
-                    blogCoverUrl(post.slug, post.updatedDate)
-                  }
+                  src={post.bannerImage || post.socialImage}
                   alt={`${post.title} cover`}
                   fill
                   sizes="(max-width: 768px) 100vw, 420px"

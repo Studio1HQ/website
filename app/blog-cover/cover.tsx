@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ImageResponse } from "next/og";
 import { getAllPosts } from "@/lib/blog";
 import { BLOG_COVER_SIZE } from "@/lib/blog-cover";
-import { coverArtFor, titleLead, type CoverArtKey } from "@/lib/blog-cover-art";
+import { coverArtFor, coverWords, type CoverArtKey, type CoverPost } from "@/lib/blog-cover-art";
 import { INK, PRINT } from "@/lib/paper";
 
 /*
@@ -2504,26 +2504,23 @@ function LineCard({ caption, tag, points, mark, from, to }: { caption: string; t
 
 const doc = (file: string, lines: Parameters<typeof Doc>[0]["lines"]) => <Doc file={file} lines={lines} />;
 
-/** Each illustration's drawing; some take names from the title. */
-const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
+/** Each illustration's drawing; a few print words from the title (coverWords). */
+const ART: Record<CoverArtKey, (words: string) => Art> = {
   citations: () => ({ label: "citations.fig", node: <Citations /> }),
   "answer-box": () => ({ label: "answer-box.fig", node: <AnswerBox />, scale: 1.2 }),
-  versus: (post) => {
-    const [left, right] = titleLead(post.title).split(/\s+vs\.?\s+/i);
+  versus: (words) => {
+    const [left, right] = words.split(" vs ");
     return {
       label: "versus.fig",
       node: right ? <Versus left={left} right={right} /> : <Versus left="Incumbent" right="Your tool" />,
     };
   },
-  benchmarks: (post) => ({ label: "benchmarks.fig", node: <Bench name={titleLead(post.title).replace(/\s+review$/i, "")} /> }),
-  "nano-banana": (post) => {
-    // "Nano Banana 3 Review: ..." -> "Nano Banana 3", and nano-banana-3.fig
-    const name = titleLead(post.title).replace(/\s+review$/i, "");
-    return {
-      label: `${name.toLowerCase().replace(/\s+/g, "-")}.fig`,
-      node: <GeminiModel name={name} kind="IMAGE MODEL" features={["layers", "transparency", "masks", "SVG", "8K"]} />,
-    };
-  },
+  benchmarks: (name) => ({ label: "benchmarks.fig", node: <Bench name={name} /> }),
+  // "Nano Banana 3 Review: ..." -> "Nano Banana 3", and nano-banana-3.fig
+  "nano-banana": (name) => ({
+    label: `${name.toLowerCase().replace(/\s+/g, "-")}.fig`,
+    node: <GeminiModel name={name} kind="IMAGE MODEL" features={["layers", "transparency", "masks", "SVG", "8K"]} />,
+  }),
   readme: () => ({
     label: "README.md",
     node: doc("README.md", [
@@ -2585,10 +2582,10 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   }),
   answer: () => ({ label: "answer.fig", node: <Answer /> }),
   scorecard: () => ({ label: "audit.fig", node: <Scorecard /> }),
-  funnel: (post) =>
-    /devrel/i.test(post.title)
+  funnel: (topic) =>
+    topic === "devrel"
       ? { label: "devrel-roi.fig", node: <Funnel caption="DEVREL ROI" labels={["Reach", "Engaged", "Activated", "Revenue"]} /> }
-      : /buildathon/i.test(post.title)
+      : topic === "buildathon"
         ? { label: "buildathon.fig", node: <Funnel caption="BUILDATHON ROI" labels={["Registered", "Submitted", "Eligible", "Active"]} /> }
         : { label: "funnel.fig", node: <Funnel /> },
   "dx-audit": () => ({
@@ -2631,10 +2628,7 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   "launch-video": () => ({ label: "launch-videos.fig", node: <LaunchVideo />, scale: 0.95 }),
   video: () => ({ label: "demo.fig", node: <Player file="demo.mp4" chapters={["Install", "First call", "Deploy"]} /> }),
   youtube: () => ({ label: "channel.fig", node: <Player file="youtube / tutorial" chapters={["Intro", "Build", "Ship"]} /> }),
-  "what-is": (post) => {
-    const name = titleLead(post.title).replace(/^what is\s+/i, "").replace(/\?.*$/, "") || "your-tool";
-    return { label: "terminal", node: <Terminal command={`${name.toLowerCase()} --explain`} /> };
-  },
+  "what-is": (name) => ({ label: "terminal", node: <Terminal command={`${name || "your-tool"} --explain`} /> }),
   build: () => ({ label: "terminal", node: <Terminal command="pnpm install && pnpm dev" result="→ running locally" /> }),
   "code-tests": () => ({ label: "docs-tests", node: <Terminal command="node test-samples.mjs docs" result="→ every sample passed" /> }),
   "docs-test": () => ({
@@ -2744,13 +2738,6 @@ const ART: Record<CoverArtKey, (post: CoverPost) => Art> = {
   }),
   mark: () => ({ label: "studio1-mark", node: <PrintMark /> }),
 };
-
-/** What a cover needs from a post. Dashboard drafts pass the same shape. */
-export type CoverPost = { title: string; tags: readonly string[]; coverArt?: string | null };
-
-function artFor(post: CoverPost): Art {
-  return ART[coverArtFor(post)](post);
-}
 
 /* ------------------------------------------------------------------ */
 /* Composition                                                          */
@@ -2875,23 +2862,32 @@ export function coverStaticParams() {
 }
 
 /**
+ * Everything a cover draws. cover.test.ts fingerprints it for each
+ * illustration, and the image URLs carry that fingerprint (lib/blog-cover.ts).
+ */
+export function coverCanvas(art: CoverArtKey, words: string, size: { width: number; height: number }) {
+  return (
+    <div style={flex({ width: "100%", height: "100%", fontFamily: "Studio1 Sans", color: INK })}>
+      <Panel
+        art={ART[art](words)}
+        width={size.width}
+        height={size.height}
+        scale={1.4}
+        zoom={size.height / BLOG_COVER_SIZE.height}
+      />
+    </div>
+  );
+}
+
+/**
  * A post's cover: its illustration on the orange print panel, no title (the
  * page shows it). At OG_SIZE it is the post's share card: the same picture,
  * zoomed to the 1.91:1 canvas social networks expect.
  */
 export async function renderCover(post: CoverPost, size: { width: number; height: number } = BLOG_COVER_SIZE) {
-  return new ImageResponse(
-    (
-      <div style={flex({ width: "100%", height: "100%", fontFamily: "Studio1 Sans", color: INK })}>
-        <Panel
-          art={artFor(post)}
-          width={size.width}
-          height={size.height}
-          scale={1.4}
-          zoom={size.height / BLOG_COVER_SIZE.height}
-        />
-      </div>
-    ),
-    { ...size, fonts: await loadFonts() },
-  );
+  const art = coverArtFor(post);
+  return new ImageResponse(coverCanvas(art, coverWords(art, post.title), size), {
+    ...size,
+    fonts: await loadFonts(),
+  });
 }

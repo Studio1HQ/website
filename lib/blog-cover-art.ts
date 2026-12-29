@@ -104,6 +104,36 @@ export function titleLead(title: string) {
   return title.split(":")[0].trim();
 }
 
+/** What a cover needs from a post. Dashboard drafts pass the same shape. */
+export type CoverPost = { title: string; tags: readonly string[]; coverArt?: string | null };
+
+const withoutReview = (title: string) => titleLead(title).replace(/\s+review$/i, "");
+
+/** The few illustrations that print something from the title, and what they print. */
+const WORDS: Partial<Record<CoverArtKey, (title: string) => string>> = {
+  versus: (title) => {
+    const [left, right] = titleLead(title).split(/\s+vs\.?\s+/i);
+    return right ? `${left} vs ${right}` : "";
+  },
+  benchmarks: withoutReview,
+  "nano-banana": withoutReview,
+  funnel: (title) => (/devrel/i.test(title) ? "devrel" : /buildathon/i.test(title) ? "buildathon" : ""),
+  "what-is": (title) =>
+    titleLead(title)
+      .replace(/^what is\s+/i, "")
+      .replace(/\?.*$/, "")
+      .toLowerCase(),
+};
+
+/**
+ * All an illustration gets to see of the title. It's part of the image's
+ * version (lib/blog-cover.ts), so a title edit that doesn't change the
+ * drawing doesn't change its URL.
+ */
+export function coverWords(art: CoverArtKey, title: string) {
+  return WORDS[art]?.(title) ?? "";
+}
+
 type Rule = [CoverArtKey, (title: string, tags: readonly string[]) => boolean];
 
 // First match wins, so narrow rules sit above broad ones. Two posts that hit
@@ -190,6 +220,6 @@ export function autoCoverArt(title: string, tags: readonly string[] = []): Cover
 }
 
 /** The writer's choice when it's valid, else the title's pick. */
-export function coverArtFor(post: { title: string; tags: readonly string[]; coverArt?: string | null }): CoverArtKey {
+export function coverArtFor(post: CoverPost): CoverArtKey {
   return isCoverArt(post.coverArt) ? post.coverArt : autoCoverArt(post.title, post.tags);
 }

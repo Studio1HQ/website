@@ -1,21 +1,31 @@
+import { createHash } from "crypto";
+import { coverArtFor, coverWords, type CoverPost } from "./blog-cover-art";
+import drawings from "./blog-cover-drawings.json";
+
 /** Every blog cover renders at this one size (16:9), so cards and headers line up. */
 export const BLOG_COVER_SIZE = { width: 1600, height: 900 };
 
-/**
- * Bump when the cover artwork in app/blog-cover changes. Optimized images and
- * browsers cache covers by URL for weeks, so a new version is what makes
- * readers see the new design.
- */
-const COVER_VERSION = 12;
+const shortHash = (value: string) =>
+  createHash("sha256").update(value).digest("hex").slice(0, 8);
 
-/** `updated` is the post's updated date, so editing a title refreshes its cover too. */
-function version(updated?: string) {
-  return `?v=${COVER_VERSION}${updated ? `-${updated}` : ""}`;
+/**
+ * The ?v= of a generated cover: a hash of what it draws. It changes only when
+ * the picture does, so caches and social networks refetch a new picture, and
+ * Google doesn't find a new image URL each time a post is edited. Never put a
+ * date or a site-wide number in it.
+ *
+ * blog-cover-drawings.json has each illustration's fingerprint. Nobody edits
+ * it by hand: after adding or changing a drawing, run
+ * `pnpm exec vitest run app/blog-cover -u`. The tests fail until then.
+ */
+function coverVersion(post: CoverPost) {
+  const art = coverArtFor(post);
+  return shortHash(`${drawings[art]}:${coverWords(art, post.title)}`);
 }
 
 /** Paper-design cover generated for a post by app/blog-cover/[slug]. */
-export function blogCoverUrl(slug: string, updated?: string) {
-  return `/blog-cover/${slug}${version(updated)}`;
+export function blogCoverUrl(slug: string, post: CoverPost) {
+  return `/blog-cover/${slug}?v=${coverVersion(post)}`;
 }
 
 /** A banner uploaded for the post: an image file in the site's blog uploads. */
@@ -37,15 +47,14 @@ export function uploadedBanner(
 
 /**
  * The post's 1200x630 share card, from app/og/blog/[slug]: its uploaded
- * banner when it has one, otherwise the generated cover. The banner's file
- * name goes in the URL, so a new banner is a new URL social networks refetch.
+ * banner when it has one, otherwise the generated cover. An uploaded banner
+ * is versioned by its file name (the dashboard puts a unique code in it), so
+ * a new banner is a new URL social networks refetch.
  */
-export function blogOgUrl(slug: string, updated?: string, banner?: string) {
-  const name = banner
-    ? banner
-        .split("/")
-        .pop()
-        ?.replace(/\.[^.]+$/, "")
-    : undefined;
-  return `/og/blog/${slug}${version(updated)}${name ? `&b=${name}` : ""}`;
+export function blogOgUrl(
+  slug: string,
+  post: CoverPost & { bannerImage?: string | null },
+) {
+  const banner = uploadedBanner(post.bannerImage);
+  return `/og/blog/${slug}?v=${banner ? shortHash(banner) : coverVersion(post)}`;
 }

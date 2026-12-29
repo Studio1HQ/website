@@ -188,7 +188,7 @@ describe("turning a post into a DEV draft", () => {
       "plain",
     );
     expect(draft.main_image).toMatch(
-      new RegExp(`^${SITE}/blog-cover/plain\\?v=\\d+-2026-11-12$`),
+      new RegExp(`^${SITE}/blog-cover/plain\\?v=[0-9a-f]{8}$`),
     );
     expect(draft).not.toHaveProperty("description");
     expect(draft.tags).toEqual([]);

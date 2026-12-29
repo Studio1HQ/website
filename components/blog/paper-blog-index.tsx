@@ -10,7 +10,6 @@ import {
 } from "@phosphor-icons/react";
 import type { BlogPostMeta } from "@/lib/blog";
 import { bylinePhoto } from "@/lib/authors";
-import { blogCoverUrl } from "@/lib/blog-cover";
 import { tagLabel } from "@/lib/blog-tags";
 import { cn } from "@/lib/utils";
 import Logo from "@/components/ui/svgs/logo";
@@ -95,7 +94,7 @@ function PostCover({
       )}
     >
       <Image
-        src={post.bannerImage || blogCoverUrl(post.slug, post.updatedDate)}
+        src={post.bannerImage || post.socialImage}
         alt={`${post.title} cover`}
         fill
         priority={priority}

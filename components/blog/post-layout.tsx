@@ -18,7 +18,6 @@ import { PaperCta } from "@/components/paper/paper-sections";
 import type { BlogPostMeta, BlogPostNavigation } from "@/lib/blog";
 import { TEAM_AUTHOR, authorPath, bylinePhoto, getAuthorByName } from "@/lib/authors";
 import { LatestArticles } from "@/components/blog/latest-articles";
-import { blogCoverUrl } from "@/lib/blog-cover";
 import { tagLabel } from "@/lib/blog-tags";
 import { GRAIN, PAPER_SCOPE, PRINT } from "@/lib/paper";
 
@@ -27,15 +26,16 @@ type PostLayoutProps = {
   description: string;
   date: string;
   updatedDate?: string;
-  /** Dashboard preview only: the draft's generated cover, loaded as is. */
-  previewCover?: string;
-  /** The post's own banner; falls back to the generated paper cover. */
+  /** The generated paper cover, shown when the post has no banner of its own. */
+  cover: string;
+  /** Dashboard preview: load the images as they are. */
+  preview?: boolean;
+  /** The post's own banner, shown instead of the cover. */
   bannerImage?: string;
   bannerImageAlt?: string;
   author: string;
   authors?: string[];
   tags: string[];
-  slug: string;
   readingTimeMinutes?: number;
   shareUrl: string;
   markdownUrl: string;
@@ -87,11 +87,11 @@ export function PostLayout({
   updatedDate,
   bannerImage,
   bannerImageAlt,
-  previewCover,
+  cover,
+  preview = false,
   author,
   authors,
   tags,
-  slug,
   readingTimeMinutes,
   shareUrl,
   markdownUrl,
@@ -273,13 +273,13 @@ export function PostLayout({
               className={`relative aspect-[16/9] overflow-hidden rounded-[6px] ${bannerImage ? "bg-[#0b0b0b]" : "bg-[#f4efe7]"} shadow-[0_1px_0_rgba(27,23,20,0.06)] ring-1 ring-inset ring-[#141414]/10`}
             >
               <Image
-                src={bannerImage || previewCover || blogCoverUrl(slug, updatedDate || date)}
+                src={bannerImage || cover}
                 alt={bannerImage ? bannerImageAlt || title : ""}
                 fill
                 priority
                 // The dashboard preview's images sit behind the sign-in cookie,
                 // which the image optimizer can't send.
-                unoptimized={Boolean(previewCover)}
+                unoptimized={preview}
                 className={bannerImage ? "object-contain" : "object-cover"}
                 sizes="(max-width: 960px) 100vw, 920px"
               />

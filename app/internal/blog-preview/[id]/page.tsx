@@ -100,10 +100,10 @@ export default async function BlogPreviewPage({ params }: Props) {
           author={post.authors.join(", ")}
           authors={post.authors}
           tags={post.tags}
-          slug={slug}
           bannerImage={post.banner_image ?? undefined}
           bannerImageAlt={post.banner_image_alt ?? title}
-          previewCover={`/blog-cover/${post.id}?v=${encodeURIComponent(post.updated_at)}`}
+          preview
+          cover={`/blog-cover/${post.id}?v=${encodeURIComponent(post.updated_at)}`}
           readingTimeMinutes={estimateReadingMinutes(content)}
           wordCount={countBlogWords(content)}
           shareUrl={`${baseUrl}/blog/${slug}`}

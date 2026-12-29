@@ -139,7 +139,7 @@ export default async function BlogPostPage({ params }: Props) {
         author={post.author}
         authors={post.authors}
         tags={post.tags}
-        slug={slug}
+        cover={post.socialImage}
         bannerImage={post.bannerImage}
         bannerImageAlt={post.bannerImageAlt}
         readingTimeMinutes={post.readingTimeMinutes}
