@@ -1,10 +1,16 @@
 import { isValidElement } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { MDXRemoteProps } from "next-mdx-remote/rsc";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import { mdxComponents } from "@/mdx-components";
 import { LARGEST_WIDTH, imageUrl } from "@/lib/image-url";
 import { CodeBlock } from "@/components/blog/code-block";
+import { BlogMath } from "@/components/blog/math";
 import { NanoBananaCost } from "@/components/blog/nano-banana-cost";
 import { FIGURE_LINE, isBlogFigure, type BlogFigureName } from "@/lib/blog-figures";
+import { MATH_SYNTAX, remarkBlogMath } from "@/lib/blog-math";
+import { remarkSafeMdx } from "@/lib/internal/blog/safe-mdx";
 import { withNumericText } from "@/components/ui/num";
 
 const youtubeLinePattern =
@@ -390,4 +396,19 @@ export const blogMdxComponents = {
   BlogFaq,
   BlogFaqItem,
   BlogFigure,
+  BlogMath,
 };
+
+type RemarkPlugins = NonNullable<NonNullable<NonNullable<MDXRemoteProps["options"]>["mdxOptions"]>["remarkPlugins"]>;
+
+/**
+ * How a post's Markdown is read, the same for the live post, the preview and
+ * the check before publishing. Posts are Markdown only: any HTML, component
+ * or code is dropped, except the components the blog writes itself.
+ */
+export const blogRemarkPlugins: RemarkPlugins = [
+  remarkGfm,
+  [remarkMath, MATH_SYNTAX],
+  [remarkSafeMdx, { generated: true }],
+  remarkBlogMath,
+];

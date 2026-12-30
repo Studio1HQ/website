@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { remarkCdnImages } from "@/lib/remark-cdn-images";
-import remarkGfm from "remark-gfm";
 import {
   countBlogWords,
   getLatestPosts,
@@ -15,8 +14,8 @@ import { BLOG_COVER_SIZE } from "@/lib/blog-cover";
 import {
   blogMdxComponents,
   transformBlogMdxContent,
+  blogRemarkPlugins,
 } from "@/components/blog/mdx";
-import { remarkSafeMdx } from "@/lib/internal/blog/safe-mdx";
 import {
   absoluteImageUrl,
   articleAuthorsJsonLd,
@@ -154,15 +153,9 @@ export default async function BlogPostPage({ params }: Props) {
         <MDXRemote
           source={transformBlogMdxContent(post.content)}
           components={blogMdxComponents}
-          // Posts are Markdown only: any HTML, component or code in a file is
-          // dropped, except the FAQ and YouTube components the blog writes itself.
           options={{
             mdxOptions: {
-              remarkPlugins: [
-                remarkGfm,
-                [remarkSafeMdx, { generated: true }],
-                remarkCdnImages,
-              ],
+              remarkPlugins: [...blogRemarkPlugins, remarkCdnImages],
             },
           }}
         />

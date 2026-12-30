@@ -5,6 +5,9 @@
  * live that the server runs again on Publish.
  */
 
+import { withoutMath } from "@/lib/blog-math";
+import { MISSING_IMAGE } from "@/lib/internal/blog/inline-images";
+
 export const BLOG_STATUSES = ["draft", "in_review", "changes_requested", "approved", "published"] as const;
 export type BlogStatus = (typeof BLOG_STATUSES)[number];
 
@@ -218,8 +221,7 @@ export const SAFE_TAGS: ReadonlySet<string> = new Set(["br", "sup", "sub", "kbd"
  * and publish. Returns what it found, like "<script>".
  */
 export function roughHtml(body: string) {
-  const prose = body
-    .replace(/```[\s\S]*?```/g, "")
+  const prose = withoutMath(body.replace(/```[\s\S]*?```/g, ""))
     // An escaped backtick doesn't start inline code, so it can't hide a tag.
     .replace(/\\`/g, "")
     .replace(/`[^`\n]*`/g, "")
@@ -239,8 +241,7 @@ export function bodyImages(body: string) {
 }
 
 function words(body: string) {
-  return body
-    .replace(/```[\s\S]*?```/g, " ")
+  return withoutMath(body.replace(/```[\s\S]*?```/g, " "))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .split(/\s+/)
@@ -290,6 +291,9 @@ export function postChecks(post: BlogFields, takenSlugs: readonly string[] = [],
     if (/^#\s/m.test(body)) add("h1", "warning", "The title already shows at the top. Use ## for section headings, not #.");
     const images = bodyImages(body);
     const missingAlt = images.filter((image) => !image.alt).length;
+    if (body.includes(MISSING_IMAGE)) {
+      add("missing-image", "error", `An image didn't survive being pasted. Look for “${MISSING_IMAGE}” in the text, add it there and delete the note.`);
+    }
     if (missingAlt) add("alt", "error", `${missingAlt} image${missingAlt === 1 ? " has" : "s have"} no alt text. Click the image and describe it.`);
     if (images.some((image) => /^attachment:|notion\.so|notion-static|secure\.notion/i.test(image.src))) {
       add("notion-images", "error", "Some images point at Notion and will break. Upload them with the image button instead.");

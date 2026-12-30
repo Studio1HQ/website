@@ -909,11 +909,13 @@ export function BlogEditor({ post, events, me, reviewers, takenSlugs, liveSlug, 
               uploadImage={uploadImage}
               editorRef={editorRef}
               onError={(error) => toast("error", `The editor couldn't read part of this post: ${error.slice(0, 160)}`)}
+              onPasteProblem={(message) => toast("error", message)}
             />
           </div>
           <p className="mt-2 text-[12px] text-[var(--i-faint)]">
             Saves automatically. Paste from Notion or Google Docs to keep links and headings. Drop or paste images
-            to upload them. Use ## for section headings. Select text to comment on it.
+            to upload them. Use ## for section headings. For a formula, use the Σ button or type $$x^2$$. Select text to
+            comment on it.
           </p>
         </div>
 

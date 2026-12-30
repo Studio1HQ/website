@@ -3,6 +3,7 @@ import path from "path";
 import matter from "gray-matter";
 import { fullAuthorName } from "@/lib/authors";
 import { blogCoverUrl, blogOgUrl } from "@/lib/blog-cover";
+import { withoutMath } from "@/lib/blog-math";
 
 /** Shown when a post names no author; the dashboard editor starts from it too. */
 export const DEFAULT_AUTHOR = "Amitesh Anand";
@@ -95,9 +96,7 @@ function stripInlineMarkdown(value: string): string {
 }
 
 export function stripBlogMarkdown(content: string): string {
-  return content
-    .replace(/^---[\s\S]*?---/m, "")
-    .replace(/```[\s\S]*?```/g, " ")
+  return withoutMath(content.replace(/^---[\s\S]*?---/m, "").replace(/```[\s\S]*?```/g, " "))
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/^\|.*\|$/gm, " ")
     .replace(/^[-*]\s+/gm, "")

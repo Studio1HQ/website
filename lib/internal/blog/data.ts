@@ -10,7 +10,8 @@ import { deleteRows, insertRow, selectRows, updateRows } from "@/lib/supabase-se
 import type { Staff } from "@/lib/internal/session";
 import { readRepoFile } from "@/lib/internal/blog/github";
 import { bodyProblem } from "@/lib/internal/blog/safe-mdx";
-import { draftImages, hasInlineImages, moveInlineImages, sameAfterMovingImages } from "@/lib/internal/blog/media";
+import { hasInlineImages, sameAfterMovingImages } from "@/lib/internal/blog/inline-images";
+import { draftImages, saveInlineImages } from "@/lib/internal/blog/media";
 import {
   BLOG_STATUSES,
   FIELD_KEYS,
@@ -84,15 +85,15 @@ export async function getPost(staff: BlogStaff, id: string): Promise<BlogPostRow
 }
 
 /**
- * A post with images pasted into its text as written-out files (see
- * moveInlineImages) gets them saved as uploads and its text pointed at
+ * A post with images pasted into its text as written-out files
+ * (inline-images.ts) gets them saved as uploads and its text pointed at
  * them, so the editor and the preview get a short text. For the editor
  * and preview pages, after getPost: it writes the post when it changes it.
  */
 export async function withoutInlineImages(post: BlogPostRow): Promise<BlogPostRow> {
   if (!hasInlineImages(post.body)) return post;
-  const { body, moved } = await moveInlineImages(post.id, post.body, draftImages(post.id, post.body, post.banner_image));
-  if (!moved) return post;
+  const { body } = await saveInlineImages(post.id, post.body, draftImages(post.id, post.body, post.banner_image));
+  if (body === post.body) return post;
   const updatedAt = new Date().toISOString();
   const result = await updateRows(
     POSTS,
@@ -192,6 +193,11 @@ const line = (value: unknown, max: number) => text(value, max).replace(/\s*[\r\n
 const list = (value: unknown, items: number, max: number) =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").slice(0, items).map((item) => item.slice(0, max)) : [];
 
+/** The longest text one post can hold. */
+const MAX_BODY = 400_000;
+/** Images copied out of the editor and pasted back come with the dashboard's address in front. */
+const ownImageLinks = (body: string) => body.replace(/https?:\/\/[^\s/()<>"]+(?=\/internal\/blog-media\/)/g, "");
+
 /** Only known fields, each cleaned and capped. Unknown input is dropped. */
 export function cleanFields(postId: string, input: unknown): Partial<BlogFields> {
   const fields = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
@@ -244,7 +250,7 @@ export function cleanFields(postId: string, input: unknown): Partial<BlogFields>
         out.banner_image_alt = line(value, 200) || null;
         break;
       case "body":
-        out.body = text(value, 400_000);
+        out.body = ownImageLinks(text(value, MAX_BODY));
         break;
     }
   }
@@ -310,9 +316,18 @@ export async function savePost(
   const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
   let rewrote = false;
   if (typeof raw.body === "string" && hasInlineImages(raw.body)) {
-    const moved = await moveInlineImages(id, raw.body, draftImages(id, raw.body, post.body, post.banner_image));
+    const moved = await saveInlineImages(id, raw.body, draftImages(id, raw.body, post.body, post.banner_image));
     input = { ...raw, body: moved.body };
-    rewrote = moved.moved > 0;
+    rewrote = moved.body !== raw.body;
+    // Storage is down and the text only fits without the files: say so and
+    // let the editor try again, instead of cutting the post short.
+    if (moved.left && moved.body.length > MAX_BODY) {
+      return { ok: false, message: "The pasted images couldn't be saved just now. Trying again in a moment." };
+    }
+  }
+  const sent = (input as { body?: unknown } | null)?.body;
+  if (typeof sent === "string" && sent.length > MAX_BODY) {
+    return { ok: false, rejected: true, message: `This post is over ${MAX_BODY.toLocaleString("en-IN")} characters, the most one post can hold. Make it shorter and it will save.` };
   }
   const fields = cleanFields(id, input);
   // Raw HTML never gets into a saved post: the editor would run it for the

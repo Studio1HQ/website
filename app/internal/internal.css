@@ -503,9 +503,26 @@ html.dark:has(.internal-ui) {
     padding: 18px 16px 40px;
   }
 }
+/* From tablets up every toolbar button shows: a tighter row, on two lines
+   when the column is narrow, instead of hiding the last ones behind a
+   scrollbar. */
+@media (min-width: 768px) {
+  .internal-ui .blog-editor [role="toolbar"] {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .internal-ui .blog-editor [class*="_toolbarNodeKindSelectTrigger_"] {
+    width: 7.5rem;
+  }
+}
 .internal-ui .blog-editor-content img {
   max-width: 100%;
   border-radius: 6px;
+}
+/* A formula alone in its paragraph is centered on the blog, so here too. */
+.internal-ui .blog-editor-content p:has(> [data-math]:only-child),
+.internal-ui .blog-editor-content p:has(> [data-math]:first-child + br:last-child) {
+  text-align: center;
 }
 .internal-ui .blog-editor-content a {
   color: var(--i-accent-text);

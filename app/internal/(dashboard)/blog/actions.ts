@@ -18,6 +18,7 @@ import {
   threadPeople,
   type SaveResult,
 } from "@/lib/internal/blog/data";
+import { withoutStuckText } from "@/lib/internal/blog/inline-images";
 import { draftImages, removePostImages } from "@/lib/internal/blog/media";
 import { notifyPeople } from "@/lib/internal/blog/notify";
 import { publishPost, type PublishResult } from "@/lib/internal/blog/publish";
@@ -73,6 +74,17 @@ export async function saveDraft(id: unknown, fields: unknown, base: unknown, una
   const result = await savePost(staff, id, fields, base, unanswered);
   if (result.ok) refresh();
   return result;
+}
+
+/** Takes out what keeps the editor from opening a post (components/internal/blog/stuck-post.tsx). */
+export async function openWithoutStuckText(id: unknown): Promise<ActionResult> {
+  const staff = await requireBlog("writer");
+  const post = typeof id === "string" && UUID.test(id) ? await getPost(staff, id) : null;
+  if (!post) return { ok: false, message: "This post doesn't exist or isn't yours." };
+  const saved = await savePost(staff, post.id, { body: withoutStuckText(post.body) }, post.updated_at);
+  if (!saved.ok) return { ok: false, message: saved.message };
+  refresh(post.id);
+  return { ok: true };
 }
 
 /** Like a pull request: pick reviewers, who get an email and see it waiting. */

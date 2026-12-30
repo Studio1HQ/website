@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import { compileMDX } from "next-mdx-remote/rsc";
 import { NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import remarkGfm from "remark-gfm";
 import { ArrowLeft, Eye } from "@/components/internal/icons";
 import { PostLayout } from "@/components/blog/post-layout";
 import {
   blogMdxComponents,
+  blogRemarkPlugins,
   transformBlogMdxContent,
 } from "@/components/blog/mdx";
 import {
@@ -22,7 +22,7 @@ import {
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 import { getMessages } from "@/lib/i18n-messages";
 import { getPost, withoutInlineImages } from "@/lib/internal/blog/data";
-import { remarkSafeMdx } from "@/lib/internal/blog/safe-mdx";
+import { stuckText, withoutStuckText } from "@/lib/internal/blog/inline-images";
 import { stageLabel, todayIst } from "@/lib/internal/blog/shared";
 import { requireBlog } from "@/lib/internal/session";
 import { baseUrl } from "@/lib/site";
@@ -40,7 +40,9 @@ export default async function BlogPreviewPage({ params }: Props) {
   const { id } = await params;
   const found = await getPost(staff, id);
   if (!found) notFound();
-  const post = await withoutInlineImages(found);
+  const opened = await withoutInlineImages(found);
+  // An image that couldn't be saved just now shows as a note: written out it would run off the page.
+  const post = stuckText(opened.body) ? { ...opened, body: withoutStuckText(opened.body) } : opened;
 
   const title = post.title.trim() || "Untitled post";
   const description = post.description.trim();
@@ -59,9 +61,9 @@ export default async function BlogPreviewPage({ params }: Props) {
     ({ content: rendered } = await compileMDX({
       source: transformBlogMdxContent(content),
       components: blogMdxComponents,
-      // Never run a draft's raw HTML. The blog's own FAQ and YouTube
-      // components stay, so the preview matches the live page.
-      options: { mdxOptions: { remarkPlugins: [remarkGfm, [remarkSafeMdx, { generated: true }]] } },
+      // The same as the live page: never a draft's raw HTML, but the blog's
+      // own FAQ, YouTube and formula components.
+      options: { mdxOptions: { remarkPlugins: blogRemarkPlugins } },
     }));
   } catch (error) {
     rendered = (
