@@ -121,11 +121,14 @@ export function PaperSection({
   id,
   tone,
   children,
+  backdrop,
   className,
 }: {
   id?: string;
   tone: Tone;
   children: ReactNode;
+  /** Full-width art behind the content; it stays put while the content rises in. */
+  backdrop?: ReactNode;
   className?: string;
 }) {
   const { ref, shown } = useReveal<HTMLDivElement>();
@@ -149,6 +152,7 @@ export function PaperSection({
         )}
         style={{ backgroundImage: GRAIN }}
       />
+      {backdrop}
       <motion.div ref={ref} initial={false} animate={reveal(shown)}>
         {children}
       </motion.div>

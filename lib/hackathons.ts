@@ -20,12 +20,17 @@ const endOf = (date: string) => startOf(date) + DAY;
 const labelDay = (date: string) => new Date(`${date}T00:00:00Z`);
 
 export function statusOf(
-  hackathon: Hackathon,
+  hackathon: Pick<Hackathon, "startDate" | "endDate">,
   now = Date.now(),
 ): HackathonStatus {
   if (now >= endOf(hackathon.endDate)) return "past";
   if (now >= startOf(hackathon.startDate)) return "live";
   return "upcoming";
+}
+
+/** Whole days left until the first day: 1 on the day before. */
+export function startsInDays(startDate: string, now = Date.now()) {
+  return Math.ceil((startOf(startDate) - now) / DAY);
 }
 
 export function isRegistrationOpen(hackathon: Hackathon, now = Date.now()) {

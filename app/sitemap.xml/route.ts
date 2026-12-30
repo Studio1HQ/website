@@ -69,7 +69,7 @@ const PAGE_LAST_MODIFIED: Record<string, string> = {
   "/events": "2026-12-25",
   "/community": "2026-11-20",
   "/community/campus": "2026-12-25",
-  "/hackathons": "2026-12-26",
+  "/hackathons": "2026-12-30",
   "/brand": "2026-11-07",
 };
 const STATIC_LAST_MODIFIED = "2026-11-09";

@@ -1359,6 +1359,13 @@ html::-webkit-scrollbar-thumb:hover {
   }
 }
 
+/* Time left on a photo (components/hackathons/hackathons-hero.tsx) */
+@keyframes s1-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* Glass buttons: translucent ember with a lit top edge */
 .s1-glass-btn {
   background:
