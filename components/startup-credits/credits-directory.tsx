@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
   Brain,
@@ -233,44 +233,83 @@ function Receipt({
   );
 }
 
+/** Width of the voucher's value stub, and the radius of the notches at its tear line. */
+const STUB = 96;
+const NOTCH = 11;
+const punch = (edge: "0" | "100%") =>
+  `radial-gradient(circle ${NOTCH}px at calc(100% - ${STUB}px) ${edge}, transparent ${NOTCH - 0.5}px, #000 ${NOTCH}px)`;
+const PUNCHED = `${punch("0")}, ${punch("100%")}`;
+/**
+ * Cuts both notches out of the voucher, so the page shows through them. Each
+ * half of the card carries one hole, which needs no mask compositing.
+ */
+const TICKET: CSSProperties = {
+  maskImage: PUNCHED,
+  maskSize: "100% 51%",
+  maskPosition: "top, bottom",
+  maskRepeat: "no-repeat",
+  WebkitMaskImage: PUNCHED,
+  WebkitMaskSize: "100% 51%",
+  WebkitMaskPosition: "top, bottom",
+  WebkitMaskRepeat: "no-repeat",
+};
+const STUB_LABEL =
+  "text-[10px] font-medium uppercase leading-none tracking-[0.16em] text-[#141414]/50";
+
 /** A featured program, printed as a voucher with a perforated value stub. */
 function Voucher({ program }: { program: CreditProgram }) {
   return (
-    <article
-      className={cn(
-        "relative grid h-full min-w-0 grid-cols-[minmax(0,1fr)_96px] overflow-hidden",
-        CARD,
-      )}
-    >
-      <div className="flex min-w-0 flex-col p-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <Logo program={program} size={22} />
-          <p className="min-w-0 truncate text-[13px] font-medium">{program.company}</p>
+    // The shadow sits on the article: a mask would cut it off the card itself.
+    <article className="relative h-full min-w-0 rounded-[6px] shadow-[0_20px_44px_-34px_rgba(20,20,20,0.45)]">
+      <div
+        className="relative grid h-full overflow-hidden rounded-[6px] bg-[#fbf9f5] ring-1 ring-inset ring-[#141414]/[0.06]"
+        style={{ ...TICKET, gridTemplateColumns: `minmax(0,1fr) ${STUB}px` }}
+      >
+        <div className="flex min-w-0 flex-col p-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <Logo program={program} size={22} />
+            <p className="min-w-0 truncate text-[13px] font-medium">{program.company}</p>
+          </div>
+          <h3 className="mt-3 line-clamp-2 text-[16px] font-medium leading-snug tracking-[-0.025em]">
+            {program.program}
+          </h3>
+          <div className="mt-auto pt-4">
+            <ApplyLink program={program} compact />
+          </div>
         </div>
-        <h3 className="mt-3 line-clamp-2 text-[16px] font-medium leading-snug tracking-[-0.025em]">
-          {program.program}
-        </h3>
-        <div className="mt-auto pt-4">
-          <ApplyLink program={program} compact />
-        </div>
-      </div>
-      <div className="relative flex flex-col items-center justify-center border-l-[1.5px] border-dashed border-[#141414]/20 bg-white px-2 text-center">
-        {["-top-3", "-bottom-3"].map((edge) => (
+        <div className="relative flex flex-col items-center justify-center px-2 text-center">
+          {/* The tear line, kept clear of both notches */}
           <span
-            key={edge}
             aria-hidden
-            className={cn("absolute -left-3 size-6 rounded-full bg-[#f4efe7]", edge)}
+            className="absolute inset-y-[18px] left-0 w-px -translate-x-1/2"
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(to bottom, rgba(20,20,20,0.24) 0 5px, transparent 5px 10px)",
+            }}
           />
-        ))}
-        <p
-          className="text-[24px] font-medium leading-none tracking-[-0.05em]"
-          style={{ color: PRINT }}
-        >
-          {valueLabel(program)}
-        </p>
-        <p className="mt-1.5 text-[10px] uppercase tracking-[0.14em] text-[#141414]/50">
-          {program.valueUsd ? "up to" : "credits"}
-        </p>
+          {/* A hairline round each notch, continuing the card's own edge */}
+          {["-top-3", "-bottom-3"].map((edge) => (
+            <span
+              key={edge}
+              aria-hidden
+              className={cn(
+                "absolute left-0 size-6 -translate-x-1/2 rounded-full ring-1 ring-inset ring-[#141414]/[0.09]",
+                edge,
+              )}
+            />
+          ))}
+          {program.valueUsd ? <p className={STUB_LABEL}>Up to</p> : null}
+          <p
+            className={cn(
+              "text-[24px] font-medium leading-none tracking-[-0.05em]",
+              program.valueUsd && "mt-2",
+            )}
+            style={{ color: PRINT }}
+          >
+            {valueLabel(program)}
+          </p>
+          {program.valueUsd ? null : <p className={cn(STUB_LABEL, "mt-2")}>credits</p>}
+        </div>
       </div>
     </article>
   );
@@ -313,12 +352,15 @@ function LedgerRow({ program }: { program: CreditProgram }) {
             </div>
           </div>
           <div className="shrink-0 text-right">
+            {program.valueUsd ? (
+              <p className="mb-1.5 text-[11px] leading-none text-[#141414]/45">up to</p>
+            ) : null}
             <p className="text-[20px] font-medium leading-none tracking-[-0.04em] tabular-nums sm:text-[24px]">
               {valueLabel(program)}
             </p>
-            <p className="mt-1 text-[11px] text-[#141414]/45">
-              {program.valueUsd ? "up to" : "credits"}
-            </p>
+            {program.valueUsd ? null : (
+              <p className="mt-1.5 text-[11px] leading-none text-[#141414]/45">credits</p>
+            )}
           </div>
           <CaretDown
             weight="bold"
