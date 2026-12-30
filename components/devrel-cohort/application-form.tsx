@@ -190,7 +190,8 @@ export function CohortApplicationForm() {
       ref={formRef}
       onSubmit={submit}
       noValidate
-      className={cn(CARD, "p-5 sm:p-8")}
+      // Light fields: without this, a dark-mode browser autofills them in white.
+      className={cn(CARD, "p-5 [color-scheme:light] sm:p-8")}
     >
       <div className="flex items-baseline justify-between gap-4 border-b border-[#141414]/10 pb-5">
         <h3 className="text-[20px] font-medium tracking-[-0.035em]">

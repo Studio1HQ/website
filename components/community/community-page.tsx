@@ -15,7 +15,6 @@ import {
 } from "@phosphor-icons/react";
 import { Container, EASE } from "@/components/home/ui";
 import { IndexBar, PaperSection } from "@/components/paper/paper-sections";
-import { Landmark } from "@/components/community/landmarks";
 import { CommunityBento, TogetherSpread, TogetherWeBuild } from "@/components/community/community-sections";
 import { RegistrationBar, UpcomingEvents } from "@/components/community/upcoming";
 import { BuilderHouseCard } from "@/components/community/builder-house/builder-house-card";
@@ -35,7 +34,10 @@ const KIND: Record<CommunityKind, { label: string; icon: Icon }> = {
   online: { label: "Online", icon: Broadcast },
 };
 
-/** Each city's building, taken from the skyline illustration. */
+/**
+ * Each city's building; a city without one gets a plain city block. The same
+ * drawings make up the skyline: scripts/community-art.mjs.
+ */
 const LANDMARK_ART: Record<string, string> = {
   Kolkata: "kolkata",
   Bengaluru: "bengaluru",
@@ -73,6 +75,9 @@ function rise(reduce: boolean, delay = 0) {
 const pill =
   "inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium ring-1 ring-inset ring-[#141414]/15 transition-colors hover:bg-[#141414] hover:text-white";
 
+const SKYLINE_ALT =
+  "Kolkata, Bengaluru, Taipei, Alicante, Athens, Delhi, Istanbul, Singapore and Sri Lanka, drawn as one skyline";
+
 /** The closing banner: every city's landmark drawn in as it scrolls into view. */
 function YourCity({ cities }: { cities: string[] }) {
   const reduce = !!useReducedMotion();
@@ -100,8 +105,7 @@ function YourCity({ cities }: { cities: string[] }) {
               </a>
             </div>
           </div>
-          {/* the cities we've been to, in ink, standing on the bottom edge */}
-          {/* the skyline illustration, standing on a warm orange ground */}
+          {/* the cities we've been to, standing on a warm orange ground */}
           <div className={cn("s1-skyline relative", (drawn || reduce) && "is-drawn")}>
             <span
               aria-hidden
@@ -109,12 +113,19 @@ function YourCity({ cities }: { cities: string[] }) {
               style={{ background: "linear-gradient(to bottom, rgba(249,115,22,0) 0%, rgba(249,115,22,0.05) 35%, rgba(249,115,22,0.14) 65%, rgba(249,115,22,0.26) 100%)" }}
             />
             <Image
-              src="/assets/community/skyline-gap.webp"
-              alt="Kolkata, Bengaluru, Taipei, Alicante, Athens, Delhi, Istanbul, Singapore and Sri Lanka, drawn as one skyline"
-              width={2145}
-              height={337}
-              sizes="(min-width: 1280px) 1240px, 100vw"
-              className="relative mx-auto block h-auto w-full max-w-[1200px] px-4 md:px-8"
+              src="/assets/community/skyline.svg"
+              alt={SKYLINE_ALT}
+              width={2360}
+              height={332}
+              className="relative mx-auto h-auto w-full max-w-[1200px] px-4 max-md:hidden lg:px-8"
+            />
+            {/* one row would be tiny on a phone, so there it stands in three */}
+            <Image
+              src="/assets/community/skyline-phone.svg"
+              alt={SKYLINE_ALT}
+              width={830}
+              height={688}
+              className="relative mx-auto h-auto w-full max-w-[480px] px-2 md:hidden"
             />
           </div>
         </motion.div>
@@ -207,19 +218,14 @@ export function CommunityPage({ data }: { data: CommunityData }) {
             <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {cities.map((c, i) => (
                 <motion.li key={c.city} {...rise(reduce, Math.min(i, 8) * 0.07)} className="group flex flex-col justify-start gap-5 rounded-[6px] bg-white/80 p-5 ring-1 ring-inset ring-[#141414]/10 transition-shadow duration-300 hover:shadow-[0_18px_34px_-24px_rgba(20,20,20,0.45)] md:p-6">
-                  <div className="flex h-[72px] items-end md:h-[88px]">
-                    {LANDMARK_ART[c.city] ? (
-                      <Image
-                        src={`/assets/community/cities/${LANDMARK_ART[c.city]}.webp`}
-                        alt={`${c.city} landmark`}
-                        width={320}
-                        height={220}
-                        sizes="160px"
-                        className="h-full w-[130px] object-contain object-left-bottom transition-transform duration-500 ease-out group-hover:-translate-y-0.5 md:w-[150px]"
-                      />
-                    ) : (
-                      <Landmark city={c.city} className="h-full w-auto text-[#141414]/85" />
-                    )}
+                  <div className="flex h-[72px] items-end md:h-[104px]">
+                    <Image
+                      src={`/assets/community/cities/${LANDMARK_ART[c.city] ?? "any-city"}.svg`}
+                      alt={LANDMARK_ART[c.city] ? `${c.city} landmark` : ""}
+                      width={300}
+                      height={176}
+                      className="h-full w-auto max-w-full object-contain object-left-bottom transition-transform duration-500 ease-out group-hover:-translate-y-0.5"
+                    />
                   </div>
                   <div>
                     <p className="text-[18px] font-medium tracking-[-0.02em] md:text-[20px]">{c.city}</p>

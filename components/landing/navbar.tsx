@@ -406,6 +406,9 @@ function MobileNavLink({
   );
 }
 
+/** Pages that open on a dark hero, so the bar is right on the very first paint. */
+const OPENS_DARK = ["/community", "/ambassador-programs"];
+
 export default function Navbar() {
   const t = useTranslations("Nav");
   const headerRef = useRef<HTMLElement | null>(null);
@@ -424,13 +427,14 @@ export default function Navbar() {
   const isBlogPost = /^\/blog\/(?!page\/)[^/]+/.test(
     pathname.replace(/^\/(fr|es|hi|zh)(?=\/|$)/, ""),
   );
-  const [hasHero, setHasHero] = useState(isHome);
+  const opensDark = OPENS_DARK.includes(path);
+  const [hasHero, setHasHero] = useState(isHome || opensDark);
   const [pastHero, setPastHero] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [scrollingDown, setScrollingDown] = useState(false);
   // A paper page can open on a dark hero (marked data-nav-dark): the bar then
   // floats in white over it and turns charcoal once you scroll.
-  const [darkHero, setDarkHero] = useState(false);
+  const [darkHero, setDarkHero] = useState(opensDark);
 
   // Over a dark hero the bar floats transparently. On the homepage it turns
   // glass once the night-sky hero is passed; on inner pages (NightHeader) it
@@ -611,12 +615,19 @@ export default function Navbar() {
           <div className="hidden items-center justify-between gap-3 lg:flex">
             <LanguageSwitcher compact />
             {isPaper ? (
-              // Paper: dark pill that turns orange on hover.
+              // Paper: dark pill that turns orange on hover; cream over a dark hero.
               <a
                 href="mailto:contact@studio1hq.com"
                 className="group relative isolate inline-flex h-10 overflow-hidden rounded-full"
               >
-                <span className="relative inline-flex h-full items-center gap-1 overflow-hidden rounded-full bg-[#1b1714] px-5 text-[14px] font-medium text-[#f4efe7] transition-colors duration-300 group-hover:bg-[#f97316]">
+                <span
+                  className={cn(
+                    "relative inline-flex h-full items-center gap-1 overflow-hidden rounded-full px-5 text-[14px] font-medium transition-colors duration-300 group-hover:bg-[#f97316]",
+                    darkHero
+                      ? "bg-[#f4efe7] text-[#1b1714] group-hover:text-white"
+                      : "bg-[#1b1714] text-[#f4efe7]",
+                  )}
+                >
                   {t("contact")} <MailIcon className="ml-1" />
                 </span>
               </a>
