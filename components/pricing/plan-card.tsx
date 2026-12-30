@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { Icon } from "@phosphor-icons/react";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { Selected } from "@/components/paper/paper-sections";
-import { INK, PRINT } from "@/lib/paper";
+import { IconTile } from "@/components/pricing/icon-tile";
+import { PRINT } from "@/lib/paper";
 import { cn } from "@/lib/utils";
 
 const LABEL =
@@ -114,12 +115,7 @@ export function PlanCard({
       <div className="flex min-w-0 flex-col px-5 pb-7 pt-6 sm:px-7 sm:pt-7">
         <div className="flex items-center justify-between gap-4">
           <h3 className="flex min-w-0 items-center gap-3 text-[16px] font-medium leading-tight tracking-[-0.02em]">
-            <span
-              className="flex size-10 shrink-0 items-center justify-center text-[#f4efe7]"
-              style={{ background: INK }}
-            >
-              <PlanIcon className="size-5" />
-            </span>
+            <IconTile icon={PlanIcon} />
             <span className="min-w-0">{name}</span>
           </h3>
           <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-3 py-1.5 max-sm:hidden text-[12px] font-medium leading-none text-[#141414]/75 ring-1 ring-inset ring-[#141414]/[0.08]">

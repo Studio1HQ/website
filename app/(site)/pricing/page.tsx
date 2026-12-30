@@ -3,13 +3,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  BookOpenText,
+  Code,
+  Cube,
   Footprints,
+  GithubLogo,
   HandCoins,
   Key,
+  Megaphone,
   Minus,
+  Path,
+  PenNib,
   Plus,
   PresentationChart,
+  Robot,
+  RocketLaunch,
   SlidersHorizontal,
+  Sparkle,
+  Steps,
+  VideoCamera,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import { Container } from "@/components/home/ui";
@@ -22,22 +34,7 @@ import {
   SectionHead,
 } from "@/components/paper/paper-sections";
 import { DxAuditPrice } from "@/components/pricing/dx-audit-price";
-import {
-  AnswerArt,
-  CodeArt,
-  DocsArt,
-  FlowArt,
-  MegaphoneArt,
-  NibArt,
-  PathArt,
-  ProductArt,
-  ReadmeArt,
-  RocketArt,
-  SearchArt,
-  StarArt,
-  VideoArt,
-  type PricingArt,
-} from "@/components/pricing/pricing-art";
+import { IconTile } from "@/components/pricing/icon-tile";
 import {
   PLAN_LIST,
   PLAN_ROW,
@@ -79,46 +76,46 @@ export function generateMetadata(): Metadata {
 }
 
 /** Everything else Studio1 does, priced to scope. */
-const SCOPED: { label: string; href: string; art: PricingArt }[] = [
+const SCOPED: { label: string; href: string; icon: Icon }[] = [
   {
     label: "Technical content marketing",
     href: "/technical-content-marketing",
-    art: NibArt,
+    icon: PenNib,
   },
   {
     label: "DevRel and growth campaigns",
     href: "/developer-relations-growth-campaigns",
-    art: MegaphoneArt,
+    icon: Megaphone,
   },
   {
     label: "GitHub and open-source growth",
     href: "/github-growth-agency",
-    art: StarArt,
+    icon: GithubLogo,
   },
   {
     label: "Product launches",
     href: "/product-launch-service",
-    art: RocketArt,
+    icon: RocketLaunch,
   },
   {
     label: "Developer video",
     href: "/developer-video-production",
-    art: VideoArt,
+    icon: VideoCamera,
   },
-  { label: "AEO for developer tools", href: "/aeo-agency", art: SearchArt },
+  { label: "AEO for developer tools", href: "/aeo-agency", icon: Sparkle },
 ];
 
 /** How a custom price is reached, from the call to the proposal. */
 const CUSTOM_STEPS = ["Book a call", "Tell us what you need", "Get a proposal"];
 
-/** One drawing per line of the audit's scope, in the order lib/pricing lists them. */
-const SCOPE_ART: PricingArt[] = [PathArt, DocsArt, ReadmeArt, AnswerArt];
+/** One icon per line of the audit's scope, in the order lib/pricing lists them. */
+const SCOPE_ICONS: Icon[] = [Path, BookOpenText, GithubLogo, Robot];
 
 /** The fixed scope in three figures, as the pricing answers below word it. */
-const FIXED_SCOPE: { value: string; label: string; art: PricingArt }[] = [
-  { value: "1", label: "product", art: ProductArt },
-  { value: "1", label: "developer path", art: FlowArt },
-  { value: "1", label: "SDK or language", art: CodeArt },
+const FIXED_SCOPE: { value: string; label: string; icon: Icon }[] = [
+  { value: "1", label: "product", icon: Cube },
+  { value: "1", label: "developer path", icon: Steps },
+  { value: "1", label: "SDK or language", icon: Code },
 ];
 
 type Stretch = "wait" | "run" | null;
@@ -213,10 +210,6 @@ const LABEL =
 
 const TEXT_LINK =
   "text-[15px] font-medium underline decoration-[#141414]/25 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#f97316]";
-
-/** The white tile a drawing sits on, in the rows of what we audit. */
-const ART_TILE =
-  "flex size-11 shrink-0 items-center justify-center rounded-[6px] bg-white shadow-[0_1px_0_rgba(20,20,20,0.05),0_10px_18px_-14px_rgba(20,20,20,0.45)] ring-1 ring-inset ring-[#141414]/[0.08] sm:size-12";
 
 /** A small white tag with the orange dot, as on the plan cards. */
 function Chip({
@@ -326,7 +319,7 @@ export default function PricingPage() {
                         PLAN_ROW_TEXT,
                       )}
                     >
-                      <item.art className="size-[26px] shrink-0" />
+                      <IconTile icon={item.icon} size="sm" />
                       <span className="min-w-0 flex-1">{item.label}</span>
                     </Link>
                   </li>
@@ -359,15 +352,13 @@ export default function PricingPage() {
               <h3 className={LABEL}>What we audit</h3>
               <ol role="list" className="mt-2">
                 {DX_AUDIT.scope.map((item, index) => {
-                  const RowArt = SCOPE_ART[index] ?? AnswerArt;
+                  const RowIcon = SCOPE_ICONS[index] ?? Sparkle;
                   return (
                     <li
                       key={item}
                       className="flex items-center gap-4 border-b border-[#141414]/10 py-4 last:border-b-0 sm:gap-5 sm:py-5"
                     >
-                      <span aria-hidden className={ART_TILE}>
-                        <RowArt className="size-7 sm:size-8" />
-                      </span>
+                      <IconTile icon={RowIcon} size="lg" />
                       <span className="min-w-0 flex-1 text-[16px] font-medium leading-[1.5] tracking-[-0.02em] sm:text-[17px]">
                         {item}
                       </span>
@@ -392,18 +383,20 @@ export default function PricingPage() {
                   {FIXED_SCOPE.map((cell) => (
                     <div
                       key={cell.label}
-                      className={cn(TILE, "min-w-0 px-4 py-4")}
+                      className={cn(TILE, "min-w-0 px-3 pb-4 pt-3 sm:p-4")}
                     >
-                      <dd className="flex items-center gap-3">
-                        <cell.art className="size-8 shrink-0" />
+                      {/* The icon, then the figure over its label, as in
+                          the cells at the foot of each plan */}
+                      <dd className="flex flex-col items-start">
+                        <IconTile icon={cell.icon} />
                         <span
-                          className="text-[40px] font-medium leading-[0.9] tracking-[-0.06em]"
+                          className="mt-5 text-[40px] font-medium leading-[0.9] tracking-[-0.06em] sm:mt-6 sm:text-[44px]"
                           style={{ color: PRINT }}
                         >
                           {cell.value}
                         </span>
                       </dd>
-                      <dt className="mt-3 text-[13px] font-medium leading-snug">
+                      <dt className="mt-2.5 text-[13.5px] font-medium leading-snug">
                         {cell.label}
                       </dt>
                     </div>
@@ -548,13 +541,7 @@ export default function PricingPage() {
 
                   <div className={cn(CARD, "flex min-w-0 flex-1 flex-col p-6")}>
                     <div className="flex items-center justify-between gap-3">
-                      <span
-                        aria-hidden
-                        className="flex size-10 shrink-0 items-center justify-center text-[#f4efe7]"
-                        style={{ background: INK }}
-                      >
-                        <StepIcon className="size-5" />
-                      </span>
+                      <IconTile icon={StepIcon} size="lg" />
                       {/* On a laptop the tag is on the line above; it stays
                           here for screen readers */}
                       <Chip className="lg:sr-only">{step.chip}</Chip>
