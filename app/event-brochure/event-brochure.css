@@ -1,0 +1,36 @@
+/* The prospectus prints as A4, one sheet a page (scripts/prospectus-pdf.mjs makes the PDF). */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    width: 210mm;
+    margin: 0;
+    background: #f4efe7 !important;
+  }
+
+  .pros-doc,
+  .pros-doc * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .pros-screen {
+    display: none !important;
+  }
+
+  .pros-sheet {
+    width: 210mm;
+    height: 297mm;
+    min-height: 0 !important;
+    break-after: page;
+    break-inside: avoid;
+  }
+
+  .pros-sheet:last-child {
+    break-after: auto;
+  }
+}
