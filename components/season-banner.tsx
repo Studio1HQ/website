@@ -15,8 +15,9 @@ function Ridge({ className }: { className?: string }) {
       height={114}
       className={cn(
         "pointer-events-none absolute bottom-0 h-[36px] w-auto max-w-none select-none",
-        // phones: only the main peak, faded out before it reaches the words
-        "max-sm:h-[21px] max-sm:w-[62px] max-sm:object-cover max-sm:object-left max-sm:[mask-image:linear-gradient(90deg,#000_70%,transparent)]",
+        // up to small tablets: only the main peak, faded out before it reaches
+        // the words; the narrowest phones have no room for it
+        "max-[359px]:hidden max-lg:h-[21px] max-lg:w-[62px] max-lg:object-cover max-lg:object-left max-lg:[mask-image:linear-gradient(90deg,#000_70%,transparent)] sm:max-lg:h-[30px] sm:max-lg:w-[88px]",
         className,
       )}
     />
@@ -25,36 +26,35 @@ function Ridge({ className }: { className?: string }) {
 
 /**
  * A slim strip above the navbar announcing the New Year's Hack, in that site's
- * blue and white. It is plain text until `SEASON_BANNER.href` is set, and
- * disappears on its own when the hack starts (see lib/season.ts).
+ * blue and white: when it runs, and a link to its page to RSVP. It disappears
+ * on its own when the hack starts (see lib/season.ts).
  */
 export function SeasonBanner() {
   const show = useInSeason(SEASON_BANNER);
   if (!show) return null;
 
-  const { name, status, href } = SEASON_BANNER;
-  const className =
-    "s1-season-banner fixed inset-x-0 top-0 z-[560] flex h-[var(--s1-banner-h)] items-center justify-center gap-2.5 overflow-hidden bg-[#174a9c] px-4 text-white sm:gap-3";
-  const content = (
-    <>
+  const { name, dates, datesShort, action, href } = SEASON_BANNER;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener"
+      // No outline on the strip itself: the browser's own would run under it as
+      // a white line across the page. Keyboard focus shows on the chip instead.
+      className="s1-season-banner group fixed inset-x-0 top-0 z-[560] flex h-[var(--s1-banner-h)] items-center justify-center gap-2 overflow-hidden bg-[#174a9c] px-4 text-white outline-none sm:gap-3.5"
+    >
       <Ridge className="left-0" />
       <Ridge className="right-0 -scale-x-100" />
       <span className="relative whitespace-nowrap text-[16px] font-medium leading-none tracking-[-0.05em] sm:text-[19px]">
         {name}
       </span>
-      <span className="relative shrink-0 whitespace-nowrap rounded-[3px] bg-white px-2 py-[5px] text-[11px] font-medium leading-none text-[#123f8c] sm:px-2.5 sm:text-[12.5px]">
-        {status}
+      <span className="relative whitespace-nowrap text-[12px] font-medium leading-none text-white/85 sm:text-[14.5px]">
+        <span className="sm:hidden">{datesShort}</span>
+        <span className="max-sm:hidden">{dates}</span>
       </span>
-    </>
-  );
-
-  return href ? (
-    <a href={href} target="_blank" rel="noopener" className={className}>
-      {content}
+      <span className="relative shrink-0 whitespace-nowrap rounded-[3px] bg-white px-2 py-[5px] text-[11px] font-medium leading-none text-[#123f8c] transition-colors group-hover:bg-[#dfe9fb] group-focus-visible:ring-2 group-focus-visible:ring-white group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[#174a9c] sm:px-2.5 sm:text-[12.5px]">
+        {action}
+      </span>
     </a>
-  ) : (
-    <div role="region" aria-label="Announcement" className={className}>
-      {content}
-    </div>
   );
 }

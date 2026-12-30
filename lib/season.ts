@@ -3,17 +3,18 @@
  * has passed, so nothing needs to be removed by hand on the day.
  */
 
+/** New Year's Hack 2027: its own page, on the site the Buildathon ran on. RSVPs go through Luma from there. */
+export const NEW_YEARS_HACK_URL = "https://www.buildathon.studio1hq.com/";
+
 /** The strip above the navbar on every page (components/season-banner.tsx). */
-export const SEASON_BANNER: {
-  name: string;
-  status: string;
-  /** Set once there is a public page to send people to: the strip becomes a link. */
-  href?: string;
-  endsAt: string;
-} = {
+export const SEASON_BANNER = {
   name: "new year’s hack 2027",
-  status: "Coming soon",
-  /** "Coming soon" stops being true when the hack starts, 16 January IST. */
+  /** From when to when it runs; phones show the short form. */
+  dates: "16–31 January",
+  datesShort: "16–31 Jan",
+  action: "RSVP",
+  href: NEW_YEARS_HACK_URL,
+  /** The hack starts on 16 January IST. */
   endsAt: "2027-01-16T00:00:00+05:30",
 };
 
