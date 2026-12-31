@@ -15,7 +15,7 @@ import {
   type FormKey,
 } from "@/lib/internal/email-templates";
 import { mailAccess } from "@/lib/internal/mail/access";
-import { MAIL_STARTERS } from "@/lib/internal/mail/schema";
+import { MAIL_STARTERS, type MailStarter } from "@/lib/internal/mail/schema";
 import { isMailerConfigured } from "@/lib/mailer";
 import { TestSendButton } from "@/components/internal/test-send-button";
 import { SECTIONS, sectionAccess, statusLabel } from "@/lib/internal/sections";
@@ -27,6 +27,13 @@ export const metadata: Metadata = { title: "Email templates" };
 
 const PIPELINES: FormKey[] = ["jobs", "cohort", "hackathons", "campus", "waitlist", "partners"];
 
+/** Mail's campaign starters, one tab for each group. */
+const MAIL_TABS: { key: string; group: MailStarter["group"]; heading: string }[] = [
+  { key: "new-years-hack", group: "New Year's Hack", heading: "New Year's Hack 2027" },
+  { key: "buildathon", group: "Buildathon", heading: "Buildathon 2026" },
+  { key: "events", group: "Any event", heading: "Any hackathon or event" },
+];
+
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 /** Every email the dashboard and the forms send, previewed with sample details. */
@@ -35,20 +42,18 @@ export default async function TemplatesPage({ searchParams }: Props) {
   // Only the pipelines this person works on: hiring staff see job and cohort
   // emails, community staff the hackathon ones.
   const pipelines = PIPELINES.filter((key) => sectionAccess(staff, SECTIONS[key]));
-  // The Buildathon and Any event tabs show Mail's campaign starters, to anyone who can open Mail.
+  // The hackathon and Any event tabs show Mail's campaign starters, to anyone who can open Mail.
   const mail = mailAccess(staff) !== null;
   if (!pipelines.length && !mail) redirect(homeFor(staff));
   const params = await searchParams;
-  const onMail = mail && (params.for === "buildathon" || params.for === "events" || !pipelines.length);
-  const mailTab = params.for === "events" ? "events" : "buildathon";
+  const asked = MAIL_TABS.find((tab) => tab.key === params.for);
+  const onMail = mail && (asked !== undefined || !pipelines.length);
+  const mailTab = asked ?? MAIL_TABS[0];
   const pipeline = pipelines.find((key) => key === params.for) ?? pipelines[0];
   const tabs = [
     ...pipelines.map((key) => ({ key: key as string, label: SECTIONS[key].nav, current: !onMail && key === pipeline })),
     ...(mail
-      ? [
-          { key: "buildathon", label: "Buildathon", current: onMail && mailTab === "buildathon" },
-          { key: "events", label: "Any event", current: onMail && mailTab === "events" },
-        ]
+      ? MAIL_TABS.map((tab) => ({ key: tab.key, label: tab.group as string, current: onMail && tab === mailTab }))
       : []),
   ];
 
@@ -56,7 +61,7 @@ export default async function TemplatesPage({ searchParams }: Props) {
     <PageHeader
       eyebrow="Mail"
       title="Email templates"
-      description="What each email looks like, filled in with sample details. Send them from the Email button on any entry, and the Buildathon and event ones as a campaign from Mail. Everything stays editable before it goes."
+      description="What each email looks like, filled in with sample details. Send them from the Email button on any entry, and the hackathon and event ones as a campaign from Mail. Everything stays editable before it goes."
     />
   );
   const nav = (
@@ -80,7 +85,7 @@ export default async function TemplatesPage({ searchParams }: Props) {
   );
 
   if (onMail) {
-    const starters = MAIL_STARTERS.filter((starter) => starter.group === (mailTab === "events" ? "Any event" : "Buildathon"));
+    const starters = MAIL_STARTERS.filter((starter) => starter.group === mailTab.group);
     const chosen = starters.find((starter) => starter.key === params.t) ?? starters[0];
     const toFill = [...new Set(unfilledParts(`${chosen.subject}\n${chosen.body}`))];
     const { html } = renderEmail({
@@ -98,14 +103,14 @@ export default async function TemplatesPage({ searchParams }: Props) {
         <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
           <Card className="p-2 max-lg:flex max-lg:gap-1 max-lg:overflow-x-auto max-lg:p-1.5">
             <p className="px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--i-faint)] max-lg:hidden">
-              {mailTab === "events" ? "Any hackathon or event" : "Buildathon 2026"}
+              {mailTab.heading}
             </p>
             {starters.map((starter) => {
               const active = starter.key === chosen.key;
               return (
                 <Link
                   key={starter.key}
-                  href={`/templates?for=${mailTab}&t=${starter.key}`}
+                  href={`/templates?for=${mailTab.key}&t=${starter.key}`}
                   scroll={false}
                   aria-current={active ? "true" : undefined}
                   className={cn(
@@ -128,7 +133,7 @@ export default async function TemplatesPage({ searchParams }: Props) {
                 <Link href="/mail" className="underline underline-offset-2 hover:text-[var(--i-ink)]">
                   Mail
                 </Link>
-                : New campaign, then start from &ldquo;{chosen.label}&rdquo;. {mailTab === "events" ? "Nobody gets it twice from one campaign." : "Nobody gets it twice."}
+                : New campaign, then start from &ldquo;{chosen.label}&rdquo;. {chosen.sameAs.length ? "Nobody gets it twice." : "Nobody gets it twice from one campaign."}
                 {toFill.length ? ` Fill in first: ${toFill.map((part) => `[${part}]`).join(", ")}.` : ""}
               </p>
             </div>
