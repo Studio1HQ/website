@@ -206,6 +206,33 @@ describe("starters", () => {
     expect(MAIL_STARTERS[MAIL_STARTERS.length - 1].key).toBe("custom");
   });
 
+  it("for New Year's Hack are ready to send, with their own banner and plain links", () => {
+    const hack = MAIL_STARTERS.filter(
+      (starter) => starter.group === "New Year's Hack",
+    );
+    expect(hack.length).toBe(4);
+    for (const starter of hack) {
+      const all = `${starter.subject}\n${starter.body}`;
+      expect(unfilledParts(all), starter.key).toEqual([]);
+      expect(all, starter.key).not.toMatch(/utm_|[?&]ref=/);
+      expect(starter.sameAs, starter.key).toContain(`campaign:${starter.key}`);
+      const { image } = bannerFor(
+        starter.banner!.pipeline,
+        starter.banner!.template,
+      ).banner;
+      expect(image, starter.key).toMatch(/^\/email\/new-years-hack-/);
+      expect(existsSync(join(process.cwd(), "public", image!)), image).toBe(
+        true,
+      );
+    }
+    // The two invites count as one: whoever got one never gets the other.
+    expect(starterFor("nyh-invite").sameAs).toEqual(
+      starterFor("nyh-past-participants").sameAs,
+    );
+    // It's the first one offered in "Start from".
+    expect(MAIL_STARTERS[0].key).toBe("nyh-invite");
+  });
+
   it("for any event can be used again for the next one, and ask for its name", () => {
     const events = MAIL_STARTERS.filter(
       (starter) => starter.group === "Any event",

@@ -1,5 +1,6 @@
 import { isEmailAddress } from "@/lib/form-checks";
 import type { EmailPipeline } from "@/lib/internal/email-banners";
+import { NEW_YEARS_HACK_FORM_URL, NEW_YEARS_HACK_URL } from "@/lib/season";
 
 /**
  * Mail: the dashboard's own mailing lists and the campaigns sent to them.
@@ -76,7 +77,7 @@ const SIGN_OFF = "{sender}\nStudio1";
 export type MailStarter = {
   key: string;
   /** The heading it sits under in "Start from" and on the Templates page. */
-  group: "Buildathon" | "Any event" | "Other";
+  group: "New Year's Hack" | "Buildathon" | "Any event" | "Other";
   label: string;
   subject: string;
   body: string;
@@ -163,6 +164,124 @@ function buildathonStarter(
     sameAs: [`campaign:${key}`],
   };
 }
+
+/** New Year's Hack 2027. Its emails carry no tracking on their links. */
+const NYH_DISCORD = "https://discord.gg/wtETm8EuKJ";
+const NYH_BUTTONS = `[[Register now]](${NEW_YEARS_HACK_FORM_URL}) [[See the tracks]](${NEW_YEARS_HACK_URL}#tracks)`;
+const NYH_DETAILS = `## Pick a track
+
+- Pull the plug, with Busbar: build an AI app that keeps working when its main AI model goes down.
+- Break in, with CybeDefend: build an app, find its security holes before anyone else does, and fix them.
+
+One track is enough, and doing both earns extra points.
+
+## Good to know
+
+- Registering takes about two minutes. Keep your GitHub and LinkedIn profiles and your Discord username ready.
+- You can claim $100 in Anchor Browser credits when you register.
+- Submit by 31 January, 11:59 PM IST: your repo, a video of three minutes or less, and proof that your track works.
+
+If you have any questions, just reply to this email.
+
+See you on 16 January,`;
+/** Both invites count as one, so nobody is invited twice. */
+const NYH_INVITES = ["campaign:nyh-invite", "campaign:nyh-past-participants"];
+
+/** A New Year's Hack 2027 email, with its own header (email-banners.ts, hackathons › nyh-<moment>). */
+function newYearsHackStarter(
+  key: string,
+  moment: "live" | "one-step-left" | "next-steps",
+  label: string,
+  subject: string,
+  body: string,
+  reason: string,
+  sameAs: string[] = [`campaign:${key}`],
+): MailStarter {
+  return {
+    key,
+    group: "New Year's Hack",
+    label,
+    subject,
+    body: `Hi {first_name},\n\n${body}\n${SIGN_OFF}`,
+    banner: { pipeline: "hackathons", template: `nyh-${moment}` },
+    section: "Hackathons",
+    stream: "hackathons",
+    reason,
+    sameAs,
+  };
+}
+
+const NYH_STARTERS: MailStarter[] = [
+  newYearsHackStarter(
+    "nyh-invite",
+    "live",
+    "Registration is live: anyone",
+    "Registration is live: New Year's Hack 2027 🎉",
+    `Happy New Year! Registration for New Year's Hack 2027 is now live.
+
+It's a free online hackathon by Studio1, from 16 to 31 January. You build on your own, and you can start something new or finally finish an old project.
+
+${NYH_BUTTONS}
+
+${NYH_DETAILS}`,
+    "You're getting this because you've been in touch with Studio1 about hackathons or community events.",
+    NYH_INVITES,
+  ),
+  newYearsHackStarter(
+    "nyh-past-participants",
+    "live",
+    "Registration is live: past participants",
+    "You built with us before. Come back for New Year's Hack 2027",
+    `Happy New Year! You took part in one of our hackathons, and we'd love to have you back.
+
+Registration for New Year's Hack 2027 is now live. It's free and online, from 16 to 31 January, and this one is solo: one person, one project. Start something new, or finally finish the project you left halfway.
+
+${NYH_BUTTONS}
+
+${NYH_DETAILS}`,
+    "You're getting this because you took part in a hackathon or campus event with Studio1.",
+    NYH_INVITES,
+  ),
+  newYearsHackStarter(
+    "nyh-luma-reminder",
+    "one-step-left",
+    "On Luma, not registered yet",
+    "One step left: register for New Year's Hack 2027",
+    `You joined New Year's Hack 2027 on Luma, but we don't have your registration yet.
+
+Luma is only for updates. To take part, fill in the registration form too. It takes about two minutes.
+
+[[Register now]](${NEW_YEARS_HACK_FORM_URL})
+
+Building starts on 16 January. It's free, online and solo: one person, one project.
+
+Already filled in the form? Then you're all set, and you can ignore this email.
+
+See you on 16 January,`,
+    "You're getting this because you joined New Year's Hack 2027 on Luma.",
+  ),
+  newYearsHackStarter(
+    "nyh-next-steps",
+    "next-steps",
+    "Next steps: everyone registered",
+    "Your next steps for New Year's Hack 2027",
+    `You're registered for New Year's Hack 2027, and building starts on 16 January. Here's how to get ready:
+
+- Join our Discord. It's where we share updates and answer questions.
+- Choose your main track: Pull the plug, with Busbar, or Break in, with CybeDefend. One is enough, and doing both earns extra points.
+- Pick a project. It can be new, or an old one you never finished. Only work done from 16 to 31 January is scored.
+- Want a head start? Try the side quest: run CybeDefend on any repo you own, and send us the report by 20 January. It has its own swag.
+
+[[Join our Discord]](${NYH_DISCORD}) [[See the tracks]](${NEW_YEARS_HACK_URL}#tracks) [[See the side quest]](${NEW_YEARS_HACK_URL}side-quest)
+
+Submissions close on 31 January, 11:59 PM IST. The rules and judging are on [our website](${NEW_YEARS_HACK_URL}#details).
+
+If you have any questions, just reply to this email.
+
+Happy building,`,
+    "You're getting this because you registered for New Year's Hack 2027 by Studio1.",
+  ),
+];
 
 const EVENT_REGISTERED =
   "You're getting this because you registered for [event name] by Studio1.";
@@ -354,6 +473,7 @@ Cheers,`,
 ];
 
 export const MAIL_STARTERS: MailStarter[] = [
+  ...NYH_STARTERS,
   {
     key: "buildathon-past-participants",
     group: "Buildathon",

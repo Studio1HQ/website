@@ -5,6 +5,8 @@
  * the image URLs are fixed and cache forever.
  */
 
+import { NEW_YEARS_HACK_FORM_URL, NEW_YEARS_HACK_URL } from "@/lib/season";
+
 export type EmailPipeline = "jobs" | "cohort" | "hackathons" | "campus" | "waitlist" | "partners";
 
 export type Banner = {
@@ -38,6 +40,15 @@ const buildathon = (moment: string, kicker: string, title: string): Banner => ({
   label: "buildathon.fig",
   image: `/email/buildathon-2026-${moment}.png`,
   href: "https://www.buildathon.studio1hq.com/buildathon-2026",
+});
+
+/** A New Year's Hack 2027 header: the first screen of its site, in /public/email, linked to `href`. */
+const newYearsHack = (moment: string, kicker: string, title: string, href: string): Banner => ({
+  kicker: `New Year's Hack 2027 · ${kicker}`,
+  title,
+  label: "new-years-hack.fig",
+  image: `/email/new-years-hack-${moment}.jpg`,
+  href,
 });
 
 const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
@@ -88,6 +99,10 @@ const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {
     "buildathon-final": buildathon("final", "The final", "You're in the Buildathon 2026 final on 26 Dec."),
     "buildathon-list": buildathon("list", "The final", "The Buildathon 2026 leaderboard is out: see the teams in the final on 26 Dec."),
     "buildathon-venue": buildathon("venue", "The final", "The Buildathon 2026 final: venue and timings for 26 Dec."),
+    // New Year's Hack 2027, sent as Mail campaigns too.
+    "nyh-live": newYearsHack("live", "Registration", "Registration for New Year's Hack 2027 is live. It's online, from 16 to 31 January.", NEW_YEARS_HACK_FORM_URL),
+    "nyh-one-step-left": newYearsHack("one-step-left", "Registration", "One step left for New Year's Hack 2027: fill in the registration form.", NEW_YEARS_HACK_FORM_URL),
+    "nyh-next-steps": newYearsHack("next-steps", "Next steps", "Your next steps for New Year's Hack 2027. Building starts on 16 January.", NEW_YEARS_HACK_URL),
     "event-invite": { kicker: "Hackathons · You're invited", title: "Come build with us.", label: "invite.fig" },
     "event-registered": { kicker: "Hackathons · You're registered", title: "You're in.", label: "registered.fig" },
     "event-live": { kicker: "Hackathons · Now live", title: "Start building.", label: "live.fig" },

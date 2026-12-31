@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInSeason, SANTA_HAT, SEASON_BANNER } from "./season";
+import { isInSeason, NEW_YEARS_HACK_FORM_URL, SANTA_HAT, SEASON_BANNER } from "./season";
 
 const at = (iso: string) => new Date(iso).getTime();
 
@@ -9,14 +9,17 @@ describe("isInSeason", () => {
     expect(isInSeason(SEASON_BANNER, at("2027-01-16T00:00:00+05:30"))).toBe(false);
   });
 
-  it("says when the hack runs and sends people to its page", () => {
+  it("says when the hack runs and sends people straight to its registration form", () => {
     // The dates on the strip start on the day it hides itself.
     const firstDay = new Date(at(SEASON_BANNER.endsAt)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
     const [day, month] = firstDay.split(" ");
     expect(SEASON_BANNER.dates.startsWith(day)).toBe(true);
     expect(SEASON_BANNER.dates.endsWith(month)).toBe(true);
     expect(SEASON_BANNER.dates.startsWith(SEASON_BANNER.datesShort)).toBe(true);
-    expect(new URL(SEASON_BANNER.href).hostname).toBe("www.buildathon.studio1hq.com");
+    expect(SEASON_BANNER.action).toBe("Register now");
+    expect(SEASON_BANNER.href).toBe(NEW_YEARS_HACK_FORM_URL);
+    // No tracking on the end: sign-ups from the site count as organic.
+    expect(new URL(SEASON_BANNER.href).search).toBe("");
   });
 
   it("takes the Santa hat off on New Year's Day", () => {

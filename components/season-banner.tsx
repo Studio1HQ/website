@@ -26,8 +26,8 @@ function Ridge({ className }: { className?: string }) {
 
 /**
  * A slim strip above the navbar announcing the New Year's Hack, in that site's
- * blue and white: when it runs, and a link to its page to RSVP. It disappears
- * on its own when the hack starts (see lib/season.ts).
+ * blue and white: when it runs, and a link to its registration form. It
+ * disappears on its own when the hack starts (see lib/season.ts).
  */
 export function SeasonBanner() {
   const show = useInSeason(SEASON_BANNER);
@@ -43,8 +43,9 @@ export function SeasonBanner() {
       // a white line across the page. Keyboard focus shows on the chip instead.
       className="s1-season-banner group fixed inset-x-0 top-0 z-[560] flex h-[var(--s1-banner-h)] items-center justify-center gap-2 overflow-hidden bg-[#174a9c] px-4 text-white outline-none sm:gap-3.5"
     >
-      <Ridge className="left-0" />
-      <Ridge className="right-0 -scale-x-100" />
+      {/* On phones the peaks move a little off the edge, out of the way of the words. */}
+      <Ridge className="left-0 max-[419px]:-left-4" />
+      <Ridge className="right-0 -scale-x-100 max-[419px]:-right-4" />
       <span className="relative whitespace-nowrap text-[16px] font-medium leading-none tracking-[-0.05em] sm:text-[19px]">
         {name}
       </span>
