@@ -11,7 +11,6 @@ import { CreditsDirectory } from "@/components/startup-credits/credits-directory
 import { FaqBand } from "@/components/paper/brand-bands";
 import {
   CREDITS,
-  CREDITS_JSON_PATH,
   CREDITS_PATH,
   categoryPageSlugs,
   categoryPath,
@@ -87,10 +86,6 @@ function faqs(programs: CreditProgram[], category?: CreditCategory) {
       question: "How often is this list updated?",
       answer: `We check every program on its official page and update the list regularly. Programs that close or stop taking applications are removed. The last update was ${updated}, and each program shows the date it was last updated.`,
     },
-    {
-      question: "Can I use this data?",
-      answer: `Yes. The full list is available as JSON at studio1hq.com${CREDITS_JSON_PATH}. Please link back to this page if you use it.`,
-    },
   ];
   return items;
 }
@@ -153,13 +148,7 @@ export function CreditsPage({ category }: { category?: CreditCategory }) {
       "Free credit programs for startups, AI builders and open-source teams, with the official link, value, eligibility and the date each was last updated.",
     url: pageUrl(CREDITS_PATH),
     dateModified: CREDITS.updatedAt,
-    license: "https://creativecommons.org/licenses/by/4.0/",
     creator: { "@id": ORGANIZATION_ID },
-    distribution: {
-      "@type": "DataDownload",
-      encodingFormat: "application/json",
-      contentUrl: pageUrl(CREDITS_JSON_PATH),
-    },
   };
   const crumbs = [
     { name: "Home", path: "/" },
@@ -240,7 +229,7 @@ export function CreditsPage({ category }: { category?: CreditCategory }) {
                 "We start from every program we can find across public directories and company pages.",
                 "Each one is checked on the company's official page: that it's open, what it's worth, who can apply and how.",
                 "Programs that have closed, paused or moved to a waitlist are removed, not marked.",
-                "Each listing shows the date it was last updated, and the whole list is downloadable as JSON.",
+                "Each listing shows the date it was last updated.",
               ].map((step, index) => (
                 <li key={step} className="flex gap-4">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#141414] text-[12px] font-medium tabular-nums text-[#f4efe7]">

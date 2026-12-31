@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18",
+  "updatedAt": "2026-12-31",
   "programs": [
     {
       "id": "cloudflare-startups",
@@ -12019,7 +12019,7 @@
       "id": "coderabbit-open-source",
       "company": "CodeRabbit",
       "program": "CodeRabbit for open source",
-      "url": "https://www.coderabbit.ai/pricing",
+      "url": "https://www.coderabbit.ai/oss",
       "domain": "coderabbit.ai",
       "category": "devtools",
       "useCases": [
@@ -12027,14 +12027,14 @@
         "ai review"
       ],
       "valueUsd": null,
-      "valueText": "Free AI pull request reviews on public repositories, with rate limits",
+      "valueText": "Free AI code reviews on every public repo, including security reviews and triage; no application needed",
       "audience": [
         "open-source"
       ],
       "needsPartner": false,
       "eligibility": "Public repositories on GitHub or GitLab.",
       "howToApply": "Sign up with GitHub or GitLab and install CodeRabbit on a public repo.",
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "heroku-github-students",
@@ -12077,99 +12077,274 @@
       "eligibility": "US students 18+ with a verified .edu email; usage above plan limits is billed.",
       "howToApply": "Sign up with your .edu email, add a card, then add Workers Paid; the fee is waived.",
       "updatedAt": "2026-12-18"
+    },
+    {
+      "id": "greptile-open-source",
+      "company": "Greptile",
+      "program": "Greptile for Open Source",
+      "url": "https://www.greptile.com/open-source",
+      "domain": "greptile.com",
+      "category": "devtools",
+      "useCases": [
+        "code review",
+        "ai review",
+        "pull requests"
+      ],
+      "valueUsd": null,
+      "valueText": "Free access to all Greptile features, including AI code reviews and runtime testing",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Non-commercial public GitHub or GitLab repos with 50+ stars and an OSI-approved licence.",
+      "howToApply": "Submit the repo URL on the open source page; a repo owner or admin must apply and install.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "hoplite-open-source",
+      "company": "Hoplite",
+      "program": "Hoplite for Open Source",
+      "url": "https://hoplite.com/oss",
+      "domain": "hoplite.com",
+      "category": "ai-tools",
+      "useCases": [
+        "coding agents",
+        "cloud sandboxes",
+        "pr fixes"
+      ],
+      "valueUsd": 200,
+      "valueText": "5 Team seats and $200 a month in credits, plus a 10% match on extra credits",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Public repositories under an OSI-approved licence that are actively maintained.",
+      "howToApply": "Fill in the form on the page with your GitHub handle, repo URL and planned use.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "exa-open-source",
+      "company": "Exa",
+      "program": "Exa for Open Source",
+      "url": "https://exa.ai/oss",
+      "domain": "exa.ai",
+      "category": "web-search-scraping",
+      "useCases": [
+        "web search api",
+        "ai search",
+        "agents"
+      ],
+      "valueUsd": 10000,
+      "valueText": "$50 to $10,000 in Exa API credits a month per project; select projects also get up to $1,000 a month in cash",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Public GitHub repo with an OSI-approved licence; no star or commit minimum. Forks and archived repos don't qualify.",
+      "howToApply": "Apply with the Builder Grant form on the page; Exa emails you when credits or cash are ready.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "jetbrains-open-source-licenses",
+      "company": "JetBrains",
+      "program": "Licenses for Open Source Development",
+      "url": "https://www.jetbrains.com/shop/eform/opensource",
+      "domain": "jetbrains.com",
+      "category": "devtools",
+      "useCases": [
+        "ide",
+        "all products pack",
+        "team tools"
+      ],
+      "valueUsd": null,
+      "valueText": "Free All Products Pack and Team Tools licences for a project's active contributors",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Non-commercial open source projects; licences go only to contributors with regular, visible code commits.",
+      "howToApply": "A project lead or core contributor fills in the request form for the project.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "buildkite-open-source",
+      "company": "Buildkite",
+      "program": "Buildkite for open source",
+      "url": "https://buildkite.com/pricing/",
+      "domain": "buildkite.com",
+      "category": "devtools",
+      "useCases": [
+        "ci/cd",
+        "pipelines",
+        "builds"
+      ],
+      "valueUsd": null,
+      "valueText": "Special open source pricing on Buildkite; Buildkite says it backs open source with a free plan",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Open source projects; Buildkite confirms the project is open source before enabling the account.",
+      "howToApply": "Contact Buildkite from the pricing page to confirm your project and have the account enabled.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "github-open-source-free-tools",
+      "company": "GitHub",
+      "program": "Free Actions and security tools for public repos",
+      "url": "https://github.com/open-source",
+      "domain": "github.com",
+      "category": "devtools",
+      "useCases": [
+        "ci/cd",
+        "github actions",
+        "code scanning"
+      ],
+      "valueUsd": null,
+      "valueText": "Unlimited Actions minutes and storage, plus free CodeQL, Dependabot and secret scanning, on public repos",
+      "audience": [
+        "open-source",
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Any public repository on GitHub.",
+      "howToApply": "Nothing to apply for; it is on by default for public repositories.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "anthropic-oss-scanner",
+      "company": "Anthropic",
+      "program": "OSS Scanner",
+      "url": "https://claude.com/changelog/oss-scanner",
+      "domain": "claude.com",
+      "category": "auth-security",
+      "useCases": [
+        "security scanning",
+        "vulnerabilities",
+        "claude"
+      ],
+      "valueUsd": null,
+      "valueText": "Free, regular in-depth security scans of your project with Anthropic's strongest models",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Projects with a critical impact on infrastructure and user security, decided case by case.",
+      "howToApply": "Core maintainers open a pull request to the OSS Scanner repository on GitHub.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "datadog-open-source",
+      "company": "Datadog",
+      "program": "Datadog for Open Source Projects",
+      "url": "https://www.datadoghq.com/partner/open-source/",
+      "domain": "datadoghq.com",
+      "category": "observability-analytics",
+      "useCases": [
+        "monitoring",
+        "apm",
+        "logs"
+      ],
+      "valueUsd": null,
+      "valueText": "Datadog at no cost for project infrastructure, with possible caps on hosts and event volume",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Non-commercial OSS, 1+ year old, 5+ regular contributors, 2+ maintainers at different companies.",
+      "howToApply": "Apply with the form on the Datadog for Open Source Projects page; reviewed case by case.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "sonarqube-cloud-open-source",
+      "company": "Sonar",
+      "program": "SonarQube Cloud for open source",
+      "url": "https://www.sonarsource.com/open-source-editions/",
+      "domain": "sonarsource.com",
+      "category": "devtools",
+      "useCases": [
+        "code quality",
+        "static analysis",
+        "security"
+      ],
+      "valueUsd": null,
+      "valueText": "SonarQube Cloud free for all open source projects, with all features",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Any open source project.",
+      "howToApply": "Sign up for SonarQube Cloud and import your public project.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "codecov-open-source",
+      "company": "Codecov",
+      "program": "Developer plan for open source",
+      "url": "https://about.codecov.io/pricing/",
+      "domain": "codecov.io",
+      "category": "devtools",
+      "useCases": [
+        "code coverage",
+        "ci",
+        "testing"
+      ],
+      "valueUsd": null,
+      "valueText": "Free plan with unlimited uploads for open source repositories",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Open source (public) repositories.",
+      "howToApply": "Sign up on Codecov and connect your public repository.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "coveralls-open-source",
+      "company": "Coveralls",
+      "program": "Coveralls for open source",
+      "url": "https://coveralls.io/pricing",
+      "domain": "coveralls.io",
+      "category": "devtools",
+      "useCases": [
+        "code coverage",
+        "ci",
+        "testing"
+      ],
+      "valueUsd": null,
+      "valueText": "Coveralls free for open source projects",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Open source projects.",
+      "howToApply": "Sign up and add your repository from the pricing page.",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "appveyor-open-source",
+      "company": "AppVeyor",
+      "program": "Open-source plan",
+      "url": "https://www.appveyor.com/pricing/",
+      "domain": "appveyor.com",
+      "category": "devtools",
+      "useCases": [
+        "ci/cd",
+        "windows builds",
+        "testing"
+      ],
+      "valueUsd": null,
+      "valueText": "Free plan for unlimited public projects with 1 concurrent job; 50% off paid plans for open source",
+      "audience": [
+        "open-source"
+      ],
+      "needsPartner": false,
+      "eligibility": "Public open source projects.",
+      "howToApply": "Sign up for AppVeyor and add your public project.",
+      "updatedAt": "2026-12-31"
     }
   ],
   "seasonal": [
-    {
-      "id": "dreamhost-holiday-sale-2026",
-      "company": "DreamHost",
-      "program": "Holiday Sale 2026",
-      "url": "https://www.dreamhost.com/news/announcements/holiday-sale-2026-one-resolution-you-can-cross-off-early/",
-      "domain": "dreamhost.com",
-      "category": "cloud-hosting",
-      "useCases": [
-        "web hosting",
-        "vps",
-        "domains",
-        "wordpress hosting"
-      ],
-      "valueUsd": null,
-      "valueText": "Up to 85% off web hosting, up to 76% off VPS, up to 75% off domains",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "New and existing customers who never had a promo on that product; lowest prices need the longest term paid upfront; monthly plans excluded.",
-      "howToApply": "No code needed; the sale price shows in the cart",
-      "endsAt": "2026-12-21",
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "synthesia-holiday-season-2026",
-      "company": "Synthesia",
-      "program": "Holiday Season offer",
-      "url": "https://www.synthesia.io/pricing",
-      "domain": "synthesia.io",
-      "category": "ai-tools",
-      "useCases": [
-        "ai video",
-        "avatars"
-      ],
-      "valueUsd": null,
-      "valueText": "Pro from $19 or Team from $29 for the first billing period",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "New customers and free-plan users upgrading; not current paid subscribers. Discount covers the first billing period only.",
-      "howToApply": "Pick Pro or Team on the pricing page before the deadline. Some plan cards show Pro at $49, so check the price at checkout.",
-      "endsAt": "2026-12-21",
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "github-copilot-fusion-discount",
-      "company": "GitHub",
-      "program": "Copilot Fusion 30% model-cost discount",
-      "url": "https://docs.github.com/en/copilot/concepts/models/copilot-fusion",
-      "domain": "github.com",
-      "category": "ai-tools",
-      "useCases": [
-        "ai coding",
-        "copilot"
-      ],
-      "valueUsd": null,
-      "valueText": "30% off model costs when using Copilot Fusion",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Users on paid GitHub Copilot plans.",
-      "howToApply": "Use Copilot Fusion on a paid Copilot plan; the discount applies to usage automatically",
-      "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "nuntly-blackfriday26",
-      "company": "Nuntly",
-      "program": "Black Friday offer",
-      "url": "https://nuntly.com/black-friday",
-      "domain": "nuntly.com",
-      "category": "email-messaging",
-      "useCases": [
-        "transactional email",
-        "email api"
-      ],
-      "valueUsd": null,
-      "valueText": "40% off Starter or Scale for the first 12 monthly payments",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "New customers who never paid for a Nuntly plan; Enterprise excluded.",
-      "howToApply": "Enter code BLACKFRIDAY26 at checkout",
-      "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-18"
-    },
     {
       "id": "every-all-access-holiday-sale",
       "company": "Every",
@@ -12191,74 +12366,7 @@
       "eligibility": "Open to anyone; paying members see a prorated price. Renews at $625/year. Each partner perk says if it works on existing accounts.",
       "howToApply": "Buy All Access from the holiday page (link applies coupon BUILD2027), then claim each perk on the Builder Pack page",
       "endsAt": null,
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "pressable-yearend20",
-      "company": "Pressable",
-      "program": "Year-end offer (YEAREND20)",
-      "url": "https://pressable.com/pricing/",
-      "domain": "pressable.com",
-      "category": "cloud-hosting",
-      "useCases": [
-        "wordpress hosting",
-        "managed hosting"
-      ],
-      "valueUsd": null,
-      "valueText": "20% off the first year of annual Signature 1-4 managed WordPress plans",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Aimed at new Pressable customers; annual Signature 1-4 plans only.",
-      "howToApply": "Enter code YEAREND20 at checkout",
-      "endsAt": null,
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "replit-holiday-2026",
-      "company": "Replit",
-      "program": "Holiday promo",
-      "url": "https://replit.com/holiday-promo-2026",
-      "domain": "replit.com",
-      "category": "ai-tools",
-      "useCases": [
-        "ai app builder",
-        "coding agent",
-        "hosting"
-      ],
-      "valueUsd": null,
-      "valueText": "2 months of Replit Pro free, no card needed",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "New sign-ups with an eligible business email.",
-      "howToApply": "Sign up through the promo page with a work email",
-      "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "github-copilot-code-review-holiday-2026",
-      "company": "GitHub",
-      "program": "Copilot code review holiday promotion",
-      "url": "https://docs.github.com/en/site-policy/promotional-discount-terms/copilot-code-review-holiday-promotion-2026",
-      "domain": "github.com",
-      "category": "devtools",
-      "useCases": [
-        "code review",
-        "ai coding"
-      ],
-      "valueUsd": null,
-      "valueText": "30% off automatic Copilot code reviews run at Adaptive effort",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Automatic Copilot code reviews at Adaptive effort on GitHub.com or GHE.com, Dec 15 to 31 (Pacific). Manual reviews don't count.",
-      "howToApply": "Nothing to claim; the discount is applied automatically",
-      "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "fireworks-free-fine-tuning-2026",
@@ -12280,7 +12388,7 @@
       "eligibility": "Any Fireworks account; needs Training SDK 1.2.44 or later.",
       "howToApply": "Start a serverless training job on either model from your Fireworks account",
       "endsAt": "2027-01-07",
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "build-io-scout-launch",
@@ -12303,7 +12411,7 @@
       "eligibility": "Build discount for new Build customers (up to $10K/month of spend); Scout offer for new Scout customers, including existing Build users.",
       "howToApply": "Claim it on the launch page before Jan 15, 2027",
       "endsAt": "2027-01-15",
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "hyperset-december-build-pass",
@@ -12325,12 +12433,12 @@
       "eligibility": "New and existing Hyperset users, once per account. macOS now; Windows and Linux on Jan 12, 2027, same deadline.",
       "howToApply": "Claim the pass on the December page",
       "endsAt": "2027-01-03",
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "elevenlabs-holiday-2026",
       "company": "ElevenLabs",
-      "program": "Holiday pricing",
+      "program": "First month for $1",
       "url": "https://elevenlabs.io/pricing",
       "domain": "elevenlabs.io",
       "category": "ai-models",
@@ -12344,99 +12452,10 @@
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "First month of a new Starter or Creator subscription.",
+      "eligibility": "First month of a new monthly Starter or Creator plan; then $6 (Starter) or $22 (Creator) a month.",
       "howToApply": "Pick the plan on the pricing page; the price is applied at checkout",
-      "endsAt": "2026-12-29",
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "qoder-december-first-purchase",
-      "company": "Qoder",
-      "program": "December first-purchase offer",
-      "url": "https://docs.qoder.com/events/december-first-purchase",
-      "domain": "qoder.com",
-      "category": "ai-tools",
-      "useCases": [
-        "ai coding",
-        "coding agent"
-      ],
-      "valueUsd": null,
-      "valueText": "First month of Lite for $4.90 or Pro for $9.90; Pro+ adds 6,000 bonus credits",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Accounts that never made a payment; Lite and Pro discounts limited, first come first served. End date not yet announced.",
-      "howToApply": "Buy your first monthly plan in Qoder",
-      "endsAt": null,
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "cometapi-christmas-2026",
-      "company": "CometAPI",
-      "program": "Christmas campaign",
-      "url": "https://www.cometapi.com/campaigns/christmas",
-      "domain": "cometapi.com",
-      "category": "ai-models",
-      "useCases": [
-        "llm api",
-        "model gateway"
-      ],
-      "valueUsd": null,
-      "valueText": "Up to 22% off 19 models, plus spend rebates of up to $38",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Runs Dec 18 to 31 (UTC).",
-      "howToApply": "Use the models listed on the campaign page during the sale",
-      "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "chemicloud-year-end-sale-2026",
-      "company": "ChemiCloud",
-      "program": "Year-End Sale",
-      "url": "https://chemicloud.com/year-end-sale",
-      "domain": "chemicloud.com",
-      "category": "cloud-hosting",
-      "useCases": [
-        "web hosting",
-        "wordpress hosting",
-        "vps"
-      ],
-      "valueUsd": null,
-      "valueText": "Up to 84% off shared and WordPress hosting; Managed WordPress, reseller, VPS and domains also on sale",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Sale prices cover the first term only, then renew at the regular rate. Best prices on 36-month plans.",
-      "howToApply": "Pick a plan on the sale page; no code needed, the price applies at checkout",
-      "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "expressvpn-holiday-sale-2026",
-      "company": "ExpressVPN",
-      "program": "Holiday Sale",
-      "url": "https://www.expressvpn.com/pricing",
-      "domain": "expressvpn.com",
-      "category": "auth-security",
-      "useCases": [
-        "vpn",
-        "privacy"
-      ],
-      "valueUsd": null,
-      "valueText": "Up to 80% off a 2-year plan plus 4 extra months (28 months billed upfront)",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "New subscriptions; renews at the regular annual price after the first 28 months.",
-      "howToApply": "Choose a 2-year plan on the pricing page; the sale price is applied automatically",
-      "endsAt": "2026-12-29",
-      "updatedAt": "2026-12-18"
+      "endsAt": "2027-01-12",
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "surfshark-winter-deal-2026",
@@ -12458,7 +12477,7 @@
       "eligibility": "24-month Surfshark Starter and Surfshark One plans; renews at the renewal price unless cancelled.",
       "howToApply": "Pick a 24-month plan from the deals page; the discount is applied at checkout",
       "endsAt": "2027-01-04",
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "zapier-free-mcp-calls-2026",
@@ -12473,7 +12492,7 @@
         "ai agents"
       ],
       "valueUsd": null,
-      "valueText": "Zapier MCP tool calls cost 0 tasks until Jan 5, 2027 (normally 1 task each)",
+      "valueText": "Zapier MCP usage is free until Jan 5, 2027",
       "audience": [
         "anyone"
       ],
@@ -12481,74 +12500,29 @@
       "eligibility": "Zapier accounts using Zapier MCP; ends at 12 p.m. ET on Jan 5, 2027.",
       "howToApply": "Connect your AI agent to Zapier MCP; calls are not counted against tasks during the offer",
       "endsAt": "2027-01-05",
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
-      "id": "higgsfield-winter-sale-2026",
-      "company": "Higgsfield",
-      "program": "Winter sale (extended)",
-      "url": "https://higgsfield.ai/pricing",
-      "domain": "higgsfield.ai",
+      "id": "synthesia-holiday-season-2026",
+      "company": "Synthesia",
+      "program": "New Year offer",
+      "url": "https://www.synthesia.io/pricing",
+      "domain": "synthesia.io",
       "category": "ai-tools",
       "useCases": [
         "ai video",
-        "image generation"
+        "avatars"
       ],
       "valueUsd": null,
-      "valueText": "Up to 70% off Premium plans",
+      "valueText": "Pro from $19 for the first month (6,000-credit tier); yearly plans also cut",
       "audience": [
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "Paid Higgsfield plans bought before the sale ends at 23:59 UTC on Dec 20.",
-      "howToApply": "Choose a plan on the pricing page; the sale price shows at checkout",
-      "endsAt": "2026-12-20",
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "replicate-kling-v4-image-december-2026",
-      "company": "Replicate",
-      "program": "Kling Image 4.0 at 70% off",
-      "url": "https://replicate.com/kwaivgi/kling-v4-image",
-      "domain": "replicate.com",
-      "category": "ai-models",
-      "useCases": [
-        "image generation",
-        "model api"
-      ],
-      "valueUsd": null,
-      "valueText": "70% off Kling Image 4.0 runs: from $0.0189 per 2K image instead of $0.063",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Any Replicate account; normal prices return on Jan 1, 2027.",
-      "howToApply": "Run kwaivgi/kling-v4-image on Replicate; the discounted price is billed automatically",
-      "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "google-gemini-3-8-flash-intro-pricing",
-      "company": "Google",
-      "program": "Gemini 3.8 Flash introductory pricing",
-      "url": "https://ai.google.dev/gemini-api/docs/pricing",
-      "domain": "ai.google.dev",
-      "category": "ai-models",
-      "useCases": [
-        "llm api",
-        "ai agents",
-        "coding"
-      ],
-      "valueUsd": null,
-      "valueText": "Gemini 3.8 Flash at half price: $0.75 input / $3.75 output per 1M tokens, rising to $1.50 / $7.50 on Jan 1, 2027",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "Paid tier of the Gemini API; batch, flex and priority tiers are also at half price until the deadline.",
-      "howToApply": "Call gemini-3.8-flash on a paid Gemini API key; the lower rate applies automatically",
-      "endsAt": "2026-12-31",
-      "updatedAt": "2026-12-18"
+      "eligibility": "New customers and free-plan users upgrading; not current paid subscribers. First billing period only, then standard rate.",
+      "howToApply": "Pick Pro on the pricing page and pay before 10:00 GMT on Jan 11, 2027",
+      "endsAt": "2027-01-11",
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "1password-holiday-sale-2026",
@@ -12570,30 +12544,7 @@
       "eligibility": "New customers buying on 1password.com with annual billing; not through app stores; gift cards excluded.",
       "howToApply": "Subscribe from the holiday sale page; the price applies for the first 12 months",
       "endsAt": null,
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "gitkraken-holiday-sale-2026",
-      "company": "GitKraken",
-      "program": "Holiday Sale",
-      "url": "https://www.gitkraken.com/holiday-sale",
-      "domain": "gitkraken.com",
-      "category": "devtools",
-      "useCases": [
-        "git client",
-        "gitlens",
-        "code review"
-      ],
-      "valueUsd": null,
-      "valueText": "50% off GitKraken Pro (Desktop, GitLens and the rest of the platform)",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "No extra rules stated on the page.",
-      "howToApply": "Use the button on the holiday page; checkout applies code HOLIDAY26",
-      "endsAt": null,
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "laracasts-holiday-sale-2026",
@@ -12616,7 +12567,7 @@
       "eligibility": "No extra rules stated on the page.",
       "howToApply": "Pick a plan from the site banner; the sale price shows at checkout",
       "endsAt": null,
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "greengeeks-holiday-sale-2026",
@@ -12638,7 +12589,7 @@
       "eligibility": "12-month term on Lite, Pro or Premium; renews at the regular rate.",
       "howToApply": "Choose a plan on the shared hosting page; the sale price applies automatically",
       "endsAt": null,
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "purevpn-holiday-deal-2026",
@@ -12660,7 +12611,7 @@
       "eligibility": "Long-term plan paid upfront; 31-day money-back guarantee.",
       "howToApply": "Click Get Holiday Deal on the homepage and check out. Prices can vary by region.",
       "endsAt": null,
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "pia-holiday-sale-2026",
@@ -12679,37 +12630,15 @@
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "Billed upfront; renews at $79 every 3 years. Money-back guarantee for new subscribers only.",
+      "eligibility": "3-year plan billed upfront; money-back guarantee for new users only.",
       "howToApply": "Pick the 3-year plan from the homepage deal. Prices can vary by region.",
       "endsAt": null,
-      "updatedAt": "2026-12-18"
-    },
-    {
-      "id": "macpaw-holiday-deal-2026",
-      "company": "MacPaw",
-      "program": "Holiday deal",
-      "url": "https://macpaw.com/cleanmymac",
-      "domain": "macpaw.com",
-      "category": "productivity-ops",
-      "useCases": [
-        "mac apps",
-        "cleanmymac"
-      ],
-      "valueUsd": null,
-      "valueText": "30% off MacPaw apps such as CleanMyMac",
-      "audience": [
-        "anyone"
-      ],
-      "needsPartner": false,
-      "eligibility": "No extra rules stated on the page.",
-      "howToApply": "Follow Shop Now from the holiday banner to the MacPaw store",
-      "endsAt": null,
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "brilliant-holiday-2026",
       "company": "Brilliant",
-      "program": "Holiday Season discount",
+      "program": "New Year discount",
       "url": "https://brilliant.org/subscribe/",
       "domain": "brilliant.org",
       "category": "other",
@@ -12727,7 +12656,7 @@
       "eligibility": "Annual plans only.",
       "howToApply": "Choose an annual plan on the subscribe page. Prices can vary by region.",
       "endsAt": null,
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "treehouse-holiday-give-one-2026",
@@ -12750,7 +12679,7 @@
       "eligibility": "No extra rules stated on the page.",
       "howToApply": "Use the holiday banner link on the homepage to sign up",
       "endsAt": null,
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "invideo-christmas-sale-2026",
@@ -12764,20 +12693,20 @@
         "video editing"
       ],
       "valueUsd": null,
-      "valueText": "Up to 55% off, shown on annual billing",
+      "valueText": "75% off the first year of annual Max or Ultra plans",
       "audience": [
         "anyone"
       ],
       "needsPartner": false,
-      "eligibility": "Appears to apply to annual plans; the page gives no other rules.",
-      "howToApply": "Pick an annual plan on the pricing page",
-      "endsAt": null,
-      "updatedAt": "2026-12-18"
+      "eligibility": "Annual Max and Ultra plans; discount covers the first year only.",
+      "howToApply": "Pick an annual Max or Ultra plan on the pricing page; the discount shows at checkout",
+      "endsAt": "2027-01-02",
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "hitpaw-christmas-sale-2026",
       "company": "HitPaw",
-      "program": "Christmas Sale",
+      "program": "New Year Sale",
       "url": "https://www.hitpaw.com/sales-promotion.html",
       "domain": "hitpaw.com",
       "category": "ai-tools",
@@ -12787,15 +12716,242 @@
         "voice"
       ],
       "valueUsd": null,
-      "valueText": "Up to 53% off credits, up to 50% off bundles, up to 30% off single apps",
+      "valueText": "Up to 53% off; up to 50% off bundles and up to 30% off single apps",
       "audience": [
         "anyone"
       ],
       "needsPartner": false,
       "eligibility": "No extra rules stated on the page.",
-      "howToApply": "Buy from the Christmas sale page",
+      "howToApply": "Buy from the New Year sale page",
       "endsAt": null,
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "render-gitpush2027",
+      "company": "Render",
+      "program": "git push into 2027 ($15 credit)",
+      "url": "https://render.com/blog/git-push-into-2027",
+      "domain": "render.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "hosting",
+        "postgres",
+        "sandboxes"
+      ],
+      "valueUsd": 15,
+      "valueText": "$15 in Render credits, valid for two months after redeeming",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New workspaces or ones on the free tier; one per person; total redemptions limited.",
+      "howToApply": "Enter code GITPUSH2027 under Billing > Credit Balance in the Render Dashboard by Jan 2, 2027, 11:59 PM PT",
+      "endsAt": "2027-01-02",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "vercel-holiday-bundle-2026",
+      "company": "Vercel",
+      "program": "Holiday bundle: Pro and Token Pass for $10",
+      "url": "https://vercel.com/changelog/holiday-bundle-10-for-pro-and-token-pass",
+      "domain": "vercel.com",
+      "category": "cloud-hosting",
+      "useCases": [
+        "hosting",
+        "ai gateway",
+        "domains"
+      ],
+      "valueUsd": null,
+      "valueText": "First month of Pro and Token Pass for $10: up to $100 in tokens, $20 infra credit, a free domain for a year",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Teams new to both Pro and Token Pass; renews at $25/month after the first month unless cancelled.",
+      "howToApply": "Check your team eligibility and get the bundle from the changelog post before Jan 3, 2027, 11:59 PM PST",
+      "endsAt": "2027-01-03",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "claude-holiday-2026-usage",
+      "company": "Anthropic",
+      "program": "Claude Holiday 2026 usage promotion",
+      "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+      "domain": "claude.com",
+      "category": "ai-tools",
+      "useCases": [
+        "ai assistant",
+        "ai coding",
+        "claude code"
+      ],
+      "valueUsd": null,
+      "valueText": "Usage counts half toward five-hour and weekly limits (2x usage) on paid Claude plans",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Pro, Max, Ultra, Team and seat-based Enterprise accounts created before Dec 21, 2026, 10am PT. Not Free plans or the API.",
+      "howToApply": "Nothing to claim; it applies automatically until Jan 3, 2027, 4pm PT",
+      "endsAt": "2027-01-03",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "openai-skydive-holiday-promo",
+      "company": "OpenAI",
+      "program": "Skydive holiday promo",
+      "url": "https://help.openai.com/en/articles/20001753-skydive-holiday-promo",
+      "domain": "openai.com",
+      "category": "ai-tools",
+      "useCases": [
+        "computer use",
+        "ai agents"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 1 free hour of Skydive each week at Default speed",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "ChatGPT Plus (outside the EEA, UK and Switzerland) and ChatGPT Business Standard seats. Mac needs macOS 26 or later.",
+      "howToApply": "Open the ChatGPT desktop app and pick Skydive in the sidebar; access is automatic until Jan 2, 2027, 10am PT",
+      "endsAt": "2027-01-02",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "xcloud-new-year-sale-2027",
+      "company": "xCloud",
+      "program": "New Year sale",
+      "url": "https://xcloud.host/deal/",
+      "domain": "xcloud.host",
+      "category": "cloud-hosting",
+      "useCases": [
+        "vps",
+        "managed hosting",
+        "wordpress hosting"
+      ],
+      "valueUsd": null,
+      "valueText": "55% to 65% off Cloud VPS, from $11.25/mo on a 24-month term with the xCloud panel included",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Cloud VPS plans on the 24-month term; limited stock. Price locked for the term.",
+      "howToApply": "Pick a server on the deal page before Jan 15, 2027",
+      "endsAt": "2027-01-15",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "scrimba-new-year-2027",
+      "company": "Scrimba",
+      "program": "End of Year Sale (New Year 2027 coupon)",
+      "url": "https://scrimba.com/pricing",
+      "domain": "scrimba.com",
+      "category": "other",
+      "useCases": [
+        "courses",
+        "web development",
+        "ai engineering"
+      ],
+      "valueUsd": null,
+      "valueText": "35% off Scrimba Pro annual and quarterly plans",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Annual and quarterly Pro plans. Prices adjust by region.",
+      "howToApply": "Pick a plan on the pricing page; the New Year 2027 coupon is applied at checkout",
+      "endsAt": "2027-01-04",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "wondershare-christmas-new-year-2026",
+      "company": "Wondershare",
+      "program": "Christmas & New Year Sale",
+      "url": "https://www.wondershare.com/sales-promotion.html",
+      "domain": "wondershare.com",
+      "category": "design-product",
+      "useCases": [
+        "video editing",
+        "pdf",
+        "ai video"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 79% off Wondershare apps; Filmora up to 64% off",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "Discounts differ by product and plan; subscriptions renew automatically.",
+      "howToApply": "Buy from the sale page before Jan 7, 2027",
+      "endsAt": "2027-01-07",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "coursera-plus-new-year-2027",
+      "company": "Coursera",
+      "program": "Coursera Plus New Year offer",
+      "url": "https://www.coursera.org/courseraplus",
+      "domain": "coursera.org",
+      "category": "other",
+      "useCases": [
+        "courses",
+        "certificates"
+      ],
+      "valueUsd": null,
+      "valueText": "Half off the first year of Coursera Plus Annual ($200 off in USD)",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New Coursera Plus Annual subscribers; renews at the regular price. Price shown varies by region.",
+      "howToApply": "Subscribe on the Coursera Plus page before Feb 2, 2027, 11:59 PM UTC",
+      "endsAt": "2027-02-02",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "enpass-new-year-sale-2027",
+      "company": "Enpass",
+      "program": "New Year Sale",
+      "url": "https://www.enpass.io/",
+      "domain": "enpass.io",
+      "category": "auth-security",
+      "useCases": [
+        "password manager",
+        "passkeys"
+      ],
+      "valueUsd": null,
+      "valueText": "Up to 60% off Enpass plans",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "No extra rules stated on the page.",
+      "howToApply": "Follow the New Year Sale banner to the pricing page",
+      "endsAt": null,
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "internxt-christmas-2026",
+      "company": "Internxt",
+      "program": "Christmas deal",
+      "url": "https://internxt.com/deals",
+      "domain": "internxt.com",
+      "category": "database-storage",
+      "useCases": [
+        "cloud storage",
+        "vpn",
+        "privacy"
+      ],
+      "valueUsd": null,
+      "valueText": "80% off Internxt plans (cloud storage, VPN, antivirus and more)",
+      "audience": [
+        "anyone"
+      ],
+      "needsPartner": false,
+      "eligibility": "New customers, free-plan users, or lifetime-plan owners upgrading.",
+      "howToApply": "Claim the deal from the deals page",
+      "endsAt": null,
+      "updatedAt": "2026-12-31"
     }
   ]
 }

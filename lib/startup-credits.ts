@@ -413,13 +413,14 @@ export function withUtm(url: string, campaign = "startup_credits") {
 /** A "What do you need credits for?" tile: its filter and what it finds. */
 export type CreditNeed = {
   label: string;
-  match: Partial<Pick<CreditFilters, "useCase" | "category">>;
+  match: Partial<Pick<CreditFilters, "useCase" | "category" | "audience">>;
   count: number;
   /** The largest published amount it finds, in USD. */
   topUsd: number | null;
 };
 
 const NEED_MATCHES: Pick<CreditNeed, "label" | "match">[] = [
+  { label: "Open-source projects", match: { audience: "open-source" } },
   { label: "LLM APIs", match: { useCase: "llm api" } },
   { label: "Cloud & hosting", match: { category: "cloud-hosting" } },
   { label: "GPUs", match: { useCase: "gpu" } },
