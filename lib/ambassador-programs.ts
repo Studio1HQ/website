@@ -174,6 +174,15 @@ export function daysUntil(
  * Approximate public brand colours; anything missing falls back to ink.
  */
 const BRAND_COLOURS: Record<string, string> = {
+  Datadog: "#632ca6",
+  "Akash Network": "#ff414c",
+  Weaviate: "#7ac143",
+  Runpod: "#0b0b2a",
+  TinyFish: "#121008",
+  MuleRun: "#202020",
+  Adaption: "#003040",
+  Bolt: "#0a0a0a",
+  Base44: "#3050f0",
   Google: "#1a73e8",
   Modal: "#0b0d0b",
   Cloudflare: "#f38020",

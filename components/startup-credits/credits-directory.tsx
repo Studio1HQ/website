@@ -11,6 +11,7 @@ import {
   Cpu,
   Database,
   EnvelopeSimple,
+  GitBranch,
   Globe,
   MagnifyingGlass,
   ShieldCheck,
@@ -88,6 +89,7 @@ async function loadPrograms(): Promise<CreditProgram[]> {
 
 /** Icons for the "What do you need credits for?" tiles, by label. */
 const NEED_ICONS: Record<string, Icon> = {
+  "Open-source projects": GitBranch,
   "LLM APIs": Brain,
   "Cloud & hosting": Cloud,
   GPUs: Cpu,
@@ -769,6 +771,27 @@ export function CreditsDirectory({
             {filters.selfServe ? <Check weight="bold" className="size-3 text-white" /> : null}
           </span>
           No VC or accelerator needed
+        </button>
+        <button
+          type="button"
+          aria-pressed={filters.audience === "open-source"}
+          onClick={() => set({ audience: filters.audience === "open-source" ? null : "open-source" })}
+          className={cn(
+            "flex h-11 items-center gap-2.5 rounded-[6px] px-4 text-left text-[13px] font-medium transition-colors",
+            filters.audience === "open-source"
+              ? "bg-[#141414] text-[#f4efe7]"
+              : "bg-[#f8f5ef] ring-1 ring-inset ring-[#141414]/[0.12] hover:bg-white",
+          )}
+        >
+          <span
+            className={cn(
+              "flex size-4 items-center justify-center rounded-[3px] ring-1 ring-inset",
+              filters.audience === "open-source" ? "bg-[#f97316] ring-[#f97316]" : "ring-[#141414]/30",
+            )}
+          >
+            {filters.audience === "open-source" ? <Check weight="bold" className="size-3 text-white" /> : null}
+          </span>
+          For open-source projects
         </button>
       </div>
       {activeCount ? (
