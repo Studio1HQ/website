@@ -33,6 +33,19 @@ export const DX_AUDIT = {
     "Writing or fixing the docs, more than one product, and more than one SDK. Those are scoped on a call.",
 } as const;
 
+/**
+ * The audit's headline facts as value and label pairs, for the price card:
+ * "2 weeks" turnaround, then each part of the payment split ("50%" upfront,
+ * "50%" on delivery). Read from the strings above, so they cannot drift.
+ */
+export function dxAuditFacts(): { value: string; label: string }[] {
+  const payment = DX_AUDIT.payment.split(", ").map((part) => {
+    const [value, ...label] = part.split(" ");
+    return { value, label: label.join(" ") };
+  });
+  return [{ value: DX_AUDIT.turnaround, label: "turnaround" }, ...payment];
+}
+
 /** Studio1's pricing in one line, for comparison tables and agency lists. */
 export const STUDIO1_PRICING_LINE = "Scoped on a call. Book a call to get a proposal.";
 

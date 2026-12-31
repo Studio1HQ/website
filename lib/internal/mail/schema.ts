@@ -107,9 +107,10 @@ const BUILDATHON_DETAILS = `- Online round, 12–19 Dec: build an open-source pr
 
 If you'd like to join, register your team here: [Register for Buildathon](https://forms.gle/XpffuAsXmFkRS7FW7)
 
-All the details are on [the Buildathon site](https://www.buildathon.studio1hq.com), and you can say hello on [our Discord](https://discord.gg/cCbjnxVhzx).`;
+All the details are on [the Buildathon site](https://www.buildathon.studio1hq.com/buildathon-2026), and you can say hello on [our Discord](https://discord.gg/cCbjnxVhzx).`;
 
-const SITE_LINK = "[the Buildathon site](https://www.buildathon.studio1hq.com)";
+/** Buildathon 2026 has its own page; the bare address is the New Year's Hack now. */
+const SITE_LINK = "[the Buildathon site](https://www.buildathon.studio1hq.com/buildathon-2026)";
 const GENIFFY_LINK = "[Geniffy](https://dub.sh/geniffy)";
 const FEEDBACK_FORM = "https://forms.gle/vZpmcMR9K6dwgeNK7";
 const SUBMIT_FORM = "https://forms.gle/5ttugoNXW1uiDgPd9";

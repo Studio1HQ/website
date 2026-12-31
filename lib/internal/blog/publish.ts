@@ -1,12 +1,12 @@
 import { compileMDX } from "next-mdx-remote/rsc";
-import remarkGfm from "remark-gfm";
-import { blogMdxComponents, transformBlogMdxContent } from "@/components/blog/mdx";
+import { blogMdxComponents, blogRemarkPlugins, transformBlogMdxContent } from "@/components/blog/mdx";
 import { removeTldrSection } from "@/lib/blog";
 import { baseUrl } from "@/lib/site";
 import { addEvent, getPost, markPublished, sitePosts, takenSlugs } from "@/lib/internal/blog/data";
 import { blobSha, commitFiles, isGithubConfigured, repoFileSha, repoFileUrl } from "@/lib/internal/blog/github";
 import { draftImages, readImage, removePostImages } from "@/lib/internal/blog/media";
-import { findUnsafeMdx, remarkSafeMdx } from "@/lib/internal/blog/safe-mdx";
+import { findUnsafeMdx } from "@/lib/internal/blog/safe-mdx";
+import { mathProblem } from "@/lib/blog-math-html";
 import { MEDIA_PREFIX, UPDATE_MARK, postChecks, todayIst, toMdx, type BlogPostRow, type Check } from "@/lib/internal/blog/shared";
 import type { Staff } from "@/lib/internal/session";
 
@@ -78,6 +78,11 @@ export async function publishPost(
     return { ok: false, message: "The site can't read part of this post (often a stray { } or <). Open the preview to see where." };
   }
 
+  for (const tex of unsafe.formulas) {
+    const problem = mathProblem(tex);
+    if (problem) return { ok: false, message: `A formula can't be read: ${tex.slice(0, 60)}. ${problem.slice(0, 160)}` };
+  }
+
   const filePath = post.source_path ?? `content/blog/${post.slug}.mdx`;
   if (post.source_path) {
     const live = sitePosts().find((site) => site.path === post.source_path);
@@ -114,7 +119,7 @@ export async function publishPost(
     await compileMDX({
       source: transformBlogMdxContent(removeTldrSection(body)),
       components: blogMdxComponents,
-      options: { mdxOptions: { remarkPlugins: [remarkGfm, [remarkSafeMdx, { generated: true }]] } },
+      options: { mdxOptions: { remarkPlugins: blogRemarkPlugins } },
     });
   } catch (error) {
     const detail = String(error instanceof Error ? error.message : error).split("\n")[0].slice(0, 200);

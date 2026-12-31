@@ -1,5 +1,7 @@
 import { serialize } from "next-mdx-remote/serialize";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import { MATH_SYNTAX } from "@/lib/blog-math";
 import { SAFE_TAGS, roughHtml } from "@/lib/internal/blog/shared";
 import { isBlogFigure } from "@/lib/blog-figures";
 
@@ -21,7 +23,7 @@ import { isBlogFigure } from "@/lib/blog-figures";
  */
 
 type Attribute = { type: string; name?: string; value?: unknown };
-type Node = { type: string; name?: string | null; attributes?: Attribute[]; children?: Node[] };
+type Node = { type: string; name?: string | null; value?: unknown; attributes?: Attribute[]; children?: Node[] };
 
 const CODE = new Set(["mdxjsEsm", "mdxFlowExpression", "mdxTextExpression"]);
 const JSX = new Set(["mdxJsxFlowElement", "mdxJsxTextElement"]);
@@ -95,24 +97,28 @@ export function remarkSafeMdx(options: { generated?: boolean } = {}) {
  * Everything in a post's text that breaks the rule. `parsed` is false when
  * the site can't read the text at all (a stray { or <, say): such a post
  * can't be published anyway, and a quick look for tags stands in.
+ * `formulas` are the LaTeX formulas in it (lib/blog-math.ts): what's inside
+ * one is never read as HTML or code.
  */
-export async function findUnsafeMdx(source: string): Promise<{ parsed: boolean; found: UnsafeMdx[] }> {
+export async function findUnsafeMdx(source: string): Promise<{ parsed: boolean; found: UnsafeMdx[]; formulas: string[] }> {
   const found: UnsafeMdx[] = [];
+  const formulas: string[] = [];
   const record = () => (tree: Node) => {
     const walk = (node: Node) => {
       for (const child of node.children ?? []) {
         const issue = problem(child, false);
         if (issue) found.push(issue);
+        if (child.type === "math" || child.type === "inlineMath") formulas.push(String(child.value ?? ""));
         walk(child);
       }
     };
     walk(tree);
   };
   try {
-    await serialize(source, { mdxOptions: { remarkPlugins: [remarkGfm, record] } });
-    return { parsed: true, found };
+    await serialize(source, { mdxOptions: { remarkPlugins: [remarkGfm, [remarkMath, MATH_SYNTAX], record] } });
+    return { parsed: true, found, formulas };
   } catch {
-    return { parsed: false, found: roughHtml(source).map((label) => ({ kind: "tag" as const, label })) };
+    return { parsed: false, found: roughHtml(source).map((label) => ({ kind: "tag" as const, label })), formulas: [] };
   }
 }
 

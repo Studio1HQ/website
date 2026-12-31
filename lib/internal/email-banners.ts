@@ -37,7 +37,7 @@ const buildathon = (moment: string, kicker: string, title: string): Banner => ({
   title,
   label: "buildathon.fig",
   image: `/email/buildathon-2026-${moment}.png`,
-  href: "https://www.buildathon.studio1hq.com",
+  href: "https://www.buildathon.studio1hq.com/buildathon-2026",
 });
 
 const BANNERS: Record<EmailPipeline, Record<string, Banner>> = {

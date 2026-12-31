@@ -291,6 +291,11 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
+        source: "/prospectus",
+        destination: "/event-brochure",
+        permanent: false,
+      },
+      {
         source: "/sitemap",
         destination: "/sitemap.xml",
         permanent: true,

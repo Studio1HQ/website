@@ -9,7 +9,7 @@ const labels = async (body: string) => (await findUnsafeMdx(body)).found.map((is
 describe("findUnsafeMdx", () => {
   it("passes plain Markdown, code and the harmless tags", async () => {
     const body = "## Title\n\nUse `<div>` here, H<sub>2</sub>O and a<br />break.\n\n```html\n<script>alert(1)</script>\n```\n";
-    expect(await findUnsafeMdx(body)).toEqual({ parsed: true, found: [] });
+    expect(await findUnsafeMdx(body)).toEqual({ parsed: true, found: [], formulas: [] });
   });
 
   it("finds tags, components, expressions and imports", async () => {

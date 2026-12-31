@@ -29,6 +29,9 @@ import { cn } from "@/lib/utils";
 
 export const pad = (value: number) => String(value).padStart(2, "0");
 
+/** Where a company books a call about hosting one. */
+export const PARTNER_CALL = "https://cal.com/studio1/collab";
+
 /** Grain + ruled lines behind a paper hero. */
 export const RULED_LINES =
   "pointer-events-none absolute inset-0 -z-10 opacity-60 [background-image:linear-gradient(to_bottom,rgba(20,20,20,0.06)_1px,transparent_1px)] [background-size:100%_48px] [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_70%,transparent)]";

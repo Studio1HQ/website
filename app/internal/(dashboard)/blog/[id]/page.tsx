@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BlogEditor } from "@/components/internal/blog/editor";
+import { StuckPost } from "@/components/internal/blog/stuck-post";
 import { getPost, listEvents, sitePosts, takenSlugs, withoutInlineImages } from "@/lib/internal/blog/data";
 import { isGithubConfigured } from "@/lib/internal/blog/github";
+import { stuckText } from "@/lib/internal/blog/inline-images";
 import { nameFromEmail } from "@/lib/internal/blog/shared";
 import { membersWith } from "@/lib/internal/members";
 import { isAdmin, requireBlog } from "@/lib/internal/session";
@@ -19,8 +21,10 @@ export default async function BlogPostPage({ params }: Props) {
   const staff = await requireBlog("writer");
   const found = await getPost(staff, (await params).id);
   if (!found) notFound();
-  // Pasted-in image files out of the text first: on one line they stall the editor.
+  // Pasted-in image files out of the text first: the editor freezes on them.
   const post = await withoutInlineImages(found);
+  const stuck = stuckText(post.body);
+  if (stuck) return <StuckPost id={post.id} title={post.title.trim() || "Untitled post"} stuck={stuck} />;
 
   const [events, reviewerEmails, taken] = await Promise.all([
     listEvents(post.id),

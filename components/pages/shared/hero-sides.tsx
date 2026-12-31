@@ -21,6 +21,7 @@ import {
   SealCheck,
   Star,
   TiktokLogo,
+  Timer,
   TrendUp,
   Trophy,
   UsersThree,
@@ -35,6 +36,8 @@ import {
   SelectionFrame,
 } from "@/components/paper/paper-hero";
 import { INK, NIGHT, PRINT } from "@/lib/paper";
+import { Tick3d } from "@/components/pricing/tick";
+import { DX_AUDIT, dxAuditFacts } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 /*
@@ -1364,5 +1367,96 @@ export const INFLUENCER_SIDES: HeroSides = {
       client: "Studio1",
       icon: UsersThree,
     },
+  ],
+};
+
+/* ------------------------------------------------------------------ */
+/* Pricing                                                             */
+/* ------------------------------------------------------------------ */
+
+/** The DX audit's price as a small quote: how it is paid, then the total. */
+function QuoteCard() {
+  const [, ...payment] = dxAuditFacts();
+  return (
+    <Shell
+      title="Quote"
+      tag="Fixed"
+      tagIcon={SealCheck}
+      value={DX_AUDIT.price}
+      note="fixed price, fixed scope"
+    >
+      <div className="px-1">
+        <p className="text-[11.5px] font-medium leading-tight tracking-[-0.01em]">
+          {DX_AUDIT.name}
+        </p>
+        <ul className="mt-2 space-y-1 text-[10.5px] leading-tight text-[#141414]/60">
+          {payment.map((part) => (
+            <li
+              key={part.label}
+              className="flex items-center justify-between gap-3 bg-[#141414]/[0.04] px-1.5 py-1"
+            >
+              <span>
+                {part.value} {part.label}
+              </span>
+              <span className="font-medium tabular-nums text-[#141414]">
+                $
+                {(
+                  (DX_AUDIT.priceUsd * parseInt(part.value, 10)) /
+                  100
+                ).toLocaleString("en-US")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Shell>
+  );
+}
+
+/** What the audit hands back: three documents, then the call. */
+function ReadoutCard() {
+  const papers = ["Friction log", "Findings report", "Fix roadmap"];
+  return (
+    <Shell
+      title="What you get"
+      tag="Readout"
+      tagIcon={FileText}
+      value="45–60"
+      note="minute readout call"
+    >
+      <ul className="space-y-1 px-1 text-[11px] font-medium leading-tight tracking-[-0.01em]">
+        {papers.map((paper) => (
+          <li
+            key={paper}
+            className="flex items-center gap-1.5 bg-[#141414]/[0.04] px-1.5 py-1"
+          >
+            <Tick3d className="size-4 shrink-0" />
+            {paper}
+          </li>
+        ))}
+      </ul>
+    </Shell>
+  );
+}
+
+/**
+ * Pricing shows what the one public price is made of (the quote and what
+ * comes back) with the audit's turnaround, and one result that followed an
+ * audit, taken from the docs set above.
+ */
+export const PRICING_SIDES: HeroSides = {
+  cards: [
+    { label: "quote · dx-audit", card: <QuoteCard /> },
+    { label: "readout · deliverables", card: <ReadoutCard /> },
+  ],
+  stats: [
+    {
+      label: "stat · turnaround",
+      value: DX_AUDIT.turnaround,
+      text: "from access to the readout call",
+      client: "Turnaround",
+      icon: Timer,
+    },
+    DOCS_SIDES.stats[0],
   ],
 };
