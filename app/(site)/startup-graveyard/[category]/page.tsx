@@ -24,8 +24,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
   const meta = getStartupCategory(category);
   if (!meta) return {};
+  const count = STARTUP_GRAVEYARD.startups.filter((startup) => startup.category === meta.slug).length;
   return pageMetadata({
-    title: `${meta.label} Startup Graveyard`,
+    // "Didn't last", not "failed": some of them pivoted and still run.
+    title: meta.slug === "edtech" ? `Edtech Startup Graveyard: ${count} Startups That Didn't Last` : `${meta.label} Startup Graveyard`,
     description: startupGraveyardDescription(category as StartupCategory),
     path: startupCategoryPath(meta.slug),
     locale: DEFAULT_LOCALE,

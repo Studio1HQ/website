@@ -24,8 +24,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
   const meta = getGraveyardCategory(category);
   if (!meta) return {};
+  const count = GRAVEYARD.startups.filter((startup) => startup.category === meta.slug).length;
   return pageMetadata({
-    title: meta.title,
+    // "Didn't last", not "shut down": most of the agent startups were bought or pivoted.
+    title: meta.slug === "agents" ? `${meta.title}: ${count} That Didn't Last` : meta.title,
     description: graveyardDescription(category as GraveyardCategory),
     path: graveyardCategoryPath(meta.slug),
     locale: DEFAULT_LOCALE,
