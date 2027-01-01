@@ -1,6 +1,7 @@
 "use client";
 
 import { MachineToggle } from "@/components/paper/machine-view";
+import { TechBehemothsBadge } from "@/components/shared/techbehemoths-badge";
 import { CookieSettingsButton } from "@/components/analytics/analytics";
 import {
   useEffect,
@@ -561,6 +562,7 @@ export default function PaperFooter() {
                 <ArrowUpRight weight="bold" className="size-3.5" />
               </span>
             </a>
+            <TechBehemothsBadge tone="light" className="-mt-3 w-fit" />
           </div>
 
           {/* The links, grouped by what they are for */}

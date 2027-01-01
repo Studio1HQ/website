@@ -1,6 +1,7 @@
 "use client";
 
 import { MachineToggle } from "@/components/paper/machine-view";
+import { TechBehemothsBadge } from "@/components/shared/techbehemoths-badge";
 import { CookieSettingsButton } from "@/components/analytics/analytics";
 import Link from "next/link";
 import { ArrowUpRight } from "@phosphor-icons/react";
@@ -190,6 +191,7 @@ export default function Footer() {
                 <ArrowUpRight weight="bold" className="size-4" />
               </span>
             </a>
+            <TechBehemothsBadge tone="dark" className="mt-3 w-fit" />
           </div>
 
           <nav aria-label={nav("items.services")}>
